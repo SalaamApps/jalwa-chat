@@ -15,6 +15,7 @@ import messages from './routes/messages.ts'
 import createOrganisationRoutes from './routes/organisations.ts'
 import people from './routes/people.ts'
 import polls from './routes/polls.ts'
+import createProvisioningRoutes from './routes/provisioning.ts'
 import rooms from './routes/rooms.ts'
 import workspaces from './routes/workspaces.ts'
 
@@ -54,6 +55,10 @@ const createApp = ({ config, db, mailer, storage }: AppDependencies) => {
   app.route('/files', files)
   app.route('/polls', polls)
   app.route('/people', people)
+
+  if (config.PROVISIONING_API_KEY) {
+    app.route('/provisioning', createProvisioningRoutes({ apiKey: config.PROVISIONING_API_KEY }))
+  }
 
   return app
 }

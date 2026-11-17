@@ -20,6 +20,8 @@ const ConfigSchema = z.object({
   S3_FORCE_PATH_STYLE: z.stringbool().default(true),
   // Creates the bucket on start if it is missing. For local development.
   S3_CREATE_BUCKET: z.stringbool().default(false),
+  // Set on the hosted service only. Turns on the /provisioning routes, which accept this key and nothing else.
+  PROVISIONING_API_KEY: z.string().min(32).optional(),
   // open: anyone signed in can create an organisation. closed: the route does not exist.
   SIGNUP: z.enum(['open', 'closed']).default('open'),
   // How many proxies in front of the backend add to X-Forwarded-For. 1 behind Coolify's proxy, 2 with a CDN in front of

@@ -1,0 +1,73 @@
+import { Hono } from 'hono'
+import { z } from 'zod'
+
+import setOrganisationReadOnly from '../../domains/organisations/setOrganisationReadOnly.ts'
+import listOrganisationsWithUsage from '../../domains/provisioning/listOrganisationsWithUsage.ts'
+import provisionOrganisation from '../../domains/provisioning/provisionOrganisation.ts'
+import NotFoundError from '../../errors/NotFoundError.ts'
+import { EMAIL_MAX_LENGTH } from '../../limits.ts'
+import type { AppEnv } from '../app.ts'
+import parseIdParam from '../parseIdParam.ts'
+import parseJson from '../parseJson.ts'
+import requireProvisioningKey from '../requireProvisioningKey.ts'
+import { HandleSchema, IdSchema, NameSchema, TimeZoneSchema } from '../validators.ts'
+
+const ProvisionOrganisationSchema = z.object({
+  name: NameSchema,
+  handle: HandleSchema,
+  ownerEmail: z.email().max(EMAIL_MAX_LENGTH),
+  timeZone: TimeZoneSchema,
+})
+
+const ListSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+  after: IdSchema.optional(),
+})
+
+/**
+ * Routes for the hosted service's private billing service. They create organisations, list them with their usage,
+ * and make one read-only. Nothing about plans, prices or payment is here, and nothing reads messages.
+ */
+const createProvisioningRoutes = ({ apiKey }: { apiKey: string }) =>
+  new Hono<AppEnv>()
+    .use(requireProvisioningKey(apiKey))
+    .post('/organisations', async (c) => {
+      const input = await parseJson(c, ProvisionOrganisationSchema)
+
+      const result = await c.var.db.transaction().execute((trx) => provisionOrganisation(trx, input))
+
+      return c.json(result, 201)
+    })
+    .get('/organisations', async (c) => {
+      const { limit, after } = ListSchema.parse(c.req.query())
+
+      const organisations = await listOrganisationsWithUsage(c.var.db, { limit, afterId: after })
+
+      return c.json({ organisations, next: organisations.length === limit ? organisations.at(-1)?.id : null })
+    })
+    .get('/organisations/:organisationId', async (c) => {
+      const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+
+      const [organisation] = await listOrganisationsWithUsage(c.var.db, { organisationIds: [organisationId], limit: 1 })
+      if (!organisation) throw new NotFoundError('organisation')
+
+      return c.json({ organisation })
+    })
+    .put('/organisations/:organisationId/read-only', async (c) => {
+      const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+
+      const readOnlyAt = await c.var.db
+        .transaction()
+        .execute((trx) => setOrganisationReadOnly(trx, { organisationId, readOnly: true }))
+
+      return c.json({ readOnlyAt })
+    })
+    .delete('/organisations/:organisationId/read-only', async (c) => {
+      const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+
+      await c.var.db.transaction().execute((trx) => setOrganisationReadOnly(trx, { organisationId, readOnly: false }))
+
+      return c.json({ readOnlyAt: null })
+    })
+
+export default createProvisioningRoutes
