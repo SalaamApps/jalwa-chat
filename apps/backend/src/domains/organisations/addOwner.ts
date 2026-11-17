@@ -1,5 +1,5 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import { OrganisationRole } from '@jalwa/shared/roles'
+import { MemberStatus, OrganisationRole } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
@@ -7,6 +7,7 @@ import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import addOwnersToWorkspace from '../workspaces/addOwnersToWorkspace.ts'
+import lockOrganisation from './lockOrganisation.ts'
 
 type AddOwner = {
   organisationId: string
@@ -16,12 +17,15 @@ type AddOwner = {
 // Makes a member of the organisation an owner, which makes them an admin of every workspace in it
 const addOwner = async (trx: Transaction<Database>, actor: Actor, { organisationId, userId }: AddOwner) => {
   assertCan(actor, 'organisation.manage_owners', { type: 'organisation', organisationId })
+  await lockOrganisation(trx, organisationId)
 
+  // A suspended member cannot be made an owner, since they have no access to give it to
   const updated = await trx
     .updateTable('sync.organisation_member')
     .set({ role: OrganisationRole.owner, updated_at: new Date() })
     .where('organisation_id', '=', organisationId)
     .where('user_id', '=', userId)
+    .where('status', '=', MemberStatus.active)
     .executeTakeFirst()
   if (updated.numUpdatedRows === 0n) throw new NotFoundError('member')
 

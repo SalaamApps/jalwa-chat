@@ -46,6 +46,8 @@ const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId 
           organisation_id: admin.organisation_id,
         })),
       )
+      // Another transaction projecting the same workspace may have added the row since it was read
+      .onConflict((conflict) => conflict.columns(['user_id', 'workspace_id']).doNothing())
       .execute()
   }
 }

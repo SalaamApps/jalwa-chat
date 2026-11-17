@@ -77,4 +77,16 @@ describe('projectAdminWorkspaces', () => {
 
     expect(await getAdminUserIds(workspace.id)).toEqual([owner.id])
   })
+
+  it('should not fail when two transactions project the same workspace at once', async () => {
+    const { workspace } = await createTestOrganisation(testDatabase.db)
+    await testDatabase.db.deleteFrom('sync.admin_workspace').where('workspace_id', '=', workspace.id).execute()
+
+    await Promise.all([
+      testDatabase.db.transaction().execute((trx) => projectAdminWorkspaces(trx, { workspaceId: workspace.id })),
+      testDatabase.db.transaction().execute((trx) => projectAdminWorkspaces(trx, { workspaceId: workspace.id })),
+    ])
+
+    expect(await getAdminUserIds(workspace.id)).toHaveLength(1)
+  })
 })

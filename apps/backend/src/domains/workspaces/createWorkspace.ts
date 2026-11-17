@@ -4,6 +4,7 @@ import type { Transaction } from 'kysely'
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import lockOrganisation from '../organisations/lockOrganisation.ts'
 import addOwnersToWorkspace from './addOwnersToWorkspace.ts'
 
 export type CreateWorkspace = {
@@ -18,6 +19,7 @@ const createWorkspace = async (
   { organisationId, name, timeZone }: CreateWorkspace,
 ) => {
   assertCan(actor, 'workspace.create', { type: 'organisation', organisationId })
+  await lockOrganisation(trx, organisationId)
 
   const workspace = await trx
     .insertInto('app.workspace')
