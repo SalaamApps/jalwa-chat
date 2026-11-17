@@ -4,11 +4,13 @@ import path from 'node:path'
 import type { Kysely } from 'kysely'
 import { FileMigrationProvider, Migrator } from 'kysely/migration'
 
+import ensurePowerSyncPublication from './ensurePowerSyncPublication.ts'
+
 const MIGRATIONS_FOLDER = path.join(import.meta.dirname, 'migrations')
 
 /**
- * Runs every pending migration. Kysely takes a lock in Postgres first, so several instances starting at once run each
- * migration exactly once.
+ * Runs every pending migration, then brings the PowerSync publication in step with the `sync` schema. Kysely takes a
+ * lock in Postgres first, so several instances starting at once run each migration exactly once.
  */
 const migrateToLatest = async <T>(db: Kysely<T>) => {
   const migrator = new Migrator({
@@ -25,6 +27,8 @@ const migrateToLatest = async <T>(db: Kysely<T>) => {
   }
 
   if (error) throw error instanceof Error ? error : new Error('Migration failed', { cause: error })
+
+  await ensurePowerSyncPublication(db)
 }
 
 export default migrateToLatest
