@@ -1,59 +1,37 @@
-import { timingSafeEqual } from 'node:crypto'
-
 import type { Kysely } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import InvalidSignInCodeError from '../../errors/InvalidSignInCodeError.ts'
-import { SIGN_IN_CODE_MAX_FAILED_ATTEMPTS } from '../../limits.ts'
+import { SIGN_IN_ATTEMPTS_PER_EMAIL } from '../../limits.ts'
+import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import createSession from './createSession.ts'
-import hashSecret from './hashSecret.ts'
+import hashSignInCode from './hashSignInCode.ts'
 import normaliseEmail from './normaliseEmail.ts'
 
 type SignInWithCode = {
   email: string
   code: string
+  secretKey: string
 }
 
 /**
- * Exchanges an emailed code for a session. Only the newest code for the address counts, it works once, and five
- * wrong guesses use it up. Signing in for the first time makes the account.
+ * Exchanges an emailed code for a session. Any unexpired, unused code for the address works, once. Every attempt
+ * counts towards a limit per address before the code is checked, so parallel guesses cannot get round it. Signing in
+ * for the first time makes the account.
  */
-const signInWithCode = async (db: Kysely<Database>, { email, code }: SignInWithCode) => {
+const signInWithCode = async (db: Kysely<Database>, { email, code, secretKey }: SignInWithCode) => {
   const normalisedEmail = normaliseEmail(email)
-
-  const signInCode = await db
-    .selectFrom('app.sign_in_code')
-    .selectAll()
-    .where('email', '=', normalisedEmail)
-    .orderBy('created_at', 'desc')
-    .limit(1)
-    .executeTakeFirst()
-
-  if (!signInCode) throw new InvalidSignInCodeError()
-  if (signInCode.used_at) throw new InvalidSignInCodeError()
-  if (signInCode.expires_at.getTime() <= Date.now()) throw new InvalidSignInCodeError()
-  if (signInCode.failed_attempts >= SIGN_IN_CODE_MAX_FAILED_ATTEMPTS) throw new InvalidSignInCodeError()
-
-  const expectedHash = Buffer.from(signInCode.code_hash, 'hex')
-  const givenHash = Buffer.from(hashSecret(`${normalisedEmail}:${code}`), 'hex')
-
-  if (!timingSafeEqual(expectedHash, givenHash)) {
-    await db
-      .updateTable('app.sign_in_code')
-      .set((eb) => ({ failed_attempts: eb('failed_attempts', '+', 1) }))
-      .where('id', '=', signInCode.id)
-      .execute()
-
-    throw new InvalidSignInCodeError()
-  }
+  await consumeRateLimit(db, `sign_in:email:${normalisedEmail}`, SIGN_IN_ATTEMPTS_PER_EMAIL)
 
   return db.transaction().execute(async (trx) => {
     // Marking the code used only where it is still unused means two requests racing with the same code get one session
     const used = await trx
       .updateTable('app.sign_in_code')
       .set({ used_at: new Date() })
-      .where('id', '=', signInCode.id)
+      .where('email', '=', normalisedEmail)
+      .where('code_hash', '=', hashSignInCode(secretKey, normalisedEmail, code))
       .where('used_at', 'is', null)
+      .where('expires_at', '>', new Date())
       .executeTakeFirst()
 
     if (used.numUpdatedRows === 0n) throw new InvalidSignInCodeError()

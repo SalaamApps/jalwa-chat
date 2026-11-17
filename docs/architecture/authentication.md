@@ -19,11 +19,9 @@ People with an email address sign in with a six-digit code sent to it. The backe
 
 ## Codes
 
-- A code lasts 10 minutes.
-- Only the newest code for an address works. Asking for another makes the earlier one useless.
-- A code works once.
-- Five wrong guesses use the code up, and the person has to ask for a new one.
-- The database stores a SHA-256 hash of the code, never the code.
+- A code lasts 10 minutes and works once.
+- Asking for a new code leaves earlier ones working until they expire. Otherwise anyone could cancel another person's code by asking for a new one for their address.
+- The database stores an HMAC-SHA256 of the code keyed by `SECRET_KEY`, never the code. A plain hash of a six-digit number is reversed in moments, so a copy of the database without the key reveals no code.
 
 ## Sessions
 

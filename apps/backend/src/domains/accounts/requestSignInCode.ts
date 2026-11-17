@@ -6,18 +6,20 @@ import type { Database } from '../../database/types.ts'
 import type { Mailer } from '../../infra/mailer/Mailer.ts'
 import { SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_LIFETIME_MS, SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
-import hashSecret from './hashSecret.ts'
+import hashSignInCode from './hashSignInCode.ts'
 import normaliseEmail from './normaliseEmail.ts'
 
 type RequestSignInCode = {
   email: string
+  secretKey: string
 }
 
 /**
  * Emails a one-time code to the address. Works the same whether or not an account exists, so the response never
- * tells anyone which addresses have one. The account is made when the code is used.
+ * tells anyone which addresses have one. The account is made when the code is used. Earlier codes keep working until
+ * they expire, so someone asking for codes for another person's address cannot cancel the one that person has.
  */
-const requestSignInCode = async (db: Kysely<Database>, mailer: Mailer, { email }: RequestSignInCode) => {
+const requestSignInCode = async (db: Kysely<Database>, mailer: Mailer, { email, secretKey }: RequestSignInCode) => {
   const normalisedEmail = normaliseEmail(email)
   await consumeRateLimit(db, `sign_in_code:email:${normalisedEmail}`, SIGN_IN_CODE_REQUESTS_PER_EMAIL)
 
@@ -27,7 +29,7 @@ const requestSignInCode = async (db: Kysely<Database>, mailer: Mailer, { email }
     .insertInto('app.sign_in_code')
     .values({
       email: normalisedEmail,
-      code_hash: hashSecret(`${normalisedEmail}:${code}`),
+      code_hash: hashSignInCode(secretKey, normalisedEmail, code),
       expires_at: new Date(Date.now() + SIGN_IN_CODE_LIFETIME_MS),
     })
     .execute()

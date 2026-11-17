@@ -6,7 +6,6 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('id', 'uuid', (column) => column.primaryKey().defaultTo(sql`uuidv7()`))
     .addColumn('email', 'text', (column) => column.notNull())
     .addColumn('code_hash', 'text', (column) => column.notNull())
-    .addColumn('failed_attempts', 'integer', (column) => column.notNull().defaultTo(0))
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .addColumn('expires_at', 'timestamptz', (column) => column.notNull())
     .addColumn('used_at', 'timestamptz')
@@ -23,6 +22,8 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('count', 'integer', (column) => column.notNull())
     .addPrimaryKeyConstraint('rate_limit_pkey', ['key', 'window_started_at'])
     .execute()
+
+  await db.schema.createIndex('rate_limit_window_started_at').on('app.rate_limit').column('window_started_at').execute()
 }
 
 export const down = async (db: Kysely<unknown>) => {

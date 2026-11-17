@@ -4,6 +4,7 @@ import loadConfig from '../../src/loadConfig.ts'
 
 const REQUIRED_SETTINGS = {
   DATABASE_URL: 'postgres://localhost/jalwa',
+  SECRET_KEY: 'a'.repeat(32),
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'Jalwa <hello@example.com>',
 }

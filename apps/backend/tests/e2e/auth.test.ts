@@ -45,6 +45,14 @@ describe('signing in', () => {
     expect(await response.json()).toMatchObject({ error: { code: 'invalid_sign_in_code' } })
   })
 
+  it('should refuse an email address longer than 254 characters', async () => {
+    const { request } = createTestApp(testDatabase)
+
+    const response = await request('POST', '/auth/sign-in-code', { body: { email: `${'a'.repeat(250)}@example.com` } })
+
+    expect(response.status).toBe(422)
+  })
+
   it('should refuse an invalid email address', async () => {
     const { request } = createTestApp(testDatabase)
 

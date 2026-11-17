@@ -2,9 +2,11 @@ import createApp from '../../src/http/app.ts'
 import loadConfig from '../../src/loadConfig.ts'
 import createRecordingMailer from './createRecordingMailer.ts'
 import type { TestDatabase } from './setupTestDatabase.ts'
+import { TEST_SECRET_KEY } from './testSecretKey.ts'
 
 const TEST_SETTINGS = {
   NODE_ENV: 'test',
+  SECRET_KEY: TEST_SECRET_KEY,
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'Jalwa <test@example.com>',
 }

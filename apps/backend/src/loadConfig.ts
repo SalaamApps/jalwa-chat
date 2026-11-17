@@ -4,6 +4,8 @@ const ConfigSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.url(),
+  // A long random string. Hashes sign-in codes, so a copy of the database alone cannot recover one.
+  SECRET_KEY: z.string().min(32),
   SMTP_URL: z.url(),
   MAIL_FROM: z.string().min(1),
   // open: anyone signed in can create an organisation. closed: the route does not exist.

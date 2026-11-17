@@ -37,8 +37,6 @@ export type SignInCodeTable = {
   email: string
   code_hash: string
 
-  failed_attempts: Generated<number>
-
   created_at: CreatedAt
   expires_at: Date
   used_at: Date | null

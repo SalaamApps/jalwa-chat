@@ -28,6 +28,7 @@ services:
     environment:
       PORT: 3000
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/jalwa
+      SECRET_KEY: local-development-secret-key-not-for-production
       SMTP_URL: smtp://mailpit:1025
       MAIL_FROM: Jalwa <hello@jalwa.localhost>
     ports:
