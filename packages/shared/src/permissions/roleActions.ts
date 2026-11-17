@@ -15,6 +15,7 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'room.create',
     'member.list',
     'member.invite',
+    'member.manage_accounts',
     'member.remove',
     'label.manage',
     'room.read_all',

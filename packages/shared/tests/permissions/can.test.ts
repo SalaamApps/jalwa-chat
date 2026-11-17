@@ -75,6 +75,13 @@ const EXPECTED: Record<
   'room.create': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'member.list': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'member.invite': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
+  'member.manage_accounts': {
+    owner: true,
+    workspaceAdmin: true,
+    roomAdmin: false,
+    roomMember: false,
+    outsider: false,
+  },
   'member.remove': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'label.manage': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'room.read_all': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },

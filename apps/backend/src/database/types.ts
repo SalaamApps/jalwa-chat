@@ -229,6 +229,15 @@ export type InviteRoomTable = {
   room_id: string
 }
 
+export type PasswordCredentialTable = {
+  user_id: string
+
+  password_hash: string
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -247,6 +256,7 @@ export type Database = {
   'sync.user_room': UserRoomTable
   'app.invite': InviteTable
   'app.invite_room': InviteRoomTable
+  'app.password_credential': PasswordCredentialTable
 }
 
 export type User = Selectable<UserTable>

@@ -15,3 +15,7 @@ export const ORGANISATIONS_CREATED_PER_USER = { limit: 5, windowMs: 24 * 60 * 60
 
 export const INVITE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
 export const INVITES_PER_WORKSPACE = { limit: 500, windowMs: 24 * 60 * 60 * 1000 } // 500 a day
+
+export const MANAGED_PASSWORD_LENGTH = 10
+export const PASSWORD_SIGN_INS_PER_ACCOUNT = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
+export const PASSWORD_SIGN_INS_PER_IP = { limit: 30, windowMs: 15 * 60 * 1000 } // 30 every 15 mins
