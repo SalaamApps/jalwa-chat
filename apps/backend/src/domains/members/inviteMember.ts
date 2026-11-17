@@ -1,0 +1,123 @@
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import type { WorkspaceRole } from '@jalwa/shared/roles'
+import type { Transaction } from 'kysely'
+
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
+import type { Database } from '../../database/types.ts'
+import AlreadyMemberError from '../../errors/AlreadyMemberError.ts'
+import NotFoundError from '../../errors/NotFoundError.ts'
+import ValidationError from '../../errors/ValidationError.ts'
+import { INVITE_LIFETIME_MS, INVITES_PER_WORKSPACE } from '../../limits.ts'
+import assertCan from '../../permissions/assertCan.ts'
+import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
+import normaliseEmail from '../accounts/normaliseEmail.ts'
+
+type InviteMember = {
+  workspaceId: string
+  email: string
+  role: WorkspaceRole
+  memberExpiresAt?: Date | null
+  roomIds?: string[]
+}
+
+/**
+ * Invites an email address to a workspace, optionally to some of its rooms and until an end date. The person accepts
+ * by signing in with that address, which proves it is theirs. A new invite to the same address replaces the earlier
+ * one. Returns the email to send once the transaction commits.
+ */
+const inviteMember = async (
+  trx: Transaction<Database>,
+  actor: Actor,
+  { workspaceId, email, role, memberExpiresAt = null, roomIds = [] }: InviteMember,
+) => {
+  const workspace = await trx
+    .selectFrom('app.workspace')
+    .select(['id', 'organisation_id', 'name'])
+    .where('id', '=', workspaceId)
+    .where('deleted_at', 'is', null)
+    .executeTakeFirst()
+  if (!workspace) throw new NotFoundError('workspace')
+
+  assertCan(actor, 'member.invite', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+  await consumeRateLimit(trx, `invite:workspace:${workspaceId}`, INVITES_PER_WORKSPACE)
+
+  const normalisedEmail = normaliseEmail(email)
+  const uniqueRoomIds = [...new Set(roomIds)]
+
+  if (memberExpiresAt && memberExpiresAt.getTime() <= Date.now()) {
+    throw new ValidationError([{ path: 'memberExpiresAt', message: 'The end date has to be in the future.' }])
+  }
+
+  if (uniqueRoomIds.length > 0) {
+    const rooms = await trx
+      .selectFrom('app.room')
+      .select('id')
+      .where('id', 'in', uniqueRoomIds)
+      .where('workspace_id', '=', workspaceId)
+      .where('deleted_at', 'is', null)
+      .execute()
+    if (rooms.length !== uniqueRoomIds.length) throw new NotFoundError('room')
+  }
+
+  const existingMember = await trx
+    .selectFrom('sync.workspace_member')
+    .innerJoin('app.user', 'app.user.id', 'sync.workspace_member.user_id')
+    .select('sync.workspace_member.id')
+    .where('sync.workspace_member.workspace_id', '=', workspaceId)
+    .where('app.user.email', '=', normalisedEmail)
+    .executeTakeFirst()
+  if (existingMember) throw new AlreadyMemberError()
+
+  const now = new Date()
+
+  await trx
+    .updateTable('app.invite')
+    .set({ revoked_at: now })
+    .where('workspace_id', '=', workspaceId)
+    .where('email', '=', normalisedEmail)
+    .where('accepted_at', 'is', null)
+    .where('revoked_at', 'is', null)
+    .execute()
+
+  const invite = await trx
+    .insertInto('app.invite')
+    .values({
+      organisation_id: workspace.organisation_id,
+      workspace_id: workspaceId,
+      email: normalisedEmail,
+      role,
+      member_expires_at: memberExpiresAt,
+      invited_by_user_id: actor.userId,
+      expires_at: new Date(now.getTime() + INVITE_LIFETIME_MS),
+    })
+    .returningAll()
+    .executeTakeFirstOrThrow()
+
+  if (uniqueRoomIds.length > 0) {
+    await trx
+      .insertInto('app.invite_room')
+      .values(uniqueRoomIds.map((roomId) => ({ invite_id: invite.id, room_id: roomId })))
+      .execute()
+  }
+
+  await recordAuditEvent(trx, {
+    organisationId: workspace.organisation_id,
+    workspaceId,
+    actorUserId: actor.userId,
+    action: 'member.invite',
+    subjectType: 'invite',
+    subjectId: invite.id,
+    details: { role, roomCount: uniqueRoomIds.length, guest: memberExpiresAt !== null },
+  })
+
+  return {
+    invite,
+    email: {
+      to: normalisedEmail,
+      subject: `You're invited to ${workspace.name} on Jalwa`,
+      text: `You've been invited to ${workspace.name} on Jalwa. Sign in with this email address to accept.`,
+    },
+  }
+}
+
+export default inviteMember

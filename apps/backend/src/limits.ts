@@ -12,3 +12,6 @@ export const SIGN_IN_ATTEMPTS_PER_EMAIL = { limit: 10, windowMs: 15 * 60 * 1000 
 
 // Open sign-up lets anyone signed in create an organisation, so one account cannot create them without end
 export const ORGANISATIONS_CREATED_PER_USER = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } // 5 a day
+
+export const INVITE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
+export const INVITES_PER_WORKSPACE = { limit: 500, windowMs: 24 * 60 * 60 * 1000 } // 500 a day

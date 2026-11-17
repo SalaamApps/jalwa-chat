@@ -1,0 +1,259 @@
+import { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/roles'
+import { RoomAudience } from '@jalwa/shared/rooms'
+import type { Transaction } from 'kysely'
+import { describe, expect, it } from 'vitest'
+
+import type { Database } from '../../../../src/database/types.ts'
+import acceptInvite from '../../../../src/domains/members/acceptInvite.ts'
+import findPendingInvites from '../../../../src/domains/members/findPendingInvites.ts'
+import inviteMember from '../../../../src/domains/members/inviteMember.ts'
+import revokeInvite from '../../../../src/domains/members/revokeInvite.ts'
+import AlreadyMemberError from '../../../../src/errors/AlreadyMemberError.ts'
+import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
+import InviteUnavailableError from '../../../../src/errors/InviteUnavailableError.ts'
+import NotFoundError from '../../../../src/errors/NotFoundError.ts'
+import ValidationError from '../../../../src/errors/ValidationError.ts'
+import loadActor from '../../../../src/permissions/loadActor.ts'
+import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
+import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
+import createTestRoom from '../../../harness/factories/createTestRoom.ts'
+import createTestUser from '../../../harness/factories/createTestUser.ts'
+import readRoomState from '../../../harness/readRoomState.ts'
+import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
+
+const testDatabase = setupTestDatabase()
+
+const run = <T>(action: (trx: Transaction<Database>) => Promise<T>) => testDatabase.db.transaction().execute(action)
+
+const setUp = async () => {
+  const { organisation, workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+  const invitee = await createTestUser(testDatabase.db)
+  return { organisation, workspace, ownerActor, invitee, email: invitee.email ?? '' }
+}
+
+describe('inviteMember', () => {
+  it('should create an invite and an email to send', async () => {
+    const { workspace, ownerActor, email } = await setUp()
+
+    const { invite, email: message } = await run((trx) =>
+      inviteMember(trx, ownerActor, {
+        workspaceId: workspace.id,
+        email: email.toUpperCase(),
+        role: WorkspaceRole.member,
+      }),
+    )
+
+    expect(invite.email).toBe(email)
+    expect(message.to).toBe(email)
+    expect(message.text).toContain('Sign in with this email address to accept.')
+  })
+
+  it('should replace an earlier pending invite to the same address', async () => {
+    const { workspace, ownerActor, email } = await setUp()
+    await run((trx) => inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }))
+
+    await run((trx) => inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.admin }))
+
+    const pending = await findPendingInvites(testDatabase.db, email)
+    expect(pending).toEqual([expect.objectContaining({ role: WorkspaceRole.admin })])
+  })
+
+  it('should refuse someone already in the workspace', async () => {
+    const { organisation, workspace, ownerActor, invitee, email } = await setUp()
+    await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      userId: invitee.id,
+    })
+
+    await expect(
+      run((trx) => inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member })),
+    ).rejects.toThrow(AlreadyMemberError)
+  })
+
+  it('should refuse a room from another workspace', async () => {
+    const { workspace, ownerActor, email } = await setUp()
+    const other = await createTestOrganisation(testDatabase.db)
+    const otherRoom = await createTestRoom(testDatabase.db, other.ownerActor, { workspaceId: other.workspace.id })
+
+    await expect(
+      run((trx) =>
+        inviteMember(trx, ownerActor, {
+          workspaceId: workspace.id,
+          email,
+          role: WorkspaceRole.member,
+          roomIds: [otherRoom.id],
+        }),
+      ),
+    ).rejects.toThrow(NotFoundError)
+  })
+
+  it('should refuse a guest end date in the past', async () => {
+    const { workspace, ownerActor, email } = await setUp()
+
+    await expect(
+      run((trx) =>
+        inviteMember(trx, ownerActor, {
+          workspaceId: workspace.id,
+          email,
+          role: WorkspaceRole.member,
+          memberExpiresAt: new Date(Date.now() - 1000),
+        }),
+      ),
+    ).rejects.toThrow(ValidationError)
+  })
+
+  it('should refuse a workspace member', async () => {
+    const { organisation, workspace, email } = await setUp()
+    const member = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+
+    await expect(
+      run((trx) => inviteMember(trx, member.actor, { workspaceId: workspace.id, email, role: WorkspaceRole.member })),
+    ).rejects.toThrow(ForbiddenError)
+  })
+})
+
+describe('acceptInvite', () => {
+  it('should put the person in the workspace, its whole-workspace rooms and the rooms named', async () => {
+    const { organisation, workspace, ownerActor, invitee, email } = await setUp()
+    const namedRoom = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id, name: 'Named' })
+    const everyoneRoom = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      name: 'Everyone',
+      audience: RoomAudience.workspace,
+    })
+    const otherRoom = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id, name: 'Other' })
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, {
+        workspaceId: workspace.id,
+        email,
+        role: WorkspaceRole.member,
+        roomIds: [namedRoom.id],
+      }),
+    )
+
+    await run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))
+
+    const actor = await loadActor(testDatabase.db, invitee.id)
+    expect(actor.organisations.has(organisation.id)).toBe(true)
+    expect(actor.workspaces.get(workspace.id)?.role).toBe(WorkspaceRole.member)
+    expect((await readRoomState(testDatabase.db, namedRoom.id)).activeMemberIds).toContain(invitee.id)
+    expect((await readRoomState(testDatabase.db, everyoneRoom.id)).activeMemberIds).toContain(invitee.id)
+    expect((await readRoomState(testDatabase.db, otherRoom.id)).activeMemberIds).not.toContain(invitee.id)
+  })
+
+  it('should make an invited admin read every room', async () => {
+    const { workspace, ownerActor, invitee, email } = await setUp()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.admin }),
+    )
+
+    await run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))
+
+    const state = await readRoomState(testDatabase.db, room.id)
+    expect(state.userRooms).toContainEqual(expect.objectContaining({ user_id: invitee.id, joined: false }))
+  })
+
+  it('should make a guest with the invite end date', async () => {
+    const { workspace, ownerActor, invitee, email } = await setUp()
+    const memberExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member, memberExpiresAt }),
+    )
+
+    await run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))
+
+    const actor = await loadActor(testDatabase.db, invitee.id)
+    expect(actor.workspaces.get(workspace.id)?.expiresAt).toEqual(memberExpiresAt)
+  })
+
+  it('should answer NotFoundError to someone the invite was not sent to', async () => {
+    const { workspace, ownerActor, email } = await setUp()
+    const someoneElse = await createTestUser(testDatabase.db)
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
+    )
+
+    await expect(run((trx) => acceptInvite(trx, { userId: someoneElse.id, inviteId: invite.id }))).rejects.toThrow(
+      NotFoundError,
+    )
+  })
+
+  it('should work once', async () => {
+    const { workspace, ownerActor, invitee, email } = await setUp()
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
+    )
+    await run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))
+
+    await expect(run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))).rejects.toThrow(
+      InviteUnavailableError,
+    )
+  })
+
+  it('should let one of two accepts sent at once through', async () => {
+    const { workspace, ownerActor, invitee, email } = await setUp()
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
+    )
+
+    const results = await Promise.allSettled([
+      run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id })),
+      run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id })),
+    ])
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+  })
+
+  it('should refuse a withdrawn invite', async () => {
+    const { workspace, ownerActor, invitee, email } = await setUp()
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
+    )
+    await run((trx) => revokeInvite(trx, ownerActor, { inviteId: invite.id }))
+
+    await expect(run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))).rejects.toThrow(
+      InviteUnavailableError,
+    )
+  })
+
+  it('should refuse an expired invite', async () => {
+    const { workspace, ownerActor, invitee, email } = await setUp()
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
+    )
+    await testDatabase.db
+      .updateTable('app.invite')
+      .set({ expires_at: new Date(Date.now() - 1000) })
+      .where('id', '=', invite.id)
+      .execute()
+
+    await expect(run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))).rejects.toThrow(
+      InviteUnavailableError,
+    )
+  })
+
+  it('should refuse someone suspended from the organisation', async () => {
+    const { organisation, workspace, ownerActor, invitee, email } = await setUp()
+    await testDatabase.db
+      .insertInto('sync.organisation_member')
+      .values({
+        organisation_id: organisation.id,
+        user_id: invitee.id,
+        role: OrganisationRole.member,
+        status: MemberStatus.suspended,
+      })
+      .execute()
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
+    )
+
+    await expect(run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))).rejects.toThrow(
+      ForbiddenError,
+    )
+  })
+})

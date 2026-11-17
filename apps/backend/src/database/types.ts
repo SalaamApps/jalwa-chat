@@ -206,6 +206,29 @@ export type UserRoomTable = {
   joined: boolean
 }
 
+export type InviteTable = {
+  id: Generated<string>
+  organisation_id: string
+  workspace_id: string
+
+  email: string
+  role: WorkspaceRole
+  // Makes the person a guest, who leaves the workspace at this time
+  member_expires_at: Date | null
+  invited_by_user_id: string
+
+  created_at: CreatedAt
+  expires_at: Date
+  accepted_at: Date | null
+  accepted_by_user_id: string | null
+  revoked_at: Date | null
+}
+
+export type InviteRoomTable = {
+  invite_id: string
+  room_id: string
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -222,6 +245,8 @@ export type Database = {
   'sync.room_member': RoomMemberTable
   'sync.room_reader': RoomReaderTable
   'sync.user_room': UserRoomTable
+  'app.invite': InviteTable
+  'app.invite_room': InviteRoomTable
 }
 
 export type User = Selectable<UserTable>
@@ -232,3 +257,4 @@ export type OrganisationMember = Selectable<OrganisationMemberTable>
 export type Workspace = Selectable<WorkspaceTable>
 export type WorkspaceMember = Selectable<WorkspaceMemberTable>
 export type Room = Selectable<RoomTable>
+export type Invite = Selectable<InviteTable>
