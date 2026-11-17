@@ -1,0 +1,116 @@
+import { z } from 'zod'
+
+import {
+  MESSAGE_CONTENT_MAX_LENGTH,
+  POLL_OPTION_MAX_LENGTH,
+  POLL_OPTIONS_MAX,
+  POLL_QUESTION_MAX_LENGTH,
+  QUICK_REACTIONS_MAX,
+} from '../limits.ts'
+import { AttachmentKind } from '../messages.ts'
+import { DigestFrequency, NotificationLevel } from '../preferences.ts'
+
+// What each table's uploads may carry, in the columns' own names. Columns the backend sets, such as seq, week and
+// workspace_id, are left out and ignored if a device sends them.
+
+const Id = z.uuid()
+const Time = z.coerce.date()
+
+export const MessagePutSchema = z.object({
+  room_id: Id,
+  content: z.string().max(MESSAGE_CONTENT_MAX_LENGTH),
+  reply_to_message_id: Id.nullable().optional(),
+  thread_id: Id.nullable().optional(),
+  client_created_at: Time,
+})
+
+export const MessagePatchSchema = z.object({
+  content: z.string().max(MESSAGE_CONTENT_MAX_LENGTH).optional(),
+  edited_at: Time.nullable().optional(),
+  // Not a column: the edited_at of the version the device changed
+  edit_base_at: Time.nullable().optional(),
+  deleted_at: Time.nullable().optional(),
+})
+
+export const AttachmentPutSchema = z.object({
+  message_id: Id,
+  stored_file_id: Id,
+  position: z.number().int().nonnegative(),
+  kind: z.enum(AttachmentKind),
+  name: z.string().trim().min(1).max(255),
+  width: z.number().int().positive().nullable().optional(),
+  height: z.number().int().positive().nullable().optional(),
+  duration_ms: z.number().int().nonnegative().nullable().optional(),
+})
+
+export const MessageReactionPutSchema = z.object({
+  message_id: Id,
+  emoji: z.string().min(1).max(32),
+  reacted_at: Time,
+})
+
+export const PollPutSchema = z.object({
+  message_id: Id,
+  question: z.string().trim().min(1).max(POLL_QUESTION_MAX_LENGTH),
+  options: z
+    .array(z.object({ id: z.string().min(1).max(36), text: z.string().trim().min(1).max(POLL_OPTION_MAX_LENGTH) }))
+    .max(POLL_OPTIONS_MAX),
+  allows_multiple: z.boolean().default(false),
+  closes_at: Time.nullable().optional(),
+})
+
+export const PollPatchSchema = z.object({
+  closed_at: Time.nullable().optional(),
+})
+
+export const PollVotePutSchema = z.object({
+  poll_id: Id,
+  option_ids: z.array(z.string().min(1).max(36)).min(1).max(POLL_OPTIONS_MAX),
+  voted_at: Time,
+})
+
+export const MessagePinPutSchema = z.object({
+  message_id: Id,
+})
+
+export const ReadCursorPutSchema = z.object({
+  room_id: Id,
+  thread_id: Id.nullable().optional(),
+  read_seq: z.number().int().nonnegative(),
+  received_seq: z.number().int().nonnegative().optional(),
+})
+
+export const RoomPreferencePutSchema = z.object({
+  room_id: Id,
+  pinned: z.boolean().optional(),
+  notification_level: z.enum(NotificationLevel).nullable().optional(),
+  muted_until: Time.nullable().optional(),
+  hidden: z.boolean().optional(),
+  marked_unread: z.boolean().optional(),
+  updated_at: Time,
+})
+
+export const UserPreferencePutSchema = z.object({
+  default_notification_level: z.enum(NotificationLevel).optional(),
+  digest: z.enum(DigestFrequency).optional(),
+  quiet_hours_start: z.string().nullable().optional(),
+  quiet_hours_end: z.string().nullable().optional(),
+  language: z.string().min(2).max(35).nullable().optional(),
+  quick_reactions: z.array(z.string().min(1).max(32)).max(QUICK_REACTIONS_MAX).nullable().optional(),
+  updated_at: Time,
+})
+
+export const SavedMessagePutSchema = z.object({
+  message_id: Id,
+  remind_at: Time.nullable().optional(),
+  saved_at: Time,
+})
+
+export const HiddenPersonPutSchema = z.object({
+  hidden_user_id: Id,
+})
+
+export const MessageForwardPutSchema = z.object({
+  message_id: Id,
+  original_message_id: Id,
+})
