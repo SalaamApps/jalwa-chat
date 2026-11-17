@@ -4,6 +4,7 @@ import type { Kysely } from 'kysely'
 import type { Config } from '../loadConfig.ts'
 import type { Database } from '../database/types.ts'
 import type { Mailer } from '../infra/mailer/Mailer.ts'
+import type { FileStorage } from '../infra/storage/FileStorage.ts'
 import errorToResponse from './errorToResponse.ts'
 import auth from './routes/auth.ts'
 import health from './routes/health.ts'
@@ -18,19 +19,21 @@ export type AppDependencies = {
   config: Config
   db: Kysely<Database>
   mailer: Mailer
+  storage: FileStorage
 }
 
 export type AppEnv = {
   Variables: AppDependencies
 }
 
-const createApp = ({ config, db, mailer }: AppDependencies) => {
+const createApp = ({ config, db, mailer, storage }: AppDependencies) => {
   const app = new Hono<AppEnv>()
 
   app.use(async (c, next) => {
     c.set('config', config)
     c.set('db', db)
     c.set('mailer', mailer)
+    c.set('storage', storage)
     await next()
   })
 

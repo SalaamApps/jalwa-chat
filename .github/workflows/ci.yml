@@ -39,8 +39,16 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      storage:
+        image: rustfs/rustfs:1.0.4
+        env:
+          RUSTFS_ACCESS_KEY: jalwa-test
+          RUSTFS_SECRET_KEY: jalwa-test-secret
+        ports:
+          - 9000:9000
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      TEST_S3_ENDPOINT: http://localhost:9000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -5,13 +5,25 @@ import createDatabase from './database/createDatabase.ts'
 import migrateToLatest from './database/migrateToLatest.ts'
 import createApp from './http/app.ts'
 import createSmtpMailer from './infra/mailer/createSmtpMailer.ts'
+import createS3Storage from './infra/storage/createS3Storage.ts'
 
 const db = createDatabase(config.DATABASE_URL)
 await migrateToLatest(db)
 
 const mailer = createSmtpMailer({ smtpUrl: config.SMTP_URL, from: config.MAIL_FROM })
 
-const app = createApp({ config, db, mailer })
+const { storage, ensureBucket } = createS3Storage({
+  endpoint: config.S3_ENDPOINT,
+  publicEndpoint: config.S3_PUBLIC_ENDPOINT,
+  region: config.S3_REGION,
+  bucket: config.S3_BUCKET,
+  accessKeyId: config.S3_ACCESS_KEY_ID,
+  secretAccessKey: config.S3_SECRET_ACCESS_KEY,
+  forcePathStyle: config.S3_FORCE_PATH_STYLE,
+})
+if (config.S3_CREATE_BUCKET) await ensureBucket()
+
+const app = createApp({ config, db, mailer, storage })
 
 const server = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
   console.log(`[SERVER] Listening on port ${info.port}`)

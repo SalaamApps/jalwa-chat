@@ -7,6 +7,9 @@ const REQUIRED_SETTINGS = {
   SECRET_KEY: 'a'.repeat(32),
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'Jalwa <hello@example.com>',
+  S3_BUCKET: 'jalwa',
+  S3_ACCESS_KEY_ID: 'key',
+  S3_SECRET_ACCESS_KEY: 'secret',
 }
 
 describe('loadConfig', () => {

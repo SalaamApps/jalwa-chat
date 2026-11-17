@@ -8,6 +8,18 @@ const ConfigSchema = z.object({
   SECRET_KEY: z.string().min(32),
   SMTP_URL: z.url(),
   MAIL_FROM: z.string().min(1),
+  // Any S3-compatible storage. S3_ENDPOINT is where the backend reaches it, and S3_PUBLIC_ENDPOINT is where devices
+  // do, since a signed URL names the host it was signed for. Both are left unset for AWS S3.
+  S3_ENDPOINT: z.url().optional(),
+  S3_PUBLIC_ENDPOINT: z.url().optional(),
+  S3_REGION: z.string().min(1).default('us-east-1'),
+  S3_BUCKET: z.string().min(1),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
+  // Most S3-compatible servers want the bucket in the path rather than the host name
+  S3_FORCE_PATH_STYLE: z.stringbool().default(true),
+  // Creates the bucket on start if it is missing. For local development.
+  S3_CREATE_BUCKET: z.stringbool().default(false),
   // open: anyone signed in can create an organisation. closed: the route does not exist.
   SIGNUP: z.enum(['open', 'closed']).default('open'),
   // How many proxies in front of the backend add to X-Forwarded-For. 1 behind Coolify's proxy, 2 with a CDN in front of

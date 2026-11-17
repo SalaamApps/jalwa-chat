@@ -1,0 +1,95 @@
+import {
+  CreateBucketCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadBucketCommand,
+  HeadObjectCommand,
+  NotFound,
+  PutObjectCommand,
+  S3Client,
+  S3ServiceException,
+} from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+
+import type { FileStorage } from './FileStorage.ts'
+
+export const SIGNED_URL_LIFETIME_SECONDS = 5 * 60 // 5 mins
+
+type CreateS3Storage = {
+  endpoint?: string
+  publicEndpoint?: string
+  region: string
+  bucket: string
+  accessKeyId: string
+  secretAccessKey: string
+  forcePathStyle: boolean
+}
+
+const isNotFound = (error: unknown): boolean =>
+  error instanceof NotFound || (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404)
+
+/**
+ * Stores files in any S3-compatible service. Signed URLs use the public endpoint, so a device can reach them when the
+ * backend reaches storage by an internal address.
+ */
+const createS3Storage = ({
+  endpoint,
+  publicEndpoint,
+  region,
+  bucket,
+  accessKeyId,
+  secretAccessKey,
+  forcePathStyle,
+}: CreateS3Storage) => {
+  const credentials = { accessKeyId, secretAccessKey }
+  const client = new S3Client({ endpoint, region, credentials, forcePathStyle })
+  const signingClient = new S3Client({ endpoint: publicEndpoint ?? endpoint, region, credentials, forcePathStyle })
+
+  const storage: FileStorage = {
+    createUploadUrl: (key, { contentType, sizeBytes }) =>
+      getSignedUrl(
+        signingClient,
+        new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: sizeBytes }),
+        { expiresIn: SIGNED_URL_LIFETIME_SECONDS },
+      ),
+
+    createDownloadUrl: (key, { fileName }) =>
+      getSignedUrl(
+        signingClient,
+        new GetObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+        }),
+        { expiresIn: SIGNED_URL_LIFETIME_SECONDS },
+      ),
+
+    findObjectSize: async (key) => {
+      try {
+        const head = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
+        return head.ContentLength ?? 0
+      } catch (error) {
+        if (isNotFound(error)) return null
+        throw error
+      }
+    },
+
+    deleteObject: async (key) => {
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }))
+    },
+  }
+
+  const ensureBucket = async () => {
+    try {
+      await client.send(new HeadBucketCommand({ Bucket: bucket }))
+    } catch (error) {
+      if (!isNotFound(error)) throw error
+      await client.send(new CreateBucketCommand({ Bucket: bucket }))
+      console.log(`[STORAGE] Created bucket ${bucket}`)
+    }
+  }
+
+  return { storage, ensureBucket }
+}
+
+export default createS3Storage
