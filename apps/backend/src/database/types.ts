@@ -1,4 +1,5 @@
 import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
+import type { MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
 import type { RoomAudience, RoomKind, RoomMemberSource, RoomPostPermission } from '@jalwa/shared/rooms'
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely'
 
@@ -240,6 +241,53 @@ export type PasswordCredentialTable = {
   updated_at: UpdatedAt
 }
 
+// Written by the device through an upload, or by an HTTP route. The backend sets seq, week and created_at.
+export type MessageTable = {
+  id: string
+  room_id: string
+  workspace_id: string
+
+  seq: number
+  week: string
+  author_user_id: string
+  content: string
+  reply_to_message_id: string | null
+  thread_id: string | null
+
+  // When the device says it was written, counted as no later than when the backend received it
+  client_created_at: Date
+  created_at: CreatedAt
+  edited_at: Date | null
+  deleted_at: Date | null
+}
+
+export type RoomEventTable = {
+  id: Generated<string>
+  room_id: string
+  workspace_id: string
+
+  seq: number
+  week: string
+  type: RoomEventType
+  user_id: string
+
+  created_at: CreatedAt
+}
+
+// What edited, deleted and expired messages said, for admins. Never synced.
+export type MessageRevisionTable = {
+  id: Generated<string>
+  message_id: string
+  room_id: string
+
+  author_user_id: string
+  content: string
+  reason: MessageRevisionReason
+  revised_by_user_id: string | null
+
+  created_at: CreatedAt
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -259,6 +307,9 @@ export type Database = {
   'app.invite': InviteTable
   'app.invite_room': InviteRoomTable
   'app.password_credential': PasswordCredentialTable
+  'sync.message': MessageTable
+  'sync.room_event': RoomEventTable
+  'app.message_revision': MessageRevisionTable
 }
 
 export type User = Selectable<UserTable>
@@ -270,3 +321,4 @@ export type Workspace = Selectable<WorkspaceTable>
 export type WorkspaceMember = Selectable<WorkspaceMemberTable>
 export type Room = Selectable<RoomTable>
 export type Invite = Selectable<InviteTable>
+export type Message = Selectable<MessageTable>
