@@ -4,6 +4,8 @@ import { z } from 'zod'
 import addOwner from '../../domains/organisations/addOwner.ts'
 import createOrganisation from '../../domains/organisations/createOrganisation.ts'
 import createWorkspace from '../../domains/workspaces/createWorkspace.ts'
+import { ORGANISATIONS_CREATED_PER_USER } from '../../limits.ts'
+import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
@@ -35,6 +37,7 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
   if (signup === 'open') {
     organisations.post('/', async (c) => {
       const input = await parseJson(c, CreateOrganisationSchema)
+      await consumeRateLimit(c.var.db, `organisation:create:${c.var.actor.userId}`, ORGANISATIONS_CREATED_PER_USER)
 
       const result = await c.var.db
         .transaction()

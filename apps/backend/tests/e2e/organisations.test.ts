@@ -109,4 +109,56 @@ describe('organisations over HTTP', () => {
 
     expect(response.status).toBe(404)
   })
+
+  it('should stop one account creating more than five organisations a day', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('prolific@example.com')
+
+    const statuses: number[] = []
+    for (let index = 0; index < 6; index++) {
+      const response = await request('POST', '/organisations', { token, body: createBody(`prolific-${index}`) })
+      statuses.push(response.status)
+    }
+
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 429])
+  })
+})
+
+describe('owners over HTTP', () => {
+  const setUp = async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn(`owner-${crypto.randomUUID()}@example.com`)
+    const created = (await (
+      await request('POST', '/organisations', {
+        token: ownerToken,
+        body: createBody(`o-${crypto.randomUUID().slice(0, 8)}`),
+      })
+    ).json()) as { organisation: { id: string } }
+    return { request, signIn, ownerToken, organisationId: created.organisation.id }
+  }
+
+  it('should answer 404 when the person is not in the organisation', async () => {
+    const { request, signIn, ownerToken, organisationId } = await setUp()
+    const strangerToken = await signIn(`stranger-${crypto.randomUUID()}@example.com`)
+    const stranger = (await (await request('GET', '/me', { token: strangerToken })).json()) as MeResponse
+
+    const response = await request('POST', `/organisations/${organisationId}/owners`, {
+      token: ownerToken,
+      body: { userId: stranger.user.id },
+    })
+
+    expect(response.status).toBe(404)
+  })
+
+  it('should answer 403 to someone who is not an owner', async () => {
+    const { request, signIn, organisationId } = await setUp()
+    const strangerToken = await signIn(`not-owner-${crypto.randomUUID()}@example.com`)
+
+    const response = await request('POST', `/organisations/${organisationId}/owners`, {
+      token: strangerToken,
+      body: { userId: crypto.randomUUID() },
+    })
+
+    expect(response.status).toBe(403)
+  })
 })

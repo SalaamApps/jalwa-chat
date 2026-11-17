@@ -9,3 +9,6 @@ export const SIGN_IN_CODE_REQUESTS_PER_IP = { limit: 20, windowMs: 15 * 60 * 100
 export const SIGN_IN_ATTEMPTS_PER_IP = { limit: 30, windowMs: 15 * 60 * 1000 } // 30 every 15 mins
 // Each attempt counts, right or wrong, so guesses at a six-digit code stay at 10 in a million every 15 mins
 export const SIGN_IN_ATTEMPTS_PER_EMAIL = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
+
+// Open sign-up lets anyone signed in create an organisation, so one account cannot create them without end
+export const ORGANISATIONS_CREATED_PER_USER = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } // 5 a day
