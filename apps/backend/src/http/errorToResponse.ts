@@ -5,6 +5,9 @@ import AlreadyMemberError from '../errors/AlreadyMemberError.ts'
 import AppError from '../errors/AppError.ts'
 import CannotRemoveOwnerError from '../errors/CannotRemoveOwnerError.ts'
 import EditedElsewhereError from '../errors/EditedElsewhereError.ts'
+import FileAlreadyAttachedError from '../errors/FileAlreadyAttachedError.ts'
+import FileNotUploadedError from '../errors/FileNotUploadedError.ts'
+import FileTooLargeError from '../errors/FileTooLargeError.ts'
 import ForbiddenError from '../errors/ForbiddenError.ts'
 import HandleTakenError from '../errors/HandleTakenError.ts'
 import IdConflictError from '../errors/IdConflictError.ts'
@@ -32,6 +35,9 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof CannotRemoveOwnerError) return 409
   if (error instanceof IdConflictError) return 409
   if (error instanceof EditedElsewhereError) return 409
+  if (error instanceof FileNotUploadedError) return 409
+  if (error instanceof FileAlreadyAttachedError) return 409
+  if (error instanceof FileTooLargeError) return 413
   if (error instanceof InvalidCredentialsError) return 401
   if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429

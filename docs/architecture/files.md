@@ -1,0 +1,54 @@
+---
+title: Files
+sidebar_position: 9
+---
+
+# Files
+
+Files live in any S3-compatible storage. The database records each file and who uploaded it. The bytes go straight from the device to storage through signed URLs, never through the backend.
+
+## Uploading a file
+
+A device writes a message and its files in one local transaction, possibly while offline. So the device makes each file's id, and the bytes and the rows travel separately:
+
+1. The device asks for an upload URL with `POST /files` and `{ fileId, organisationId, contentType, sizeBytes }`. The backend records who asked in `app.file_upload` and answers with a URL signed for that size and type, valid for 5 minutes.
+2. The device uploads the bytes with `PUT` to that URL.
+3. The device's attachment row arrives, through an upload or `POST /messages/:id/attachments`. The backend reads the file's size from storage, writes `app.stored_file`, and writes the attachment with the size from storage. The size a device claims never counts.
+
+If the attachment row arrives before the file has finished uploading, it fails with `file_not_uploaded`. Over HTTP that answers `409`. The upload layer tries it again later rather than rejecting it.
+
+## Rules
+
+- A file is at most 100 MB, and a message has at most 10 files.
+- Only the person who asked for the upload URL may attach the file, and only to their own message. Anyone else gets `file_not_yours`.
+- A file is attached once. A second attachment naming it gets `file_already_attached`. Forwarding, which shares a file between messages, is the one exception.
+- A person may ask for 300 upload URLs an hour.
+
+## Downloading a file
+
+`GET /files/:id/download-url` answers with a URL valid for 5 minutes, after the same check as reading the message the file is attached to. Someone who cannot read that room gets `404`, as if the file did not exist.
+
+## Deleting
+
+Deleting a message deletes its attachment rows, so its files leave every device. The files stay in storage, and the archived revision lists their ids in `stored_file_ids`, so admins can still see them. A file leaves storage only when nothing points at it any more. That clean-up runs as a background job.
+
+## Storage usage
+
+`app.stored_file` holds one row per file in storage, with its organisation and the size read from storage. An organisation's usage is the sum of its rows where `deleted_at` is empty.
+
+## Configuration
+
+| Setting                | Meaning                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `S3_ENDPOINT`          | Where the backend reaches storage. Leave unset for AWS S3.                                         |
+| `S3_PUBLIC_ENDPOINT`   | Where devices reach storage, if different. A signed URL names the host it was signed for.          |
+| `S3_REGION`            | The region. Defaults to `us-east-1`.                                                               |
+| `S3_BUCKET`            | The bucket.                                                                                        |
+| `S3_ACCESS_KEY_ID`     | The access key.                                                                                    |
+| `S3_SECRET_ACCESS_KEY` | The secret key.                                                                                    |
+| `S3_FORCE_PATH_STYLE`  | `true` puts the bucket in the URL path, which most S3-compatible servers need. Defaults to `true`. |
+| `S3_CREATE_BUCKET`     | `true` creates the bucket on start if it is missing. For local development.                        |
+
+Files are stored under `organisations/<organisationId>/files/<fileId>`.
+
+Locally, Compose runs [RustFS](https://rustfs.com), an S3-compatible server, at http://localhost:9000, with its console at http://localhost:9001.

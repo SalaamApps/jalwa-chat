@@ -22,7 +22,7 @@ npm run test:unit -w @jalwa/backend              # one project
 cd apps/backend && npx vitest run tests/integration/rooms   # one folder
 ```
 
-Integration and e2e tests need Docker. Before they run, the tests start a disposable Postgres container, migrate a template database and stop the container at the end. Set `TEST_DATABASE_URL` to an admin connection string to use a Postgres you already run instead, as CI does.
+Integration and e2e tests need Docker. Before they run, the tests start a disposable Postgres container and a disposable RustFS container for file storage, migrate a template database, and stop both at the end. To use servers you already run, as CI does, set `TEST_DATABASE_URL` to an admin connection string and `TEST_S3_ENDPOINT` to an S3-compatible endpoint whose access key is `jalwa-test` and secret is `jalwa-test-secret`.
 
 ## A database per test file
 

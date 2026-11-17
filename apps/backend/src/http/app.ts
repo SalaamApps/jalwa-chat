@@ -7,6 +7,7 @@ import type { Mailer } from '../infra/mailer/Mailer.ts'
 import type { FileStorage } from '../infra/storage/FileStorage.ts'
 import errorToResponse from './errorToResponse.ts'
 import auth from './routes/auth.ts'
+import files from './routes/files.ts'
 import health from './routes/health.ts'
 import invites from './routes/invites.ts'
 import me from './routes/me.ts'
@@ -48,6 +49,7 @@ const createApp = ({ config, db, mailer, storage }: AppDependencies) => {
   app.route('/rooms', rooms)
   app.route('/invites', invites)
   app.route('/messages', messages)
+  app.route('/files', files)
 
   return app
 }

@@ -1,7 +1,9 @@
+import { ATTACHMENTS_PER_MESSAGE_MAX, MESSAGE_CONTENT_MAX_LENGTH } from '@jalwa/shared/limits'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import addAttachment from '../../domains/files/addAttachment.ts'
 import listMessages from '../../domains/messages/listMessages.ts'
 import postMessage from '../../domains/messages/postMessage.ts'
 import addRoomMembers from '../../domains/rooms/addRoomMembers.ts'
@@ -14,7 +16,7 @@ import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
 import requireSession from '../requireSession.ts'
-import { MessageContentSchema } from './messages.ts'
+import { AttachmentSchema } from './messages.ts'
 import { IdSchema, NameSchema } from '../validators.ts'
 
 const UpdateRoomSchema = z.object({
@@ -27,13 +29,19 @@ const AddRoomMembersSchema = z.object({
   userIds: z.array(IdSchema).min(1).max(500),
 })
 
-const PostMessageSchema = z.object({
-  id: IdSchema.optional(),
-  content: MessageContentSchema,
-  replyToMessageId: IdSchema.nullable().optional(),
-  threadId: IdSchema.nullable().optional(),
-  clientCreatedAt: z.coerce.date().optional(),
-})
+const PostMessageSchema = z
+  .object({
+    id: IdSchema.optional(),
+    content: z.string().trim().max(MESSAGE_CONTENT_MAX_LENGTH).default(''),
+    replyToMessageId: IdSchema.nullable().optional(),
+    threadId: IdSchema.nullable().optional(),
+    clientCreatedAt: z.coerce.date().optional(),
+    attachments: z.array(AttachmentSchema).max(ATTACHMENTS_PER_MESSAGE_MAX).default([]),
+  })
+  .refine((message) => message.content.length > 0 || message.attachments.length > 0, {
+    message: 'A message needs text or a file',
+    path: ['content'],
+  })
 
 const ListMessagesSchema = z.object({
   beforeSeq: z.coerce.number().int().positive().optional(),
@@ -91,13 +99,31 @@ const rooms = new Hono<ActorEnv>()
   })
   .post('/:roomId/messages', async (c) => {
     const roomId = parseIdParam(c, 'roomId', 'room')
-    const { id = crypto.randomUUID(), clientCreatedAt = new Date(), ...input } = await parseJson(c, PostMessageSchema)
+    const {
+      id = crypto.randomUUID(),
+      clientCreatedAt = new Date(),
+      attachments,
+      ...input
+    } = await parseJson(c, PostMessageSchema)
 
-    const message = await c.var.db
-      .transaction()
-      .execute((trx) => postMessage(trx, c.var.actor, { id, roomId, clientCreatedAt, ...input }))
+    // The message and its files commit together or not at all, as they do when a device uploads them
+    const result = await c.var.db.transaction().execute(async (trx) => {
+      const message = await postMessage(trx, c.var.actor, { id, roomId, clientCreatedAt, ...input })
+      const added = []
+      for (const [position, { id: attachmentId = crypto.randomUUID(), ...attachment }] of attachments.entries()) {
+        added.push(
+          await addAttachment(trx, c.var.actor, c.var.storage, {
+            id: attachmentId,
+            messageId: message.id,
+            position,
+            ...attachment,
+          }),
+        )
+      }
+      return { message, attachments: added }
+    })
 
-    return c.json({ message }, 201)
+    return c.json(result, 201)
   })
   .get('/:roomId/messages', async (c) => {
     const roomId = parseIdParam(c, 'roomId', 'room')

@@ -23,7 +23,7 @@ npm install
 docker compose up --build
 ```
 
-This starts Postgres, Mailpit and the backend. The backend runs its migrations when it starts, then listens on http://localhost:3000. Check it with:
+This starts Postgres, Mailpit, RustFS for file storage, and the backend. The backend runs its migrations when it starts, then listens on http://localhost:3000. Check it with:
 
 ```sh
 curl http://localhost:3000/health
@@ -31,12 +31,14 @@ curl http://localhost:3000/health
 
 Mailpit catches every email the backend sends, such as sign-in codes. Read them at http://localhost:8025.
 
+RustFS stores uploaded files. Its console is at http://localhost:9001, and the access key and secret are in `compose.yaml`.
+
 ## Run the backend on your machine
 
 To restart the backend on every change, run only Postgres in Docker:
 
 ```sh
-docker compose up -d postgres mailpit
+docker compose up -d postgres mailpit storage
 cp .env.example apps/backend/.env
 npm run dev -w @jalwa/backend
 ```
