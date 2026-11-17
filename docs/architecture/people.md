@@ -98,7 +98,7 @@ The triggers are `room_member_linked_account_has_main` and `workspace_member_lin
 
 ## Guests
 
-A guest is a workspace member with an end date, `expires_at`. Permission checks refuse a guest from the moment it passes, and the reconcile treats them as out of every room.
+A guest is a workspace member with an end date, `expires_at`. Permission checks refuse a guest from the moment it passes, and the reconcile treats them as out of every room. Every minute, the `end_guests` job takes guests whose time is up out of their workspace, as an admin removing them would. The audit log records it as `member.guest_ended`, with no actor.
 
 ## Suspension
 
