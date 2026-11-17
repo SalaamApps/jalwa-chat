@@ -2,6 +2,7 @@ import type { Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 import AppError from '../errors/AppError.ts'
+import ForbiddenError from '../errors/ForbiddenError.ts'
 import NotFoundError from '../errors/NotFoundError.ts'
 import TooManyRequestsError from '../errors/TooManyRequestsError.ts'
 import UnauthenticatedError from '../errors/UnauthenticatedError.ts'
@@ -11,6 +12,7 @@ import ValidationError from '../errors/ValidationError.ts'
 const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof ValidationError) return 422
   if (error instanceof UnauthenticatedError) return 401
+  if (error instanceof ForbiddenError) return 403
   if (error instanceof NotFoundError) return 404
   if (error instanceof TooManyRequestsError) return 429
   return 400

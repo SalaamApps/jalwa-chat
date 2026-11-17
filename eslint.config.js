@@ -23,6 +23,24 @@ export default tseslint.config(
     },
   },
   {
+    // Only the permissions module reads a role. Everything else names an action and calls can().
+    files: ['apps/*/src/**/*.ts', 'packages/*/src/**/*.ts'],
+    ignores: ['**/permissions/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "BinaryExpression[operator=/^[!=]==?$/]:has(MemberExpression[property.name='role'])",
+          message: 'Do not compare a role here. Name an action and call can() or assertCan().',
+        },
+        {
+          selector: "SwitchStatement > MemberExpression.discriminant[property.name='role']",
+          message: 'Do not switch on a role here. Name an action and call can() or assertCan().',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },
