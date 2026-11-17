@@ -1,0 +1,25 @@
+// Every permission check names one of these. What each target type means is in can.ts.
+export const ACTION_TARGETS = {
+  'organisation.edit': 'organisation',
+  'organisation.manage_owners': 'organisation',
+  'workspace.create': 'organisation',
+
+  'workspace.edit': 'workspace',
+  'room.create': 'workspace',
+  'member.list': 'workspace',
+  'member.invite': 'workspace',
+  'member.remove': 'workspace',
+  'label.manage': 'workspace',
+
+  'room.read_all': 'room',
+  'room.edit': 'room',
+  'room.label': 'room',
+  'room.add_member': 'room',
+  'room.leave': 'room',
+} as const
+
+export type Action = keyof typeof ACTION_TARGETS
+export type TargetType = (typeof ACTION_TARGETS)[Action]
+
+// Actions that only read. A read-only organisation still allows them.
+export const READ_ACTIONS: ReadonlySet<Action> = new Set<Action>(['member.list', 'room.read_all'])

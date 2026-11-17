@@ -48,4 +48,4 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run test:${{ matrix.project }} -w @jalwa/backend
+      - run: npm run test:${{ matrix.project }} --workspaces --if-present

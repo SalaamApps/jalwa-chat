@@ -1,0 +1,33 @@
+import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '../roles.ts'
+
+export type ActorOrganisation = {
+  role: OrganisationRole
+  status: MemberStatus
+  readOnlyAt: Date | null
+}
+
+export type ActorWorkspace = {
+  organisationId: string
+  role: WorkspaceRole
+  expiresAt: Date | null
+}
+
+export type ActorRoom = {
+  workspaceId: string
+  role: RoomRole
+}
+
+/**
+ * Every fact a permission check needs about the person acting, keyed by id. The backend loads it once per request.
+ */
+export type Actor = {
+  userId: string
+  organisations: ReadonlyMap<string, ActorOrganisation>
+  workspaces: ReadonlyMap<string, ActorWorkspace>
+  rooms: ReadonlyMap<string, ActorRoom>
+}
+
+export type Target =
+  | { type: 'organisation'; organisationId: string }
+  | { type: 'workspace'; organisationId: string; workspaceId: string }
+  | { type: 'room'; organisationId: string; workspaceId: string; roomId: string }
