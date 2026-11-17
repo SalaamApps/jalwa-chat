@@ -36,6 +36,7 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'message.post',
     'message.post_in_broadcast',
     'message.delete_any',
+    'message.react',
   ],
   [WorkspaceRole.member]: [],
 } as const satisfies Record<WorkspaceRole, readonly Action[]>
@@ -53,6 +54,7 @@ export const ROOM_ROLE_ACTIONS = {
     'message.post',
     'message.post_in_broadcast',
     'message.delete_any',
+    'message.react',
   ],
-  [RoomRole.member]: ['room.leave', 'room.read', 'message.post'],
+  [RoomRole.member]: ['room.leave', 'room.read', 'message.post', 'message.react'],
 } as const satisfies Record<RoomRole, readonly Action[]>

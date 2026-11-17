@@ -27,6 +27,7 @@ export const ACTION_TARGETS = {
   'message.post': 'room',
   'message.post_in_broadcast': 'room',
   'message.delete_any': 'room',
+  'message.react': 'room',
 } as const
 
 export type Action = keyof typeof ACTION_TARGETS
