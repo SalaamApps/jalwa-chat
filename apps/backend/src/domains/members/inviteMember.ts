@@ -7,7 +7,7 @@ import type { Database } from '../../database/types.ts'
 import AlreadyMemberError from '../../errors/AlreadyMemberError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import ValidationError from '../../errors/ValidationError.ts'
-import { INVITE_LIFETIME_MS, INVITES_PER_WORKSPACE } from '../../limits.ts'
+import { INVITE_LIFETIME_MS, INVITES_PER_ADDRESS, INVITES_PER_INVITER, INVITES_PER_WORKSPACE } from '../../limits.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import normaliseEmail from '../accounts/normaliseEmail.ts'
@@ -39,9 +39,10 @@ const inviteMember = async (
   if (!workspace) throw new NotFoundError('workspace')
 
   assertCan(actor, 'member.invite', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
-  await consumeRateLimit(trx, `invite:workspace:${workspaceId}`, INVITES_PER_WORKSPACE)
-
   const normalisedEmail = normaliseEmail(email)
+  await consumeRateLimit(trx, `invite:workspace:${workspaceId}`, INVITES_PER_WORKSPACE)
+  await consumeRateLimit(trx, `invite:inviter:${actor.userId}`, INVITES_PER_INVITER)
+  await consumeRateLimit(trx, `invite:address:${normalisedEmail}`, INVITES_PER_ADDRESS)
   const uniqueRoomIds = [...new Set(roomIds)]
 
   if (memberExpiresAt && memberExpiresAt.getTime() <= Date.now()) {

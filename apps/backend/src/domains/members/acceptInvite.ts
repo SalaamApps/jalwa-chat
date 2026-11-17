@@ -35,6 +35,16 @@ const acceptInvite = async (trx: Transaction<Database>, { userId, inviteId }: Ac
   if (invite.expires_at.getTime() <= Date.now()) throw new InviteUnavailableError()
   if (invite.member_expires_at && invite.member_expires_at.getTime() <= Date.now()) throw new InviteUnavailableError()
 
+  const workspace = await trx
+    .selectFrom('app.workspace')
+    .innerJoin('app.organisation', 'app.organisation.id', 'app.workspace.organisation_id')
+    .select('app.workspace.id')
+    .where('app.workspace.id', '=', invite.workspace_id)
+    .where('app.workspace.deleted_at', 'is', null)
+    .where('app.organisation.deleted_at', 'is', null)
+    .executeTakeFirst()
+  if (!workspace) throw new InviteUnavailableError()
+
   const roomRows = await trx
     .selectFrom('app.invite_room')
     .innerJoin('app.room', 'app.room.id', 'app.invite_room.room_id')

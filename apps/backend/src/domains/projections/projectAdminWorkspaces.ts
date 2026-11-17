@@ -5,7 +5,8 @@ import type { Transaction } from 'kysely'
 import type { Database } from '../../database/types.ts'
 
 /**
- * Recomputes the admin_workspace rows of one workspace: one for each active member whose role reads every room.
+ * Recomputes the admin_workspace rows of one workspace: one for each active member whose role reads every room. A
+ * guest whose end date has passed gets none.
  * Writes only the difference, so calling it twice changes nothing the second time.
  */
 const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId }: { workspaceId: string }) => {
@@ -20,6 +21,12 @@ const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId 
     .where('sync.workspace_member.workspace_id', '=', workspaceId)
     .where('sync.workspace_member.role', 'in', getWorkspaceRolesAllowing('room.read_all'))
     .where('sync.organisation_member.status', '=', MemberStatus.active)
+    .where((eb) =>
+      eb.or([
+        eb('sync.workspace_member.expires_at', 'is', null),
+        eb('sync.workspace_member.expires_at', '>', new Date()),
+      ]),
+    )
     .execute()
 
   const existing = await trx

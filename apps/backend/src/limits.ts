@@ -15,6 +15,9 @@ export const ORGANISATIONS_CREATED_PER_USER = { limit: 5, windowMs: 24 * 60 * 60
 
 export const INVITE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
 export const INVITES_PER_WORKSPACE = { limit: 500, windowMs: 24 * 60 * 60 * 1000 } // 500 a day
+export const INVITES_PER_INVITER = { limit: 200, windowMs: 24 * 60 * 60 * 1000 } // 200 a day
+// Open sign-up lets anyone make workspaces, so an address cannot be flooded with invites from many of them
+export const INVITES_PER_ADDRESS = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } // 5 a day
 
 export const MANAGED_PASSWORD_LENGTH = 10
 export const PASSWORD_SIGN_INS_PER_ACCOUNT = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
