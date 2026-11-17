@@ -118,6 +118,21 @@ export type AdminWorkspaceTable = {
   holds_all: Generated<boolean>
 }
 
+export type AuditEventTable = {
+  id: Generated<string>
+  organisation_id: string | null
+  workspace_id: string | null
+  // Null when the backend acted on its own, such as a job
+  actor_user_id: string | null
+
+  action: string
+  subject_type: string
+  subject_id: string
+  details: ColumnType<Record<string, unknown>, string | undefined, never>
+
+  created_at: CreatedAt
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -128,6 +143,7 @@ export type Database = {
   'app.workspace': WorkspaceTable
   'sync.workspace_member': WorkspaceMemberTable
   'sync.admin_workspace': AdminWorkspaceTable
+  'app.audit_event': AuditEventTable
 }
 
 export type User = Selectable<UserTable>
