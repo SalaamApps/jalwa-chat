@@ -52,3 +52,18 @@ Every error response has the same shape:
 ```
 
 `code` is stable, and the app can act on it. `message` is a sentence the app can show. A failed schema check has the code `validation_failed`, status `422`, and lists each field in `issues`.
+
+## Deleting an account
+
+Both app stores expect people to be able to delete their account in the app. `DELETE /me` deletes the signed-in email account:
+
+- It leaves every organisation and workspace, as if an admin had removed it. Its linked accounts leave the same rooms.
+- Every session ends.
+- Its email address, name and title are removed, and its address is free for a new account.
+- Copies of its name are removed from member rows and forwarded copies, so old messages show "Deleted user". The messages stay, and the admin archive keeps what it holds.
+- Its personal settings, saved messages, read cursors and hidden people go.
+
+Two cases are refused:
+
+- A managed account belongs to its organisation. It gets `403` with the code `managed_account`: "Your organisation manages this account. Ask an admin to delete it."
+- The last owner of an organisation gets `409` with the code `last_owner`: "Make someone else an owner first." Owners are admins of every workspace, so this also keeps every workspace with an admin.

@@ -15,6 +15,8 @@ import ForwardNotAllowedError from '../errors/ForwardNotAllowedError.ts'
 import HandleTakenError from '../errors/HandleTakenError.ts'
 import IdConflictError from '../errors/IdConflictError.ts'
 import InvalidCredentialsError from '../errors/InvalidCredentialsError.ts'
+import LastOwnerError from '../errors/LastOwnerError.ts'
+import ManagedAccountError from '../errors/ManagedAccountError.ts'
 import InvalidLinkError from '../errors/InvalidLinkError.ts'
 import InviteUnavailableError from '../errors/InviteUnavailableError.ts'
 import NotFoundError from '../errors/NotFoundError.ts'
@@ -50,6 +52,8 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof CannotHideAdminError) return 403
   if (error instanceof ForwardNotAllowedError) return 403
   if (error instanceof ForwardMismatchError) return 422
+  if (error instanceof LastOwnerError) return 409
+  if (error instanceof ManagedAccountError) return 403
   if (error instanceof InvalidCredentialsError) return 401
   if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429

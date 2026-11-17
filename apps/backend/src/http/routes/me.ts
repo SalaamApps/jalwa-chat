@@ -4,6 +4,7 @@ import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import deleteAccount from '../../domains/accounts/deleteAccount.ts'
 import findPendingInvites from '../../domains/members/findPendingInvites.ts'
 import setUserPreference from '../../domains/preferences/setUserPreference.ts'
 import parseJson from '../parseJson.ts'
@@ -80,6 +81,12 @@ me.put('/preference', requireActor, async (c) => {
   const id = makeKeyedId('user_preference', c.var.actor.userId)
 
   await c.var.db.transaction().execute((trx) => setUserPreference(trx, c.var.actor, { id, changes, updatedAt }))
+
+  return c.body(null, 204)
+})
+
+me.delete('/', requireActor, async (c) => {
+  await c.var.db.transaction().execute((trx) => deleteAccount(trx, c.var.actor))
 
   return c.body(null, 204)
 })
