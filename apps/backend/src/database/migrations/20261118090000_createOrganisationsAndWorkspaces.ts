@@ -55,6 +55,11 @@ export const up = async (db: Kysely<unknown>) => {
     .execute()
 
   await db.schema.createIndex('workspace_organisation_id').on('app.workspace').column('organisation_id').execute()
+  // Lets rows that name both a workspace and an organisation reference the pair, so they cannot disagree
+  await db.schema
+    .alterTable('app.workspace')
+    .addUniqueConstraint('workspace_id_organisation_id_unique', ['id', 'organisation_id'])
+    .execute()
 
   await db.schema
     .createTable('sync.workspace_member')
@@ -69,6 +74,12 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .addColumn('updated_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .addUniqueConstraint('workspace_member_workspace_user_unique', ['workspace_id', 'user_id'])
+    .addForeignKeyConstraint(
+      'workspace_member_workspace_organisation_fkey',
+      ['workspace_id', 'organisation_id'],
+      'app.workspace',
+      ['id', 'organisation_id'],
+    )
     .addCheckConstraint('workspace_member_not_linked_to_self', sql`linked_to_user_id IS DISTINCT FROM user_id`)
     .execute()
 
@@ -93,6 +104,12 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('organisation_id', 'uuid', (column) => column.notNull().references('app.organisation.id'))
     .addColumn('holds_all', 'boolean', (column) => column.notNull().defaultTo(true))
     .addUniqueConstraint('admin_workspace_user_workspace_unique', ['user_id', 'workspace_id'])
+    .addForeignKeyConstraint(
+      'admin_workspace_workspace_organisation_fkey',
+      ['workspace_id', 'organisation_id'],
+      'app.workspace',
+      ['id', 'organisation_id'],
+    )
     .execute()
 
   await db.schema

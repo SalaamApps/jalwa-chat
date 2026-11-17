@@ -24,6 +24,10 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .addColumn('updated_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .addColumn('deleted_at', 'timestamptz')
+    .addForeignKeyConstraint('room_workspace_organisation_fkey', ['workspace_id', 'organisation_id'], 'app.workspace', [
+      'id',
+      'organisation_id',
+    ])
     .execute()
 
   await db.schema.createIndex('room_workspace_id').on('app.room').column('workspace_id').execute()
@@ -89,6 +93,12 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('audience', sql`app.room_audience`, (column) => column.notNull())
     .addColumn('joined', 'boolean', (column) => column.notNull())
     .addUniqueConstraint('user_room_user_room_unique', ['user_id', 'room_id'])
+    .addForeignKeyConstraint(
+      'user_room_workspace_organisation_fkey',
+      ['workspace_id', 'organisation_id'],
+      'app.workspace',
+      ['id', 'organisation_id'],
+    )
     .execute()
 
   await db.schema.createIndex('user_room_room_id').on('sync.user_room').column('room_id').execute()
