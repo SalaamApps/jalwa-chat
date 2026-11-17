@@ -1,8 +1,10 @@
 import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import { WorkspaceRole } from '@jalwa/shared/roles'
+import { RoomAudience, RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import grantRoomAccess from '../rooms/grantRoomAccess.ts'
 import refreshWorkspaceAccess from './refreshWorkspaceAccess.ts'
 
 type AddOwnersToWorkspace = {
@@ -47,7 +49,27 @@ const addOwnersToWorkspace = async (
       .execute()
   }
 
-  await refreshWorkspaceAccess(trx, { workspaceId, userIds: owners.map((owner) => owner.user_id) })
+  const ownerUserIds = owners.map((owner) => owner.user_id)
+  await refreshWorkspaceAccess(trx, { workspaceId, userIds: ownerUserIds })
+
+  // An owner is in the workspace like anyone, so they are in its rooms for the whole workspace
+  const workspaceRooms = await trx
+    .selectFrom('app.room')
+    .select('id')
+    .where('workspace_id', '=', workspaceId)
+    .where('audience', '=', RoomAudience.workspace)
+    .where('deleted_at', 'is', null)
+    .orderBy('id')
+    .execute()
+
+  for (const room of workspaceRooms) {
+    await grantRoomAccess(trx, {
+      roomId: room.id,
+      userIds: ownerUserIds,
+      source: RoomMemberSource.workspace,
+      grantedByUserId: null,
+    })
+  }
 }
 
 export default addOwnersToWorkspace
