@@ -24,7 +24,7 @@ describe('createS3Storage', () => {
     const uploadUrl = await storage.createUploadUrl(key, { contentType: 'text/plain', sizeBytes: 2 })
     await fetch(uploadUrl, { method: 'PUT', body: 'hi', headers: { 'content-type': 'text/plain' } })
 
-    const downloadUrl = await storage.createDownloadUrl(key, { fileName: 'notes.txt' })
+    const downloadUrl = await storage.createDownloadUrl(key, { fileName: 'notes.txt', contentType: 'text/plain' })
     const download = await fetch(downloadUrl)
     expect(await download.text()).toBe('hi')
 
@@ -43,5 +43,15 @@ describe('createS3Storage', () => {
     })
 
     expect(response.ok).toBe(false)
+  })
+
+  it('should refuse an upload whose type differs from the one it was signed for', async () => {
+    const key = `test/${crypto.randomUUID()}`
+    const url = await storage.createUploadUrl(key, { contentType: 'image/png', sizeBytes: 6 })
+
+    const response = await fetch(url, { method: 'PUT', body: '<html>', headers: { 'content-type': 'text/html' } })
+
+    expect(response.ok).toBe(false)
+    expect(await storage.findObjectSize(key)).toBeNull()
   })
 })

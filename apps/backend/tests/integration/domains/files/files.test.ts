@@ -15,6 +15,7 @@ import FileTooLargeError from '../../../../src/errors/FileTooLargeError.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import IdConflictError from '../../../../src/errors/IdConflictError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
+import TooManyAttachmentsError from '../../../../src/errors/TooManyAttachmentsError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import createTestStorage from '../../../harness/createTestStorage.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -59,16 +60,19 @@ const setUp = async () => {
     return fileId
   }
 
-  const attach = (actor: Actor, storedFileId: string, { id = crypto.randomUUID(), messageId = message.id } = {}) =>
+  const attach = (
+    actor: Actor,
+    storedFileId: string,
+    { id = crypto.randomUUID(), messageId = message.id, position = 0 } = {},
+  ) =>
     run((trx) =>
       addAttachment(trx, actor, storage, {
         id,
         messageId,
         storedFileId,
-        position: 0,
         kind: AttachmentKind.file,
         name: 'notes.txt',
-        contentType: 'text/plain',
+        position,
       }),
     )
 
@@ -205,6 +209,68 @@ describe('addAttachment', () => {
   })
 })
 
+describe('the review fixes for files', () => {
+  it('should refuse a new upload URL for a file already attached', async () => {
+    const { organisation, jane, upload, attach } = await setUp()
+    const fileId = await upload(jane, 'abc')
+    await attach(jane, fileId)
+
+    await expect(
+      run((trx) =>
+        requestFileUpload(trx, jane, storage, {
+          fileId,
+          organisationId: organisation.id,
+          contentType: 'text/plain',
+          sizeBytes: 3,
+        }),
+      ),
+    ).rejects.toThrow(FileAlreadyAttachedError)
+  })
+
+  it('should refuse asking again for the same file with another size', async () => {
+    const { organisation, jane } = await setUp()
+    const fileId = crypto.randomUUID()
+    const request = (sizeBytes: number) =>
+      run((trx) =>
+        requestFileUpload(trx, jane, storage, {
+          fileId,
+          organisationId: organisation.id,
+          contentType: 'text/plain',
+          sizeBytes,
+        }),
+      )
+    await request(3)
+
+    await expect(request(3000)).rejects.toThrow(IdConflictError)
+  })
+
+  it('should hold a message to ten files', async () => {
+    const { jane, upload, attach } = await setUp()
+    const fileId = await upload(jane)
+
+    await expect(attach(jane, fileId, { position: 10 })).rejects.toThrow(TooManyAttachmentsError)
+  })
+
+  it('should count the same file on the same message as a replay, whatever id it came with', async () => {
+    const { jane, upload, attach } = await setUp()
+    const fileId = await upload(jane)
+    const first = await attach(jane, fileId)
+
+    const second = await attach(jane, fileId)
+
+    expect(second.id).toBe(first.id)
+  })
+
+  it('should take the content type from the upload, not from the attachment', async () => {
+    const { jane, upload, attach } = await setUp()
+    const fileId = await upload(jane)
+
+    const attachment = await attach(jane, fileId)
+
+    expect(attachment.content_type).toBe('text/plain')
+  })
+})
+
 describe('getFileDownloadUrl', () => {
   it('should give a member of the room a URL that downloads the file', async () => {
     const { jane, ownerActor, upload, attach } = await setUp()
@@ -213,7 +279,9 @@ describe('getFileDownloadUrl', () => {
 
     const url = await getFileDownloadUrl(testDatabase.db, ownerActor, storage, { fileId })
 
-    expect(await (await fetch(url)).text()).toBe('the contents')
+    const response = await fetch(url)
+    expect(await response.text()).toBe('the contents')
+    expect(response.headers.get('content-type')).toBe('text/plain')
   })
 
   it('should answer NotFoundError to someone who cannot read the room', async () => {

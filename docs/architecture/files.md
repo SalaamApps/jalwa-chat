@@ -11,9 +11,9 @@ Files live in any S3-compatible storage. The database records each file and who 
 
 A device writes a message and its files in one local transaction, possibly while offline. So the device makes each file's id, and the bytes and the rows travel separately:
 
-1. The device asks for an upload URL with `POST /files` and `{ fileId, organisationId, contentType, sizeBytes }`. The backend records who asked in `app.file_upload` and answers with a URL signed for that size and type, valid for 5 minutes.
+1. The device asks for an upload URL with `POST /files` and `{ fileId, organisationId, contentType, sizeBytes }`. The backend records who asked in `app.file_upload` and answers with a URL signed for that size and type, valid for 5 minutes. Storage refuses a body of another size or type.
 2. The device uploads the bytes with `PUT` to that URL.
-3. The device's attachment row arrives, through an upload or `POST /messages/:id/attachments`. The backend reads the file's size from storage, writes `app.stored_file`, and writes the attachment with the size from storage. The size a device claims never counts.
+3. The device's attachment row arrives, through an upload or `POST /messages/:id/attachments`. The backend reads the file's size from storage, writes `app.stored_file`, and writes the attachment with the size from storage and the type the URL was signed for. Nothing the device claims about the file counts.
 
 If the attachment row arrives before the file has finished uploading, it fails with `file_not_uploaded`. Over HTTP that answers `409`. The upload layer tries it again later rather than rejecting it.
 
@@ -21,16 +21,19 @@ If the attachment row arrives before the file has finished uploading, it fails w
 
 - A file is at most 100 MB, and a message has at most 10 files.
 - Only the person who asked for the upload URL may attach the file, and only to their own message. Anyone else gets `file_not_yours`.
-- A file is attached once. A second attachment naming it gets `file_already_attached`. Forwarding, which shares a file between messages, is the one exception.
+- A file is attached once. A second attachment naming it gets `file_already_attached`. Forwarding, which shares a file between messages, is the one exception. The same file on the same message again counts as a replay.
+- Once a file is attached, its id gets no new upload URL, so its bytes cannot be replaced. Asking again before then, with the same type and size, gives a fresh URL. A different type or size gets `id_conflict`.
+- An attachment's `position` runs from 0 to 9. A unique index on `(message_id, position)` holds a message to 10 files.
+- A file found over the limit in storage is deleted.
 - A person may ask for 300 upload URLs an hour.
 
 ## Downloading a file
 
-`GET /files/:id/download-url` answers with a URL valid for 5 minutes, after the same check as reading the message the file is attached to. Someone who cannot read that room gets `404`, as if the file did not exist.
+`GET /files/:id/download-url` answers with a URL valid for 5 minutes, after the same check as reading the message the file is attached to. The download is served with the type the file was uploaded as, and as an attachment with its name, so a browser saves it rather than showing it. Someone who cannot read that room gets `404`, as if the file did not exist.
 
 ## Deleting
 
-Deleting a message deletes its attachment rows, so its files leave every device. The files stay in storage, and the archived revision lists their ids in `stored_file_ids`, so admins can still see them. A file leaves storage only when nothing points at it any more. That clean-up runs as a background job.
+Deleting a message deletes its attachment rows, so its files leave every device. The files stay in storage, and the archived revision lists their ids in `stored_file_ids`, so admins can still see them. A file leaves storage only when nothing points at it any more. That clean-up runs as a background job, as does removing files that were uploaded and never attached.
 
 ## Storage usage
 
