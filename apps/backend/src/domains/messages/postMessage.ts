@@ -1,0 +1,103 @@
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import type { CanOptions } from '@jalwa/shared/permissions/can'
+import { RoomMemberSource } from '@jalwa/shared/rooms'
+import type { Transaction } from 'kysely'
+
+import type { Database, Message } from '../../database/types.ts'
+import IdConflictError from '../../errors/IdConflictError.ts'
+import ParentMissingError from '../../errors/ParentMissingError.ts'
+import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
+import grantRoomAccess from '../rooms/grantRoomAccess.ts'
+import lockRoom from '../rooms/lockRoom.ts'
+import assertCanPost from './assertCanPost.ts'
+import capClientTime from './capClientTime.ts'
+import getWeek from './getWeek.ts'
+import takeNextSeq from './takeNextSeq.ts'
+
+export type PostMessage = {
+  id: string
+  roomId: string
+  content: string
+  replyToMessageId?: string | null
+  threadId?: string | null
+  clientCreatedAt: Date
+}
+
+/**
+ * Posts a message with the id the device made. The backend takes the room's next seq under the room's lock and sets
+ * the week and the time it received the message. Posting the same message twice posts it once: the second time finds
+ * the author's own row and returns it.
+ *
+ * An admin who posts in a room they have not joined is added to it first, with the source `posted`.
+ */
+const postMessage = async (
+  trx: Transaction<Database>,
+  actor: Actor,
+  { id, roomId, content, replyToMessageId = null, threadId = null, clientCreatedAt }: PostMessage,
+  options: CanOptions = {},
+): Promise<Message> => {
+  const existing = await trx.selectFrom('sync.message').selectAll().where('id', '=', id).executeTakeFirst()
+  if (existing) {
+    if (existing.author_user_id === actor.userId && existing.room_id === roomId) return existing
+    throw new IdConflictError()
+  }
+
+  const { room: unlockedRoom, target } = await findRoomTargetOrFail(trx, roomId)
+  assertCanPost(actor, unlockedRoom, target, options)
+
+  // Granting takes the members' locks before the room's, so it comes before this transaction locks the room itself
+  if (!actor.rooms.has(roomId)) {
+    await grantRoomAccess(trx, {
+      roomId,
+      userIds: [actor.userId],
+      source: RoomMemberSource.posted,
+      grantedByUserId: actor.userId,
+    })
+  }
+
+  const room = await lockRoom(trx, roomId)
+
+  if (replyToMessageId) {
+    const parent = await trx
+      .selectFrom('sync.message')
+      .select('id')
+      .where('id', '=', replyToMessageId)
+      .where('room_id', '=', roomId)
+      .executeTakeFirst()
+    if (!parent) throw new ParentMissingError()
+  }
+
+  if (threadId) {
+    const root = await trx
+      .selectFrom('sync.message')
+      .select('id')
+      .where('id', '=', threadId)
+      .where('room_id', '=', roomId)
+      .where('thread_id', 'is', null)
+      .executeTakeFirst()
+    if (!root) throw new ParentMissingError()
+  }
+
+  const receivedAt = new Date()
+  const seq = await takeNextSeq(trx, roomId)
+
+  return trx
+    .insertInto('sync.message')
+    .values({
+      id,
+      room_id: roomId,
+      workspace_id: room.workspace_id,
+      seq,
+      week: getWeek(receivedAt),
+      author_user_id: actor.userId,
+      content,
+      reply_to_message_id: replyToMessageId,
+      thread_id: threadId,
+      client_created_at: capClientTime(clientCreatedAt, receivedAt),
+      created_at: receivedAt,
+    })
+    .returningAll()
+    .executeTakeFirstOrThrow()
+}
+
+export default postMessage
