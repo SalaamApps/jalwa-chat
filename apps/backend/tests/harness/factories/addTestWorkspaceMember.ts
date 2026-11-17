@@ -2,7 +2,7 @@ import { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/rol
 import type { Kysely } from 'kysely'
 
 import type { Database } from '../../../src/database/types.ts'
-import projectAdminWorkspaces from '../../../src/domains/projections/projectAdminWorkspaces.ts'
+import refreshWorkspaceAccess from '../../../src/domains/workspaces/refreshWorkspaceAccess.ts'
 import loadActor from '../../../src/permissions/loadActor.ts'
 import createTestUser from './createTestUser.ts'
 
@@ -49,7 +49,7 @@ const addTestWorkspaceMember = async (
       })
       .execute()
 
-    await projectAdminWorkspaces(trx, { workspaceId })
+    await refreshWorkspaceAccess(trx, { workspaceId, userIds: [user.id] })
   })
 
   return { userId: user.id, actor: await loadActor(db, user.id) }

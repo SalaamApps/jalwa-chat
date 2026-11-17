@@ -1,0 +1,44 @@
+import type { Transaction } from 'kysely'
+
+import type { Database } from '../../database/types.ts'
+import projectAdminWorkspaces from '../projections/projectAdminWorkspaces.ts'
+import projectRoomReaders from '../projections/projectRoomReaders.ts'
+import projectUserRooms from '../projections/projectUserRooms.ts'
+
+type RefreshWorkspaceAccess = {
+  workspaceId: string
+  userIds: string[]
+}
+
+/**
+ * Brings what people can read in a workspace in step after their workspace role changes. Someone who starts running
+ * the workspace gets every room on their list and loses their reader rows, since the workspace's bucket carries every
+ * room. Someone who stops gets them back for the rooms they are in.
+ */
+const refreshWorkspaceAccess = async (trx: Transaction<Database>, { workspaceId, userIds }: RefreshWorkspaceAccess) => {
+  if (userIds.length === 0) return
+
+  await projectAdminWorkspaces(trx, { workspaceId })
+
+  await trx
+    .updateTable('sync.room_member')
+    .set((eb) => ({
+      runs_workspace: eb
+        .exists(
+          eb
+            .selectFrom('sync.admin_workspace')
+            .select('sync.admin_workspace.id')
+            .whereRef('sync.admin_workspace.user_id', '=', 'sync.room_member.user_id')
+            .whereRef('sync.admin_workspace.workspace_id', '=', 'sync.room_member.workspace_id'),
+        )
+        .$castTo<boolean>(),
+    }))
+    .where('workspace_id', '=', workspaceId)
+    .where('user_id', 'in', userIds)
+    .execute()
+
+  await projectRoomReaders(trx, { workspaceId, userIds })
+  await projectUserRooms(trx, { workspaceId, userIds })
+}
+
+export default refreshWorkspaceAccess

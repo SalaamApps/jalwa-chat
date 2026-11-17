@@ -3,7 +3,7 @@ import { WorkspaceRole } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
-import projectAdminWorkspaces from '../projections/projectAdminWorkspaces.ts'
+import refreshWorkspaceAccess from './refreshWorkspaceAccess.ts'
 
 type AddOwnersToWorkspace = {
   workspaceId: string
@@ -47,7 +47,7 @@ const addOwnersToWorkspace = async (
       .execute()
   }
 
-  await projectAdminWorkspaces(trx, { workspaceId })
+  await refreshWorkspaceAccess(trx, { workspaceId, userIds: owners.map((owner) => owner.user_id) })
 }
 
 export default addOwnersToWorkspace

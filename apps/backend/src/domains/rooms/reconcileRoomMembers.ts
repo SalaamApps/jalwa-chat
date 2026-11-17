@@ -1,0 +1,142 @@
+import { getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import { MemberStatus } from '@jalwa/shared/roles'
+import type { Transaction } from 'kysely'
+
+import type { Database, Room } from '../../database/types.ts'
+import projectRoomReaders from '../projections/projectRoomReaders.ts'
+import projectUserRooms from '../projections/projectUserRooms.ts'
+import decideRoomMembers from './decideRoomMembers.ts'
+
+type ReconcileRoomMembers = {
+  // Only these people. Leave out to reconcile everyone with a source or a member row.
+  userIds?: string[]
+}
+
+/**
+ * Works out room_member from room_member_source for one room, then the members' own room list entries and reader
+ * rows. The only writer of room_member. Recomputes from the sources rather than patching, so running it twice is
+ * harmless and running it with no userIds repairs the whole room.
+ *
+ * The caller holds the room's lock, from lockRoom.
+ */
+const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { userIds }: ReconcileRoomMembers = {}) => {
+  if (userIds?.length === 0) return
+
+  const [sources, existing] = await Promise.all([
+    trx
+      .selectFrom('app.room_member_source')
+      .select(['user_id', 'role'])
+      .where('room_id', '=', room.id)
+      .$if(Boolean(userIds), (query) => query.where('user_id', 'in', userIds ?? []))
+      .execute(),
+    trx
+      .selectFrom('sync.room_member')
+      .select(['id', 'user_id', 'role', 'runs_workspace', 'name', 'title', 'left_at'])
+      .where('room_id', '=', room.id)
+      .$if(Boolean(userIds), (query) => query.where('user_id', 'in', userIds ?? []))
+      .execute(),
+  ])
+
+  const peopleIds = [...new Set([...sources.map((source) => source.user_id), ...existing.map((row) => row.user_id)])]
+  if (peopleIds.length === 0) return
+
+  // A person stays out of the room while they cannot be in its workspace: suspended, gone, or a guest whose time
+  // is up. Their sources stay, so access comes back as it was.
+  const people = await trx
+    .selectFrom('app.user')
+    .leftJoin('sync.workspace_member', (join) =>
+      join
+        .onRef('sync.workspace_member.user_id', '=', 'app.user.id')
+        .on('sync.workspace_member.workspace_id', '=', room.workspace_id),
+    )
+    .leftJoin('sync.organisation_member', (join) =>
+      join
+        .onRef('sync.organisation_member.user_id', '=', 'app.user.id')
+        .on('sync.organisation_member.organisation_id', '=', room.organisation_id),
+    )
+    .select([
+      'app.user.id',
+      'app.user.name',
+      'app.user.preferred_name',
+      'app.user.title',
+      'app.user.deleted_at',
+      'sync.workspace_member.role as workspace_role',
+      'sync.workspace_member.expires_at',
+      'sync.organisation_member.status',
+    ])
+    .where('app.user.id', 'in', peopleIds)
+    .execute()
+
+  const now = Date.now()
+  const workspaceRolesThatRun = new Set(getWorkspaceRolesAllowing('room.read_all'))
+
+  const changes = decideRoomMembers(
+    sources,
+    existing,
+    people.map((person) => ({
+      userId: person.id,
+      eligible:
+        !person.deleted_at &&
+        person.workspace_role !== null &&
+        person.status === MemberStatus.active &&
+        (!person.expires_at || person.expires_at.getTime() > now),
+      runsWorkspace: person.workspace_role !== null && workspaceRolesThatRun.has(person.workspace_role),
+      name: person.preferred_name ?? person.name,
+      title: person.title,
+    })),
+  )
+
+  const inserts = changes.flatMap((change) => (change.type === 'insert' ? [change] : []))
+  if (inserts.length > 0) {
+    await trx
+      .insertInto('sync.room_member')
+      .values(
+        inserts.map((change) => ({
+          room_id: room.id,
+          workspace_id: room.workspace_id,
+          user_id: change.userId,
+          role: change.role,
+          runs_workspace: change.runsWorkspace,
+          name: change.name,
+          title: change.title,
+        })),
+      )
+      .execute()
+  }
+
+  for (const change of changes) {
+    if (change.type === 'update') {
+      await trx
+        .updateTable('sync.room_member')
+        .set({
+          role: change.role,
+          runs_workspace: change.runsWorkspace,
+          name: change.name,
+          title: change.title,
+          left_at: null,
+          ...(change.rejoined ? { joined_at: new Date() } : {}),
+        })
+        .where('id', '=', change.id)
+        .execute()
+    }
+
+    if (change.type === 'leave') {
+      await trx.updateTable('sync.room_member').set({ left_at: new Date() }).where('id', '=', change.id).execute()
+    }
+
+    if (change.type === 'copy') {
+      await trx
+        .updateTable('sync.room_member')
+        .set({ name: change.name, title: change.title })
+        .where('id', '=', change.id)
+        .execute()
+    }
+  }
+
+  await projectRoomReaders(trx, { roomId: room.id, userIds: peopleIds })
+  await projectUserRooms(trx, { roomId: room.id, userIds: peopleIds })
+
+  return changes
+}
+
+export default reconcileRoomMembers
