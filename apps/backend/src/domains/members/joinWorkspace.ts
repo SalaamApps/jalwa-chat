@@ -5,6 +5,7 @@ import type { Transaction } from 'kysely'
 import type { Database } from '../../database/types.ts'
 import AlreadyMemberError from '../../errors/AlreadyMemberError.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
+import NotFoundError from '../../errors/NotFoundError.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
 import refreshWorkspaceAccess from '../workspaces/refreshWorkspaceAccess.ts'
 
@@ -56,31 +57,31 @@ const joinWorkspace = async (
 
   await refreshWorkspaceAccess(trx, { workspaceId, userIds: [userId] })
 
-  const workspaceRooms = await trx
+  const uniqueRoomIds = [...new Set(roomIds)]
+  const rooms = await trx
     .selectFrom('app.room')
-    .select('id')
+    .select(['id', 'audience'])
     .where('workspace_id', '=', workspaceId)
-    .where('audience', '=', RoomAudience.workspace)
     .where('deleted_at', 'is', null)
-    .orderBy('id')
+    .where((eb) =>
+      eb.or([
+        eb('audience', '=', RoomAudience.workspace),
+        ...(uniqueRoomIds.length > 0 ? [eb('id', 'in', uniqueRoomIds)] : []),
+      ]),
+    )
     .execute()
 
-  for (const room of workspaceRooms) {
-    await grantRoomAccess(trx, {
-      roomId: room.id,
-      userIds: [userId],
-      source: RoomMemberSource.workspace,
-      grantedByUserId: addedByUserId,
-    })
-  }
+  const givenRoomIds = new Set(uniqueRoomIds)
+  if (rooms.filter((room) => givenRoomIds.has(room.id)).length !== givenRoomIds.size) throw new NotFoundError('room')
 
-  for (const roomId of roomIds.toSorted()) {
-    await grantRoomAccess(trx, {
-      roomId,
-      userIds: [userId],
-      source: RoomMemberSource.direct,
-      grantedByUserId: addedByUserId,
-    })
+  // One pass in order of room id, so this never waits in a circle with another transaction locking the same rooms
+  const grants = rooms.flatMap((room) => [
+    ...(room.audience === RoomAudience.workspace ? [{ roomId: room.id, source: RoomMemberSource.workspace }] : []),
+    ...(givenRoomIds.has(room.id) ? [{ roomId: room.id, source: RoomMemberSource.direct }] : []),
+  ])
+
+  for (const grant of grants.toSorted((a, b) => a.roomId.localeCompare(b.roomId))) {
+    await grantRoomAccess(trx, { ...grant, userIds: [userId], grantedByUserId: addedByUserId })
   }
 }
 

@@ -1,4 +1,5 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
+import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import { MemberStatus } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
 
@@ -35,6 +36,8 @@ const setMemberSuspended = async (
     .set({ status, updated_at: new Date() })
     .where('organisation_id', '=', organisationId)
     .where('user_id', '=', userId)
+    // An owner is never suspended, so two owners cannot suspend each other and leave the organisation with none
+    .where('role', 'not in', getOrganisationRolesAllowing('organisation.manage_owners'))
     .executeTakeFirst()
   if (updated.numUpdatedRows === 0n) throw new NotFoundError('member')
 

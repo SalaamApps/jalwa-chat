@@ -3,6 +3,7 @@ import type { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import lockMembers from './lockMembers.ts'
 import lockRoom from './lockRoom.ts'
 import reconcileRoomMembers from './reconcileRoomMembers.ts'
 
@@ -22,6 +23,15 @@ const grantRoomAccess = async (
   trx: Transaction<Database>,
   { roomId, userIds, source, role, grantedByUserId }: GrantRoomAccess,
 ) => {
+  const target = await trx
+    .selectFrom('app.room')
+    .select(['organisation_id', 'workspace_id'])
+    .where('id', '=', roomId)
+    .executeTakeFirst()
+  if (target) {
+    await lockMembers(trx, { organisationId: target.organisation_id, workspaceId: target.workspace_id, userIds })
+  }
+
   const room = await lockRoom(trx, roomId)
   if (userIds.length === 0) return room
 
