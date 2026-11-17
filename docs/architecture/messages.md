@@ -1,0 +1,63 @@
+---
+title: Messages
+sidebar_position: 7
+---
+
+# Messages
+
+A message is only what a person wrote. Lines such as "Jane joined", files, polls, tasks and pins have tables of their own, so every write to a message means one thing: posting it, editing it or deleting it.
+
+## Ids and order
+
+The device makes a message's id, so the row it writes is the row that syncs back, and a reply can point at a message before it has synced.
+
+Order comes from `seq`, a number per room that the backend assigns. Posting a message locks the room's row and takes `app.room.last_seq + 1`, so two messages never share a number and there are no gaps. Room events share the same counter, so the room screen merges messages and events in one order, and a read cursor compares one number.
+
+The backend also sets:
+
+| Column              | Value                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `created_at`        | When the backend received the message.                                                                                         |
+| `client_created_at` | When the device says it was written, counted as no later than `created_at`, since a device clock can be wrong.                 |
+| `week`              | The Monday of the week the backend received it. A later stream can limit a device to recent weeks with no rewrite of old rows. |
+
+## Posting
+
+`postMessage` checks, in order:
+
+1. If a message with this id exists and is the author's own in this room, it returns that row. Posting the same message twice posts it once. If someone else's message has the id, it refuses with `id_conflict`.
+2. The person may post in the room. In a broadcast room, where `post_permission` is `admins`, only the room's admins and the workspace's admins may.
+3. A reply or thread reply names a message in the same room. A thread reply names a root message, not another reply. Otherwise it refuses with `parent_missing`.
+
+A workspace admin who posts in a room they have not joined is added to it with the source `posted`, so their name rides on a member row like anyone's. That writes no "joined" line.
+
+## Editing
+
+Only the author may edit, while they may still post in the room. The edit carries `editBaseAt`, the `edited_at` of the version it changed, or `null` for the original.
+
+- If the message has moved on since that version, the edit is refused with `edited_elsewhere` and the newer text stays. An edit made offline never undoes a newer one.
+- Sending the same edit twice applies it once.
+- The text before the edit goes to `app.message_revision`, the archive admins can read.
+
+## Deleting
+
+Deleting keeps the row and blanks its text, so what it said leaves every device, and its replies keep something to hang from. The archive keeps what it said.
+
+- The author may delete their own message, even after leaving the room.
+- The room's admins and the workspace's admins may delete anyone's. The audit log records it.
+- Deleting twice changes nothing.
+
+## Room events
+
+`sync.room_event` holds lines such as "Jane joined" and "Jane left". The reconcile writes them when membership changes, in the same transaction and with the next seq. An admin added only because they posted gets no "joined" line. An app that meets an event type it does not know shows nothing for it.
+
+## Routes
+
+| Route                      | What it does                                                             |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `POST /rooms/:id/messages` | Posts `{ id?, content, replyToMessageId?, threadId?, clientCreatedAt? }` |
+| `GET /rooms/:id/messages`  | Reads a page, newest first. `?limit=50&beforeSeq=120`                    |
+| `PATCH /messages/:id`      | Edits `{ content, editBaseAt, editedAt? }`                               |
+| `DELETE /messages/:id`     | Deletes                                                                  |
+
+The app reads messages from its own database and writes them through PowerSync uploads. These routes call the same actions, for clients without a local database.

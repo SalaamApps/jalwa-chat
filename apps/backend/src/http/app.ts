@@ -9,6 +9,7 @@ import auth from './routes/auth.ts'
 import health from './routes/health.ts'
 import invites from './routes/invites.ts'
 import me from './routes/me.ts'
+import messages from './routes/messages.ts'
 import createOrganisationRoutes from './routes/organisations.ts'
 import rooms from './routes/rooms.ts'
 import workspaces from './routes/workspaces.ts'
@@ -43,6 +44,7 @@ const createApp = ({ config, db, mailer }: AppDependencies) => {
   app.route('/workspaces', workspaces)
   app.route('/rooms', rooms)
   app.route('/invites', invites)
+  app.route('/messages', messages)
 
   return app
 }
