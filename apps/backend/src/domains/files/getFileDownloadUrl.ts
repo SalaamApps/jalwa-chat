@@ -25,6 +25,7 @@ const getFileDownloadUrl = async (
       'sync.attachment.workspace_id',
       'app.room.organisation_id',
       'app.stored_file.storage_key',
+      'app.stored_file.content_type',
     ])
     .where('sync.attachment.stored_file_id', '=', fileId)
     .where('app.room.deleted_at', 'is', null)
@@ -41,7 +42,10 @@ const getFileDownloadUrl = async (
   )
   if (!readable) throw new NotFoundError('file')
 
-  return storage.createDownloadUrl(readable.storage_key, { fileName: readable.name })
+  return storage.createDownloadUrl(readable.storage_key, {
+    fileName: readable.name,
+    contentType: readable.content_type,
+  })
 }
 
 export default getFileDownloadUrl

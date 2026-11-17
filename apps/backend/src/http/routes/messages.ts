@@ -14,7 +14,6 @@ import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
 import requireSession from '../requireSession.ts'
 import { IdSchema, NameSchema } from '../validators.ts'
-import { ContentTypeSchema } from './files.ts'
 
 export const MessageContentSchema = z.string().trim().min(1).max(MESSAGE_CONTENT_MAX_LENGTH)
 
@@ -23,13 +22,12 @@ export const AttachmentSchema = z.object({
   storedFileId: IdSchema,
   kind: z.enum(AttachmentKind),
   name: NameSchema.max(255),
-  contentType: ContentTypeSchema,
   width: z.number().int().positive().nullable().optional(),
   height: z.number().int().positive().nullable().optional(),
   durationMs: z.number().int().nonnegative().nullable().optional(),
 })
 
-const AddAttachmentSchema = AttachmentSchema.extend({ position: z.number().int().nonnegative().max(100) })
+const AddAttachmentSchema = AttachmentSchema.extend({ position: z.number().int().nonnegative() })
 
 const EditMessageSchema = z.object({
   content: MessageContentSchema,

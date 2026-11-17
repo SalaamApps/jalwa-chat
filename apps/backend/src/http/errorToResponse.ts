@@ -16,6 +16,7 @@ import InvalidLinkError from '../errors/InvalidLinkError.ts'
 import InviteUnavailableError from '../errors/InviteUnavailableError.ts'
 import NotFoundError from '../errors/NotFoundError.ts'
 import RoomMembershipLockedError from '../errors/RoomMembershipLockedError.ts'
+import TooManyAttachmentsError from '../errors/TooManyAttachmentsError.ts'
 import TooManyRequestsError from '../errors/TooManyRequestsError.ts'
 import UnauthenticatedError from '../errors/UnauthenticatedError.ts'
 import UsernameTakenError from '../errors/UsernameTakenError.ts'
@@ -38,6 +39,7 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof FileNotUploadedError) return 409
   if (error instanceof FileAlreadyAttachedError) return 409
   if (error instanceof FileTooLargeError) return 413
+  if (error instanceof TooManyAttachmentsError) return 422
   if (error instanceof InvalidCredentialsError) return 401
   if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429

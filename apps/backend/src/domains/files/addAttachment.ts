@@ -1,4 +1,4 @@
-import { FILE_MAX_BYTES } from '@jalwa/shared/limits'
+import { ATTACHMENTS_PER_MESSAGE_MAX, FILE_MAX_BYTES } from '@jalwa/shared/limits'
 import type { AttachmentKind } from '@jalwa/shared/messages'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
@@ -11,8 +11,9 @@ import FileNotYoursError from '../../errors/FileNotYoursError.ts'
 import FileTooLargeError from '../../errors/FileTooLargeError.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import IdConflictError from '../../errors/IdConflictError.ts'
+import TooManyAttachmentsError from '../../errors/TooManyAttachmentsError.ts'
 import type { FileStorage } from '../../infra/storage/FileStorage.ts'
-import assertCan from '../../permissions/assertCan.ts'
+import assertCanPost from '../messages/assertCanPost.ts'
 import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
 import getStorageKey from './getStorageKey.ts'
 
@@ -23,49 +24,49 @@ export type AddAttachment = {
   position: number
   kind: AttachmentKind
   name: string
-  contentType: string
   width?: number | null
   height?: number | null
   durationMs?: number | null
 }
 
 /**
- * Attaches an uploaded file to the actor's own message. The backend reads the file's size from storage, so the size
- * a device claims never counts. A file is attached only by whoever uploaded it, and only once. A file that has not
- * finished uploading fails with FileNotUploadedError, which the upload layer retries rather than rejects.
+ * Attaches an uploaded file to the actor's own message, while they may still post in its room. The size comes from
+ * storage and the type from the signed upload URL, so nothing the device claims about the file counts. A file is
+ * attached only by whoever uploaded it, and only once. The same file on the same message again counts as a replay.
+ * A file that has not finished uploading fails with FileNotUploadedError, which the upload layer retries rather than
+ * rejects.
  */
 const addAttachment = async (
   trx: Transaction<Database>,
   actor: Actor,
   storage: FileStorage,
-  {
-    id,
-    messageId,
-    storedFileId,
-    position,
-    kind,
-    name,
-    contentType,
-    width = null,
-    height = null,
-    durationMs = null,
-  }: AddAttachment,
+  { id, messageId, storedFileId, position, kind, name, width = null, height = null, durationMs = null }: AddAttachment,
   options: CanOptions = {},
 ) => {
-  const existing = await trx.selectFrom('sync.attachment').selectAll().where('id', '=', id).executeTakeFirst()
+  // Positions run from 0, and a unique index on (message_id, position) holds a message to this many files
+  if (!Number.isInteger(position) || position < 0 || position >= ATTACHMENTS_PER_MESSAGE_MAX) {
+    throw new TooManyAttachmentsError()
+  }
+
+  const { message, target } = await findReactableMessageOrFail(trx, messageId)
+  const [room, author] = await Promise.all([
+    trx.selectFrom('app.room').selectAll().where('id', '=', message.room_id).executeTakeFirstOrThrow(),
+    trx.selectFrom('sync.message').select('author_user_id').where('id', '=', messageId).executeTakeFirstOrThrow(),
+  ])
+  if (author.author_user_id !== actor.userId) throw new ForbiddenError()
+  assertCanPost(actor, room, target, options)
+
+  const existing = await trx
+    .selectFrom('sync.attachment')
+    .selectAll()
+    .where((eb) =>
+      eb.or([eb('id', '=', id), eb.and([eb('message_id', '=', messageId), eb('stored_file_id', '=', storedFileId)])]),
+    )
+    .executeTakeFirst()
   if (existing) {
     if (existing.message_id === messageId && existing.stored_file_id === storedFileId) return existing
     throw new IdConflictError()
   }
-
-  const { message, target } = await findReactableMessageOrFail(trx, messageId)
-  const author = await trx
-    .selectFrom('sync.message')
-    .select('author_user_id')
-    .where('id', '=', messageId)
-    .executeTakeFirstOrThrow()
-  if (author.author_user_id !== actor.userId) throw new ForbiddenError()
-  assertCan(actor, 'file.upload', { type: 'organisation', organisationId: target.organisationId }, options)
 
   const upload = await trx
     .selectFrom('app.file_upload')
@@ -90,7 +91,10 @@ const addAttachment = async (
     const storageKey = getStorageKey(upload.organisation_id, storedFileId)
     const sizeBytes = await storage.findObjectSize(storageKey)
     if (sizeBytes === null) throw new FileNotUploadedError()
-    if (sizeBytes > FILE_MAX_BYTES) throw new FileTooLargeError()
+    if (sizeBytes > FILE_MAX_BYTES) {
+      await storage.deleteObject(storageKey)
+      throw new FileTooLargeError()
+    }
 
     storedFile = await trx
       .insertInto('app.stored_file')
@@ -118,7 +122,7 @@ const addAttachment = async (
       position,
       kind,
       name,
-      content_type: contentType,
+      content_type: storedFile.content_type,
       size_bytes: storedFile.size_bytes,
       width,
       height,
