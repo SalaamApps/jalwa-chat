@@ -6,6 +6,7 @@ import type { Transaction } from 'kysely'
 import type { Database, Message } from '../../database/types.ts'
 import IdConflictError from '../../errors/IdConflictError.ts'
 import ParentMissingError from '../../errors/ParentMissingError.ts'
+import loadActor from '../../permissions/loadActor.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
 import lockRoom from '../rooms/lockRoom.ts'
@@ -38,11 +39,15 @@ const postMessage = async (
   { id, roomId, content, replyToMessageId = null, threadId = null, clientCreatedAt }: PostMessage,
   options: CanOptions = {},
 ): Promise<Message> => {
-  const existing = await trx.selectFrom('sync.message').selectAll().where('id', '=', id).executeTakeFirst()
-  if (existing) {
+  const findReplay = async () => {
+    const existing = await trx.selectFrom('sync.message').selectAll().where('id', '=', id).executeTakeFirst()
+    if (!existing) return null
     if (existing.author_user_id === actor.userId && existing.room_id === roomId) return existing
     throw new IdConflictError()
   }
+
+  const replay = await findReplay()
+  if (replay) return replay
 
   const { room: unlockedRoom, target } = await findRoomTargetOrFail(trx, roomId)
   assertCanPost(actor, unlockedRoom, target, options)
@@ -58,6 +63,13 @@ const postMessage = async (
   }
 
   const room = await lockRoom(trx, roomId)
+
+  // A replay sent while the first attempt was still writing finds its row once the first attempt lets go of the lock
+  const lateReplay = await findReplay()
+  if (lateReplay) return lateReplay
+
+  // Who is in the room may have changed while this waited for the lock, so the check runs again on what is true now
+  assertCanPost(await loadActor(trx, actor.userId), room, target, options)
 
   if (replyToMessageId) {
     const parent = await trx
