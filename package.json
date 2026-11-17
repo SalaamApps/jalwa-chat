@@ -10,7 +10,10 @@
     "node": ">=24"
   },
   "devDependencies": {
-    "prettier": "^3.10.1"
+    "@types/node": "^24.19.2",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "prettier": "^3.10.1",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "scripts": {
     "format": "prettier --write .",
