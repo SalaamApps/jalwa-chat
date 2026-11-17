@@ -1,0 +1,38 @@
+import { randomInt } from 'node:crypto'
+
+import type { Kysely } from 'kysely'
+
+import type { Database } from '../../database/types.ts'
+import type { Mailer } from '../../infra/mailer/Mailer.ts'
+import { SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_LIFETIME_MS, SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
+import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
+import hashSecret from './hashSecret.ts'
+import normaliseEmail from './normaliseEmail.ts'
+
+type RequestSignInCode = {
+  email: string
+}
+
+/**
+ * Emails a one-time code to the address. Works the same whether or not an account exists, so the response never
+ * tells anyone which addresses have one. The account is made when the code is used.
+ */
+const requestSignInCode = async (db: Kysely<Database>, mailer: Mailer, { email }: RequestSignInCode) => {
+  const normalisedEmail = normaliseEmail(email)
+  await consumeRateLimit(db, `sign_in_code:email:${normalisedEmail}`, SIGN_IN_CODE_REQUESTS_PER_EMAIL)
+
+  const code = String(randomInt(0, 10 ** SIGN_IN_CODE_LENGTH)).padStart(SIGN_IN_CODE_LENGTH, '0')
+
+  await db
+    .insertInto('app.sign_in_code')
+    .values({
+      email: normalisedEmail,
+      code_hash: hashSecret(`${normalisedEmail}:${code}`),
+      expires_at: new Date(Date.now() + SIGN_IN_CODE_LIFETIME_MS),
+    })
+    .execute()
+
+  await mailer.send({ to: normalisedEmail, subject: 'Your Jalwa sign-in code', text: `Your code is ${code}` })
+}
+
+export default requestSignInCode
