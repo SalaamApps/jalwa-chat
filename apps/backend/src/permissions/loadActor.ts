@@ -8,7 +8,7 @@ import type { Database } from '../database/types.ts'
  * action that changes the actor's own access loads them again.
  */
 const loadActor = async (db: Kysely<Database> | Transaction<Database>, userId: string): Promise<Actor> => {
-  const [organisationRows, workspaceRows] = await Promise.all([
+  const [organisationRows, workspaceRows, roomRows] = await Promise.all([
     db
       .selectFrom('sync.organisation_member')
       .innerJoin('app.organisation', 'app.organisation.id', 'sync.organisation_member.organisation_id')
@@ -33,6 +33,14 @@ const loadActor = async (db: Kysely<Database> | Transaction<Database>, userId: s
       .where('sync.workspace_member.user_id', '=', userId)
       .where('app.workspace.deleted_at', 'is', null)
       .execute(),
+    db
+      .selectFrom('sync.room_member')
+      .innerJoin('app.room', 'app.room.id', 'sync.room_member.room_id')
+      .select(['sync.room_member.room_id', 'sync.room_member.workspace_id', 'sync.room_member.role'])
+      .where('sync.room_member.user_id', '=', userId)
+      .where('sync.room_member.left_at', 'is', null)
+      .where('app.room.deleted_at', 'is', null)
+      .execute(),
   ])
 
   const organisations = new Map<string, ActorOrganisation>(
@@ -47,7 +55,9 @@ const loadActor = async (db: Kysely<Database> | Transaction<Database>, userId: s
       { organisationId: row.organisation_id, role: row.role, expiresAt: row.expires_at },
     ]),
   )
-  const rooms = new Map<string, ActorRoom>()
+  const rooms = new Map<string, ActorRoom>(
+    roomRows.map((row) => [row.room_id, { workspaceId: row.workspace_id, role: row.role }]),
+  )
 
   return { userId, organisations, workspaces, rooms }
 }

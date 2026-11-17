@@ -15,6 +15,8 @@ export const ACTION_TARGETS = {
   'room.edit': 'room',
   'room.label': 'room',
   'room.add_member': 'room',
+  'room.remove_member': 'room',
+  'room.set_admin': 'room',
   'room.leave': 'room',
 } as const
 

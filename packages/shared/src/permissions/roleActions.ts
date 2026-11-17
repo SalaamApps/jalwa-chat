@@ -21,12 +21,21 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'room.edit',
     'room.label',
     'room.add_member',
+    'room.remove_member',
+    'room.set_admin',
   ],
   [WorkspaceRole.member]: [],
 } as const satisfies Record<WorkspaceRole, readonly Action[]>
 
 // A room role's actions apply to that room only
 export const ROOM_ROLE_ACTIONS = {
-  [RoomRole.admin]: ['room.edit', 'room.label', 'room.add_member', 'room.leave'],
+  [RoomRole.admin]: [
+    'room.edit',
+    'room.label',
+    'room.add_member',
+    'room.remove_member',
+    'room.set_admin',
+    'room.leave',
+  ],
   [RoomRole.member]: ['room.leave'],
 } as const satisfies Record<RoomRole, readonly Action[]>
