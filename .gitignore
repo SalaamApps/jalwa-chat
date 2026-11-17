@@ -6,3 +6,6 @@ coverage/
 !.env.example
 .DS_Store
 *.log
+
+# The PowerSync CLI's local stack reads this. It only holds local development defaults.
+!powersync/docker/.env
