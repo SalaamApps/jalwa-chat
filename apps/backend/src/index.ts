@@ -6,6 +6,8 @@ import migrateToLatest from './database/migrateToLatest.ts'
 import createApp from './http/app.ts'
 import createSmtpMailer from './infra/mailer/createSmtpMailer.ts'
 import createS3Storage from './infra/storage/createS3Storage.ts'
+import ensureRecurringJobs from './jobs/ensureRecurringJobs.ts'
+import startWorker from './jobs/startWorker.ts'
 
 const db = createDatabase(config.DATABASE_URL)
 await migrateToLatest(db)
@@ -25,13 +27,18 @@ if (config.S3_CREATE_BUCKET) await ensureBucket()
 
 const app = createApp({ config, db, mailer, storage })
 
+await ensureRecurringJobs(db)
+const stopWorker = startWorker({ db, mailer, storage })
+
 const server = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
   console.log(`[SERVER] Listening on port ${info.port}`)
 })
 
 const shutDown = () => {
   console.log('[SERVER] Shutting down')
-  server.close(() => void db.destroy())
+  server.close(() => {
+    void stopWorker().then(() => db.destroy())
+  })
 }
 
 process.on('SIGTERM', shutDown)

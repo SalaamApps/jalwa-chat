@@ -498,6 +498,29 @@ export type MessageForwardTable = {
   original_created_at: Date
 }
 
+export type JobLane = 'urgent' | 'bulk'
+
+export type JobTable = {
+  id: Generated<string>
+
+  // Which file in src/jobs/kinds runs it
+  kind: string
+  // urgent for anything a person waits for, bulk for imports, reconciles and repairs
+  lane: JobLane
+  payload: ColumnType<unknown, string, string>
+  key: string | null
+
+  due_at: Generated<Date>
+  attempts: Generated<number>
+  max_attempts: number
+  // The lease. A worker that dies leaves the job to run again once it passes.
+  locked_until: Date | null
+  failed_at: Date | null
+  last_error: string | null
+
+  created_at: CreatedAt
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -535,6 +558,7 @@ export type Database = {
   'sync.saved_message': SavedMessageTable
   'sync.hidden_person': HiddenPersonTable
   'sync.message_forward': MessageForwardTable
+  'app.job': JobTable
 }
 
 export type User = Selectable<UserTable>

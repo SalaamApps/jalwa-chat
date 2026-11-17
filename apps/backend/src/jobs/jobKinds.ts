@@ -1,0 +1,12 @@
+import type { JobKind } from './JobKind.ts'
+import cleanUpJob from './kinds/cleanUpJob.ts'
+import projectRoomReceiptsJob from './kinds/projectRoomReceiptsJob.ts'
+import sendEmailJob from './kinds/sendEmailJob.ts'
+
+// Every kind of job, by name. A job whose kind is missing here fails, so a kind is never removed while jobs of it
+// may still be waiting.
+const JOB_KINDS = new Map<string, JobKind>(
+  [sendEmailJob, projectRoomReceiptsJob, cleanUpJob].map((kind) => [kind.name, kind]),
+)
+
+export default JOB_KINDS
