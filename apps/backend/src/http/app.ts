@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { Kysely } from 'kysely'
 
 import type { Database } from '../database/types.ts'
+import errorToResponse from './errorToResponse.ts'
 import health from './routes/health.ts'
 
 export type AppEnv = {
@@ -21,6 +22,9 @@ const createApp = ({ db }: CreateAppOptions) => {
     c.set('db', db)
     await next()
   })
+
+  app.onError(errorToResponse)
+  app.notFound((c) => c.json({ error: { code: 'not_found', message: 'There is nothing at this address.' } }, 404))
 
   app.route('/health', health)
 
