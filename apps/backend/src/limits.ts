@@ -27,3 +27,9 @@ export const BLOCKED_WORDS_MAX_COUNT = 1000
 export const BLOCKED_WORD_MAX_LENGTH = 50
 
 export const FILE_UPLOADS_PER_USER = { limit: 300, windowMs: 60 * 60 * 1000 } // 300 an hour
+
+// A local transaction that fails unexpectedly this often, over at least this long, is parked as a rejected write
+export const UPLOAD_PARK_AFTER_FAILURES = 5
+export const UPLOAD_PARK_AFTER_MS = 10 * 60 * 1000 // 10 mins
+export const WRITE_REJECTION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
+export const UPLOAD_ENTRIES_PER_USER = { limit: 5000, windowMs: 60 * 1000 } // 5,000 a minute

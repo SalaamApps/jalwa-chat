@@ -2,6 +2,7 @@ import { sql } from 'kysely'
 import { z } from 'zod'
 
 import getStorageKey from '../../domains/files/getStorageKey.ts'
+import { WRITE_REJECTION_LIFETIME_MS } from '../../limits.ts'
 import defineJobKind from '../JobKind.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -11,8 +12,8 @@ const FINISHED_INVITE_KEEP_MS = 90 * DAY_MS
 const BATCH_SIZE = 500
 
 /**
- * Removes what has outlived its use: rate-limit windows that ended, old sign-in codes, and uploads that were never
- * attached, with their bytes in storage. Each step is its own statement, so one failing does not undo the others.
+ * Removes what has outlived its use: rate-limit windows that ended, old sign-in codes, rejected writes nobody
+ * dismissed within 30 days, and uploads that were never attached, with their bytes in storage. Each step is its own statement, so one failing does not undo the others.
  */
 const cleanUpJob = defineJobKind({
   name: 'clean_up',
@@ -33,6 +34,10 @@ const cleanUpJob = defineJobKind({
     await db
       .deleteFrom('app.sign_in_code')
       .where('created_at', '<', new Date(now - SIGN_IN_CODE_KEEP_MS))
+      .execute()
+    await db
+      .deleteFrom('sync.write_rejection')
+      .where('created_at', '<', new Date(now - WRITE_REJECTION_LIFETIME_MS))
       .execute()
     await db
       .deleteFrom('app.invite')

@@ -521,6 +521,35 @@ export type JobTable = {
   created_at: CreatedAt
 }
 
+export type WriteRejectionTable = {
+  id: Generated<string>
+  user_id: string
+  client_id: string
+  transaction_id: number | null
+
+  table_name: string
+  row_id: string
+  operation: string
+  reason_code: string
+  // A sentence the app can show
+  reason: string
+  // What the device sent, so the person can copy it or try again
+  content: ColumnType<Record<string, unknown> | null, string | null, never>
+
+  created_at: CreatedAt
+}
+
+export type UploadFailureTable = {
+  client_id: string
+  transaction_id: number
+  user_id: string
+
+  attempts: number
+  first_failed_at: Date
+  last_failed_at: Date
+  last_error: string
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -559,6 +588,8 @@ export type Database = {
   'sync.hidden_person': HiddenPersonTable
   'sync.message_forward': MessageForwardTable
   'app.job': JobTable
+  'sync.write_rejection': WriteRejectionTable
+  'app.upload_failure': UploadFailureTable
 }
 
 export type User = Selectable<UserTable>

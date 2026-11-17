@@ -26,6 +26,7 @@ import RoomMembershipLockedError from '../errors/RoomMembershipLockedError.ts'
 import TooManyAttachmentsError from '../errors/TooManyAttachmentsError.ts'
 import TooManyRequestsError from '../errors/TooManyRequestsError.ts'
 import UnauthenticatedError from '../errors/UnauthenticatedError.ts'
+import UpgradeRequiredError from '../errors/UpgradeRequiredError.ts'
 import UsernameTakenError from '../errors/UsernameTakenError.ts'
 import ValidationError from '../errors/ValidationError.ts'
 
@@ -57,6 +58,7 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof InvalidCredentialsError) return 401
   if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429
+  if (error instanceof UpgradeRequiredError) return 426
   return 400
 }
 
