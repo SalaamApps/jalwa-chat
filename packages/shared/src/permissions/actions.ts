@@ -4,6 +4,7 @@ export const ACTION_TARGETS = {
   'organisation.manage_owners': 'organisation',
   'workspace.create': 'organisation',
   'message.delete_own': 'organisation',
+  'blocked_word.manage': 'organisation',
   'member.suspend': 'organisation',
 
   'workspace.edit': 'workspace',

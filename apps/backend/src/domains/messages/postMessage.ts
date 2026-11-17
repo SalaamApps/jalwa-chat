@@ -10,6 +10,8 @@ import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
 import lockRoom from '../rooms/lockRoom.ts'
 import assertCanPost from './assertCanPost.ts'
+import censorText from '../safety/censorText.ts'
+import loadBlockedWords from '../safety/loadBlockedWords.ts'
 import capClientTime from './capClientTime.ts'
 import getWeek from './getWeek.ts'
 import takeNextSeq from './takeNextSeq.ts'
@@ -78,6 +80,8 @@ const postMessage = async (
     if (!root) throw new ParentMissingError()
   }
 
+  // The original text is never stored, so the censored text is what the archive and every device get
+  const censoredContent = censorText(content, await loadBlockedWords(trx, room.organisation_id))
   const receivedAt = new Date()
   const seq = await takeNextSeq(trx, roomId)
 
@@ -90,7 +94,7 @@ const postMessage = async (
       seq,
       week: getWeek(receivedAt),
       author_user_id: actor.userId,
-      content,
+      content: censoredContent,
       reply_to_message_id: replyToMessageId,
       thread_id: threadId,
       client_created_at: capClientTime(clientCreatedAt, receivedAt),

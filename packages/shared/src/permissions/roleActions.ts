@@ -10,6 +10,7 @@ export const ORGANISATION_ROLE_ACTIONS = {
     'workspace.create',
     'member.suspend',
     'message.delete_own',
+    'blocked_word.manage',
   ],
   [OrganisationRole.member]: ['message.delete_own'],
 } as const satisfies Record<OrganisationRole, readonly Action[]>

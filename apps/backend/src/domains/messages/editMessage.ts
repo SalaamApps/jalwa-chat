@@ -8,6 +8,8 @@ import EditedElsewhereError from '../../errors/EditedElsewhereError.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import MessageDeletedError from '../../errors/MessageDeletedError.ts'
 import assertCanPost from './assertCanPost.ts'
+import censorText from '../safety/censorText.ts'
+import loadBlockedWords from '../safety/loadBlockedWords.ts'
 import capClientTime from './capClientTime.ts'
 import findMessageOrFail from './findMessageOrFail.ts'
 
@@ -38,8 +40,10 @@ const editMessage = async (
   assertCanPost(actor, room, target, options)
   if (message.deleted_at) throw new MessageDeletedError()
 
+  // The original text is never stored, so the censored text is what the archive and every device get
+  const censoredContent = censorText(content, await loadBlockedWords(trx, room.organisation_id))
   const cappedEditedAt = capClientTime(editedAt, new Date())
-  if (sameTime(message.edited_at, cappedEditedAt) && message.content === content) return message
+  if (sameTime(message.edited_at, cappedEditedAt) && message.content === censoredContent) return message
   if (!sameTime(message.edited_at, editBaseAt)) throw new EditedElsewhereError()
 
   await trx
@@ -56,7 +60,7 @@ const editMessage = async (
 
   return trx
     .updateTable('sync.message')
-    .set({ content, edited_at: cappedEditedAt })
+    .set({ content: censoredContent, edited_at: cappedEditedAt })
     .where('id', '=', messageId)
     .returningAll()
     .executeTakeFirstOrThrow()

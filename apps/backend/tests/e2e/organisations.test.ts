@@ -162,3 +162,49 @@ describe('owners over HTTP', () => {
     expect(response.status).toBe(403)
   })
 })
+
+describe('blocked words over HTTP', () => {
+  it('should let an owner set the words, and censor messages with them', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('words-owner@example.com')
+    const created = (await (
+      await request('POST', '/organisations', { token, body: createBody('words-school') })
+    ).json()) as {
+      organisation: { id: string }
+      workspace: { id: string }
+    }
+    const room = (
+      (await (
+        await request('POST', `/workspaces/${created.workspace.id}/rooms`, { token, body: { name: 'Staff' } })
+      ).json()) as { room: { id: string } }
+    ).room
+
+    const putResponse = await request('PUT', `/organisations/${created.organisation.id}/blocked-words`, {
+      token,
+      body: { words: ['Rude'] },
+    })
+    expect(await putResponse.json()).toEqual({ words: ['rude'] })
+
+    const posted = (await (
+      await request('POST', `/rooms/${room.id}/messages`, { token, body: { content: 'so rude' } })
+    ).json()) as { message: { content: string } }
+    expect(posted.message.content).toBe('so ****')
+  })
+
+  it('should refuse a phrase with spaces', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('words-owner-2@example.com')
+    const created = (await (
+      await request('POST', '/organisations', { token, body: createBody('words-school-2') })
+    ).json()) as {
+      organisation: { id: string }
+    }
+
+    const response = await request('PUT', `/organisations/${created.organisation.id}/blocked-words`, {
+      token,
+      body: { words: ['two words'] },
+    })
+
+    expect(response.status).toBe(422)
+  })
+})

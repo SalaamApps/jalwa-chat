@@ -22,3 +22,6 @@ export const INVITES_PER_ADDRESS = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } /
 export const MANAGED_PASSWORD_LENGTH = 10
 export const PASSWORD_SIGN_INS_PER_ACCOUNT = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
 export const PASSWORD_SIGN_INS_PER_IP = { limit: 30, windowMs: 15 * 60 * 1000 } // 30 every 15 mins
+
+export const BLOCKED_WORDS_MAX_COUNT = 1000
+export const BLOCKED_WORD_MAX_LENGTH = 50

@@ -288,6 +288,15 @@ export type MessageRevisionTable = {
   created_at: CreatedAt
 }
 
+export type BlockedWordListTable = {
+  organisation_id: string
+
+  words: string[]
+  updated_by_user_id: string | null
+
+  updated_at: UpdatedAt
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -310,6 +319,7 @@ export type Database = {
   'sync.message': MessageTable
   'sync.room_event': RoomEventTable
   'app.message_revision': MessageRevisionTable
+  'app.blocked_word_list': BlockedWordListTable
 }
 
 export type User = Selectable<UserTable>

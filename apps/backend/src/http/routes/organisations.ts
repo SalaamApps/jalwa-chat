@@ -1,12 +1,15 @@
+import can from '@jalwa/shared/permissions/can'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
 import setMemberSuspended from '../../domains/members/setMemberSuspended.ts'
 import addOwner from '../../domains/organisations/addOwner.ts'
+import setBlockedWords from '../../domains/safety/setBlockedWords.ts'
+import ForbiddenError from '../../errors/ForbiddenError.ts'
 import createOrganisation from '../../domains/organisations/createOrganisation.ts'
 import createWorkspace from '../../domains/workspaces/createWorkspace.ts'
-import { ORGANISATIONS_CREATED_PER_USER } from '../../limits.ts'
+import { BLOCKED_WORD_MAX_LENGTH, BLOCKED_WORDS_MAX_COUNT, ORGANISATIONS_CREATED_PER_USER } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
@@ -27,6 +30,19 @@ const CreateOrganisationSchema = z.object({
 
 const AddOwnerSchema = z.object({
   userId: IdSchema,
+})
+
+const SetBlockedWordsSchema = z.object({
+  words: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(BLOCKED_WORD_MAX_LENGTH)
+        .regex(/^\S+$/, 'A blocked word is one word, with no spaces'),
+    )
+    .max(BLOCKED_WORDS_MAX_COUNT),
 })
 
 type OrganisationRoutesOptions = {
@@ -95,6 +111,30 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
       return c.body(null, 204)
     })
   }
+
+  organisations.get('/:organisationId/blocked-words', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    if (!can(c.var.actor, 'blocked_word.manage', { type: 'organisation', organisationId })) throw new ForbiddenError()
+
+    const list = await c.var.db
+      .selectFrom('app.blocked_word_list')
+      .select('words')
+      .where('organisation_id', '=', organisationId)
+      .executeTakeFirst()
+
+    return c.json({ words: list?.words ?? [] })
+  })
+
+  organisations.put('/:organisationId/blocked-words', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    const { words } = await parseJson(c, SetBlockedWordsSchema)
+
+    const saved = await c.var.db
+      .transaction()
+      .execute((trx) => setBlockedWords(trx, c.var.actor, { organisationId, words }))
+
+    return c.json({ words: saved })
+  })
 
   return organisations
 }
