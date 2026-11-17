@@ -19,7 +19,7 @@ The backend's tests live in `apps/backend/tests`, apart from the code they test.
 ```sh
 npm test                                         # everything
 npm run test:unit -w @jalwa/backend              # one project
-npx vitest run tests/integration/rooms -w ...    # one folder, from apps/backend
+cd apps/backend && npx vitest run tests/integration/rooms   # one folder
 ```
 
 Integration and e2e tests need Docker. Before they run, the tests start a disposable Postgres container, migrate a template database and stop the container at the end. Set `TEST_DATABASE_URL` to an admin connection string to use a Postgres you already run instead, as CI does.
