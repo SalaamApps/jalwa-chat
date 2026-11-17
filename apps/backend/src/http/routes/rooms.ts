@@ -9,6 +9,7 @@ import leaveRoom from '../../domains/rooms/leaveRoom.ts'
 import removeRoomMember from '../../domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../domains/rooms/setRoomAdmin.ts'
 import updateRoom from '../../domains/rooms/updateRoom.ts'
+import ValidationError from '../../errors/ValidationError.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
@@ -101,7 +102,12 @@ const rooms = new Hono<ActorEnv>()
   .get('/:roomId/messages', async (c) => {
     const roomId = parseIdParam(c, 'roomId', 'room')
     const query = ListMessagesSchema.safeParse(c.req.query())
-    const { beforeSeq, limit } = query.success ? query.data : { beforeSeq: undefined, limit: 50 }
+    if (!query.success) {
+      throw new ValidationError(
+        query.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
+      )
+    }
+    const { beforeSeq, limit } = query.data
 
     const page = await listMessages(c.var.db, c.var.actor, { roomId, beforeSeq, limit })
 

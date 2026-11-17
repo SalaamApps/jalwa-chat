@@ -1,3 +1,4 @@
+import { RoomEventType } from '@jalwa/shared/messages'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
@@ -9,10 +10,13 @@ import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
 import editMessage from '../../../../src/domains/messages/editMessage.ts'
 import postMessage from '../../../../src/domains/messages/postMessage.ts'
 import leaveRoom from '../../../../src/domains/rooms/leaveRoom.ts'
+import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
+import setBlockedWords from '../../../../src/domains/safety/setBlockedWords.ts'
 import EditedElsewhereError from '../../../../src/errors/EditedElsewhereError.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import IdConflictError from '../../../../src/errors/IdConflictError.ts'
 import MessageDeletedError from '../../../../src/errors/MessageDeletedError.ts'
+import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import ParentMissingError from '../../../../src/errors/ParentMissingError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -199,6 +203,65 @@ describe('postMessage', () => {
     )
   })
 
+  it('should post a message once when the same post arrives twice at the same moment', async () => {
+    const { room, jane } = await setUp()
+    const id = crypto.randomUUID()
+
+    const results = await Promise.all(
+      Array.from({ length: 3 }, () => postTestMessage(testDatabase.db, jane, { roomId: room.id, id })),
+    )
+
+    expect(new Set(results.map((message) => message.seq)).size).toBe(1)
+  })
+
+  it('should refuse a post that waited for the room while its author was taken out', async () => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { room, jane, ownerActor } = await setUp()
+
+      await Promise.allSettled([
+        postTestMessage(testDatabase.db, jane, { roomId: room.id }),
+        run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: jane.userId })),
+      ])
+
+      const posted = await testDatabase.db
+        .selectFrom('sync.message')
+        .select('seq')
+        .where('room_id', '=', room.id)
+        .where('author_user_id', '=', jane.userId)
+        .executeTakeFirst()
+      const left = await testDatabase.db
+        .selectFrom('sync.room_event')
+        .select('seq')
+        .where('room_id', '=', room.id)
+        .where('user_id', '=', jane.userId)
+        .where('type', '=', RoomEventType.memberLeft)
+        .executeTakeFirst()
+      if (posted && left) expect(posted.seq).toBeLessThan(left.seq)
+    }
+  })
+
+  it('should refuse a post over HTTP in a read-only organisation, and accept an upload within the grace', async () => {
+    const { room, jane, organisation, reload } = await setUp()
+    await testDatabase.db
+      .updateTable('app.organisation')
+      .set({ read_only_at: new Date(Date.now() - 60_000) })
+      .where('id', '=', organisation.id)
+      .execute()
+    const readOnlyJane = await reload(jane)
+    const post = (via: 'http' | 'upload') =>
+      run((trx) =>
+        postMessage(
+          trx,
+          readOnlyJane,
+          { id: crypto.randomUUID(), roomId: room.id, content: 'Written offline', clientCreatedAt: new Date() },
+          { via },
+        ),
+      )
+
+    await expect(post('http')).rejects.toThrow(ForbiddenError)
+    await expect(post('upload')).resolves.toBeDefined()
+  })
+
   it('should write nothing when posting is refused', async () => {
     const { room, addMember } = await setUp()
     const outsider = await addMember()
@@ -295,6 +358,58 @@ describe('editMessage', () => {
       .where('id', '=', message.id)
       .executeTakeFirstOrThrow()
     expect(current.content).toBe('From the phone')
+  })
+
+  it('should count a replayed edit as applied even with a device clock ahead of the backend', async () => {
+    const { room, jane } = await setUp()
+    const message = await postTestMessage(testDatabase.db, jane, { roomId: room.id })
+    const edit = { messageId: message.id, content: 'Ahead', editedAt: new Date(Date.now() + 60_000), editBaseAt: null }
+
+    await run((trx) => editMessage(trx, jane, edit))
+    await new Promise((resolve) => setTimeout(resolve, 5))
+
+    await expect(run((trx) => editMessage(trx, jane, edit))).resolves.toMatchObject({ content: 'Ahead' })
+  })
+
+  it('should count a replayed edit as applied after the word list changed', async () => {
+    const { room, jane, organisation, ownerActor } = await setUp()
+    const message = await postTestMessage(testDatabase.db, jane, { roomId: room.id })
+    const edit = { messageId: message.id, content: 'Fresh words', editedAt: new Date(), editBaseAt: null }
+    await run((trx) => editMessage(trx, jane, edit))
+
+    await run((trx) => setBlockedWords(trx, ownerActor, { organisationId: organisation.id, words: ['fresh'] }))
+
+    await expect(run((trx) => editMessage(trx, jane, edit))).resolves.toMatchObject({ content: 'Fresh words' })
+  })
+
+  it('should reject a replay of an edit that arrives after a newer edit', async () => {
+    const { room, jane } = await setUp()
+    const message = await postTestMessage(testDatabase.db, jane, { roomId: room.id })
+    const first = { messageId: message.id, content: 'First', editedAt: new Date(Date.now() - 1000), editBaseAt: null }
+    await run((trx) => editMessage(trx, jane, first))
+    await run((trx) =>
+      editMessage(trx, jane, {
+        messageId: message.id,
+        content: 'Second',
+        editedAt: new Date(),
+        editBaseAt: first.editedAt,
+      }),
+    )
+
+    await expect(run((trx) => editMessage(trx, jane, first))).rejects.toThrow(EditedElsewhereError)
+  })
+
+  it('should answer NotFoundError when the room was deleted', async () => {
+    const { room, jane } = await setUp()
+    const message = await postTestMessage(testDatabase.db, jane, { roomId: room.id })
+    await testDatabase.db.updateTable('app.room').set({ deleted_at: new Date() }).where('id', '=', room.id).execute()
+
+    await expect(
+      run((trx) =>
+        editMessage(trx, jane, { messageId: message.id, content: 'x', editedAt: new Date(), editBaseAt: null }),
+      ),
+    ).rejects.toThrow(NotFoundError)
+    await expect(run((trx) => deleteMessage(trx, jane, { messageId: message.id }))).rejects.toThrow(NotFoundError)
   })
 
   it('should accept an edit made against the latest version', async () => {

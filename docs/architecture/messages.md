@@ -25,9 +25,11 @@ The backend also sets:
 
 `postMessage` checks, in order:
 
-1. If a message with this id exists and is the author's own in this room, it returns that row. Posting the same message twice posts it once. If someone else's message has the id, it refuses with `id_conflict`.
+1. If a message with this id exists and is the author's own in this room, it returns that row. Posting the same message twice posts it once, even when both arrive at the same moment. If someone else's message has the id, it refuses with `id_conflict`.
 2. The person may post in the room. In a broadcast room, where `post_permission` is `admins`, only the room's admins and the workspace's admins may.
 3. A reply or thread reply names a message in the same room. A thread reply names a root message, not another reply. Otherwise it refuses with `parent_missing`.
+
+The permission check runs again after the room's lock is taken, on what is true then. A post that waited for the lock while its author was taken out of the room is refused.
 
 A workspace admin who posts in a room they have not joined is added to it with the source `posted`, so their name rides on a member row like anyone's. That writes no "joined" line.
 
@@ -36,7 +38,7 @@ A workspace admin who posts in a room they have not joined is added to it with t
 Only the author may edit, while they may still post in the room. The edit carries `editBaseAt`, the `edited_at` of the version it changed, or `null` for the original.
 
 - If the message has moved on since that version, the edit is refused with `edited_elsewhere` and the newer text stays. An edit made offline never undoes a newer one.
-- Sending the same edit twice applies it once.
+- `edited_at` is the device's own time for the edit, stored as sent. It names the version the edit made, and nothing is ordered by it. A replay of the same edit finds its own `edited_at` and counts as applied, even if the device clock was ahead or the word list changed in between. A replay that arrives after a newer edit is refused with `edited_elsewhere`.
 - The text before the edit goes to `app.message_revision`, the archive admins can read.
 
 ## Deleting
@@ -69,7 +71,8 @@ A person has one reaction per message, and it can be any single emoji, including
 - Its id is made from the message and the person with `makeKeyedId('message_reaction', messageId, userId)` from `@jalwa/shared/ids/makeKeyedId`, a UUIDv5. Two devices that react offline write the same row. The backend makes the id again and refuses a row whose id does not match, with `invalid_id`.
 - The later reaction wins, by the device's time capped at when the backend received it. A phone that was offline cannot undo a newer reaction from a tablet.
 - Reacting to a message that is gone is refused with `parent_missing`, and to a deleted one with `message_deleted`.
-- Deleting a message removes its reactions.
+- Deleting a message removes its reactions. A reaction and a delete that arrive together never leave a reaction on the deleted message.
+- Removing a reaction leaves nothing behind. A reaction set offline before the removal, and uploaded after it, comes back.
 
 | Route                           | What it does                      |
 | ------------------------------- | --------------------------------- |

@@ -129,6 +129,21 @@ describe('setReaction', () => {
   })
 })
 
+describe('a reaction racing a delete', () => {
+  it('should never leave a reaction on a deleted message', async () => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { ownerActor, jane, message, react, readReactions } = await setUp()
+
+      await Promise.allSettled([
+        react(jane, '👍'),
+        run((trx) => deleteMessage(trx, ownerActor, { messageId: message.id })),
+      ])
+
+      expect(await readReactions()).toEqual([])
+    }
+  })
+})
+
 describe('removeReaction', () => {
   it('should remove only the actor own reaction', async () => {
     const { ownerActor, jane, message, react, readReactions } = await setUp()
