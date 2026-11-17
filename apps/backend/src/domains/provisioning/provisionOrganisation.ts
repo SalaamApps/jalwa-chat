@@ -1,0 +1,49 @@
+import type { Transaction } from 'kysely'
+
+import type { Database } from '../../database/types.ts'
+import enqueue from '../../jobs/enqueue.ts'
+import sendEmailJob from '../../jobs/kinds/sendEmailJob.ts'
+import normaliseEmail from '../accounts/normaliseEmail.ts'
+import createOrganisation from '../organisations/createOrganisation.ts'
+
+type ProvisionOrganisation = {
+  name: string
+  handle: string
+  ownerEmail: string
+  timeZone: string
+}
+
+/**
+ * Makes an organisation for the hosted service's billing service, with its first owner found or made by email and a
+ * first workspace named after it. Emails the owner to sign in.
+ */
+const provisionOrganisation = async (
+  trx: Transaction<Database>,
+  { name, handle, ownerEmail, timeZone }: ProvisionOrganisation,
+) => {
+  const email = normaliseEmail(ownerEmail)
+
+  await trx
+    .insertInto('app.user')
+    .values({ email })
+    .onConflict((conflict) => conflict.column('email').where('email', 'is not', null).doNothing())
+    .execute()
+  const owner = await trx
+    .selectFrom('app.user')
+    .select('id')
+    .where('email', '=', email)
+    .where('deleted_at', 'is', null)
+    .executeTakeFirstOrThrow()
+
+  const result = await createOrganisation(trx, { ownerUserId: owner.id, name, handle, workspace: { name, timeZone } })
+
+  await enqueue(trx, sendEmailJob, {
+    to: email,
+    subject: `${name} is ready on Jalwa`,
+    text: `${name} is ready on Jalwa. Sign in with this email address to start.`,
+  })
+
+  return { ...result, ownerUserId: owner.id }
+}
+
+export default provisionOrganisation
