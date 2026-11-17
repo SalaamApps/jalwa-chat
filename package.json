@@ -8,5 +8,12 @@
   ],
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   }
 }
