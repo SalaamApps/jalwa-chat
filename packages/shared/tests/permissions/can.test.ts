@@ -102,6 +102,8 @@ const EXPECTED: Record<
     outsider: false,
   },
   'message.react': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: false },
+  'message.pin': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
+  'poll.close_any': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'message.delete_any': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'blocked_word.manage': { owner: true, workspaceAdmin: false, roomAdmin: false, roomMember: false, outsider: false },
   'file.upload': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: true },

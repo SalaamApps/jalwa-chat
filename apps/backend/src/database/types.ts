@@ -358,6 +358,55 @@ export type AttachmentTable = {
   created_at: CreatedAt
 }
 
+export type PollOption = {
+  id: string
+  text: string
+}
+
+export type PollTable = {
+  id: string
+  message_id: string
+  room_id: string
+  workspace_id: string
+
+  week: string
+  question: string
+  options: ColumnType<PollOption[], string, string>
+  allows_multiple: Generated<boolean>
+  // When the poll is set to close by itself
+  closes_at: Date | null
+  // When someone closed it
+  closed_at: Date | null
+  closed_by_user_id: string | null
+
+  created_at: CreatedAt
+}
+
+export type PollVoteTable = {
+  id: string
+  poll_id: string
+  room_id: string
+  workspace_id: string
+
+  week: string
+  user_id: string
+  option_ids: ColumnType<string[], string, string>
+  // The device's time, capped at when the backend received it. The later vote wins.
+  voted_at: Date
+}
+
+export type MessagePinTable = {
+  id: string
+  message_id: string
+  room_id: string
+  workspace_id: string
+
+  week: string
+  pinned_by_user_id: string
+
+  pinned_at: Generated<Date>
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -385,6 +434,9 @@ export type Database = {
   'app.file_upload': FileUploadTable
   'app.stored_file': StoredFileTable
   'sync.attachment': AttachmentTable
+  'sync.poll': PollTable
+  'sync.poll_vote': PollVoteTable
+  'sync.message_pin': MessagePinTable
 }
 
 export type User = Selectable<UserTable>

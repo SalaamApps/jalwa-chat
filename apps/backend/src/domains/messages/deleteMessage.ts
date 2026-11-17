@@ -51,6 +51,8 @@ const deleteMessage = async (
   // What hangs from a message goes with it. Its files stay in storage while the archive points at them.
   await trx.deleteFrom('sync.message_reaction').where('message_id', '=', messageId).execute()
   await trx.deleteFrom('sync.attachment').where('message_id', '=', messageId).execute()
+  await trx.deleteFrom('sync.poll').where('message_id', '=', messageId).execute()
+  await trx.deleteFrom('sync.message_pin').where('message_id', '=', messageId).execute()
 
   const deleted = await trx
     .updateTable('sync.message')

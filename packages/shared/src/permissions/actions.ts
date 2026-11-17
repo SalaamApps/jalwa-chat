@@ -29,6 +29,8 @@ export const ACTION_TARGETS = {
   'message.post_in_broadcast': 'room',
   'message.delete_any': 'room',
   'message.react': 'room',
+  'message.pin': 'room',
+  'poll.close_any': 'room',
 } as const
 
 export type Action = keyof typeof ACTION_TARGETS
