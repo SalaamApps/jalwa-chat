@@ -31,7 +31,7 @@ The backend emails the address. The person signs in with it, sees the invite at 
 - Inviting someone already in the workspace answers `409` with the code `already_member`.
 - Accepting an invite that was used, withdrawn or has expired answers `410` with the code `invite_unavailable`.
 - An invite to another address answers `404`, as if it did not exist.
-- A workspace can send 500 invites a day.
+- A workspace can send 500 invites a day, one person 200, and one address can receive 5. The last stops anyone flooding an address with invites from many workspaces.
 
 The invite email is sent after the database change commits. If sending fails, the invite still exists, and the error is logged.
 
@@ -56,7 +56,7 @@ The backend returns the password only this once. It stores an argon2id hash of i
 - A password is ten characters with no letters or digits that look alike, such as `0` and `o`.
 - The account signs in with `POST /auth/sign-in-with-password` and `{ "organisation", "username", "password" }`. Case does not matter in the organisation or the username.
 - A wrong organisation, username or password all give the same `401` with the code `invalid_credentials`, and take the same time, so the response does not reveal which accounts exist.
-- An account allows 10 attempts every 15 minutes, and a client address 30.
+- An account allows 10 attempts every 15 minutes, and a client address 30. Every attempt counts, right or wrong, so parallel guesses cannot get past the limit. The cost is that someone who knows an organisation's handle and a username can lock that account out for 15 minutes at a time.
 - A suspended account cannot sign in.
 
 `POST /organisations/:id/members/:userId/password-reset` gives the account a new password and signs it out on every device. An admin of any workspace the account is in may reset it.
@@ -94,6 +94,7 @@ The triggers are `room_member_linked_account_has_main` and `workspace_member_lin
 - Their linked accounts leave the same rooms in the same transaction. The links stay, so an admin can link those accounts to someone else.
 - Their organisation membership ends with their last workspace in the organisation, unless they are an owner or suspended.
 - Owners are in every workspace, so removing one answers `409` with the code `cannot_remove_owner`.
+- Removing a linked account takes its main account out of the rooms it was in only through that link.
 
 ## Guests
 
@@ -102,5 +103,7 @@ A guest is a workspace member with an end date, `expires_at`. Permission checks 
 ## Suspension
 
 `PUT /organisations/:id/members/:userId/suspension` suspends a person across the organisation, and `DELETE` on the same route lets them back in. Owners may call it, but not on themselves.
+
+An owner cannot be suspended, so two owners can never suspend each other and leave the organisation with none.
 
 A suspended person keeps their messages and their sources, but every projected row they have in the organisation goes: room memberships, reader rows, room list entries and admin rows. Their devices stop receiving the organisation's rooms. Letting them back in rebuilds the rows from the sources. A suspended managed account cannot sign in. Sessions stay, since one person can be in several organisations.

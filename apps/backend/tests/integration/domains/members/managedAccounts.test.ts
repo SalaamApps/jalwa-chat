@@ -9,6 +9,7 @@ import createManagedAccount from '../../../../src/domains/members/createManagedA
 import resetManagedPassword from '../../../../src/domains/members/resetManagedPassword.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import InvalidCredentialsError from '../../../../src/errors/InvalidCredentialsError.ts'
+import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import TooManyRequestsError from '../../../../src/errors/TooManyRequestsError.ts'
 import UsernameTakenError from '../../../../src/errors/UsernameTakenError.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -86,6 +87,14 @@ describe('createManagedAccount', () => {
     const { userId } = await createAccount('in-room', [room.id])
 
     expect((await readRoomState(testDatabase.db, room.id)).activeMemberIds).toContain(userId)
+  })
+
+  it('should refuse a room from another workspace', async () => {
+    const { createAccount } = await setUp()
+    const other = await createTestOrganisation(testDatabase.db)
+    const otherRoom = await createTestRoom(testDatabase.db, other.ownerActor, { workspaceId: other.workspace.id })
+
+    await expect(createAccount('foreign-room', [otherRoom.id])).rejects.toThrow(NotFoundError)
   })
 
   it('should refuse a username someone in the organisation has', async () => {

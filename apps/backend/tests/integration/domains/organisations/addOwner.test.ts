@@ -1,4 +1,5 @@
 import { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/roles'
+import { RoomAudience } from '@jalwa/shared/rooms'
 import { describe, expect, it } from 'vitest'
 
 import addOwner from '../../../../src/domains/organisations/addOwner.ts'
@@ -7,7 +8,9 @@ import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
+import createTestRoom from '../../../harness/factories/createTestRoom.ts'
 import createTestUser from '../../../harness/factories/createTestUser.ts'
+import readRoomState from '../../../harness/readRoomState.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -56,6 +59,26 @@ describe('addOwner', () => {
       .where('user_id', '=', member.userId)
       .execute()
     expect(adminWorkspaces).toHaveLength(2)
+  })
+
+  it('should put a new owner in existing rooms for the whole workspace', async () => {
+    const { organisation, workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      audience: RoomAudience.workspace,
+    })
+    const member = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+
+    await testDatabase.db
+      .transaction()
+      .execute((trx) => addOwner(trx, ownerActor, { organisationId: organisation.id, userId: member.userId }))
+
+    const state = await readRoomState(testDatabase.db, room.id)
+    expect(state.userRooms).toContainEqual(expect.objectContaining({ user_id: member.userId, joined: true }))
+    expect(state.readerIds).not.toContain(member.userId)
   })
 
   it('should refuse a workspace admin who is not an owner', async () => {

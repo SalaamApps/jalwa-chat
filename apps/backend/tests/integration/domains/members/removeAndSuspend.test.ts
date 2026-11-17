@@ -1,12 +1,14 @@
 import { WorkspaceRole } from '@jalwa/shared/roles'
-import { RoomAudience } from '@jalwa/shared/rooms'
+import { RoomAudience, RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
+import addOwner from '../../../../src/domains/organisations/addOwner.ts'
 import removeWorkspaceMember from '../../../../src/domains/members/removeWorkspaceMember.ts'
 import setMemberSuspended from '../../../../src/domains/members/setMemberSuspended.ts'
+import grantRoomAccess from '../../../../src/domains/rooms/grantRoomAccess.ts'
 import createWorkspace from '../../../../src/domains/workspaces/createWorkspace.ts'
 import CannotRemoveOwnerError from '../../../../src/errors/CannotRemoveOwnerError.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
@@ -196,6 +198,73 @@ describe('setMemberSuspended', () => {
     expect(rows).toEqual([])
   })
 
+  it('should keep a member out of a room granted to them while they are being suspended', async () => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { organisation, workspace, ownerActor, addMember } = await setUp()
+      const member = await addMember()
+      const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+
+      await Promise.all([
+        run((trx) =>
+          grantRoomAccess(trx, {
+            roomId: room.id,
+            userIds: [member.userId],
+            source: RoomMemberSource.direct,
+            grantedByUserId: null,
+          }),
+        ),
+        run((trx) =>
+          setMemberSuspended(trx, ownerActor, {
+            organisationId: organisation.id,
+            userId: member.userId,
+            suspended: true,
+          }),
+        ),
+      ])
+
+      expect((await readRoomState(testDatabase.db, room.id)).activeMemberIds).not.toContain(member.userId)
+    }
+  })
+
+  it('should refuse to suspend an owner', async () => {
+    const { organisation, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    await run((trx) => addOwner(trx, ownerActor, { organisationId: organisation.id, userId: member.userId }))
+
+    await expect(
+      run((trx) =>
+        setMemberSuspended(trx, ownerActor, {
+          organisationId: organisation.id,
+          userId: member.userId,
+          suspended: true,
+        }),
+      ),
+    ).rejects.toThrow(NotFoundError)
+  })
+
+  it('should not keep a main account in a room through a suspended linked account', async () => {
+    const { organisation, workspace, ownerActor, addMember } = await setUp()
+    const pupil = await addMember()
+    const parent = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [pupil.userId],
+    })
+    await run((trx) =>
+      linkAccount(trx, ownerActor, {
+        workspaceId: workspace.id,
+        linkedUserId: pupil.userId,
+        mainUserId: parent.userId,
+      }),
+    )
+
+    await run((trx) =>
+      setMemberSuspended(trx, ownerActor, { organisationId: organisation.id, userId: pupil.userId, suspended: true }),
+    )
+
+    expect((await readRoomState(testDatabase.db, room.id)).activeMemberIds).not.toContain(parent.userId)
+  })
+
   it('should refuse a workspace admin who is not an owner, and an owner suspending themselves', async () => {
     const { organisation, owner, ownerActor, addMember } = await setUp()
     const admin = await addMember(WorkspaceRole.admin)
@@ -215,5 +284,58 @@ describe('setMemberSuspended', () => {
         setMemberSuspended(trx, ownerActor, { organisationId: organisation.id, userId: owner.id, suspended: true }),
       ),
     ).rejects.toThrow(ForbiddenError)
+  })
+
+  it('should take the main account out of the rooms of a linked account that is removed', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const pupil = await addMember()
+    const parent = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [pupil.userId],
+    })
+    await run((trx) =>
+      linkAccount(trx, ownerActor, {
+        workspaceId: workspace.id,
+        linkedUserId: pupil.userId,
+        mainUserId: parent.userId,
+      }),
+    )
+
+    await run((trx) => removeWorkspaceMember(trx, ownerActor, { workspaceId: workspace.id, userId: pupil.userId }))
+
+    const state = await readRoomState(testDatabase.db, room.id)
+    expect(state.leftMemberIds).toEqual(expect.arrayContaining([pupil.userId, parent.userId]))
+    const sources = await testDatabase.db
+      .selectFrom('app.room_member_source')
+      .select('user_id')
+      .where('room_id', '=', room.id)
+      .where('user_id', '=', parent.userId)
+      .execute()
+    expect(sources).toEqual([])
+  })
+
+  it('should leave nobody in a room when access is granted while they are being removed', async () => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { workspace, ownerActor, addMember } = await setUp()
+      const member = await addMember()
+      const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+
+      await Promise.allSettled([
+        run((trx) =>
+          grantRoomAccess(trx, {
+            roomId: room.id,
+            userIds: [member.userId],
+            source: RoomMemberSource.direct,
+            grantedByUserId: null,
+          }),
+        ),
+        run((trx) => removeWorkspaceMember(trx, ownerActor, { workspaceId: workspace.id, userId: member.userId })),
+      ])
+
+      const state = await readRoomState(testDatabase.db, room.id)
+      const stillInWorkspace = (await loadActor(testDatabase.db, member.userId)).workspaces.has(workspace.id)
+      expect(state.activeMemberIds.includes(member.userId)).toBe(stillInWorkspace)
+    }
   })
 })

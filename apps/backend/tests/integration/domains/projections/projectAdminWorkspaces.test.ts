@@ -66,6 +66,18 @@ describe('projectAdminWorkspaces', () => {
     expect(await getAdminUserIds(workspace.id)).toEqual([owner.id])
   })
 
+  it('should give no row to an admin guest whose end date has passed', async () => {
+    const { organisation, workspace, owner } = await createTestOrganisation(testDatabase.db)
+    await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+      expiresAt: new Date(Date.now() - 1000),
+    })
+
+    expect(await getAdminUserIds(workspace.id)).toEqual([owner.id])
+  })
+
   it('should give no row to a suspended admin', async () => {
     const { organisation, workspace, owner } = await createTestOrganisation(testDatabase.db)
     await addTestWorkspaceMember(testDatabase.db, {

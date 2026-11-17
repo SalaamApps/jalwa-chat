@@ -264,6 +264,21 @@ describe('setRoomAdmin', () => {
     ])
   })
 
+  it('should leave a workspace room member with no direct source when they are made a member', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      audience: RoomAudience.workspace,
+    })
+
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: member.userId, admin: false }))
+
+    await expect(
+      run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: member.userId })),
+    ).rejects.toThrow(RoomMembershipLockedError)
+  })
+
   it('should refuse a member', async () => {
     const { workspace, ownerActor, addMember, reload } = await setUp()
     const member = await addMember()

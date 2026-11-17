@@ -12,6 +12,7 @@ import AlreadyMemberError from '../../../../src/errors/AlreadyMemberError.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import InviteUnavailableError from '../../../../src/errors/InviteUnavailableError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
+import TooManyRequestsError from '../../../../src/errors/TooManyRequestsError.ts'
 import ValidationError from '../../../../src/errors/ValidationError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -235,6 +236,40 @@ describe('acceptInvite', () => {
     await expect(run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))).rejects.toThrow(
       InviteUnavailableError,
     )
+  })
+
+  it('should refuse an invite to a workspace deleted since', async () => {
+    const { workspace, ownerActor, invitee, email } = await setUp()
+    const { invite } = await run((trx) =>
+      inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
+    )
+    await testDatabase.db
+      .updateTable('app.workspace')
+      .set({ deleted_at: new Date() })
+      .where('id', '=', workspace.id)
+      .execute()
+
+    await expect(run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))).rejects.toThrow(
+      InviteUnavailableError,
+    )
+  })
+
+  it('should stop one address receiving more than five invites a day', async () => {
+    const { email } = await setUp()
+
+    for (let index = 0; index < 5; index++) {
+      const other = await createTestOrganisation(testDatabase.db)
+      await run((trx) =>
+        inviteMember(trx, other.ownerActor, { workspaceId: other.workspace.id, email, role: WorkspaceRole.member }),
+      )
+    }
+
+    const last = await createTestOrganisation(testDatabase.db)
+    await expect(
+      run((trx) =>
+        inviteMember(trx, last.ownerActor, { workspaceId: last.workspace.id, email, role: WorkspaceRole.member }),
+      ),
+    ).rejects.toThrow(TooManyRequestsError)
   })
 
   it('should refuse someone suspended from the organisation', async () => {
