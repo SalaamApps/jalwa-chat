@@ -107,3 +107,13 @@ A guest is a workspace member with an end date, `expires_at`. Permission checks 
 An owner cannot be suspended, so two owners can never suspend each other and leave the organisation with none.
 
 A suspended person keeps their messages and their sources, but every projected row they have in the organisation goes: room memberships, reader rows, room list entries and admin rows. Their devices stop receiving the organisation's rooms. Letting them back in rebuilds the rows from the sources. A suspended managed account cannot sign in. Sessions stay, since one person can be in several organisations.
+
+## Admin screens
+
+Admin screens read over HTTP when they open. They are rarely needed offline, and keeping them out of sync means giving a role one of these permissions changes no stream.
+
+| Route                           | Who may call it                                         | What it returns                                                                                          |
+| ------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET /workspaces/:id/members`   | Roles with `member.list`: workspace admins              | Everyone in the workspace: name, email, role, guest end date, linked account, managed, username, status. |
+| `GET /workspaces/:id/invites`   | Roles with `member.invite`: workspace admins            | Pending invites.                                                                                         |
+| `GET /rooms/:id/member-sources` | Roles with `room.add_member`: workspace and room admins | Why each person is in the room: every source, who added it and when.                                     |

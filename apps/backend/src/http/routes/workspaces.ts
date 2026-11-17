@@ -3,6 +3,8 @@ import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import listWorkspaceInvites from '../../domains/admin/listWorkspaceInvites.ts'
+import listWorkspaceMembers from '../../domains/admin/listWorkspaceMembers.ts'
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
 import linkAccount from '../../domains/members/linkAccount.ts'
@@ -98,6 +100,16 @@ const workspaces = new Hono<ActorEnv>()
     await c.var.db.transaction().execute((trx) => removeWorkspaceMember(trx, c.var.actor, { workspaceId, userId }))
 
     return c.body(null, 204)
+  })
+  .get('/:workspaceId/members', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    return c.json({ members: await listWorkspaceMembers(c.var.db, c.var.actor, { workspaceId }) })
+  })
+  .get('/:workspaceId/invites', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    return c.json({ invites: await listWorkspaceInvites(c.var.db, c.var.actor, { workspaceId }) })
   })
 
 export default workspaces

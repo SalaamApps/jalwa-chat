@@ -4,6 +4,7 @@ import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import listRoomMemberSources from '../../domains/admin/listRoomMemberSources.ts'
 import addAttachment from '../../domains/files/addAttachment.ts'
 import listMessages from '../../domains/messages/listMessages.ts'
 import setRoomPreference from '../../domains/preferences/setRoomPreference.ts'
@@ -180,6 +181,11 @@ const rooms = new Hono<ActorEnv>()
       .execute((trx) => setRoomPreference(trx, c.var.actor, { id, roomId, changes, updatedAt }))
 
     return c.body(null, 204)
+  })
+  .get('/:roomId/member-sources', async (c) => {
+    const roomId = parseIdParam(c, 'roomId', 'room')
+
+    return c.json({ sources: await listRoomMemberSources(c.var.db, c.var.actor, { roomId }) })
   })
 
 export default rooms

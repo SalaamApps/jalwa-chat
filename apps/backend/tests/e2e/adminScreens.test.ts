@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+
+import createTestApp from '../harness/createTestApp.ts'
+import addTestMemberOverHttp from '../harness/factories/addTestMemberOverHttp.ts'
+import setupTestDatabase from '../harness/setupTestDatabase.ts'
+
+const testDatabase = setupTestDatabase()
+
+describe('admin screens over HTTP', () => {
+  it('should list people, pending invites and why each person is in a room, to admins only', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('screens-owner@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token: ownerToken,
+        body: { name: 'School', handle: 'screens-school', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const jane = await addTestMemberOverHttp({
+      signIn,
+      testDatabase,
+      organisationId: created.organisation.id,
+      workspaceId: created.workspace.id,
+    })
+    await request('POST', `/workspaces/${created.workspace.id}/invites`, {
+      token: ownerToken,
+      body: { email: 'pending@example.com' },
+    })
+    const room = (
+      (await (
+        await request('POST', `/workspaces/${created.workspace.id}/rooms`, {
+          token: ownerToken,
+          body: { name: 'Everyone', audience: 'workspace' },
+        })
+      ).json()) as { room: { id: string } }
+    ).room
+
+    const members = (await (
+      await request('GET', `/workspaces/${created.workspace.id}/members`, { token: ownerToken })
+    ).json()) as {
+      members: { id: string; role: string; organisation_role: string }[]
+    }
+    expect(members.members).toHaveLength(2)
+    expect(members.members).toContainEqual(expect.objectContaining({ id: jane.userId, role: 'member' }))
+
+    const invites = (await (
+      await request('GET', `/workspaces/${created.workspace.id}/invites`, { token: ownerToken })
+    ).json()) as {
+      invites: { email: string }[]
+    }
+    expect(invites.invites.map((invite) => invite.email)).toEqual(['pending@example.com'])
+
+    const sources = (await (
+      await request('GET', `/rooms/${room.id}/member-sources`, { token: ownerToken })
+    ).json()) as {
+      sources: { user_id: string; source: string }[]
+    }
+    expect(sources.sources).toContainEqual(expect.objectContaining({ user_id: jane.userId, source: 'workspace' }))
+
+    for (const path of [
+      `/workspaces/${created.workspace.id}/members`,
+      `/workspaces/${created.workspace.id}/invites`,
+      `/rooms/${room.id}/member-sources`,
+    ]) {
+      expect((await request('GET', path, { token: jane.token })).status).toBe(403)
+    }
+  })
+})
