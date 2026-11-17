@@ -5,11 +5,13 @@ import AlreadyMemberError from '../errors/AlreadyMemberError.ts'
 import AppError from '../errors/AppError.ts'
 import ForbiddenError from '../errors/ForbiddenError.ts'
 import HandleTakenError from '../errors/HandleTakenError.ts'
+import InvalidCredentialsError from '../errors/InvalidCredentialsError.ts'
 import InviteUnavailableError from '../errors/InviteUnavailableError.ts'
 import NotFoundError from '../errors/NotFoundError.ts'
 import RoomMembershipLockedError from '../errors/RoomMembershipLockedError.ts'
 import TooManyRequestsError from '../errors/TooManyRequestsError.ts'
 import UnauthenticatedError from '../errors/UnauthenticatedError.ts'
+import UsernameTakenError from '../errors/UsernameTakenError.ts'
 import ValidationError from '../errors/ValidationError.ts'
 
 // A named exception missing here is answered with 400, since it is still a rule the request broke.
@@ -21,6 +23,8 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof HandleTakenError) return 409
   if (error instanceof RoomMembershipLockedError) return 409
   if (error instanceof AlreadyMemberError) return 409
+  if (error instanceof UsernameTakenError) return 409
+  if (error instanceof InvalidCredentialsError) return 401
   if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429
   return 400

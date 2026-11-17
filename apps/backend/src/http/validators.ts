@@ -21,3 +21,9 @@ export const HandleSchema = z
   .regex(/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/, 'Use 3 to 40 lowercase letters, numbers and dashes')
 
 export const IdSchema = z.uuid()
+
+export const UsernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]$/, 'Use 3 to 32 letters, numbers, dots, dashes and underscores')

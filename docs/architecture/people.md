@@ -34,3 +34,29 @@ The backend emails the address. The person signs in with it, sees the invite at 
 - A workspace can send 500 invites a day.
 
 The invite email is sent after the database change commits. If sending fails, the invite still exists, and the error is logged.
+
+## Managed accounts
+
+A managed account is for someone with no email address, such as a young pupil. An admin makes it, and the organisation owns it.
+
+```http
+POST /workspaces/:workspaceId/managed-accounts
+{ "name": "Ali Khan", "username": "ali.khan", "roomIds": ["..."] }
+```
+
+The response holds a sign-in slip, which the admin prints or passes on:
+
+```json
+{ "userId": "...", "slip": { "organisation": "greenfield", "username": "ali.khan", "password": "kq7m-x3dr-ph" } }
+```
+
+The backend returns the password only this once. It stores an argon2id hash of it in `app.password_credential`, a table apart from `app.user`, so a password hash is never near a row that reaches a device.
+
+- A username is 3 to 32 letters, numbers, dots, dashes and underscores. It is unique within the organisation, not across the server.
+- A password is ten characters with no letters or digits that look alike, such as `0` and `o`.
+- The account signs in with `POST /auth/sign-in-with-password` and `{ "organisation", "username", "password" }`. Case does not matter in the organisation or the username.
+- A wrong organisation, username or password all give the same `401` with the code `invalid_credentials`, and take the same time, so the response does not reveal which accounts exist.
+- An account allows 10 attempts every 15 minutes, and a client address 30.
+- A suspended account cannot sign in.
+
+`POST /organisations/:id/members/:userId/password-reset` gives the account a new password and signs it out on every device. An admin of any workspace the account is in may reset it.

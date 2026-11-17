@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
 import addOwner from '../../domains/organisations/addOwner.ts'
 import createOrganisation from '../../domains/organisations/createOrganisation.ts'
 import createWorkspace from '../../domains/workspaces/createWorkspace.ts'
@@ -65,6 +66,17 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
     await c.var.db.transaction().execute((trx) => addOwner(trx, c.var.actor, { organisationId, userId }))
 
     return c.body(null, 204)
+  })
+
+  organisations.post('/:organisationId/members/:userId/password-reset', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    const userId = parseIdParam(c, 'userId', 'account')
+
+    const result = await c.var.db
+      .transaction()
+      .execute((trx) => resetManagedPassword(trx, c.var.actor, { organisationId, userId }))
+
+    return c.json(result)
   })
 
   return organisations

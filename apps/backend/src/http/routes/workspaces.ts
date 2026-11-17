@@ -3,6 +3,7 @@ import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
 import { EMAIL_MAX_LENGTH } from '../../limits.ts'
@@ -11,7 +12,7 @@ import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
 import requireSession from '../requireSession.ts'
 import sendEmailSafely from '../sendEmailSafely.ts'
-import { IdSchema, NameSchema } from '../validators.ts'
+import { IdSchema, NameSchema, UsernameSchema } from '../validators.ts'
 
 const CreateRoomSchema = z.object({
   name: NameSchema,
@@ -25,6 +26,12 @@ const InviteMemberSchema = z.object({
   email: z.email().max(EMAIL_MAX_LENGTH),
   role: z.enum(WorkspaceRole).default(WorkspaceRole.member),
   memberExpiresAt: z.coerce.date().nullable().optional(),
+  roomIds: z.array(IdSchema).max(500).default([]),
+})
+
+const CreateManagedAccountSchema = z.object({
+  name: NameSchema,
+  username: UsernameSchema,
   roomIds: z.array(IdSchema).max(500).default([]),
 })
 
@@ -51,6 +58,16 @@ const workspaces = new Hono<ActorEnv>()
       { invite: { id: invite.id, email: invite.email, role: invite.role, expiresAt: invite.expires_at } },
       201,
     )
+  })
+  .post('/:workspaceId/managed-accounts', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const input = await parseJson(c, CreateManagedAccountSchema)
+
+    const result = await c.var.db
+      .transaction()
+      .execute((trx) => createManagedAccount(trx, c.var.actor, { workspaceId, ...input }))
+
+    return c.json(result, 201)
   })
 
 export default workspaces

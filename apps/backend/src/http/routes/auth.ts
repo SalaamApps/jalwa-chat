@@ -4,8 +4,10 @@ import { z } from 'zod'
 import requestSignInCode from '../../domains/accounts/requestSignInCode.ts'
 import revokeSession from '../../domains/accounts/revokeSession.ts'
 import signInWithCode from '../../domains/accounts/signInWithCode.ts'
+import signInWithPassword from '../../domains/accounts/signInWithPassword.ts'
 import {
   EMAIL_MAX_LENGTH,
+  PASSWORD_SIGN_INS_PER_IP,
   SIGN_IN_ATTEMPTS_PER_IP,
   SIGN_IN_CODE_LENGTH,
   SIGN_IN_CODE_REQUESTS_PER_IP,
@@ -27,6 +29,12 @@ const SignInSchema = z.object({
   code: z.string().regex(new RegExp(`^\\d{${SIGN_IN_CODE_LENGTH}}$`)),
 })
 
+const SignInWithPasswordSchema = z.object({
+  organisation: z.string().trim().min(1).max(40),
+  username: z.string().trim().min(1).max(32),
+  password: z.string().min(1).max(200),
+})
+
 const auth = new Hono<AppEnv>()
   .post('/sign-in-code', async (c) => {
     const { email } = await parseJson(c, RequestSignInCodeSchema)
@@ -41,6 +49,13 @@ const auth = new Hono<AppEnv>()
 
     const { token, user } = await signInWithCode(c.var.db, { email, code, secretKey: c.var.config.SECRET_KEY })
     return c.json({ token, user: { id: user.id, email: user.email, name: user.name } })
+  })
+  .post('/sign-in-with-password', async (c) => {
+    const { organisation, username, password } = await parseJson(c, SignInWithPasswordSchema)
+    await consumeRateLimit(c.var.db, `password:ip:${getClientIp(c)}`, PASSWORD_SIGN_INS_PER_IP)
+
+    const { token, userId } = await signInWithPassword(c.var.db, { handle: organisation, username, password })
+    return c.json({ token, user: { id: userId } })
   })
   .post('/sign-out', requireSession, async (c) => {
     await revokeSession(c.var.db, c.var.session.id)
