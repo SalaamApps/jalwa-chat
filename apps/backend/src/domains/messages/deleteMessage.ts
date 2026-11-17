@@ -41,6 +41,9 @@ const deleteMessage = async (
     })
     .execute()
 
+  // What hangs from a message goes with it
+  await trx.deleteFrom('sync.message_reaction').where('message_id', '=', messageId).execute()
+
   const deleted = await trx
     .updateTable('sync.message')
     .set({ content: '', deleted_at: new Date() })

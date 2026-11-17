@@ -1,9 +1,12 @@
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { MESSAGE_CONTENT_MAX_LENGTH } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import deleteMessage from '../../domains/messages/deleteMessage.ts'
 import editMessage from '../../domains/messages/editMessage.ts'
+import removeReaction from '../../domains/reactions/removeReaction.ts'
+import setReaction from '../../domains/reactions/setReaction.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
@@ -15,6 +18,11 @@ const EditMessageSchema = z.object({
   content: MessageContentSchema,
   editedAt: z.coerce.date().optional(),
   editBaseAt: z.coerce.date().nullable(),
+})
+
+const SetReactionSchema = z.object({
+  emoji: z.string().min(1).max(64),
+  reactedAt: z.coerce.date().optional(),
 })
 
 const messages = new Hono<ActorEnv>()
@@ -33,6 +41,22 @@ const messages = new Hono<ActorEnv>()
     const messageId = parseIdParam(c, 'messageId', 'message')
 
     await c.var.db.transaction().execute((trx) => deleteMessage(trx, c.var.actor, { messageId }))
+
+    return c.body(null, 204)
+  })
+  .put('/:messageId/reaction', async (c) => {
+    const messageId = parseIdParam(c, 'messageId', 'message')
+    const { emoji, reactedAt = new Date() } = await parseJson(c, SetReactionSchema)
+    const id = makeKeyedId('message_reaction', messageId, c.var.actor.userId)
+
+    await c.var.db.transaction().execute((trx) => setReaction(trx, c.var.actor, { id, messageId, emoji, reactedAt }))
+
+    return c.body(null, 204)
+  })
+  .delete('/:messageId/reaction', async (c) => {
+    const messageId = parseIdParam(c, 'messageId', 'message')
+
+    await c.var.db.transaction().execute((trx) => removeReaction(trx, c.var.actor, { messageId }))
 
     return c.body(null, 204)
   })

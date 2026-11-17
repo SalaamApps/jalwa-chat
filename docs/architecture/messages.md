@@ -61,3 +61,21 @@ Deleting keeps the row and blanks its text, so what it said leaves every device,
 | `DELETE /messages/:id`     | Deletes                                                                  |
 
 The app reads messages from its own database and writes them through PowerSync uploads. These routes call the same actions, for clients without a local database.
+
+## Reactions
+
+A person has one reaction per message, and it can be any single emoji, including flags and skin tones.
+
+- Its id is made from the message and the person with `makeKeyedId('message_reaction', messageId, userId)` from `@jalwa/shared/ids/makeKeyedId`, a UUIDv5. Two devices that react offline write the same row. The backend makes the id again and refuses a row whose id does not match, with `invalid_id`.
+- The later reaction wins, by the device's time capped at when the backend received it. A phone that was offline cannot undo a newer reaction from a tablet.
+- Reacting to a message that is gone is refused with `parent_missing`, and to a deleted one with `message_deleted`.
+- Deleting a message removes its reactions.
+
+| Route                           | What it does                      |
+| ------------------------------- | --------------------------------- |
+| `PUT /messages/:id/reaction`    | Sets `{ emoji, reactedAt? }`      |
+| `DELETE /messages/:id/reaction` | Removes the caller's own reaction |
+
+## Ids made from a key
+
+Some rows are one per person per thing: a reaction, a vote, a preference, a read cursor. Their ids come from `makeKeyedId(table, ...key)`, so two offline devices agree on the id and the second write is an update. The namespace in `makeKeyedId.ts` must never change, and a test fixes one id so a change fails the build.

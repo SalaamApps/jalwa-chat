@@ -297,6 +297,20 @@ export type BlockedWordListTable = {
   updated_at: UpdatedAt
 }
 
+export type MessageReactionTable = {
+  id: string
+  message_id: string
+  room_id: string
+  workspace_id: string
+
+  week: string
+  user_id: string
+  emoji: string
+
+  // The device's time, counted as no later than when the backend received it. The later reaction wins.
+  reacted_at: Date
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -320,6 +334,7 @@ export type Database = {
   'sync.room_event': RoomEventTable
   'app.message_revision': MessageRevisionTable
   'app.blocked_word_list': BlockedWordListTable
+  'sync.message_reaction': MessageReactionTable
 }
 
 export type User = Selectable<UserTable>
