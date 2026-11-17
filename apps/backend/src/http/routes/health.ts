@@ -1,5 +1,11 @@
 import { Hono } from 'hono'
+import { sql } from 'kysely'
 
-const health = new Hono().get('/', (c) => c.json({ status: 'ok' }))
+import type { AppEnv } from '../app.ts'
+
+const health = new Hono<AppEnv>().get('/', async (c) => {
+  await sql`SELECT 1`.execute(c.var.db)
+  return c.json({ status: 'ok' })
+})
 
 export default health

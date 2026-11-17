@@ -1,9 +1,26 @@
 import { Hono } from 'hono'
+import type { Kysely } from 'kysely'
 
+import type { Database } from '../database/types.ts'
 import health from './routes/health.ts'
 
-const createApp = () => {
-  const app = new Hono()
+export type AppEnv = {
+  Variables: {
+    db: Kysely<Database>
+  }
+}
+
+type CreateAppOptions = {
+  db: Kysely<Database>
+}
+
+const createApp = ({ db }: CreateAppOptions) => {
+  const app = new Hono<AppEnv>()
+
+  app.use(async (c, next) => {
+    c.set('db', db)
+    await next()
+  })
 
   app.route('/health', health)
 
