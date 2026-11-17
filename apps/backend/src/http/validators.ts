@@ -1,0 +1,23 @@
+import { z } from 'zod'
+
+export const NameSchema = z.string().trim().min(1).max(100)
+
+export const TimeZoneSchema = z.string().refine(
+  (timeZone) => {
+    try {
+      new Intl.DateTimeFormat('en-GB', { timeZone })
+      return true
+    } catch {
+      return false
+    }
+  },
+  { message: 'Not a time zone' },
+)
+
+export const HandleSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/, 'Use 3 to 40 lowercase letters, numbers and dashes')
+
+export const IdSchema = z.uuid()

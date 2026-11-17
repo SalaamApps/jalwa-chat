@@ -6,6 +6,8 @@ const ConfigSchema = z.object({
   DATABASE_URL: z.url(),
   SMTP_URL: z.url(),
   MAIL_FROM: z.string().min(1),
+  // open: anyone signed in can create an organisation. closed: the route does not exist.
+  SIGNUP: z.enum(['open', 'closed']).default('open'),
   // Set when the backend runs behind a proxy, such as Coolify's, so the client's address is read from X-Forwarded-For
   TRUST_PROXY: z.stringbool().default(false),
 })

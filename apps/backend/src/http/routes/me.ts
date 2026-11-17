@@ -11,7 +11,37 @@ const me = new Hono<SessionEnv>().use(requireSession).get('/', async (c) => {
     .executeTakeFirst()
 
   if (!user) throw new NotFoundError('account')
-  return c.json({ user })
+
+  const [organisations, workspaces] = await Promise.all([
+    c.var.db
+      .selectFrom('sync.organisation_member')
+      .innerJoin('app.organisation', 'app.organisation.id', 'sync.organisation_member.organisation_id')
+      .select([
+        'app.organisation.id',
+        'app.organisation.name',
+        'app.organisation.handle',
+        'sync.organisation_member.role',
+        'sync.organisation_member.status',
+      ])
+      .where('sync.organisation_member.user_id', '=', user.id)
+      .where('app.organisation.deleted_at', 'is', null)
+      .execute(),
+    c.var.db
+      .selectFrom('sync.workspace_member')
+      .innerJoin('app.workspace', 'app.workspace.id', 'sync.workspace_member.workspace_id')
+      .select([
+        'app.workspace.id',
+        'app.workspace.organisation_id',
+        'app.workspace.name',
+        'sync.workspace_member.role',
+        'sync.workspace_member.expires_at',
+      ])
+      .where('sync.workspace_member.user_id', '=', user.id)
+      .where('app.workspace.deleted_at', 'is', null)
+      .execute(),
+  ])
+
+  return c.json({ user, organisations, workspaces })
 })
 
 export default me

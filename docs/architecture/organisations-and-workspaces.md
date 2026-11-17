@@ -1,0 +1,49 @@
+---
+title: Organisations and workspaces
+sidebar_position: 3
+---
+
+# Organisations and workspaces
+
+A person belongs to an organisation, then to some of its workspaces, then to rooms in those workspaces.
+
+| Level        | Roles                                                    | Table                      |
+| ------------ | -------------------------------------------------------- | -------------------------- |
+| Organisation | `owner`, `member`                                        | `sync.organisation_member` |
+| Workspace    | `admin`, `member`. A guest is a member with an end date. | `sync.workspace_member`    |
+
+## Owners
+
+An owner is an admin of every workspace in the organisation. The backend writes this as a real `workspace_member` row with `role = admin` and `via_ownership = true` in each workspace. Making a workspace adds a row for every owner. Making someone an owner adds a row in every workspace.
+
+The rows are real, so PowerSync's streams can find what to send an owner from their own rows. No stream has to know what an owner is.
+
+## Projected tables
+
+Tables in the `sync` schema reach devices. Some of them only the backend writes, worked out from other tables. These are projected tables.
+
+`sync.admin_workspace` has one row for each person who reads every room of a workspace. The admin streams are keyed by it. `projectAdminWorkspaces` recomputes the rows for one workspace and writes only the difference, so running it twice changes nothing. It leaves out suspended members.
+
+## Creating an organisation
+
+`POST /organisations` creates an organisation, makes the caller its owner and creates its first workspace:
+
+```json
+{
+  "name": "Greenfield School",
+  "handle": "greenfield",
+  "workspace": { "name": "North", "timeZone": "Europe/London" }
+}
+```
+
+The handle is unique across the server. People with managed accounts type it with their username when they sign in. It is 3 to 40 lowercase letters, numbers and dashes.
+
+The route exists only when `SIGNUP=open`, the default. The hosted service sets `SIGNUP=closed` and creates organisations through the provisioning API.
+
+## Other routes
+
+| Route                                | Who may call it  | What it does                                               |
+| ------------------------------------ | ---------------- | ---------------------------------------------------------- |
+| `POST /organisations/:id/workspaces` | Owners           | Creates a workspace. Every owner is its admin.             |
+| `POST /organisations/:id/owners`     | Owners           | Makes a member of the organisation an owner.               |
+| `GET /me`                            | Anyone signed in | Returns the account, its organisations and its workspaces. |
