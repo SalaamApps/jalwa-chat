@@ -1,12 +1,16 @@
+import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import inviteMember from '../../domains/members/inviteMember.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
+import { EMAIL_MAX_LENGTH } from '../../limits.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
 import requireSession from '../requireSession.ts'
+import sendEmailSafely from '../sendEmailSafely.ts'
 import { IdSchema, NameSchema } from '../validators.ts'
 
 const CreateRoomSchema = z.object({
@@ -17,13 +21,36 @@ const CreateRoomSchema = z.object({
   memberUserIds: z.array(IdSchema).max(500).default([]),
 })
 
-const workspaces = new Hono<ActorEnv>().use(requireSession, requireActor).post('/:workspaceId/rooms', async (c) => {
-  const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
-  const input = await parseJson(c, CreateRoomSchema)
-
-  const room = await c.var.db.transaction().execute((trx) => createRoom(trx, c.var.actor, { workspaceId, ...input }))
-
-  return c.json({ room }, 201)
+const InviteMemberSchema = z.object({
+  email: z.email().max(EMAIL_MAX_LENGTH),
+  role: z.enum(WorkspaceRole).default(WorkspaceRole.member),
+  memberExpiresAt: z.coerce.date().nullable().optional(),
+  roomIds: z.array(IdSchema).max(500).default([]),
 })
+
+const workspaces = new Hono<ActorEnv>()
+  .use(requireSession, requireActor)
+  .post('/:workspaceId/rooms', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const input = await parseJson(c, CreateRoomSchema)
+
+    const room = await c.var.db.transaction().execute((trx) => createRoom(trx, c.var.actor, { workspaceId, ...input }))
+
+    return c.json({ room }, 201)
+  })
+  .post('/:workspaceId/invites', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const input = await parseJson(c, InviteMemberSchema)
+
+    const { invite, email } = await c.var.db
+      .transaction()
+      .execute((trx) => inviteMember(trx, c.var.actor, { workspaceId, ...input }))
+    await sendEmailSafely(c.var.mailer, email)
+
+    return c.json(
+      { invite: { id: invite.id, email: invite.email, role: invite.role, expiresAt: invite.expires_at } },
+      201,
+    )
+  })
 
 export default workspaces

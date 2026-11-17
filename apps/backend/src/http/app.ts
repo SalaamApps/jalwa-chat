@@ -7,6 +7,7 @@ import type { Mailer } from '../infra/mailer/Mailer.ts'
 import errorToResponse from './errorToResponse.ts'
 import auth from './routes/auth.ts'
 import health from './routes/health.ts'
+import invites from './routes/invites.ts'
 import me from './routes/me.ts'
 import createOrganisationRoutes from './routes/organisations.ts'
 import rooms from './routes/rooms.ts'
@@ -41,6 +42,7 @@ const createApp = ({ config, db, mailer }: AppDependencies) => {
   app.route('/organisations', createOrganisationRoutes({ signup: config.SIGNUP }))
   app.route('/workspaces', workspaces)
   app.route('/rooms', rooms)
+  app.route('/invites', invites)
 
   return app
 }

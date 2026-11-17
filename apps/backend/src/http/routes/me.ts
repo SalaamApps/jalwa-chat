@@ -1,9 +1,12 @@
 import { Hono } from 'hono'
 
+import findPendingInvites from '../../domains/members/findPendingInvites.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import requireSession, { type SessionEnv } from '../requireSession.ts'
 
-const me = new Hono<SessionEnv>().use(requireSession).get('/', async (c) => {
+const me = new Hono<SessionEnv>().use(requireSession)
+
+me.get('/', async (c) => {
   const user = await c.var.db
     .selectFrom('app.user')
     .select(['id', 'email', 'name', 'preferred_name', 'title'])
@@ -42,6 +45,17 @@ const me = new Hono<SessionEnv>().use(requireSession).get('/', async (c) => {
   ])
 
   return c.json({ user, organisations, workspaces })
+})
+
+me.get('/invites', async (c) => {
+  const user = await c.var.db
+    .selectFrom('app.user')
+    .select('email')
+    .where('id', '=', c.var.session.userId)
+    .executeTakeFirst()
+
+  const invites = user?.email ? await findPendingInvites(c.var.db, user.email) : []
+  return c.json({ invites })
 })
 
 export default me

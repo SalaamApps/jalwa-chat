@@ -1,9 +1,11 @@
 import type { Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
+import AlreadyMemberError from '../errors/AlreadyMemberError.ts'
 import AppError from '../errors/AppError.ts'
 import ForbiddenError from '../errors/ForbiddenError.ts'
 import HandleTakenError from '../errors/HandleTakenError.ts'
+import InviteUnavailableError from '../errors/InviteUnavailableError.ts'
 import NotFoundError from '../errors/NotFoundError.ts'
 import RoomMembershipLockedError from '../errors/RoomMembershipLockedError.ts'
 import TooManyRequestsError from '../errors/TooManyRequestsError.ts'
@@ -18,6 +20,8 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof NotFoundError) return 404
   if (error instanceof HandleTakenError) return 409
   if (error instanceof RoomMembershipLockedError) return 409
+  if (error instanceof AlreadyMemberError) return 409
+  if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429
   return 400
 }
