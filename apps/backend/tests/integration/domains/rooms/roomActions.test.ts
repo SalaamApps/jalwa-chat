@@ -1,0 +1,291 @@
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import { RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
+import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
+import type { Transaction } from 'kysely'
+import { describe, expect, it } from 'vitest'
+
+import type { Database } from '../../../../src/database/types.ts'
+import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
+import leaveRoom from '../../../../src/domains/rooms/leaveRoom.ts'
+import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
+import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
+import updateRoom from '../../../../src/domains/rooms/updateRoom.ts'
+import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
+import NotFoundError from '../../../../src/errors/NotFoundError.ts'
+import NotInWorkspaceError from '../../../../src/errors/NotInWorkspaceError.ts'
+import RoomMembershipLockedError from '../../../../src/errors/RoomMembershipLockedError.ts'
+import loadActor from '../../../../src/permissions/loadActor.ts'
+import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
+import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
+import createTestRoom from '../../../harness/factories/createTestRoom.ts'
+import readRoomState from '../../../harness/readRoomState.ts'
+import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
+
+const testDatabase = setupTestDatabase()
+
+const run = <T>(action: (trx: Transaction<Database>) => Promise<T>) => testDatabase.db.transaction().execute(action)
+
+const setUp = async () => {
+  const { organisation, workspace, owner, ownerActor } = await createTestOrganisation(testDatabase.db)
+  const addMember = (role = WorkspaceRole.member) =>
+    addTestWorkspaceMember(testDatabase.db, { organisationId: organisation.id, workspaceId: workspace.id, role })
+  const reload = (actor: Actor) => loadActor(testDatabase.db, actor.userId)
+  return { organisation, workspace, owner, ownerActor, addMember, reload }
+}
+
+describe('updateRoom', () => {
+  it('should rename the room on every member room list entry', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId],
+    })
+
+    await run((trx) => updateRoom(trx, ownerActor, { roomId: room.id, name: 'Year 7 Maths' }))
+
+    const state = await readRoomState(testDatabase.db, room.id)
+    expect(state.userRooms.every((row) => row.name === 'Year 7 Maths')).toBe(true)
+  })
+
+  it('should let a room admin who does not run the workspace make it a broadcast room', async () => {
+    const { workspace, ownerActor, addMember, reload } = await setUp()
+    const roomAdmin = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [roomAdmin.userId],
+    })
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: roomAdmin.userId, admin: true }))
+
+    const updated = await run(async (trx) =>
+      updateRoom(trx, await reload(roomAdmin.actor), { roomId: room.id, postPermission: RoomPostPermission.admins }),
+    )
+
+    expect(updated.post_permission).toBe(RoomPostPermission.admins)
+  })
+
+  it('should refuse a member', async () => {
+    const { workspace, ownerActor, addMember, reload } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId],
+    })
+
+    await expect(
+      run(async (trx) => updateRoom(trx, await reload(member.actor), { roomId: room.id, name: 'Mine now' })),
+    ).rejects.toThrow(ForbiddenError)
+  })
+
+  it('should answer NotFoundError for a room that does not exist', async () => {
+    const { ownerActor } = await setUp()
+
+    await expect(
+      run((trx) => updateRoom(trx, ownerActor, { roomId: crypto.randomUUID(), name: 'Nowhere' })),
+    ).rejects.toThrow(NotFoundError)
+  })
+})
+
+describe('addRoomMembers', () => {
+  it('should let a room admin add someone they share another room with', async () => {
+    const { workspace, ownerActor, addMember, reload } = await setUp()
+    const roomAdmin = await addMember()
+    const colleague = await addMember()
+    await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [roomAdmin.userId, colleague.userId],
+      name: 'Staff',
+    })
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [roomAdmin.userId],
+    })
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: roomAdmin.userId, admin: true }))
+
+    await run(async (trx) =>
+      addRoomMembers(trx, await reload(roomAdmin.actor), { roomId: room.id, userIds: [colleague.userId] }),
+    )
+
+    expect((await readRoomState(testDatabase.db, room.id)).activeMemberIds).toContain(colleague.userId)
+  })
+
+  it('should refuse a room admin adding someone they share no room with, found by guessing an id', async () => {
+    const { workspace, ownerActor, addMember, reload } = await setUp()
+    const roomAdmin = await addMember()
+    const stranger = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [roomAdmin.userId],
+    })
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: roomAdmin.userId, admin: true }))
+
+    await expect(
+      run(async (trx) =>
+        addRoomMembers(trx, await reload(roomAdmin.actor), { roomId: room.id, userIds: [stranger.userId] }),
+      ),
+    ).rejects.toThrow(NotInWorkspaceError)
+  })
+
+  it('should let a workspace admin add anyone in the workspace', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const stranger = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+
+    await run((trx) => addRoomMembers(trx, ownerActor, { roomId: room.id, userIds: [stranger.userId] }))
+
+    expect((await readRoomState(testDatabase.db, room.id)).activeMemberIds).toContain(stranger.userId)
+  })
+
+  it('should refuse a member', async () => {
+    const { workspace, ownerActor, addMember, reload } = await setUp()
+    const member = await addMember()
+    const other = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId, other.userId],
+    })
+
+    await expect(
+      run(async (trx) => addRoomMembers(trx, await reload(member.actor), { roomId: room.id, userIds: [other.userId] })),
+    ).rejects.toThrow(ForbiddenError)
+  })
+})
+
+describe('removeRoomMember', () => {
+  it('should take out someone who was added directly', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId],
+    })
+
+    await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: member.userId }))
+
+    expect((await readRoomState(testDatabase.db, room.id)).leftMemberIds).toContain(member.userId)
+  })
+
+  it('should refuse to take someone out of a workspace room on their own', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      audience: RoomAudience.workspace,
+    })
+
+    await expect(
+      run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: member.userId })),
+    ).rejects.toThrow(RoomMembershipLockedError)
+  })
+
+  it('should answer NotFoundError for someone who is not in the room', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+
+    await expect(
+      run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: member.userId })),
+    ).rejects.toThrow(NotFoundError)
+  })
+})
+
+describe('leaveRoom', () => {
+  it('should let a member leave a room they were added to', async () => {
+    const { workspace, ownerActor, addMember, reload } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId],
+    })
+
+    await run(async (trx) => leaveRoom(trx, await reload(member.actor), { roomId: room.id }))
+
+    expect((await readRoomState(testDatabase.db, room.id)).leftMemberIds).toContain(member.userId)
+  })
+
+  it('should refuse to let a member leave a workspace room', async () => {
+    const { workspace, ownerActor, addMember, reload } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      audience: RoomAudience.workspace,
+    })
+
+    await expect(run(async (trx) => leaveRoom(trx, await reload(member.actor), { roomId: room.id }))).rejects.toThrow(
+      RoomMembershipLockedError,
+    )
+  })
+
+  it('should refuse someone who is not in the room', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+
+    await expect(run((trx) => leaveRoom(trx, member.actor, { roomId: room.id }))).rejects.toThrow(ForbiddenError)
+  })
+})
+
+describe('setRoomAdmin', () => {
+  it('should make a member a room admin, and a member again', async () => {
+    const { workspace, ownerActor, addMember, reload } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId],
+    })
+
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: member.userId, admin: true }))
+    expect((await reload(member.actor)).rooms.get(room.id)?.role).toBe(RoomRole.admin)
+
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: member.userId, admin: false }))
+    expect((await reload(member.actor)).rooms.get(room.id)?.role).toBe(RoomRole.member)
+  })
+
+  it('should keep a room admin in the room after the workspace source that brought them in goes', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      audience: RoomAudience.workspace,
+    })
+
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: member.userId, admin: true }))
+
+    const sources = await testDatabase.db
+      .selectFrom('app.room_member_source')
+      .select(['source', 'role'])
+      .where('room_id', '=', room.id)
+      .where('user_id', '=', member.userId)
+      .orderBy('source')
+      .execute()
+    expect(sources).toEqual([
+      { source: 'direct', role: RoomRole.admin },
+      { source: 'workspace', role: RoomRole.member },
+    ])
+  })
+
+  it('should refuse a member', async () => {
+    const { workspace, ownerActor, addMember, reload } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId],
+    })
+
+    await expect(
+      run(async (trx) =>
+        setRoomAdmin(trx, await reload(member.actor), { roomId: room.id, userId: member.userId, admin: true }),
+      ),
+    ).rejects.toThrow(ForbiddenError)
+  })
+
+  it('should answer NotFoundError for someone who is not in the room', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+
+    await expect(
+      run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: member.userId, admin: true })),
+    ).rejects.toThrow(NotFoundError)
+  })
+})
