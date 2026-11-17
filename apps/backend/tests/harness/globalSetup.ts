@@ -4,13 +4,14 @@ import type { TestProject } from 'vitest/node'
 
 import createDatabase from '../../src/database/createDatabase.ts'
 import migrateToLatest from '../../src/database/migrateToLatest.ts'
-import { TEMPLATE_DATABASE_NAME, withDatabaseName } from './databaseNames.ts'
+import { getTemplateDatabaseName, withDatabaseName } from './databaseNames.ts'
 
 declare module 'vitest' {
   // Vitest merges this declaration, which only works with an interface
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   interface ProvidedContext {
     adminDatabaseUrl: string
+    templateDatabaseName: string
   }
 }
 
@@ -38,16 +39,19 @@ const setup = async (project: TestProject) => {
     adminDatabaseUrl = container.getConnectionUri()
   }
 
+  const templateDatabaseName = getTemplateDatabaseName(project.name)
+
   const admin = createDatabase(adminDatabaseUrl, { maxConnections: 1 })
-  await sql`DROP DATABASE IF EXISTS ${sql.id(TEMPLATE_DATABASE_NAME)} WITH (FORCE)`.execute(admin)
-  await sql`CREATE DATABASE ${sql.id(TEMPLATE_DATABASE_NAME)}`.execute(admin)
+  await sql`DROP DATABASE IF EXISTS ${sql.id(templateDatabaseName)} WITH (FORCE)`.execute(admin)
+  await sql`CREATE DATABASE ${sql.id(templateDatabaseName)}`.execute(admin)
   await admin.destroy()
 
-  const template = createDatabase(withDatabaseName(adminDatabaseUrl, TEMPLATE_DATABASE_NAME), { maxConnections: 1 })
+  const template = createDatabase(withDatabaseName(adminDatabaseUrl, templateDatabaseName), { maxConnections: 1 })
   await migrateToLatest(template)
   await template.destroy()
 
   project.provide('adminDatabaseUrl', adminDatabaseUrl)
+  project.provide('templateDatabaseName', templateDatabaseName)
 
   return async () => {
     await container?.stop()

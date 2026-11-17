@@ -5,7 +5,7 @@ import { afterAll, beforeAll, inject } from 'vitest'
 
 import createDatabase from '../../src/database/createDatabase.ts'
 import type { Database } from '../../src/database/types.ts'
-import { TEMPLATE_DATABASE_NAME, withDatabaseName } from './databaseNames.ts'
+import { withDatabaseName } from './databaseNames.ts'
 
 export type TestDatabase = {
   db: Kysely<Database>
@@ -24,6 +24,7 @@ export type TestDatabase = {
  */
 const setupTestDatabase = (): TestDatabase => {
   const adminDatabaseUrl = inject('adminDatabaseUrl')
+  const templateDatabaseName = inject('templateDatabaseName')
   const databaseName = `jalwa_test_${randomBytes(6).toString('hex')}`
   const url = withDatabaseName(adminDatabaseUrl, databaseName)
 
@@ -31,7 +32,7 @@ const setupTestDatabase = (): TestDatabase => {
 
   beforeAll(async () => {
     const admin = createDatabase(adminDatabaseUrl, { maxConnections: 1 })
-    await sql`CREATE DATABASE ${sql.id(databaseName)} TEMPLATE ${sql.id(TEMPLATE_DATABASE_NAME)}`.execute(admin)
+    await sql`CREATE DATABASE ${sql.id(databaseName)} TEMPLATE ${sql.id(templateDatabaseName)}`.execute(admin)
     await admin.destroy()
 
     db = createDatabase(url)
