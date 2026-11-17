@@ -6,6 +6,7 @@ import AppError from '../errors/AppError.ts'
 import ForbiddenError from '../errors/ForbiddenError.ts'
 import HandleTakenError from '../errors/HandleTakenError.ts'
 import InvalidCredentialsError from '../errors/InvalidCredentialsError.ts'
+import InvalidLinkError from '../errors/InvalidLinkError.ts'
 import InviteUnavailableError from '../errors/InviteUnavailableError.ts'
 import NotFoundError from '../errors/NotFoundError.ts'
 import RoomMembershipLockedError from '../errors/RoomMembershipLockedError.ts'
@@ -24,6 +25,7 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof RoomMembershipLockedError) return 409
   if (error instanceof AlreadyMemberError) return 409
   if (error instanceof UsernameTakenError) return 409
+  if (error instanceof InvalidLinkError) return 409
   if (error instanceof InvalidCredentialsError) return 401
   if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429

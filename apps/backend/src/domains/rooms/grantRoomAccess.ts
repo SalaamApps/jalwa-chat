@@ -36,7 +36,7 @@ const grantRoomAccess = async (
         created_by_user_id: grantedByUserId,
       })),
     )
-    .onConflict((conflict) => conflict.columns(['room_id', 'user_id', 'source']).doNothing())
+    .onConflict((conflict) => conflict.columns(['room_id', 'user_id', 'source', 'linked_user_id']).doNothing())
     .execute()
 
   await reconcileRoomMembers(trx, room, { userIds })

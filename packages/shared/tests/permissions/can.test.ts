@@ -82,6 +82,7 @@ const EXPECTED: Record<
     roomMember: false,
     outsider: false,
   },
+  'member.link': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'member.remove': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'label.manage': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'room.read_all': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },

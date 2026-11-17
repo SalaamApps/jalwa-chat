@@ -9,6 +9,7 @@ export const ACTION_TARGETS = {
   'member.list': 'workspace',
   'member.invite': 'workspace',
   'member.manage_accounts': 'workspace',
+  'member.link': 'workspace',
   'member.remove': 'workspace',
   'label.manage': 'workspace',
 

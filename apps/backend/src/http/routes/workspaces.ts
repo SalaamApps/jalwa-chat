@@ -5,6 +5,8 @@ import { z } from 'zod'
 
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
+import linkAccount from '../../domains/members/linkAccount.ts'
+import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
 import { EMAIL_MAX_LENGTH } from '../../limits.ts'
 import parseIdParam from '../parseIdParam.ts'
@@ -33,6 +35,11 @@ const CreateManagedAccountSchema = z.object({
   name: NameSchema,
   username: UsernameSchema,
   roomIds: z.array(IdSchema).max(500).default([]),
+})
+
+const LinkAccountSchema = z.object({
+  linkedUserId: IdSchema,
+  mainUserId: IdSchema,
 })
 
 const workspaces = new Hono<ActorEnv>()
@@ -68,6 +75,22 @@ const workspaces = new Hono<ActorEnv>()
       .execute((trx) => createManagedAccount(trx, c.var.actor, { workspaceId, ...input }))
 
     return c.json(result, 201)
+  })
+  .post('/:workspaceId/links', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const input = await parseJson(c, LinkAccountSchema)
+
+    await c.var.db.transaction().execute((trx) => linkAccount(trx, c.var.actor, { workspaceId, ...input }))
+
+    return c.body(null, 204)
+  })
+  .delete('/:workspaceId/links/:linkedUserId', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const linkedUserId = parseIdParam(c, 'linkedUserId', 'member')
+
+    await c.var.db.transaction().execute((trx) => unlinkAccount(trx, c.var.actor, { workspaceId, linkedUserId }))
+
+    return c.body(null, 204)
   })
 
 export default workspaces

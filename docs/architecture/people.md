@@ -60,3 +60,28 @@ The backend returns the password only this once. It stores an argon2id hash of i
 - A suspended account cannot sign in.
 
 `POST /organisations/:id/members/:userId/password-reset` gives the account a new password and signs it out on every device. An admin of any workspace the account is in may reset it.
+
+## Linked accounts
+
+A linked account is linked to one main account, such as a pupil's account to a parent's. The main account is in every room the linked account is in, so a parent can always see what their child sees.
+
+This is a safeguarding rule: a linked account is never in a room without its main account. Code keeps it true, and two database triggers refuse any commit where it is not.
+
+```http
+POST /workspaces/:workspaceId/links
+{ "linkedUserId": "...", "mainUserId": "..." }
+
+DELETE /workspaces/:workspaceId/links/:linkedUserId
+```
+
+How it works:
+
+- A main account gets a `linked` source in each room its linked account is in some other way, one source per linked account. The reconcile works these out, so no action adds or removes them by hand.
+- Adding the linked account to a room later adds the main account too, in the same transaction.
+- The main account stays in a room while any of its linked accounts is in it, even if its own source goes. Taking it out on its own answers `409` with the code `room_membership_locked`.
+- When the linked account leaves a room, the main account leaves too, unless it is there another way or for another linked account.
+- A linked account is out of every room while its main account cannot be in the workspace, for example while the main account is suspended.
+- Links never chain. A linked account has one main account, and a main account is never linked itself. Breaking either answers `409` with the code `invalid_link`.
+- Unlinking takes the main account out of rooms it was in only through the link. The linked account stays where it is.
+
+The triggers are `room_member_linked_account_has_main` and `workspace_member_linked_account_has_main`, in `apps/backend/src/database/triggers`. They are deferred, so they check at the end of the transaction, after the reconcile has written every row.

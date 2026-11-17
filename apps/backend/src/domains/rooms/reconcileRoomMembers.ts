@@ -6,6 +6,7 @@ import type { Database, Room } from '../../database/types.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
 import decideRoomMembers from './decideRoomMembers.ts'
+import syncLinkedSources from './syncLinkedSources.ts'
 
 type ReconcileRoomMembers = {
   // Only these people. Leave out to reconcile everyone with a source or a member row.
@@ -20,25 +21,40 @@ type ReconcileRoomMembers = {
  * The caller holds the room's lock, from lockRoom.
  */
 const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { userIds }: ReconcileRoomMembers = {}) => {
-  if (userIds?.length === 0) return
+  if (userIds?.length === 0) return []
+
+  // With no list, everyone with a source or a row in the room
+  const startingIds =
+    userIds ??
+    (
+      await trx
+        .selectFrom('app.room_member_source')
+        .select('user_id')
+        .where('room_id', '=', room.id)
+        .union(trx.selectFrom('sync.room_member').select('user_id').where('room_id', '=', room.id))
+        .execute()
+    ).map((row) => row.user_id)
+
+  const affectedIds = await syncLinkedSources(trx, room, startingIds)
+  if (affectedIds.length === 0) return []
 
   const [sources, existing] = await Promise.all([
     trx
       .selectFrom('app.room_member_source')
       .select(['user_id', 'role'])
       .where('room_id', '=', room.id)
-      .$if(Boolean(userIds), (query) => query.where('user_id', 'in', userIds ?? []))
+      .where('user_id', 'in', affectedIds)
       .execute(),
     trx
       .selectFrom('sync.room_member')
       .select(['id', 'user_id', 'role', 'runs_workspace', 'name', 'title', 'left_at'])
       .where('room_id', '=', room.id)
-      .$if(Boolean(userIds), (query) => query.where('user_id', 'in', userIds ?? []))
+      .where('user_id', 'in', affectedIds)
       .execute(),
   ])
 
   const peopleIds = [...new Set([...sources.map((source) => source.user_id), ...existing.map((row) => row.user_id)])]
-  if (peopleIds.length === 0) return
+  if (peopleIds.length === 0) return []
 
   // A person stays out of the room while they cannot be in its workspace: suspended, gone, or a guest whose time
   // is up. Their sources stay, so access comes back as it was.
@@ -62,6 +78,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
       'app.user.deleted_at',
       'sync.workspace_member.role as workspace_role',
       'sync.workspace_member.expires_at',
+      'sync.workspace_member.linked_to_user_id',
       'sync.organisation_member.status',
     ])
     .where('app.user.id', 'in', peopleIds)
@@ -70,16 +87,29 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
   const now = Date.now()
   const workspaceRolesThatRun = new Set(getWorkspaceRolesAllowing('room.read_all'))
 
+  const isAllowedInWorkspace = (person: (typeof people)[number]): boolean =>
+    !person.deleted_at &&
+    person.workspace_role !== null &&
+    person.status === MemberStatus.active &&
+    (!person.expires_at || person.expires_at.getTime() > now)
+
+  // A linked account is never in a room without its main account, so it is in only while its main account can be
+  const peopleById = new Map(people.map((person) => [person.id, person]))
+  const usersWithSources = new Set(sources.map((source) => source.user_id))
+  const isEligible = (person: (typeof people)[number]): boolean => {
+    if (!isAllowedInWorkspace(person)) return false
+    if (!person.linked_to_user_id) return true
+
+    const main = peopleById.get(person.linked_to_user_id)
+    return Boolean(main && isAllowedInWorkspace(main) && usersWithSources.has(main.id))
+  }
+
   const changes = decideRoomMembers(
     sources,
     existing,
     people.map((person) => ({
       userId: person.id,
-      eligible:
-        !person.deleted_at &&
-        person.workspace_role !== null &&
-        person.status === MemberStatus.active &&
-        (!person.expires_at || person.expires_at.getTime() > now),
+      eligible: isEligible(person),
       runsWorkspace: person.workspace_role !== null && workspaceRolesThatRun.has(person.workspace_role),
       name: person.preferred_name ?? person.name,
       title: person.title,

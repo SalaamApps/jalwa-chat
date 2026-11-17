@@ -159,6 +159,8 @@ export type RoomMemberSourceTable = {
 
   source: RoomMemberSource
   role: Generated<RoomRole>
+  // For a linked source, the linked account that brings this main account into the room
+  linked_user_id: string | null
   created_by_user_id: string | null
 
   created_at: CreatedAt

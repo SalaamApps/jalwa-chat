@@ -47,7 +47,9 @@ const setRoomAdmin = async (trx: Transaction<Database>, actor: Actor, { roomId, 
       role,
       created_by_user_id: actor.userId,
     })
-    .onConflict((conflict) => conflict.columns(['room_id', 'user_id', 'source']).doUpdateSet({ role }))
+    .onConflict((conflict) =>
+      conflict.columns(['room_id', 'user_id', 'source', 'linked_user_id']).doUpdateSet({ role }),
+    )
     .execute()
 
   await reconcileRoomMembers(trx, room, { userIds: [userId] })

@@ -39,10 +39,20 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('user_id', 'uuid', (column) => column.notNull().references('app.user.id'))
     .addColumn('source', sql`app.room_member_source_type`, (column) => column.notNull())
     .addColumn('role', sql`app.room_role`, (column) => column.notNull().defaultTo('member'))
+    .addColumn('linked_user_id', 'uuid', (column) => column.references('app.user.id'))
     .addColumn('created_by_user_id', 'uuid', (column) => column.references('app.user.id'))
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
-    .addUniqueConstraint('room_member_source_unique', ['room_id', 'user_id', 'source'])
+    .addCheckConstraint(
+      'room_member_source_linked_user_matches_source',
+      sql`(source = 'linked') = (linked_user_id IS NOT NULL)`,
+    )
     .execute()
+
+  // A main account has one linked source per linked account in the room, so the account behind it is part of the key
+  await sql`
+    CREATE UNIQUE INDEX room_member_source_unique ON app.room_member_source (room_id, user_id, source, linked_user_id)
+    NULLS NOT DISTINCT
+  `.execute(db)
 
   await db.schema
     .createIndex('room_member_source_room_user')
