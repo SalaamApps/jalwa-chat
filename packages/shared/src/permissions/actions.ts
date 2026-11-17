@@ -3,6 +3,7 @@ export const ACTION_TARGETS = {
   'organisation.edit': 'organisation',
   'organisation.manage_owners': 'organisation',
   'workspace.create': 'organisation',
+  'message.delete_own': 'organisation',
   'member.suspend': 'organisation',
 
   'workspace.edit': 'workspace',
@@ -21,10 +22,14 @@ export const ACTION_TARGETS = {
   'room.remove_member': 'room',
   'room.set_admin': 'room',
   'room.leave': 'room',
+  'room.read': 'room',
+  'message.post': 'room',
+  'message.post_in_broadcast': 'room',
+  'message.delete_any': 'room',
 } as const
 
 export type Action = keyof typeof ACTION_TARGETS
 export type TargetType = (typeof ACTION_TARGETS)[Action]
 
 // Actions that only read. A read-only organisation still allows them.
-export const READ_ACTIONS: ReadonlySet<Action> = new Set<Action>(['member.list', 'room.read_all'])
+export const READ_ACTIONS: ReadonlySet<Action> = new Set<Action>(['member.list', 'room.read_all', 'room.read'])

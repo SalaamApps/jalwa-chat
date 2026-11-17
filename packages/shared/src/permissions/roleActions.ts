@@ -4,8 +4,14 @@ import type { Action } from './actions.ts'
 // What each role may do. Custom roles would replace these constants with rows, without touching any caller.
 
 export const ORGANISATION_ROLE_ACTIONS = {
-  [OrganisationRole.owner]: ['organisation.edit', 'organisation.manage_owners', 'workspace.create', 'member.suspend'],
-  [OrganisationRole.member]: [],
+  [OrganisationRole.owner]: [
+    'organisation.edit',
+    'organisation.manage_owners',
+    'workspace.create',
+    'member.suspend',
+    'message.delete_own',
+  ],
+  [OrganisationRole.member]: ['message.delete_own'],
 } as const satisfies Record<OrganisationRole, readonly Action[]>
 
 // A workspace role's room actions apply to every room in the workspace
@@ -25,6 +31,10 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'room.add_member',
     'room.remove_member',
     'room.set_admin',
+    'room.read',
+    'message.post',
+    'message.post_in_broadcast',
+    'message.delete_any',
   ],
   [WorkspaceRole.member]: [],
 } as const satisfies Record<WorkspaceRole, readonly Action[]>
@@ -38,6 +48,10 @@ export const ROOM_ROLE_ACTIONS = {
     'room.remove_member',
     'room.set_admin',
     'room.leave',
+    'room.read',
+    'message.post',
+    'message.post_in_broadcast',
+    'message.delete_any',
   ],
-  [RoomRole.member]: ['room.leave'],
+  [RoomRole.member]: ['room.leave', 'room.read', 'message.post'],
 } as const satisfies Record<RoomRole, readonly Action[]>

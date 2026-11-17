@@ -7,6 +7,9 @@ import type { Database } from './types.ts'
 // as numbers rather than strings.
 pg.types.setTypeParser(pg.types.builtins.INT8, (value) => Number(value))
 
+// A date has no time zone, so it stays the `YYYY-MM-DD` text Postgres sends rather than becoming a local midnight
+pg.types.setTypeParser(pg.types.builtins.DATE, (value) => value)
+
 type CreateDatabaseOptions = {
   maxConnections?: number
 }

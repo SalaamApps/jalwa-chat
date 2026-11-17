@@ -92,6 +92,17 @@ const EXPECTED: Record<
   'room.add_member': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'room.remove_member': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'room.set_admin': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
+  'room.read': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: false },
+  'message.post': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: false },
+  'message.post_in_broadcast': {
+    owner: true,
+    workspaceAdmin: true,
+    roomAdmin: true,
+    roomMember: false,
+    outsider: false,
+  },
+  'message.delete_any': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
+  'message.delete_own': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: true },
   'room.leave': { owner: false, workspaceAdmin: false, roomAdmin: true, roomMember: true, outsider: false },
 }
 
