@@ -1,3 +1,4 @@
+import type { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/roles'
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely'
 
 // Table types for both schemas. `app` holds what never reaches a device, and `sync` holds what PowerSync replicates.
@@ -48,13 +49,91 @@ export type RateLimitTable = {
   count: number
 }
 
+export type OrganisationTable = {
+  id: Generated<string>
+
+  name: string
+  // Typed with a username on the sign-in screen for managed accounts, so a username only has to be unique within it
+  handle: string
+
+  read_only_at: Date | null
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+  deleted_at: Date | null
+}
+
+export type OrganisationMemberTable = {
+  id: Generated<string>
+  organisation_id: string
+  user_id: string
+
+  role: OrganisationRole
+  managed: Generated<boolean>
+  username: string | null
+  status: Generated<MemberStatus>
+  // A copy of the organisation's read_only_at, so the app can say why it cannot write
+  organisation_read_only_at: Date | null
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+}
+
+export type WorkspaceTable = {
+  id: Generated<string>
+  organisation_id: string
+
+  name: string
+  time_zone: string
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+  deleted_at: Date | null
+}
+
+export type WorkspaceMemberTable = {
+  id: Generated<string>
+  workspace_id: string
+  organisation_id: string
+  user_id: string
+
+  role: WorkspaceRole
+  // Owners are admins of every workspace through rows flagged with this
+  via_ownership: Generated<boolean>
+  linked_to_user_id: string | null
+  // Set for a guest
+  expires_at: Date | null
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+}
+
+// One row per person per workspace they run, owners included. What the admin streams are keyed by.
+export type AdminWorkspaceTable = {
+  id: Generated<string>
+  user_id: string
+  workspace_id: string
+  organisation_id: string
+
+  holds_all: Generated<boolean>
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
   'app.sign_in_code': SignInCodeTable
   'app.rate_limit': RateLimitTable
+  'app.organisation': OrganisationTable
+  'sync.organisation_member': OrganisationMemberTable
+  'app.workspace': WorkspaceTable
+  'sync.workspace_member': WorkspaceMemberTable
+  'sync.admin_workspace': AdminWorkspaceTable
 }
 
 export type User = Selectable<UserTable>
 export type NewUser = Insertable<UserTable>
 export type Session = Selectable<SessionTable>
+export type Organisation = Selectable<OrganisationTable>
+export type OrganisationMember = Selectable<OrganisationMemberTable>
+export type Workspace = Selectable<WorkspaceTable>
+export type WorkspaceMember = Selectable<WorkspaceMemberTable>
