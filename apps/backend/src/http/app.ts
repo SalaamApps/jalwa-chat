@@ -2,24 +2,25 @@ import { Hono } from 'hono'
 import type { Kysely } from 'kysely'
 
 import type { Database } from '../database/types.ts'
+import type { Mailer } from '../infra/mailer/Mailer.ts'
 import errorToResponse from './errorToResponse.ts'
 import health from './routes/health.ts'
 
-export type AppEnv = {
-  Variables: {
-    db: Kysely<Database>
-  }
-}
-
-type CreateAppOptions = {
+export type AppDependencies = {
   db: Kysely<Database>
+  mailer: Mailer
 }
 
-const createApp = ({ db }: CreateAppOptions) => {
+export type AppEnv = {
+  Variables: AppDependencies
+}
+
+const createApp = ({ db, mailer }: AppDependencies) => {
   const app = new Hono<AppEnv>()
 
   app.use(async (c, next) => {
     c.set('db', db)
+    c.set('mailer', mailer)
     await next()
   })
 

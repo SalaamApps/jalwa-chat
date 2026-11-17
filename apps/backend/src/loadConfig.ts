@@ -4,6 +4,8 @@ const ConfigSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.url(),
+  SMTP_URL: z.url(),
+  MAIL_FROM: z.string().min(1),
 })
 
 export type Config = z.infer<typeof ConfigSchema>

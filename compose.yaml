@@ -28,11 +28,23 @@ services:
     environment:
       PORT: 3000
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/jalwa
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: Jalwa <hello@jalwa.localhost>
     ports:
       - '3000:3000'
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  # Catches every email the backend sends. Read them at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    restart: unless-stopped
+    ports:
+      - '1025:1025'
+      - '8025:8025'
 
 volumes:
   postgres_data:
