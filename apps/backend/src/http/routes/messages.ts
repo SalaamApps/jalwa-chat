@@ -12,6 +12,8 @@ import { z } from 'zod'
 import addAttachment from '../../domains/files/addAttachment.ts'
 import deleteMessage from '../../domains/messages/deleteMessage.ts'
 import pinMessage from '../../domains/pins/pinMessage.ts'
+import saveMessage from '../../domains/preferences/saveMessage.ts'
+import unsaveMessage from '../../domains/preferences/unsaveMessage.ts'
 import unpinMessage from '../../domains/pins/unpinMessage.ts'
 import createPoll from '../../domains/polls/createPoll.ts'
 import editMessage from '../../domains/messages/editMessage.ts'
@@ -109,6 +111,24 @@ const messages = new Hono<ActorEnv>()
     const messageId = parseIdParam(c, 'messageId', 'message')
 
     await c.var.db.transaction().execute((trx) => unpinMessage(trx, c.var.actor, { messageId }))
+
+    return c.body(null, 204)
+  })
+  .put('/:messageId/saved', async (c) => {
+    const messageId = parseIdParam(c, 'messageId', 'message')
+    const { remindAt = null } = await parseJson(c, z.object({ remindAt: z.coerce.date().nullable().optional() }))
+    const id = makeKeyedId('saved_message', c.var.actor.userId, messageId)
+
+    await c.var.db
+      .transaction()
+      .execute((trx) => saveMessage(trx, c.var.actor, { id, messageId, remindAt, savedAt: new Date() }))
+
+    return c.body(null, 204)
+  })
+  .delete('/:messageId/saved', async (c) => {
+    const messageId = parseIdParam(c, 'messageId', 'message')
+
+    await c.var.db.transaction().execute((trx) => unsaveMessage(trx, c.var.actor, { messageId }))
 
     return c.body(null, 204)
   })

@@ -1,0 +1,50 @@
+---
+title: Personal settings
+sidebar_position: 10
+---
+
+# Personal settings
+
+Each person keeps settings of their own on top of what admins arrange. Every table here is keyed by the person, so a device holds only its owner's rows, and together they cost PowerSync one bucket however many rows there are.
+
+Each row's id comes from `makeKeyedId(table, userId, ...)`, so two devices writing the same setting offline write the same row. The later write wins, by the device's time capped at when the backend received it. A phone that was offline cannot undo a newer change from a tablet. Fields a change leaves out keep their value.
+
+## Room preferences
+
+`sync.room_preference` has one row per person per room.
+
+| Column               | Meaning                                                          |
+| -------------------- | ---------------------------------------------------------------- |
+| `pinned`             | Shown above the rest of the room list.                           |
+| `notification_level` | `all`, `mentions` or `none`. Empty follows the person's default. |
+| `muted_until`        | No notifications until then.                                     |
+| `hidden`             | Left off the room list.                                          |
+| `marked_unread`      | Shown as unread until the person opens it.                       |
+
+`PUT /rooms/:id/preference` changes them. The person must be able to read the room.
+
+## Account preferences
+
+`sync.user_preference` has one row per person.
+
+| Column                                 | Meaning                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `default_notification_level`           | What rooms with no level of their own use. Defaults to `all`.            |
+| `digest`                               | `off` or `daily`, for the email of unread messages. Defaults to `daily`. |
+| `quiet_hours_start`, `quiet_hours_end` | Local times as `HH:MM`, such as `22:00` and `07:00`.                     |
+| `language`                             | A language tag such as `en-GB`.                                          |
+| `quick_reactions`                      | Up to six emoji in the person's order. Empty uses the default row.       |
+
+`PUT /me/preference` changes them.
+
+## Saved messages
+
+`sync.saved_message` holds messages a person saved, with an optional time to remind them. `PUT /messages/:id/saved` with `{ remindAt? }` saves one, and saving again changes the reminder. `DELETE` unsaves it.
+
+## Hidden people
+
+Anyone can hide another person, as Slack lets them. That person's name and messages show as "Hidden person" with a Show button, and nothing they post notifies or counts as unread for the person who hid them. They are not told, and admins cannot see it.
+
+- `PUT /people/:userId/hidden` hides someone, and `DELETE` shows them again.
+- Nobody can hide an admin of a workspace or a room they are in, so tasks and announcements still reach everyone. That answers `403` with the code `cannot_hide_admin`.
+- The rows are in `sync.hidden_person`. The backend reads the same rows to skip notifications.

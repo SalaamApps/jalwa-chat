@@ -13,6 +13,7 @@ import invites from './routes/invites.ts'
 import me from './routes/me.ts'
 import messages from './routes/messages.ts'
 import createOrganisationRoutes from './routes/organisations.ts'
+import people from './routes/people.ts'
 import polls from './routes/polls.ts'
 import rooms from './routes/rooms.ts'
 import workspaces from './routes/workspaces.ts'
@@ -52,6 +53,7 @@ const createApp = ({ config, db, mailer, storage }: AppDependencies) => {
   app.route('/messages', messages)
   app.route('/files', files)
   app.route('/polls', polls)
+  app.route('/people', people)
 
   return app
 }

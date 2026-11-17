@@ -1,10 +1,12 @@
 import { ATTACHMENTS_PER_MESSAGE_MAX, MESSAGE_CONTENT_MAX_LENGTH } from '@jalwa/shared/limits'
+import { NotificationLevel } from '@jalwa/shared/preferences'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import addAttachment from '../../domains/files/addAttachment.ts'
 import listMessages from '../../domains/messages/listMessages.ts'
+import setRoomPreference from '../../domains/preferences/setRoomPreference.ts'
 import setReadCursor, { makeReadCursorId } from '../../domains/reading/setReadCursor.ts'
 import postMessage from '../../domains/messages/postMessage.ts'
 import addRoomMembers from '../../domains/rooms/addRoomMembers.ts'
@@ -18,6 +20,7 @@ import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
 import requireSession from '../requireSession.ts'
 import { AttachmentSchema } from './messages.ts'
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { IdSchema, NameSchema } from '../validators.ts'
 
 const UpdateRoomSchema = z.object({
@@ -48,6 +51,15 @@ const SetReadCursorSchema = z.object({
   threadId: IdSchema.nullable().optional(),
   readSeq: z.number().int().nonnegative(),
   receivedSeq: z.number().int().nonnegative().optional(),
+})
+
+const SetRoomPreferenceSchema = z.object({
+  pinned: z.boolean().optional(),
+  notificationLevel: z.enum(NotificationLevel).nullable().optional(),
+  mutedUntil: z.coerce.date().nullable().optional(),
+  hidden: z.boolean().optional(),
+  markedUnread: z.boolean().optional(),
+  updatedAt: z.coerce.date().optional(),
 })
 
 const ListMessagesSchema = z.object({
@@ -154,6 +166,17 @@ const rooms = new Hono<ActorEnv>()
     await c.var.db
       .transaction()
       .execute((trx) => setReadCursor(trx, c.var.actor, { id, roomId, threadId, readSeq, receivedSeq }))
+
+    return c.body(null, 204)
+  })
+  .put('/:roomId/preference', async (c) => {
+    const roomId = parseIdParam(c, 'roomId', 'room')
+    const { updatedAt = new Date(), ...changes } = await parseJson(c, SetRoomPreferenceSchema)
+    const id = makeKeyedId('room_preference', c.var.actor.userId, roomId)
+
+    await c.var.db
+      .transaction()
+      .execute((trx) => setRoomPreference(trx, c.var.actor, { id, roomId, changes, updatedAt }))
 
     return c.body(null, 204)
   })
