@@ -1,3 +1,4 @@
+import type { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
 import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import type { AttachmentKind, MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
 import type { RoomAudience, RoomKind, RoomMemberSource, RoomPostPermission } from '@jalwa/shared/rooms'
@@ -430,6 +431,56 @@ export type RoomReceiptTable = {
   received_seq: number
 }
 
+// A person's own settings for a room. The later write wins, by the device's time capped at when it arrived.
+export type RoomPreferenceTable = {
+  id: string
+  user_id: string
+  room_id: string
+
+  pinned: Generated<boolean>
+  // Null follows the person's default
+  notification_level: NotificationLevel | null
+  muted_until: Date | null
+  hidden: Generated<boolean>
+  marked_unread: Generated<boolean>
+
+  updated_at: Date
+}
+
+export type UserPreferenceTable = {
+  id: string
+  user_id: string
+
+  default_notification_level: Generated<NotificationLevel>
+  digest: Generated<DigestFrequency>
+  // Local times as HH:MM in the person's time zone
+  quiet_hours_start: string | null
+  quiet_hours_end: string | null
+  language: string | null
+  // Null uses the default quick row from the backend's config
+  quick_reactions: ColumnType<string[] | null, string | null, string | null>
+
+  updated_at: Date
+}
+
+export type SavedMessageTable = {
+  id: string
+  user_id: string
+  message_id: string
+  room_id: string
+
+  remind_at: Date | null
+  saved_at: Date
+}
+
+export type HiddenPersonTable = {
+  id: string
+  user_id: string
+  hidden_user_id: string
+
+  created_at: CreatedAt
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -462,6 +513,10 @@ export type Database = {
   'sync.message_pin': MessagePinTable
   'sync.read_cursor': ReadCursorTable
   'sync.room_receipt': RoomReceiptTable
+  'sync.room_preference': RoomPreferenceTable
+  'sync.user_preference': UserPreferenceTable
+  'sync.saved_message': SavedMessageTable
+  'sync.hidden_person': HiddenPersonTable
 }
 
 export type User = Selectable<UserTable>

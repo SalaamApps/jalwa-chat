@@ -9,3 +9,5 @@ export const POLL_QUESTION_MAX_LENGTH = 300
 export const POLL_OPTION_MAX_LENGTH = 100
 export const POLL_OPTIONS_MIN = 2
 export const POLL_OPTIONS_MAX = 10
+
+export const QUICK_REACTIONS_MAX = 6

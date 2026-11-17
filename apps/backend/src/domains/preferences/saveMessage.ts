@@ -1,0 +1,47 @@
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import type { CanOptions } from '@jalwa/shared/permissions/can'
+import type { Transaction } from 'kysely'
+
+import type { Database } from '../../database/types.ts'
+import InvalidIdError from '../../errors/InvalidIdError.ts'
+import assertCan from '../../permissions/assertCan.ts'
+import capClientTime from '../messages/capClientTime.ts'
+import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
+
+type SaveMessage = {
+  id: string
+  messageId: string
+  remindAt?: Date | null
+  savedAt: Date
+}
+
+/**
+ * Saves a message for the actor, optionally with a time to remind them. Saving again changes the reminder.
+ */
+const saveMessage = async (
+  trx: Transaction<Database>,
+  actor: Actor,
+  { id, messageId, remindAt = null, savedAt }: SaveMessage,
+  options: CanOptions = {},
+) => {
+  if (id !== makeKeyedId('saved_message', actor.userId, messageId)) throw new InvalidIdError()
+
+  const { message, target } = await findReactableMessageOrFail(trx, messageId)
+  assertCan(actor, 'room.read', target, options)
+
+  await trx
+    .insertInto('sync.saved_message')
+    .values({
+      id,
+      user_id: actor.userId,
+      message_id: messageId,
+      room_id: message.room_id,
+      remind_at: remindAt,
+      saved_at: capClientTime(savedAt, new Date()),
+    })
+    .onConflict((conflict) => conflict.column('id').doUpdateSet({ remind_at: remindAt }))
+    .execute()
+}
+
+export default saveMessage
