@@ -1,4 +1,5 @@
-import type { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/roles'
+import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
+import type { RoomAudience, RoomKind, RoomMemberSource, RoomPostPermission } from '@jalwa/shared/rooms'
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely'
 
 // Table types for both schemas. `app` holds what never reaches a device, and `sync` holds what PowerSync replicates.
@@ -133,6 +134,80 @@ export type AuditEventTable = {
   created_at: CreatedAt
 }
 
+export type RoomTable = {
+  id: Generated<string>
+  organisation_id: string
+  workspace_id: string
+
+  kind: RoomKind
+  name: string
+  description: string | null
+  post_permission: RoomPostPermission
+  audience: RoomAudience
+  // The seq of the newest message or room event. Posting takes the next one under a lock on this row.
+  last_seq: Generated<number>
+  created_by_user_id: string | null
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+  deleted_at: Date | null
+}
+
+// Why each person is in each room. Written only by grantRoomAccess and revokeRoomAccess.
+export type RoomMemberSourceTable = {
+  id: Generated<string>
+  room_id: string
+  user_id: string
+
+  source: RoomMemberSource
+  role: Generated<RoomRole>
+  created_by_user_id: string | null
+
+  created_at: CreatedAt
+}
+
+// A person in a room, worked out from their sources. Rows for people who left stay, so old messages keep a name.
+export type RoomMemberTable = {
+  id: Generated<string>
+  room_id: string
+  workspace_id: string
+  user_id: string
+
+  role: RoomRole
+  // Whether the person reads every room of the workspace, so the app can show they run it
+  runs_workspace: Generated<boolean>
+  name: string | null
+  title: string | null
+
+  joined_at: Generated<Date>
+  left_at: Date | null
+}
+
+// One row per person per room they read in full. What room content is keyed by for most people.
+export type RoomReaderTable = {
+  id: Generated<string>
+  room_id: string
+  user_id: string
+
+  sees_receipts: Generated<boolean>
+}
+
+// A person's own room list entry, with the room's details copied on
+export type UserRoomTable = {
+  id: Generated<string>
+  user_id: string
+  room_id: string
+  workspace_id: string
+  organisation_id: string
+
+  kind: RoomKind
+  name: string
+  description: string | null
+  post_permission: RoomPostPermission
+  audience: RoomAudience
+  joined: boolean
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -144,6 +219,11 @@ export type Database = {
   'sync.workspace_member': WorkspaceMemberTable
   'sync.admin_workspace': AdminWorkspaceTable
   'app.audit_event': AuditEventTable
+  'app.room': RoomTable
+  'app.room_member_source': RoomMemberSourceTable
+  'sync.room_member': RoomMemberTable
+  'sync.room_reader': RoomReaderTable
+  'sync.user_room': UserRoomTable
 }
 
 export type User = Selectable<UserTable>
@@ -153,3 +233,4 @@ export type Organisation = Selectable<OrganisationTable>
 export type OrganisationMember = Selectable<OrganisationMemberTable>
 export type Workspace = Selectable<WorkspaceTable>
 export type WorkspaceMember = Selectable<WorkspaceMemberTable>
+export type Room = Selectable<RoomTable>
