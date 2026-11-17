@@ -9,6 +9,8 @@ import auth from './routes/auth.ts'
 import health from './routes/health.ts'
 import me from './routes/me.ts'
 import createOrganisationRoutes from './routes/organisations.ts'
+import rooms from './routes/rooms.ts'
+import workspaces from './routes/workspaces.ts'
 
 export type AppDependencies = {
   config: Config
@@ -37,6 +39,8 @@ const createApp = ({ config, db, mailer }: AppDependencies) => {
   app.route('/auth', auth)
   app.route('/me', me)
   app.route('/organisations', createOrganisationRoutes({ signup: config.SIGNUP }))
+  app.route('/workspaces', workspaces)
+  app.route('/rooms', rooms)
 
   return app
 }
