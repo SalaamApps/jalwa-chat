@@ -62,7 +62,7 @@ describe('signing in', () => {
   })
 
   it('should limit requests for codes from one address', async () => {
-    const { request } = createTestApp(testDatabase, { settings: { TRUST_PROXY: 'true' } })
+    const { request } = createTestApp(testDatabase, { settings: { TRUSTED_PROXY_COUNT: '1' } })
     const headers = { 'X-Forwarded-For': '203.0.113.9' }
 
     const statuses: number[] = []
@@ -80,8 +80,25 @@ describe('signing in', () => {
 })
 
 describe('client addresses', () => {
+  it('should read the entry the trusted proxy added, ignoring what the client put before it', async () => {
+    const { request } = createTestApp(testDatabase, { settings: { TRUSTED_PROXY_COUNT: '1' } })
+    await testDatabase.db.deleteFrom('app.rate_limit').execute()
+
+    const statuses: number[] = []
+    for (let index = 0; index < 21; index++) {
+      const response = await request('POST', '/auth/sign-in-code', {
+        body: { email: `chain${index}@example.com` },
+        headers: { 'X-Forwarded-For': `10.0.0.${index}, 203.0.113.50` },
+      })
+      statuses.push(response.status)
+    }
+
+    expect(statuses.at(-1)).toBe(429)
+    await testDatabase.db.deleteFrom('app.rate_limit').execute()
+  })
+
   it('should ignore X-Forwarded-For unless the proxy is trusted, so a client cannot dodge the limit', async () => {
-    const { request } = createTestApp(testDatabase, { settings: { TRUST_PROXY: 'false' } })
+    const { request } = createTestApp(testDatabase, { settings: { TRUSTED_PROXY_COUNT: '0' } })
     await testDatabase.db.deleteFrom('app.rate_limit').execute()
 
     const statuses: number[] = []

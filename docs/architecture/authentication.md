@@ -39,7 +39,9 @@ A request over a limit gets `429` with a `Retry-After` header in seconds. The li
 
 Counts live in `app.rate_limit`, an unlogged Postgres table. Counting writes nothing to the WAL. A crash empties the table, which resets the counts.
 
-Behind a proxy, such as Coolify's, set `TRUST_PROXY=true` so the backend reads the client's address from `X-Forwarded-For`. Leave it unset otherwise, since anyone can send that header.
+Behind a proxy, set `TRUSTED_PROXY_COUNT` to the number of proxies in front of the backend: `1` behind Coolify's proxy, `2` with a CDN such as Cloudflare in front of that. Each proxy appends the address it received the request from to `X-Forwarded-For`, so the backend reads the entry that many places from the right. Entries further left came from the client and can be forged.
+
+With `TRUSTED_PROXY_COUNT=0`, the default, the backend ignores the header and uses the address of the connection. Behind a proxy that is the proxy's own address, so every client would share one limit.
 
 ## Errors
 

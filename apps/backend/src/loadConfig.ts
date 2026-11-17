@@ -10,8 +10,9 @@ const ConfigSchema = z.object({
   MAIL_FROM: z.string().min(1),
   // open: anyone signed in can create an organisation. closed: the route does not exist.
   SIGNUP: z.enum(['open', 'closed']).default('open'),
-  // Set when the backend runs behind a proxy, such as Coolify's, so the client's address is read from X-Forwarded-For
-  TRUST_PROXY: z.stringbool().default(false),
+  // How many proxies in front of the backend add to X-Forwarded-For. 1 behind Coolify's proxy, 2 with a CDN in front of
+  // that. 0 ignores the header, since a client can send it.
+  TRUSTED_PROXY_COUNT: z.coerce.number().int().min(0).default(0),
 })
 
 export type Config = z.infer<typeof ConfigSchema>
