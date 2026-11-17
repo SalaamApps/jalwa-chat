@@ -42,24 +42,37 @@ const createS3Storage = ({
   forcePathStyle,
 }: CreateS3Storage) => {
   const credentials = { accessKeyId, secretAccessKey }
-  const client = new S3Client({ endpoint, region, credentials, forcePathStyle })
-  const signingClient = new S3Client({ endpoint: publicEndpoint ?? endpoint, region, credentials, forcePathStyle })
+  // Newer SDKs add a checksum of the empty body to signed URLs unless asked not to, which breaks uploads to them
+  const checksums = {
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
+  } as const
+  const client = new S3Client({ endpoint, region, credentials, forcePathStyle, ...checksums })
+  const signingClient = new S3Client({
+    endpoint: publicEndpoint ?? endpoint,
+    region,
+    credentials,
+    forcePathStyle,
+    ...checksums,
+  })
 
   const storage: FileStorage = {
     createUploadUrl: (key, { contentType, sizeBytes }) =>
       getSignedUrl(
         signingClient,
         new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: sizeBytes }),
-        { expiresIn: SIGNED_URL_LIFETIME_SECONDS },
+        // Signing the type means an upload must send the type it declared
+        { expiresIn: SIGNED_URL_LIFETIME_SECONDS, signableHeaders: new Set(['content-type']) },
       ),
 
-    createDownloadUrl: (key, { fileName }) =>
+    createDownloadUrl: (key, { fileName, contentType }) =>
       getSignedUrl(
         signingClient,
         new GetObjectCommand({
           Bucket: bucket,
           Key: key,
           ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+          ResponseContentType: contentType,
         }),
         { expiresIn: SIGNED_URL_LIFETIME_SECONDS },
       ),
