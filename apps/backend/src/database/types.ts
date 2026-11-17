@@ -144,6 +144,7 @@ export type RoomTable = {
   description: string | null
   post_permission: RoomPostPermission
   audience: RoomAudience
+  allow_forwarding: Generated<boolean>
   // The seq of the newest message or room event. Posting takes the next one under a lock on this row.
   last_seq: Generated<number>
   created_by_user_id: string | null
@@ -207,6 +208,7 @@ export type UserRoomTable = {
   description: string | null
   post_permission: RoomPostPermission
   audience: RoomAudience
+  allow_forwarding: Generated<boolean>
   joined: boolean
 }
 
@@ -481,6 +483,21 @@ export type HiddenPersonTable = {
   created_at: CreatedAt
 }
 
+export type MessageForwardTable = {
+  id: string
+  // The forwarded copy
+  message_id: string
+  room_id: string
+  workspace_id: string
+
+  week: string
+  original_message_id: string
+  original_room_id: string
+  original_author_user_id: string
+  original_author_name: string | null
+  original_created_at: Date
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -517,6 +534,7 @@ export type Database = {
   'sync.user_preference': UserPreferenceTable
   'sync.saved_message': SavedMessageTable
   'sync.hidden_person': HiddenPersonTable
+  'sync.message_forward': MessageForwardTable
 }
 
 export type User = Selectable<UserTable>

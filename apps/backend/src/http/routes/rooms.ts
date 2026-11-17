@@ -27,6 +27,7 @@ const UpdateRoomSchema = z.object({
   name: NameSchema.optional(),
   description: z.string().trim().max(1000).nullable().optional(),
   postPermission: z.enum(RoomPostPermission).optional(),
+  allowForwarding: z.boolean().optional(),
 })
 
 const AddRoomMembersSchema = z.object({

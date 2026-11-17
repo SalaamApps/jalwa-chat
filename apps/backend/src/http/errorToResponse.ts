@@ -10,6 +10,8 @@ import FileAlreadyAttachedError from '../errors/FileAlreadyAttachedError.ts'
 import FileNotUploadedError from '../errors/FileNotUploadedError.ts'
 import FileTooLargeError from '../errors/FileTooLargeError.ts'
 import ForbiddenError from '../errors/ForbiddenError.ts'
+import ForwardMismatchError from '../errors/ForwardMismatchError.ts'
+import ForwardNotAllowedError from '../errors/ForwardNotAllowedError.ts'
 import HandleTakenError from '../errors/HandleTakenError.ts'
 import IdConflictError from '../errors/IdConflictError.ts'
 import InvalidCredentialsError from '../errors/InvalidCredentialsError.ts'
@@ -46,6 +48,8 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof PollClosedError) return 409
   if (error instanceof AlreadyExistsError) return 409
   if (error instanceof CannotHideAdminError) return 403
+  if (error instanceof ForwardNotAllowedError) return 403
+  if (error instanceof ForwardMismatchError) return 422
   if (error instanceof InvalidCredentialsError) return 401
   if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429

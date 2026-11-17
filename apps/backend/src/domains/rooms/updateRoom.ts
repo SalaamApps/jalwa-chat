@@ -13,6 +13,7 @@ export type UpdateRoomPayload = {
   name?: string
   description?: string | null
   postPermission?: RoomPostPermission
+  allowForwarding?: boolean
 }
 
 /**
@@ -29,6 +30,7 @@ const updateRoom = async (trx: Transaction<Database>, actor: Actor, { roomId, ..
       ...(changes.name !== undefined ? { name: changes.name } : {}),
       ...(changes.description !== undefined ? { description: changes.description } : {}),
       ...(changes.postPermission !== undefined ? { post_permission: changes.postPermission } : {}),
+      ...(changes.allowForwarding !== undefined ? { allow_forwarding: changes.allowForwarding } : {}),
       updated_at: new Date(),
     })
     .where('id', '=', roomId)

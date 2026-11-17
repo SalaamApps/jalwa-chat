@@ -14,10 +14,19 @@ type DesiredUserRoom = {
   description: string | null
   post_permission: Database['app.room']['post_permission']
   audience: Database['app.room']['audience']
+  allow_forwarding: boolean
   joined: boolean
 }
 
-const COPIED_COLUMNS = ['kind', 'name', 'description', 'post_permission', 'audience', 'joined'] as const
+const COPIED_COLUMNS = [
+  'kind',
+  'name',
+  'description',
+  'post_permission',
+  'audience',
+  'allow_forwarding',
+  'joined',
+] as const
 
 /**
  * Recomputes people's room list entries within the scope. A person gets an entry for every room they are a member
@@ -36,6 +45,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       'app.room.description',
       'app.room.post_permission',
       'app.room.audience',
+      'app.room.allow_forwarding',
     ])
     .where('app.room.deleted_at', 'is', null)
   const rooms = await (
@@ -103,6 +113,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       description: room.description,
       post_permission: room.post_permission,
       audience: room.audience,
+      allow_forwarding: room.allow_forwarding,
       joined,
     })
   }
@@ -143,6 +154,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
         description: row.description,
         post_permission: row.post_permission,
         audience: row.audience,
+        allow_forwarding: row.allow_forwarding,
         joined: row.joined,
       })
       .where('id', '=', id)

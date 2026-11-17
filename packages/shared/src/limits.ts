@@ -11,3 +11,5 @@ export const POLL_OPTIONS_MIN = 2
 export const POLL_OPTIONS_MAX = 10
 
 export const QUICK_REACTIONS_MAX = 6
+
+export const FORWARD_ROOMS_MAX = 5
