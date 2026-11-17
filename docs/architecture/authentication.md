@@ -1,0 +1,54 @@
+---
+title: Authentication
+sidebar_position: 2
+---
+
+# Authentication
+
+People with an email address sign in with a six-digit code sent to it. The backend then gives the app a session token, which the app sends on every request as `Authorization: Bearer <token>`.
+
+## Signing in
+
+1. The app sends `POST /auth/sign-in-code` with `{ "email": "jane@example.com" }`. The backend emails a code and answers `204`. It answers the same way whether or not the address has an account, so the response does not reveal who uses Jalwa.
+2. The person types the code. The app sends `POST /auth/sign-in` with the address and the code.
+3. The backend answers with `{ "token": "...", "user": { ... } }`. If the address has no account yet, this makes one.
+
+`POST /auth/sign-out` ends the session whose token the request carries. Other sessions of the same account carry on.
+
+`GET /me` returns the signed-in account.
+
+## Codes
+
+- A code lasts 10 minutes.
+- Only the newest code for an address works. Asking for another makes the earlier one useless.
+- A code works once.
+- Five wrong guesses use the code up, and the person has to ask for a new one.
+- The database stores a SHA-256 hash of the code, never the code.
+
+## Sessions
+
+The token is 32 random bytes. The database stores only its SHA-256 hash, so a copy of the database cannot be used to sign in. A session lasts until it is signed out or the account is deleted. `last_used_at` records when the token was last used, to the nearest minute.
+
+## Rate limits
+
+| Limit             | Per       | Allowed          |
+| ----------------- | --------- | ---------------- |
+| Asking for a code | Address   | 5 every 15 mins  |
+| Asking for a code | Client IP | 20 every 15 mins |
+| Signing in        | Client IP | 30 every 15 mins |
+
+A request over a limit gets `429` with a `Retry-After` header in seconds. The limits are constants in `apps/backend/src/limits.ts`.
+
+Counts live in `app.rate_limit`, an unlogged Postgres table. Counting writes nothing to the WAL. A crash empties the table, which resets the counts.
+
+Behind a proxy, such as Coolify's, set `TRUST_PROXY=true` so the backend reads the client's address from `X-Forwarded-For`. Leave it unset otherwise, since anyone can send that header.
+
+## Errors
+
+Every error response has the same shape:
+
+```json
+{ "error": { "code": "invalid_sign_in_code", "message": "That code is wrong or has expired. Ask for a new one." } }
+```
+
+`code` is stable, and the app can act on it. `message` is a sentence the app can show. A failed schema check has the code `validation_failed`, status `422`, and lists each field in `issues`.

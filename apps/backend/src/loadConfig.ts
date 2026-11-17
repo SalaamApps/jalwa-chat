@@ -6,6 +6,8 @@ const ConfigSchema = z.object({
   DATABASE_URL: z.url(),
   SMTP_URL: z.url(),
   MAIL_FROM: z.string().min(1),
+  // Set when the backend runs behind a proxy, such as Coolify's, so the client's address is read from X-Forwarded-For
+  TRUST_PROXY: z.stringbool().default(false),
 })
 
 export type Config = z.infer<typeof ConfigSchema>

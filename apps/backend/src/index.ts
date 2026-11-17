@@ -11,7 +11,7 @@ await migrateToLatest(db)
 
 const mailer = createSmtpMailer({ smtpUrl: config.SMTP_URL, from: config.MAIL_FROM })
 
-const app = createApp({ db, mailer })
+const app = createApp({ config, db, mailer })
 
 const server = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
   console.log(`[SERVER] Listening on port ${info.port}`)

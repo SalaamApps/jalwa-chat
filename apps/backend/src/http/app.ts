@@ -1,12 +1,16 @@
 import { Hono } from 'hono'
 import type { Kysely } from 'kysely'
 
+import type { Config } from '../loadConfig.ts'
 import type { Database } from '../database/types.ts'
 import type { Mailer } from '../infra/mailer/Mailer.ts'
 import errorToResponse from './errorToResponse.ts'
+import auth from './routes/auth.ts'
 import health from './routes/health.ts'
+import me from './routes/me.ts'
 
 export type AppDependencies = {
+  config: Config
   db: Kysely<Database>
   mailer: Mailer
 }
@@ -15,10 +19,11 @@ export type AppEnv = {
   Variables: AppDependencies
 }
 
-const createApp = ({ db, mailer }: AppDependencies) => {
+const createApp = ({ config, db, mailer }: AppDependencies) => {
   const app = new Hono<AppEnv>()
 
   app.use(async (c, next) => {
+    c.set('config', config)
     c.set('db', db)
     c.set('mailer', mailer)
     await next()
@@ -28,6 +33,8 @@ const createApp = ({ db, mailer }: AppDependencies) => {
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'There is nothing at this address.' } }, 404))
 
   app.route('/health', health)
+  app.route('/auth', auth)
+  app.route('/me', me)
 
   return app
 }
