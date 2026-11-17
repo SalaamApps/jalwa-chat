@@ -6,26 +6,29 @@ import ParentMissingError from '../../errors/ParentMissingError.ts'
 
 /**
  * Reads the message that a reaction, vote or pin hangs from, with its room's ids. A message that is gone means the
- * row hanging from it cannot be written, so it is refused as a missing parent.
+ * row hanging from it cannot be written, so it is refused as a missing parent. Holds the message's row until the
+ * transaction ends, so a delete running at the same time either waits and removes the new row, or goes first and
+ * this sees it.
  */
 const findReactableMessageOrFail = async (trx: Transaction<Database>, messageId: string) => {
-  const message = await trx
+  const row = await trx
     .selectFrom('sync.message')
-    .innerJoin('app.room', 'app.room.id', 'sync.message.room_id')
-    .select([
-      'sync.message.id',
-      'sync.message.room_id',
-      'sync.message.workspace_id',
-      'sync.message.week',
-      'sync.message.deleted_at',
-      'app.room.organisation_id',
-    ])
-    .where('sync.message.id', '=', messageId)
-    .where('app.room.deleted_at', 'is', null)
+    .select(['id', 'room_id', 'workspace_id', 'week', 'deleted_at'])
+    .where('id', '=', messageId)
+    .forShare()
     .executeTakeFirst()
+  if (!row) throw new ParentMissingError()
 
-  if (!message) throw new ParentMissingError()
-  if (message.deleted_at) throw new MessageDeletedError()
+  const room = await trx
+    .selectFrom('app.room')
+    .select('organisation_id')
+    .where('id', '=', row.room_id)
+    .where('deleted_at', 'is', null)
+    .executeTakeFirst()
+  if (!room) throw new ParentMissingError()
+  if (row.deleted_at) throw new MessageDeletedError()
+
+  const message = { ...row, organisation_id: room.organisation_id }
 
   return {
     message,

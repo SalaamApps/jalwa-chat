@@ -19,7 +19,13 @@ const findMessageOrFail = async (
     .executeTakeFirst()
   if (!message) throw new NotFoundError('message')
 
-  const room = await trx.selectFrom('app.room').selectAll().where('id', '=', message.room_id).executeTakeFirstOrThrow()
+  const room = await trx
+    .selectFrom('app.room')
+    .selectAll()
+    .where('id', '=', message.room_id)
+    .where('deleted_at', 'is', null)
+    .executeTakeFirst()
+  if (!room) throw new NotFoundError('message')
 
   return {
     message,
