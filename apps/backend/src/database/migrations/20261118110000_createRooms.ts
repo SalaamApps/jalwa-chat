@@ -5,7 +5,9 @@ export const up = async (db: Kysely<unknown>) => {
   await sql`CREATE TYPE app.room_post_permission AS ENUM ('everyone', 'admins')`.execute(db)
   await sql`CREATE TYPE app.room_audience AS ENUM ('selected', 'workspace')`.execute(db)
   await sql`CREATE TYPE app.room_role AS ENUM ('admin', 'member')`.execute(db)
-  await sql`CREATE TYPE app.room_member_source AS ENUM ('direct', 'label', 'workspace', 'linked', 'posted')`.execute(db)
+  await sql`CREATE TYPE app.room_member_source_type AS ENUM ('direct', 'label', 'workspace', 'linked', 'posted')`.execute(
+    db,
+  )
 
   await db.schema
     .createTable('app.room')
@@ -31,7 +33,7 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('id', 'uuid', (column) => column.primaryKey().defaultTo(sql`uuidv7()`))
     .addColumn('room_id', 'uuid', (column) => column.notNull().references('app.room.id'))
     .addColumn('user_id', 'uuid', (column) => column.notNull().references('app.user.id'))
-    .addColumn('source', sql`app.room_member_source`, (column) => column.notNull())
+    .addColumn('source', sql`app.room_member_source_type`, (column) => column.notNull())
     .addColumn('role', sql`app.room_role`, (column) => column.notNull().defaultTo('member'))
     .addColumn('created_by_user_id', 'uuid', (column) => column.references('app.user.id'))
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
@@ -98,7 +100,7 @@ export const down = async (db: Kysely<unknown>) => {
   await db.schema.dropTable('sync.room_member').execute()
   await db.schema.dropTable('app.room_member_source').execute()
   await db.schema.dropTable('app.room').execute()
-  await sql`DROP TYPE app.room_member_source`.execute(db)
+  await sql`DROP TYPE app.room_member_source_type`.execute(db)
   await sql`DROP TYPE app.room_role`.execute(db)
   await sql`DROP TYPE app.room_audience`.execute(db)
   await sql`DROP TYPE app.room_post_permission`.execute(db)
