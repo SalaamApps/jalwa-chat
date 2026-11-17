@@ -407,6 +407,29 @@ export type MessagePinTable = {
   pinned_at: Generated<Date>
 }
 
+export type ReadCursorTable = {
+  id: string
+  user_id: string
+  room_id: string
+  // Null for the room itself
+  thread_id: string | null
+
+  read_seq: Generated<number>
+  received_seq: Generated<number>
+
+  updated_at: Generated<Date>
+}
+
+export type RoomReceiptTable = {
+  id: Generated<string>
+  room_id: string
+  workspace_id: string
+  user_id: string
+
+  read_seq: number
+  received_seq: number
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -437,6 +460,8 @@ export type Database = {
   'sync.poll': PollTable
   'sync.poll_vote': PollVoteTable
   'sync.message_pin': MessagePinTable
+  'sync.read_cursor': ReadCursorTable
+  'sync.room_receipt': RoomReceiptTable
 }
 
 export type User = Selectable<UserTable>

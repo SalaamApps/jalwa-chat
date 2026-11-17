@@ -110,3 +110,17 @@ A pin is a row of its own, so pinning never writes to the message. The room's ad
 | `DELETE /messages/:id/pin` | Unpins       |
 
 Deleting a message removes its poll, the poll's votes and its pin.
+
+## Reading
+
+`sync.read_cursor` records how far a person has read and received a room, or one thread in it. It is one table for both, by seq.
+
+- A cursor's id is `makeKeyedId('read_cursor', userId, roomId, threadId ?? 'room')`.
+- A cursor only moves forward. An update from a device that was offline cannot move it back.
+- Received is never behind read, since reading a message means it was received.
+- A position beyond the room's last message is held to it.
+- A new member's cursor starts at the room's current seq, so a room read in full does not arrive with its whole history unread.
+
+`PUT /rooms/:id/read-cursor` sets `{ readSeq, receivedSeq?, threadId? }`.
+
+`sync.room_receipt` holds one row per active member of a room, with how far they have read and received it, for the ticks beside a message. `projectRoomReceipts` recomputes a room's receipts from the cursors and writes only rows that changed. A background job runs it for a room at most every few seconds, never once per cursor update, since everyone in the room downloads each change.

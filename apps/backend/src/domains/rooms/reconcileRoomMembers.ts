@@ -7,6 +7,7 @@ import type { Transaction } from 'kysely'
 import type { Database, Room } from '../../database/types.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
+import { makeReadCursorId } from '../reading/setReadCursor.ts'
 import decideRoomMembers from './decideRoomMembers.ts'
 import recordRoomEvents from './recordRoomEvents.ts'
 import syncLinkedSources from './syncLinkedSources.ts'
@@ -121,6 +122,22 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
 
   const inserts = changes.flatMap((change) => (change.type === 'insert' ? [change] : []))
   if (inserts.length > 0) {
+    // A new member starts with everything already in the room read, so a room read in full does not arrive with its
+    // whole history unread
+    await trx
+      .insertInto('sync.read_cursor')
+      .values(
+        inserts.map((change) => ({
+          id: makeReadCursorId(change.userId, room.id),
+          user_id: change.userId,
+          room_id: room.id,
+          read_seq: room.last_seq,
+          received_seq: room.last_seq,
+        })),
+      )
+      .onConflict((conflict) => conflict.column('id').doNothing())
+      .execute()
+
     await trx
       .insertInto('sync.room_member')
       .values(

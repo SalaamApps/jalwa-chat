@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import addAttachment from '../../domains/files/addAttachment.ts'
 import listMessages from '../../domains/messages/listMessages.ts'
+import setReadCursor, { makeReadCursorId } from '../../domains/reading/setReadCursor.ts'
 import postMessage from '../../domains/messages/postMessage.ts'
 import addRoomMembers from '../../domains/rooms/addRoomMembers.ts'
 import leaveRoom from '../../domains/rooms/leaveRoom.ts'
@@ -42,6 +43,12 @@ const PostMessageSchema = z
     message: 'A message needs text or a file',
     path: ['content'],
   })
+
+const SetReadCursorSchema = z.object({
+  threadId: IdSchema.nullable().optional(),
+  readSeq: z.number().int().nonnegative(),
+  receivedSeq: z.number().int().nonnegative().optional(),
+})
 
 const ListMessagesSchema = z.object({
   beforeSeq: z.coerce.number().int().positive().optional(),
@@ -138,6 +145,17 @@ const rooms = new Hono<ActorEnv>()
     const page = await listMessages(c.var.db, c.var.actor, { roomId, beforeSeq, limit })
 
     return c.json({ messages: page })
+  })
+  .put('/:roomId/read-cursor', async (c) => {
+    const roomId = parseIdParam(c, 'roomId', 'room')
+    const { threadId = null, readSeq, receivedSeq = readSeq } = await parseJson(c, SetReadCursorSchema)
+    const id = makeReadCursorId(c.var.actor.userId, roomId, threadId)
+
+    await c.var.db
+      .transaction()
+      .execute((trx) => setReadCursor(trx, c.var.actor, { id, roomId, threadId, readSeq, receivedSeq }))
+
+    return c.body(null, 204)
   })
 
 export default rooms
