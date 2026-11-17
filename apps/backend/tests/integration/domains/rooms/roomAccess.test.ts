@@ -278,3 +278,51 @@ describe('refreshWorkspaceAccess', () => {
     expect(otherState.userRooms.map((row) => row.user_id)).not.toContain(admin.userId)
   })
 })
+
+describe('room events', () => {
+  const readEvents = (roomId: string) =>
+    testDatabase.db
+      .selectFrom('sync.room_event')
+      .select(['type', 'user_id', 'seq'])
+      .where('room_id', '=', roomId)
+      .orderBy('seq')
+      .execute()
+
+  it('should write a joined line for each person added and a left line for each who goes, in seq order', async () => {
+    const { room, owner, addMember } = await setUp()
+    const member = await addMember()
+
+    await grant(room.id, [member.userId])
+    await revoke(room.id, [member.userId])
+    await grant(room.id, [member.userId])
+
+    expect(await readEvents(room.id)).toEqual([
+      { type: 'member_joined', user_id: owner.id, seq: 1 },
+      { type: 'member_joined', user_id: member.userId, seq: 2 },
+      { type: 'member_left', user_id: member.userId, seq: 3 },
+      { type: 'member_joined', user_id: member.userId, seq: 4 },
+    ])
+  })
+
+  it('should write nothing when access is granted to someone already in the room', async () => {
+    const { room, addMember } = await setUp()
+    const member = await addMember()
+    await grant(room.id, [member.userId])
+    const before = await readEvents(room.id)
+
+    await grant(room.id, [member.userId], RoomMemberSource.workspace)
+
+    expect(await readEvents(room.id)).toEqual(before)
+  })
+
+  it('should write no joined line for an admin who is in the room only because they posted', async () => {
+    const { room, addMember } = await setUp()
+    const admin = await addMember({ role: WorkspaceRole.admin })
+    const before = await readEvents(room.id)
+
+    await grant(room.id, [admin.userId], RoomMemberSource.posted)
+
+    expect((await readRoomState(testDatabase.db, room.id)).activeMemberIds).toContain(admin.userId)
+    expect(await readEvents(room.id)).toEqual(before)
+  })
+})

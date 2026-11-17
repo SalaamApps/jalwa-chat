@@ -1,11 +1,14 @@
 import { getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import { RoomEventType } from '@jalwa/shared/messages'
 import { MemberStatus } from '@jalwa/shared/roles'
+import { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import type { Database, Room } from '../../database/types.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
 import decideRoomMembers from './decideRoomMembers.ts'
+import recordRoomEvents from './recordRoomEvents.ts'
 import syncLinkedSources from './syncLinkedSources.ts'
 
 type ReconcileRoomMembers = {
@@ -41,7 +44,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
   const [sources, existing] = await Promise.all([
     trx
       .selectFrom('app.room_member_source')
-      .select(['user_id', 'role'])
+      .select(['user_id', 'role', 'source'])
       .where('room_id', '=', room.id)
       .where('user_id', 'in', affectedIds)
       .execute(),
@@ -162,6 +165,28 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
         .execute()
     }
   }
+
+  // An admin who posts without joining is added with the source `posted`, which writes no "joined" line
+  const isOnlyPosted = (userId: string) =>
+    sources.filter((source) => source.user_id === userId).every((source) => source.source === RoomMemberSource.posted)
+  const userIdsByMemberId = new Map(existing.map((member) => [member.id, member.user_id]))
+
+  await recordRoomEvents(
+    trx,
+    room,
+    changes.flatMap((change): { type: RoomEventType; userId: string }[] => {
+      if (change.type === 'insert' && !isOnlyPosted(change.userId)) {
+        return [{ type: RoomEventType.memberJoined, userId: change.userId }]
+      }
+      const userId = 'id' in change ? userIdsByMemberId.get(change.id) : undefined
+      if (!userId) return []
+      if (change.type === 'update' && change.rejoined && !isOnlyPosted(userId)) {
+        return [{ type: RoomEventType.memberJoined, userId }]
+      }
+      if (change.type === 'leave') return [{ type: RoomEventType.memberLeft, userId }]
+      return []
+    }),
+  )
 
   await projectRoomReaders(trx, { roomId: room.id, userIds: peopleIds })
   await projectUserRooms(trx, { roomId: room.id, userIds: peopleIds })
