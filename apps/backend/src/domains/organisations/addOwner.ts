@@ -1,0 +1,48 @@
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import { OrganisationRole } from '@jalwa/shared/roles'
+import type { Transaction } from 'kysely'
+
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
+import type { Database } from '../../database/types.ts'
+import NotFoundError from '../../errors/NotFoundError.ts'
+import assertCan from '../../permissions/assertCan.ts'
+import addOwnersToWorkspace from '../workspaces/addOwnersToWorkspace.ts'
+
+type AddOwner = {
+  organisationId: string
+  userId: string
+}
+
+// Makes a member of the organisation an owner, which makes them an admin of every workspace in it
+const addOwner = async (trx: Transaction<Database>, actor: Actor, { organisationId, userId }: AddOwner) => {
+  assertCan(actor, 'organisation.manage_owners', { type: 'organisation', organisationId })
+
+  const updated = await trx
+    .updateTable('sync.organisation_member')
+    .set({ role: OrganisationRole.owner, updated_at: new Date() })
+    .where('organisation_id', '=', organisationId)
+    .where('user_id', '=', userId)
+    .executeTakeFirst()
+  if (updated.numUpdatedRows === 0n) throw new NotFoundError('member')
+
+  const workspaces = await trx
+    .selectFrom('app.workspace')
+    .select('id')
+    .where('organisation_id', '=', organisationId)
+    .where('deleted_at', 'is', null)
+    .execute()
+
+  for (const workspace of workspaces) {
+    await addOwnersToWorkspace(trx, { workspaceId: workspace.id, organisationId, userIds: [userId] })
+  }
+
+  await recordAuditEvent(trx, {
+    organisationId,
+    actorUserId: actor.userId,
+    action: 'organisation.add_owner',
+    subjectType: 'user',
+    subjectId: userId,
+  })
+}
+
+export default addOwner
