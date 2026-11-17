@@ -1,4 +1,5 @@
 import createApp from '../../src/http/app.ts'
+import runJobs from '../../src/jobs/runJobs.ts'
 import loadConfig from '../../src/loadConfig.ts'
 import createRecordingMailer from './createRecordingMailer.ts'
 import createTestStorage from './createTestStorage.ts'
@@ -57,7 +58,17 @@ const createTestApp = (testDatabase: TestDatabase, { settings = {} }: CreateTest
     return token
   }
 
-  return { app, mailer, storage, request, signIn }
+  // Runs every job that is due, as the worker would, until none is left
+  const runDueJobs = async () => {
+    const context = { db: testDatabase.db, mailer, storage }
+    for (const lane of ['urgent', 'bulk'] as const) {
+      while ((await runJobs(context, { lane, limit: 50 })) > 0) {
+        // Keep going until the lane is empty
+      }
+    }
+  }
+
+  return { app, mailer, storage, request, signIn, runDueJobs }
 }
 
 export default createTestApp

@@ -5,6 +5,8 @@ import { sql, type Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import InvalidIdError from '../../errors/InvalidIdError.ts'
+import enqueue from '../../jobs/enqueue.ts'
+import projectRoomReceiptsJob, { RECEIPTS_DELAY_MS } from '../../jobs/kinds/projectRoomReceiptsJob.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
 
@@ -65,6 +67,16 @@ const setReadCursor = async (
         ),
     )
     .execute()
+
+  // One job per room at a time, keyed by the room, so many cursor moves cost one receipts update
+  if (!threadId) {
+    await enqueue(
+      trx,
+      projectRoomReceiptsJob,
+      { roomId },
+      { key: `project_room_receipts:${roomId}`, dueAt: new Date(Date.now() + RECEIPTS_DELAY_MS) },
+    )
+  }
 }
 
 export default setReadCursor

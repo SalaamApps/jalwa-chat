@@ -33,10 +33,10 @@ const setUp = async () => {
 }
 
 describe('inviteMember', () => {
-  it('should create an invite and an email to send', async () => {
+  it('should create an invite and a job that emails it', async () => {
     const { workspace, ownerActor, email } = await setUp()
 
-    const { invite, email: message } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, {
         workspaceId: workspace.id,
         email: email.toUpperCase(),
@@ -45,8 +45,16 @@ describe('inviteMember', () => {
     )
 
     expect(invite.email).toBe(email)
-    expect(message.to).toBe(email)
-    expect(message.text).toContain('Sign in with this email address to accept.')
+    const jobs = await testDatabase.db
+      .selectFrom('app.job')
+      .select('payload')
+      .where('kind', '=', 'send_email')
+      .execute()
+    expect(jobs.map((job) => job.payload)).toContainEqual({
+      to: email,
+      subject: expect.any(String) as unknown,
+      text: "You've been invited to Main on Jalwa. Sign in with this email address to accept.",
+    })
   })
 
   it('should replace an earlier pending invite to the same address', async () => {
@@ -127,7 +135,7 @@ describe('acceptInvite', () => {
       audience: RoomAudience.workspace,
     })
     const otherRoom = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id, name: 'Other' })
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, {
         workspaceId: workspace.id,
         email,
@@ -149,7 +157,7 @@ describe('acceptInvite', () => {
   it('should make an invited admin read every room', async () => {
     const { workspace, ownerActor, invitee, email } = await setUp()
     const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.admin }),
     )
 
@@ -162,7 +170,7 @@ describe('acceptInvite', () => {
   it('should make a guest with the invite end date', async () => {
     const { workspace, ownerActor, invitee, email } = await setUp()
     const memberExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member, memberExpiresAt }),
     )
 
@@ -175,7 +183,7 @@ describe('acceptInvite', () => {
   it('should answer NotFoundError to someone the invite was not sent to', async () => {
     const { workspace, ownerActor, email } = await setUp()
     const someoneElse = await createTestUser(testDatabase.db)
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
     )
 
@@ -186,7 +194,7 @@ describe('acceptInvite', () => {
 
   it('should work once', async () => {
     const { workspace, ownerActor, invitee, email } = await setUp()
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
     )
     await run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))
@@ -198,7 +206,7 @@ describe('acceptInvite', () => {
 
   it('should let one of two accepts sent at once through', async () => {
     const { workspace, ownerActor, invitee, email } = await setUp()
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
     )
 
@@ -212,7 +220,7 @@ describe('acceptInvite', () => {
 
   it('should refuse a withdrawn invite', async () => {
     const { workspace, ownerActor, invitee, email } = await setUp()
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
     )
     await run((trx) => revokeInvite(trx, ownerActor, { inviteId: invite.id }))
@@ -224,7 +232,7 @@ describe('acceptInvite', () => {
 
   it('should refuse an expired invite', async () => {
     const { workspace, ownerActor, invitee, email } = await setUp()
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
     )
     await testDatabase.db
@@ -240,7 +248,7 @@ describe('acceptInvite', () => {
 
   it('should refuse an invite to a workspace deleted since', async () => {
     const { workspace, ownerActor, invitee, email } = await setUp()
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
     )
     await testDatabase.db
@@ -283,7 +291,7 @@ describe('acceptInvite', () => {
         status: MemberStatus.suspended,
       })
       .execute()
-    const { invite } = await run((trx) =>
+    const invite = await run((trx) =>
       inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }),
     )
 

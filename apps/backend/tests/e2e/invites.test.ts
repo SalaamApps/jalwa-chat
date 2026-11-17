@@ -7,7 +7,7 @@ const testDatabase = setupTestDatabase()
 
 describe('inviting over HTTP', () => {
   it('should email an invite that the person sees and accepts after signing in', async () => {
-    const { request, signIn, mailer } = createTestApp(testDatabase)
+    const { request, signIn, mailer, runDueJobs } = createTestApp(testDatabase)
     const ownerToken = await signIn('head@example.com')
     const created = (await (
       await request('POST', '/organisations', {
@@ -21,6 +21,7 @@ describe('inviting over HTTP', () => {
       body: { email: 'Teacher@Example.com' },
     })
     expect(inviteResponse.status).toBe(201)
+    await runDueJobs()
     expect(mailer.findLastTo('teacher@example.com')?.subject).toBe("You're invited to Main on Jalwa")
 
     const teacherToken = await signIn('teacher@example.com')

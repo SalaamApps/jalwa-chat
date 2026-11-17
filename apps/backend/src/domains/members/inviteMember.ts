@@ -8,6 +8,8 @@ import AlreadyMemberError from '../../errors/AlreadyMemberError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import ValidationError from '../../errors/ValidationError.ts'
 import { INVITE_LIFETIME_MS, INVITES_PER_ADDRESS, INVITES_PER_INVITER, INVITES_PER_WORKSPACE } from '../../limits.ts'
+import enqueue from '../../jobs/enqueue.ts'
+import sendEmailJob from '../../jobs/kinds/sendEmailJob.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import normaliseEmail from '../accounts/normaliseEmail.ts'
@@ -23,7 +25,7 @@ type InviteMember = {
 /**
  * Invites an email address to a workspace, optionally to some of its rooms and until an end date. The person accepts
  * by signing in with that address, which proves it is theirs. A new invite to the same address replaces the earlier
- * one. Returns the email to send once the transaction commits.
+ * one. The email goes through a job added in the same transaction, so it is sent if and only if the invite exists.
  */
 const inviteMember = async (
   trx: Transaction<Database>,
@@ -111,14 +113,13 @@ const inviteMember = async (
     details: { role, roomCount: uniqueRoomIds.length, guest: memberExpiresAt !== null },
   })
 
-  return {
-    invite,
-    email: {
-      to: normalisedEmail,
-      subject: `You're invited to ${workspace.name} on Jalwa`,
-      text: `You've been invited to ${workspace.name} on Jalwa. Sign in with this email address to accept.`,
-    },
-  }
+  await enqueue(trx, sendEmailJob, {
+    to: normalisedEmail,
+    subject: `You're invited to ${workspace.name} on Jalwa`,
+    text: `You've been invited to ${workspace.name} on Jalwa. Sign in with this email address to accept.`,
+  })
+
+  return invite
 }
 
 export default inviteMember

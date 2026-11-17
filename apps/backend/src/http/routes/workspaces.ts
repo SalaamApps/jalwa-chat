@@ -14,7 +14,6 @@ import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
 import requireSession from '../requireSession.ts'
-import sendEmailSafely from '../sendEmailSafely.ts'
 import { IdSchema, NameSchema, UsernameSchema } from '../validators.ts'
 
 const CreateRoomSchema = z.object({
@@ -57,10 +56,9 @@ const workspaces = new Hono<ActorEnv>()
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
     const input = await parseJson(c, InviteMemberSchema)
 
-    const { invite, email } = await c.var.db
+    const invite = await c.var.db
       .transaction()
       .execute((trx) => inviteMember(trx, c.var.actor, { workspaceId, ...input }))
-    await sendEmailSafely(c.var.mailer, email)
 
     return c.json(
       { invite: { id: invite.id, email: invite.email, role: invite.role, expiresAt: invite.expires_at } },
