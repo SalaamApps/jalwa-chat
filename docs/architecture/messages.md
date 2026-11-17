@@ -82,3 +82,31 @@ A person has one reaction per message, and it can be any single emoji, including
 ## Ids made from a key
 
 Some rows are one per person per thing: a reaction, a vote, a preference, a read cursor. Their ids come from `makeKeyedId(table, ...key)`, so two offline devices agree on the id and the second write is an update. The namespace in `makeKeyedId.ts` must never change, and a test fixes one id so a change fails the build.
+
+## Polls
+
+A poll belongs to a message, and a message has at most one. Its author adds it, in the same local transaction as the message.
+
+- A poll has a question and 2 to 10 options, each with an id the device chooses and unique text. The question and options are censored like a message.
+- `closes_at` is when the poll closes by itself. `closed_at` is when someone closed it. They are two columns, since each means one thing.
+- A person has one vote per poll, which may pick several options if `allows_multiple` is set. Its id is `makeKeyedId('poll_vote', pollId, userId)`. The later vote wins.
+- A vote cast before `closes_at` counts even if it arrives after, since it may have been cast offline. Once someone closes the poll, no vote counts, and a late one gets `poll_closed`.
+- The poll's author, the room's admins and the workspace's admins may close it.
+
+| Route                     | What it does                                                            |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `POST /messages/:id/poll` | Adds `{ question, options: [{ id, text }], allowsMultiple, closesAt? }` |
+| `PUT /polls/:id/vote`     | Votes `{ optionIds, votedAt? }`                                         |
+| `DELETE /polls/:id/vote`  | Takes back the caller's vote while the poll is open                     |
+| `POST /polls/:id/close`   | Closes it                                                               |
+
+## Pins
+
+A pin is a row of its own, so pinning never writes to the message. The room's admins and the workspace's admins may pin. A pin's id is `makeKeyedId('message_pin', messageId)`, so a message is pinned once however many devices pin it.
+
+| Route                      | What it does |
+| -------------------------- | ------------ |
+| `PUT /messages/:id/pin`    | Pins         |
+| `DELETE /messages/:id/pin` | Unpins       |
+
+Deleting a message removes its poll, the poll's votes and its pin.

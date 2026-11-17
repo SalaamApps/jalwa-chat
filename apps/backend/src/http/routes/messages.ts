@@ -1,11 +1,19 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
-import { MESSAGE_CONTENT_MAX_LENGTH } from '@jalwa/shared/limits'
+import {
+  MESSAGE_CONTENT_MAX_LENGTH,
+  POLL_OPTION_MAX_LENGTH,
+  POLL_OPTIONS_MAX,
+  POLL_QUESTION_MAX_LENGTH,
+} from '@jalwa/shared/limits'
 import { AttachmentKind } from '@jalwa/shared/messages'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import addAttachment from '../../domains/files/addAttachment.ts'
 import deleteMessage from '../../domains/messages/deleteMessage.ts'
+import pinMessage from '../../domains/pins/pinMessage.ts'
+import unpinMessage from '../../domains/pins/unpinMessage.ts'
+import createPoll from '../../domains/polls/createPoll.ts'
 import editMessage from '../../domains/messages/editMessage.ts'
 import removeReaction from '../../domains/reactions/removeReaction.ts'
 import setReaction from '../../domains/reactions/setReaction.ts'
@@ -25,6 +33,16 @@ export const AttachmentSchema = z.object({
   width: z.number().int().positive().nullable().optional(),
   height: z.number().int().positive().nullable().optional(),
   durationMs: z.number().int().nonnegative().nullable().optional(),
+})
+
+const CreatePollSchema = z.object({
+  id: IdSchema.optional(),
+  question: z.string().trim().min(1).max(POLL_QUESTION_MAX_LENGTH),
+  options: z
+    .array(z.object({ id: z.string().min(1).max(36), text: z.string().trim().min(1).max(POLL_OPTION_MAX_LENGTH) }))
+    .max(POLL_OPTIONS_MAX),
+  allowsMultiple: z.boolean().default(false),
+  closesAt: z.coerce.date().nullable().optional(),
 })
 
 const AddAttachmentSchema = AttachmentSchema.extend({ position: z.number().int().nonnegative() })
@@ -68,6 +86,31 @@ const messages = new Hono<ActorEnv>()
       .execute((trx) => addAttachment(trx, c.var.actor, c.var.storage, { id, messageId, ...input }))
 
     return c.json({ attachment }, 201)
+  })
+  .post('/:messageId/poll', async (c) => {
+    const messageId = parseIdParam(c, 'messageId', 'message')
+    const { id = crypto.randomUUID(), ...input } = await parseJson(c, CreatePollSchema)
+
+    const poll = await c.var.db
+      .transaction()
+      .execute((trx) => createPoll(trx, c.var.actor, { id, messageId, ...input }))
+
+    return c.json({ poll }, 201)
+  })
+  .put('/:messageId/pin', async (c) => {
+    const messageId = parseIdParam(c, 'messageId', 'message')
+    const id = makeKeyedId('message_pin', messageId)
+
+    await c.var.db.transaction().execute((trx) => pinMessage(trx, c.var.actor, { id, messageId }))
+
+    return c.body(null, 204)
+  })
+  .delete('/:messageId/pin', async (c) => {
+    const messageId = parseIdParam(c, 'messageId', 'message')
+
+    await c.var.db.transaction().execute((trx) => unpinMessage(trx, c.var.actor, { messageId }))
+
+    return c.body(null, 204)
   })
   .put('/:messageId/reaction', async (c) => {
     const messageId = parseIdParam(c, 'messageId', 'message')
