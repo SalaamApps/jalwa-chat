@@ -3,6 +3,7 @@ export const ACTION_TARGETS = {
   'organisation.edit': 'organisation',
   'organisation.manage_owners': 'organisation',
   'workspace.create': 'organisation',
+  'member.suspend': 'organisation',
 
   'workspace.edit': 'workspace',
   'room.create': 'workspace',

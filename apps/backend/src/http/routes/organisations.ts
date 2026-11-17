@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
+import setMemberSuspended from '../../domains/members/setMemberSuspended.ts'
 import addOwner from '../../domains/organisations/addOwner.ts'
 import createOrganisation from '../../domains/organisations/createOrganisation.ts'
 import createWorkspace from '../../domains/workspaces/createWorkspace.ts'
@@ -78,6 +79,22 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
 
     return c.json(result)
   })
+
+  for (const [method, suspended] of [
+    ['put', true],
+    ['delete', false],
+  ] as const) {
+    organisations[method]('/:organisationId/members/:userId/suspension', async (c) => {
+      const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+      const userId = parseIdParam(c, 'userId', 'member')
+
+      await c.var.db
+        .transaction()
+        .execute((trx) => setMemberSuspended(trx, c.var.actor, { organisationId, userId, suspended }))
+
+      return c.body(null, 204)
+    })
+  }
 
   return organisations
 }

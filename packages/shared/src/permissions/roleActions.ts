@@ -4,7 +4,7 @@ import type { Action } from './actions.ts'
 // What each role may do. Custom roles would replace these constants with rows, without touching any caller.
 
 export const ORGANISATION_ROLE_ACTIONS = {
-  [OrganisationRole.owner]: ['organisation.edit', 'organisation.manage_owners', 'workspace.create'],
+  [OrganisationRole.owner]: ['organisation.edit', 'organisation.manage_owners', 'workspace.create', 'member.suspend'],
   [OrganisationRole.member]: [],
 } as const satisfies Record<OrganisationRole, readonly Action[]>
 

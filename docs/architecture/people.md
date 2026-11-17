@@ -85,3 +85,22 @@ How it works:
 - Unlinking takes the main account out of rooms it was in only through the link. The linked account stays where it is.
 
 The triggers are `room_member_linked_account_has_main` and `workspace_member_linked_account_has_main`, in `apps/backend/src/database/triggers`. They are deferred, so they check at the end of the transaction, after the reconcile has written every row.
+
+## Leaving a workspace
+
+`DELETE /workspaces/:workspaceId/members/:userId` takes a person out of a workspace and every room in it. Admins of the workspace may call it.
+
+- Their sources in the workspace's rooms are deleted. If they come back, they get only what they are given again.
+- Their linked accounts leave the same rooms in the same transaction. The links stay, so an admin can link those accounts to someone else.
+- Their organisation membership ends with their last workspace in the organisation, unless they are an owner or suspended.
+- Owners are in every workspace, so removing one answers `409` with the code `cannot_remove_owner`.
+
+## Guests
+
+A guest is a workspace member with an end date, `expires_at`. Permission checks refuse a guest from the moment it passes, and the reconcile treats them as out of every room.
+
+## Suspension
+
+`PUT /organisations/:id/members/:userId/suspension` suspends a person across the organisation, and `DELETE` on the same route lets them back in. Owners may call it, but not on themselves.
+
+A suspended person keeps their messages and their sources, but every projected row they have in the organisation goes: room memberships, reader rows, room list entries and admin rows. Their devices stop receiving the organisation's rooms. Letting them back in rebuilds the rows from the sources. A suspended managed account cannot sign in. Sessions stay, since one person can be in several organisations.

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
 import linkAccount from '../../domains/members/linkAccount.ts'
+import removeWorkspaceMember from '../../domains/members/removeWorkspaceMember.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
 import { EMAIL_MAX_LENGTH } from '../../limits.ts'
@@ -89,6 +90,14 @@ const workspaces = new Hono<ActorEnv>()
     const linkedUserId = parseIdParam(c, 'linkedUserId', 'member')
 
     await c.var.db.transaction().execute((trx) => unlinkAccount(trx, c.var.actor, { workspaceId, linkedUserId }))
+
+    return c.body(null, 204)
+  })
+  .delete('/:workspaceId/members/:userId', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const userId = parseIdParam(c, 'userId', 'member')
+
+    await c.var.db.transaction().execute((trx) => removeWorkspaceMember(trx, c.var.actor, { workspaceId, userId }))
 
     return c.body(null, 204)
   })

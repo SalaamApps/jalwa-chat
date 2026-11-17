@@ -3,6 +3,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 import AlreadyMemberError from '../errors/AlreadyMemberError.ts'
 import AppError from '../errors/AppError.ts'
+import CannotRemoveOwnerError from '../errors/CannotRemoveOwnerError.ts'
 import ForbiddenError from '../errors/ForbiddenError.ts'
 import HandleTakenError from '../errors/HandleTakenError.ts'
 import InvalidCredentialsError from '../errors/InvalidCredentialsError.ts'
@@ -26,6 +27,7 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof AlreadyMemberError) return 409
   if (error instanceof UsernameTakenError) return 409
   if (error instanceof InvalidLinkError) return 409
+  if (error instanceof CannotRemoveOwnerError) return 409
   if (error instanceof InvalidCredentialsError) return 401
   if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429
