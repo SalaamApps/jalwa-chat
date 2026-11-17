@@ -29,6 +29,12 @@ const deleteMessage = async (
 
   if (message.deleted_at) return message
 
+  const attachments = await trx
+    .selectFrom('sync.attachment')
+    .select('stored_file_id')
+    .where('message_id', '=', messageId)
+    .execute()
+
   await trx
     .insertInto('app.message_revision')
     .values({
@@ -38,11 +44,13 @@ const deleteMessage = async (
       content: message.content,
       reason: MessageRevisionReason.deleted,
       revised_by_user_id: actor.userId,
+      stored_file_ids: attachments.map((attachment) => attachment.stored_file_id),
     })
     .execute()
 
-  // What hangs from a message goes with it
+  // What hangs from a message goes with it. Its files stay in storage while the archive points at them.
   await trx.deleteFrom('sync.message_reaction').where('message_id', '=', messageId).execute()
+  await trx.deleteFrom('sync.attachment').where('message_id', '=', messageId).execute()
 
   const deleted = await trx
     .updateTable('sync.message')

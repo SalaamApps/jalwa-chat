@@ -1,5 +1,5 @@
 import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
-import type { MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
+import type { AttachmentKind, MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
 import type { RoomAudience, RoomKind, RoomMemberSource, RoomPostPermission } from '@jalwa/shared/rooms'
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely'
 
@@ -284,6 +284,7 @@ export type MessageRevisionTable = {
   content: string
   reason: MessageRevisionReason
   revised_by_user_id: string | null
+  stored_file_ids: Generated<string[]>
 
   created_at: CreatedAt
 }
@@ -311,6 +312,52 @@ export type MessageReactionTable = {
   reacted_at: Date
 }
 
+export type FileUploadTable = {
+  id: string
+  organisation_id: string
+  user_id: string
+
+  content_type: string
+  declared_size_bytes: number
+
+  created_at: CreatedAt
+}
+
+export type StoredFileTable = {
+  id: string
+  organisation_id: string
+  uploaded_by_user_id: string
+
+  storage_key: string
+  content_type: string
+  // Read from storage when the upload is confirmed, never taken from the device
+  size_bytes: number
+
+  created_at: CreatedAt
+  // When the file left storage
+  deleted_at: Date | null
+}
+
+export type AttachmentTable = {
+  id: string
+  message_id: string
+  room_id: string
+  workspace_id: string
+
+  week: string
+  stored_file_id: string
+  position: number
+  kind: AttachmentKind
+  name: string
+  content_type: string
+  size_bytes: number
+  width: number | null
+  height: number | null
+  duration_ms: number | null
+
+  created_at: CreatedAt
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -335,6 +382,9 @@ export type Database = {
   'app.message_revision': MessageRevisionTable
   'app.blocked_word_list': BlockedWordListTable
   'sync.message_reaction': MessageReactionTable
+  'app.file_upload': FileUploadTable
+  'app.stored_file': StoredFileTable
+  'sync.attachment': AttachmentTable
 }
 
 export type User = Selectable<UserTable>

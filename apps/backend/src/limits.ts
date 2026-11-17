@@ -25,3 +25,5 @@ export const PASSWORD_SIGN_INS_PER_IP = { limit: 30, windowMs: 15 * 60 * 1000 } 
 
 export const BLOCKED_WORDS_MAX_COUNT = 1000
 export const BLOCKED_WORD_MAX_LENGTH = 50
+
+export const FILE_UPLOADS_PER_USER = { limit: 300, windowMs: 60 * 60 * 1000 } // 300 an hour

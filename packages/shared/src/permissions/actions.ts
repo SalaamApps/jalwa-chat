@@ -5,6 +5,7 @@ export const ACTION_TARGETS = {
   'workspace.create': 'organisation',
   'message.delete_own': 'organisation',
   'blocked_word.manage': 'organisation',
+  'file.upload': 'organisation',
   'member.suspend': 'organisation',
 
   'workspace.edit': 'workspace',

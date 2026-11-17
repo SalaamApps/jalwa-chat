@@ -1,0 +1,131 @@
+import { FILE_MAX_BYTES } from '@jalwa/shared/limits'
+import type { AttachmentKind } from '@jalwa/shared/messages'
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import type { CanOptions } from '@jalwa/shared/permissions/can'
+import type { Transaction } from 'kysely'
+
+import type { Database } from '../../database/types.ts'
+import FileAlreadyAttachedError from '../../errors/FileAlreadyAttachedError.ts'
+import FileNotUploadedError from '../../errors/FileNotUploadedError.ts'
+import FileNotYoursError from '../../errors/FileNotYoursError.ts'
+import FileTooLargeError from '../../errors/FileTooLargeError.ts'
+import ForbiddenError from '../../errors/ForbiddenError.ts'
+import IdConflictError from '../../errors/IdConflictError.ts'
+import type { FileStorage } from '../../infra/storage/FileStorage.ts'
+import assertCan from '../../permissions/assertCan.ts'
+import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
+import getStorageKey from './getStorageKey.ts'
+
+export type AddAttachment = {
+  id: string
+  messageId: string
+  storedFileId: string
+  position: number
+  kind: AttachmentKind
+  name: string
+  contentType: string
+  width?: number | null
+  height?: number | null
+  durationMs?: number | null
+}
+
+/**
+ * Attaches an uploaded file to the actor's own message. The backend reads the file's size from storage, so the size
+ * a device claims never counts. A file is attached only by whoever uploaded it, and only once. A file that has not
+ * finished uploading fails with FileNotUploadedError, which the upload layer retries rather than rejects.
+ */
+const addAttachment = async (
+  trx: Transaction<Database>,
+  actor: Actor,
+  storage: FileStorage,
+  {
+    id,
+    messageId,
+    storedFileId,
+    position,
+    kind,
+    name,
+    contentType,
+    width = null,
+    height = null,
+    durationMs = null,
+  }: AddAttachment,
+  options: CanOptions = {},
+) => {
+  const existing = await trx.selectFrom('sync.attachment').selectAll().where('id', '=', id).executeTakeFirst()
+  if (existing) {
+    if (existing.message_id === messageId && existing.stored_file_id === storedFileId) return existing
+    throw new IdConflictError()
+  }
+
+  const { message, target } = await findReactableMessageOrFail(trx, messageId)
+  const author = await trx
+    .selectFrom('sync.message')
+    .select('author_user_id')
+    .where('id', '=', messageId)
+    .executeTakeFirstOrThrow()
+  if (author.author_user_id !== actor.userId) throw new ForbiddenError()
+  assertCan(actor, 'file.upload', { type: 'organisation', organisationId: target.organisationId }, options)
+
+  const upload = await trx
+    .selectFrom('app.file_upload')
+    .selectAll()
+    .where('id', '=', storedFileId)
+    .forUpdate()
+    .executeTakeFirst()
+  if (!upload || upload.user_id !== actor.userId || upload.organisation_id !== target.organisationId) {
+    throw new FileNotYoursError()
+  }
+
+  const alreadyAttached = await trx
+    .selectFrom('sync.attachment')
+    .select('id')
+    .where('stored_file_id', '=', storedFileId)
+    .executeTakeFirst()
+  if (alreadyAttached) throw new FileAlreadyAttachedError()
+
+  let storedFile = await trx.selectFrom('app.stored_file').selectAll().where('id', '=', storedFileId).executeTakeFirst()
+
+  if (!storedFile) {
+    const storageKey = getStorageKey(upload.organisation_id, storedFileId)
+    const sizeBytes = await storage.findObjectSize(storageKey)
+    if (sizeBytes === null) throw new FileNotUploadedError()
+    if (sizeBytes > FILE_MAX_BYTES) throw new FileTooLargeError()
+
+    storedFile = await trx
+      .insertInto('app.stored_file')
+      .values({
+        id: storedFileId,
+        organisation_id: upload.organisation_id,
+        uploaded_by_user_id: actor.userId,
+        storage_key: storageKey,
+        content_type: upload.content_type,
+        size_bytes: sizeBytes,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+  }
+
+  return trx
+    .insertInto('sync.attachment')
+    .values({
+      id,
+      message_id: messageId,
+      room_id: message.room_id,
+      workspace_id: message.workspace_id,
+      week: message.week,
+      stored_file_id: storedFileId,
+      position,
+      kind,
+      name,
+      content_type: contentType,
+      size_bytes: storedFile.size_bytes,
+      width,
+      height,
+      duration_ms: durationMs,
+    })
+    .returningAll()
+    .executeTakeFirstOrThrow()
+}
+
+export default addAttachment

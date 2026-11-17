@@ -11,8 +11,9 @@ export const ORGANISATION_ROLE_ACTIONS = {
     'member.suspend',
     'message.delete_own',
     'blocked_word.manage',
+    'file.upload',
   ],
-  [OrganisationRole.member]: ['message.delete_own'],
+  [OrganisationRole.member]: ['message.delete_own', 'file.upload'],
 } as const satisfies Record<OrganisationRole, readonly Action[]>
 
 // A workspace role's room actions apply to every room in the workspace

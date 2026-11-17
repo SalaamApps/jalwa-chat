@@ -10,3 +10,11 @@ export enum MessageRevisionReason {
   deleted = 'deleted',
   expired = 'expired',
 }
+
+// What the app shows for a file. On a synced table, so it only grows: an unknown kind shows as a plain file.
+export enum AttachmentKind {
+  image = 'image',
+  video = 'video',
+  audio = 'audio',
+  file = 'file',
+}

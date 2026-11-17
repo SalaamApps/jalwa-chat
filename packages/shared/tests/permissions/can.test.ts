@@ -104,6 +104,7 @@ const EXPECTED: Record<
   'message.react': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: false },
   'message.delete_any': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'blocked_word.manage': { owner: true, workspaceAdmin: false, roomAdmin: false, roomMember: false, outsider: false },
+  'file.upload': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: true },
   'message.delete_own': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: true },
   'room.leave': { owner: false, workspaceAdmin: false, roomAdmin: true, roomMember: true, outsider: false },
 }
