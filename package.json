@@ -1,0 +1,12 @@
+{
+  "name": "jalwa-chat",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  }
+}
