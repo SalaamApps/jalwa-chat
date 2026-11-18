@@ -5,6 +5,8 @@ type ServiceAccount = { project_id: string; client_email: string; private_key: s
 
 // FCM's HTTP v1 API takes one message per request
 const CONCURRENCY = 50
+// Google answers in well under a second, so one that hangs is given up on rather than holding the urgent lane
+const REQUEST_TIMEOUT_MS = 10 * 1000 // 10 secs
 
 /**
  * Sends to Firebase Cloud Messaging as data messages at high priority, which wake the app so it can show the
@@ -35,6 +37,7 @@ const createFcmSender = (serviceAccountJson: string) => {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
     if (!response.ok) throw new Error(`FCM sign-in failed with ${response.status}`)
     const { access_token, expires_in } = (await response.json()) as { access_token: string; expires_in: number }
@@ -66,6 +69,7 @@ const createFcmSender = (serviceAccountJson: string) => {
                 android: { priority: 'HIGH' },
               },
             }),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
           }).catch((error: unknown) => {
             console.error('[PUSH] FCM request failed', error)
             return null
