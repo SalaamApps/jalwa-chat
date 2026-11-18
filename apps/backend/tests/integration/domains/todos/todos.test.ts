@@ -389,7 +389,7 @@ describe('responses and reviews', () => {
 })
 
 describe('who reads task threads', () => {
-  it('should give room admins and senders room rows, and nobody who runs the workspace', async () => {
+  it('should give room admins one room row, even when they sent a task, and nobody who runs the workspace', async () => {
     const { ownerActor, room, tess, sendTask } = await setUp()
     await sendTask(tess)
     await sendTask(ownerActor)
@@ -399,21 +399,20 @@ describe('who reads task threads', () => {
       testDatabase.db.selectFrom('sync.task_sender_room').select('user_id').where('room_id', '=', room.id).execute(),
     ])
     expect(adminRooms).toEqual([{ user_id: tess.userId }])
-    expect(senderRooms).toEqual([{ user_id: tess.userId }])
+    expect(senderRooms).toEqual([])
   })
 
-  it('should end a sender room row when they leave the room', async () => {
+  it('should give a sender who is no longer a room admin a sender row, ended when they leave the room', async () => {
     const { ownerActor, room, tess, sendTask } = await setUp()
     await sendTask(tess)
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: tess.userId, admin: false }))
+    const readSenderRooms = () =>
+      testDatabase.db.selectFrom('sync.task_sender_room').select('user_id').where('room_id', '=', room.id).execute()
+    expect(await readSenderRooms()).toEqual([{ user_id: tess.userId }])
 
     await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: tess.userId }))
 
-    const senderRooms = await testDatabase.db
-      .selectFrom('sync.task_sender_room')
-      .select('user_id')
-      .where('room_id', '=', room.id)
-      .execute()
-    expect(senderRooms).toEqual([])
+    expect(await readSenderRooms()).toEqual([])
   })
 
   it('should end a person thread rows when they are suspended', async () => {

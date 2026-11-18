@@ -12,7 +12,8 @@ type AccessTable = 'sync.admin_room' | 'sync.task_sender_room'
  * Recomputes the rows that send task threads by room, within the scope:
  *
  * - admin_room, for each member whose room role reviews tasks, so they read every thread of the room
- * - task_sender_room, for each member who has sent a task in the room, so they read their tasks' threads while there
+ * - task_sender_room, for each member who has sent a task in the room and is not one of those, such as a room admin
+ *   since made a member, so they read their tasks' threads while there
  *
  * People who run the workspace get neither while their devices hold every room, since the workspace's bucket carries
  * every thread. Where it limits that, an admin who opened a room gets its admin_room row. Writes only the difference.
@@ -64,7 +65,9 @@ const projectTaskAccess = async (trx: Transaction<Database>, scope: ProjectionSc
     desired: [...members.filter((member) => reviewerRoles.includes(member.role)), ...openers],
   })
   await writeDifference(trx, 'sync.task_sender_room', scope, {
-    desired: members.filter((member) => member.has_sent_task),
+    // A room admin already reads every thread of the room, so a second bucket with the same rows would only use up
+    // the device's bucket limit
+    desired: members.filter((member) => member.has_sent_task && !reviewerRoles.includes(member.role)),
   })
 }
 
