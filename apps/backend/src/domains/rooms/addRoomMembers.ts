@@ -1,5 +1,5 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import { RoomMemberSource } from '@jalwa/shared/rooms'
+import { RoomHistory, RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
@@ -12,10 +12,18 @@ import grantRoomAccess from './grantRoomAccess.ts'
 type AddRoomMembers = {
   roomId: string
   userIds: string[]
+  history?: RoomHistory
 }
 
-// Adds people already in the workspace to a room, as members who read it in full
-const addRoomMembers = async (trx: Transaction<Database>, actor: Actor, { roomId, userIds }: AddRoomMembers) => {
+/**
+ * Adds people already in the workspace to a room, with its whole history or only what is posted from now on. Adding
+ * someone already in the room with its whole history gives them the earlier messages.
+ */
+const addRoomMembers = async (
+  trx: Transaction<Database>,
+  actor: Actor,
+  { roomId, userIds, history = RoomHistory.full }: AddRoomMembers,
+) => {
   const { room, target } = await findRoomTargetOrFail(trx, roomId)
   assertCan(actor, 'room.add_member', target)
   await assertCanAddPeople(trx, actor, {
@@ -24,7 +32,13 @@ const addRoomMembers = async (trx: Transaction<Database>, actor: Actor, { roomId
     userIds,
   })
 
-  await grantRoomAccess(trx, { roomId, userIds, source: RoomMemberSource.direct, grantedByUserId: actor.userId })
+  await grantRoomAccess(trx, {
+    roomId,
+    userIds,
+    source: RoomMemberSource.direct,
+    history,
+    grantedByUserId: actor.userId,
+  })
 
   for (const userId of userIds) {
     await recordAuditEvent(trx, {
@@ -34,7 +48,7 @@ const addRoomMembers = async (trx: Transaction<Database>, actor: Actor, { roomId
       action: 'room.add_member',
       subjectType: 'user',
       subjectId: userId,
-      details: { roomId },
+      details: { roomId, history },
     })
   }
 }

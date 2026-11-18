@@ -26,3 +26,10 @@ export enum RoomMemberSource {
   linked = 'linked',
   posted = 'posted',
 }
+
+// What someone added to a room can read of what came before. Not stored as such: a source records it as the period
+// it gives the room from.
+export enum RoomHistory {
+  full = 'full',
+  fromJoining = 'from_joining',
+}

@@ -3,6 +3,7 @@ import { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import type { Database, Room } from '../../database/types.ts'
+import getFirstPeriodId from './getFirstPeriodId.ts'
 
 /**
  * Works out the `linked` sources of a room for the people given, their linked accounts and their main accounts. A
@@ -87,27 +88,37 @@ const syncLinkedSources = async (trx: Transaction<Database>, room: Room, userIds
   const allowedLinks = links.filter((link) => link.allowed)
   if (allowedLinks.length === 0) return people
 
-  const linkedAccountsInRoom = await trx
-    .selectFrom('app.room_member_source')
-    .select('user_id')
-    .distinct()
-    .where('room_id', '=', room.id)
-    .where(
-      'user_id',
-      'in',
-      allowedLinks.map((link) => link.linkedUserId),
-    )
-    .execute()
-  const inRoom = new Set(linkedAccountsInRoom.map((row) => row.user_id))
+  const [linkedAccountSources, periods] = await Promise.all([
+    trx
+      .selectFrom('app.room_member_source')
+      .select(['user_id', 'from_period_id'])
+      .where('room_id', '=', room.id)
+      .where(
+        'user_id',
+        'in',
+        allowedLinks.map((link) => link.linkedUserId),
+      )
+      .execute(),
+    trx.selectFrom('app.room_period').select(['id', 'start_seq']).where('room_id', '=', room.id).execute(),
+  ])
+  const sourcesByLinkedUserId = Map.groupBy(linkedAccountSources, (source) => source.user_id)
+  const startSeqByPeriodId = new Map(periods.map((period) => [period.id, period.start_seq]))
 
-  const linkedSources = allowedLinks
-    .filter((link) => inRoom.has(link.linkedUserId))
-    .map((link) => ({
-      room_id: room.id,
-      user_id: link.mainUserId,
-      source: RoomMemberSource.linked,
-      linked_user_id: link.linkedUserId,
-    }))
+  // The main account reads the room from where its linked account does, so it never reads further back
+  const linkedSources = allowedLinks.flatMap((link) => {
+    const sources = sourcesByLinkedUserId.get(link.linkedUserId)
+    if (!sources) return []
+
+    return [
+      {
+        room_id: room.id,
+        user_id: link.mainUserId,
+        source: RoomMemberSource.linked,
+        linked_user_id: link.linkedUserId,
+        from_period_id: getFirstPeriodId(sources, startSeqByPeriodId),
+      },
+    ]
+  })
 
   if (linkedSources.length > 0) await trx.insertInto('app.room_member_source').values(linkedSources).execute()
 

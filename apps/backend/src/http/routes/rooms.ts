@@ -1,6 +1,6 @@
 import { ATTACHMENTS_PER_MESSAGE_MAX, MESSAGE_CONTENT_MAX_LENGTH } from '@jalwa/shared/limits'
 import { NotificationLevel } from '@jalwa/shared/preferences'
-import { RoomPostPermission } from '@jalwa/shared/rooms'
+import { RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -33,6 +33,7 @@ const UpdateRoomSchema = z.object({
 
 const AddRoomMembersSchema = z.object({
   userIds: z.array(IdSchema).min(1).max(500),
+  history: z.enum(RoomHistory).default(RoomHistory.full),
 })
 
 const PostMessageSchema = z
@@ -81,9 +82,9 @@ const rooms = new Hono<ActorEnv>()
   })
   .post('/:roomId/members', async (c) => {
     const roomId = parseIdParam(c, 'roomId', 'room')
-    const { userIds } = await parseJson(c, AddRoomMembersSchema)
+    const { userIds, history } = await parseJson(c, AddRoomMembersSchema)
 
-    await c.var.db.transaction().execute((trx) => addRoomMembers(trx, c.var.actor, { roomId, userIds }))
+    await c.var.db.transaction().execute((trx) => addRoomMembers(trx, c.var.actor, { roomId, userIds, history }))
 
     return c.body(null, 204)
   })

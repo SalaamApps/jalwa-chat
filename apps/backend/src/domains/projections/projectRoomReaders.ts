@@ -3,13 +3,16 @@ import { RoomPostPermission } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import getFirstPeriodId from '../rooms/getFirstPeriodId.ts'
 import type { ProjectionScope } from './ProjectionScope.ts'
 
 /**
- * Recomputes the room_reader rows within the scope: one for each member of a room who does not run its workspace.
- * People who run the workspace read every room through the workspace's own bucket, so a reader row would send them
- * each room twice. A reader sees receipts unless the room is a broadcast and they cannot post in it. Writes only the
- * difference.
+ * Recomputes what each member reads of their rooms, within the scope. Someone who reads a room in full gets a
+ * room_reader row. Someone added from when they joined gets a member_period row for each history period from their
+ * first. People who run the workspace get neither: they read every room through the workspace's own bucket, so a row
+ * would send them each room twice.
+ *
+ * A reader sees receipts unless the room is a broadcast and they cannot post in it. Writes only the difference.
  */
 const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionScope) => {
   if (scope.userIds?.length === 0) return
@@ -27,7 +30,7 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
         ).map((room) => room.id)
   if (roomIds.length === 0) return
 
-  const [readers, existing] = await Promise.all([
+  const [members, sources, periods, existingReaders, existingPeriods] = await Promise.all([
     trx
       .selectFrom('sync.room_member')
       .leftJoin('sync.admin_workspace', (join) =>
@@ -48,42 +51,99 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
       .$if(Boolean(scope.userIds), (query) => query.where('sync.room_member.user_id', 'in', scope.userIds ?? []))
       .execute(),
     trx
+      .selectFrom('app.room_member_source')
+      .select(['room_id', 'user_id', 'from_period_id'])
+      .where('room_id', 'in', roomIds)
+      .$if(Boolean(scope.userIds), (query) => query.where('user_id', 'in', scope.userIds ?? []))
+      .execute(),
+    trx
+      .selectFrom('app.room_period')
+      .select(['id', 'room_id', 'start_seq'])
+      .where('room_id', 'in', roomIds)
+      .orderBy('start_seq')
+      .execute(),
+    trx
       .selectFrom('sync.room_reader')
       .select(['id', 'user_id', 'room_id', 'sees_receipts'])
       .where('room_id', 'in', roomIds)
       .$if(Boolean(scope.userIds), (query) => query.where('user_id', 'in', scope.userIds ?? []))
       .execute(),
+    trx
+      .selectFrom('sync.member_period')
+      .select(['id', 'user_id', 'room_period_id', 'sees_receipts'])
+      .where('room_id', 'in', roomIds)
+      .$if(Boolean(scope.userIds), (query) => query.where('user_id', 'in', scope.userIds ?? []))
+      .execute(),
   ])
 
+  const sourcesByMember = Map.groupBy(sources, (source) => `${source.user_id}:${source.room_id}`)
+  const periodsByRoomId = Map.groupBy(periods, (period) => period.room_id)
+  const startSeqByPeriodId = new Map(periods.map((period) => [period.id, period.start_seq]))
   const broadcastPosterRoles = getRoomRolesAllowing('message.post_in_broadcast')
-  const desired = readers.map((reader) => ({
-    room_id: reader.room_id,
-    user_id: reader.user_id,
-    sees_receipts: reader.post_permission === RoomPostPermission.everyone || broadcastPosterRoles.includes(reader.role),
-  }))
-  const desiredByKey = new Map(desired.map((reader) => [`${reader.user_id}:${reader.room_id}`, reader]))
-  const existingKeys = new Set(existing.map((row) => `${row.user_id}:${row.room_id}`))
 
-  const staleIds = existing.filter((row) => !desiredByKey.has(`${row.user_id}:${row.room_id}`)).map((row) => row.id)
-  const missing = desired.filter((reader) => !existingKeys.has(`${reader.user_id}:${reader.room_id}`))
-  const changed = existing.filter((row) => {
-    const reader = desiredByKey.get(`${row.user_id}:${row.room_id}`)
-    return reader !== undefined && reader.sees_receipts !== row.sees_receipts
-  })
+  const desiredReaders: { room_id: string; user_id: string; sees_receipts: boolean }[] = []
+  const desiredPeriods: { room_id: string; room_period_id: string; user_id: string; sees_receipts: boolean }[] = []
 
-  if (staleIds.length > 0) await trx.deleteFrom('sync.room_reader').where('id', 'in', staleIds).execute()
+  for (const member of members) {
+    const seesReceipts =
+      member.post_permission === RoomPostPermission.everyone || broadcastPosterRoles.includes(member.role)
+    const firstPeriodId = getFirstPeriodId(
+      sourcesByMember.get(`${member.user_id}:${member.room_id}`) ?? [],
+      startSeqByPeriodId,
+    )
 
-  if (missing.length > 0) {
+    if (firstPeriodId === null) {
+      desiredReaders.push({ room_id: member.room_id, user_id: member.user_id, sees_receipts: seesReceipts })
+      continue
+    }
+
+    const firstStartSeq = startSeqByPeriodId.get(firstPeriodId) ?? 0
+    for (const period of periodsByRoomId.get(member.room_id) ?? []) {
+      if (period.start_seq < firstStartSeq) continue
+      desiredPeriods.push({
+        room_id: member.room_id,
+        room_period_id: period.id,
+        user_id: member.user_id,
+        sees_receipts: seesReceipts,
+      })
+    }
+  }
+
+  const readerChanges = diffRows(existingReaders, desiredReaders, (row) => `${row.user_id}:${row.room_id}`)
+  const periodChanges = diffRows(existingPeriods, desiredPeriods, (row) => `${row.user_id}:${row.room_period_id}`)
+
+  if (readerChanges.staleIds.length > 0) {
+    await trx.deleteFrom('sync.room_reader').where('id', 'in', readerChanges.staleIds).execute()
+  }
+  if (periodChanges.staleIds.length > 0) {
+    await trx.deleteFrom('sync.member_period').where('id', 'in', periodChanges.staleIds).execute()
+  }
+
+  if (readerChanges.missing.length > 0) {
     await trx
       .insertInto('sync.room_reader')
-      .values(missing)
+      .values(readerChanges.missing)
       .onConflict((conflict) => conflict.columns(['room_id', 'user_id']).doNothing())
       .execute()
   }
+  if (periodChanges.missing.length > 0) {
+    await trx
+      .insertInto('sync.member_period')
+      .values(periodChanges.missing)
+      .onConflict((conflict) => conflict.columns(['room_period_id', 'user_id']).doNothing())
+      .execute()
+  }
 
-  for (const row of changed) {
+  for (const row of readerChanges.changed) {
     await trx
       .updateTable('sync.room_reader')
+      .set({ sees_receipts: !row.sees_receipts })
+      .where('id', '=', row.id)
+      .execute()
+  }
+  for (const row of periodChanges.changed) {
+    await trx
+      .updateTable('sync.member_period')
       .set({ sees_receipts: !row.sees_receipts })
       .where('id', '=', row.id)
       .execute()
@@ -91,3 +151,24 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
 }
 
 export default projectRoomReaders
+
+type ExistingRow = { id: string; sees_receipts: boolean }
+
+// Splits rows into those to delete, to insert, and to flip sees_receipts on
+const diffRows = <Existing extends ExistingRow, Desired extends { sees_receipts: boolean }>(
+  existing: readonly Existing[],
+  desired: readonly Desired[],
+  getKey: (row: Existing | Desired) => string,
+) => {
+  const desiredByKey = new Map(desired.map((row) => [getKey(row), row]))
+  const existingKeys = new Set(existing.map(getKey))
+
+  return {
+    staleIds: existing.filter((row) => !desiredByKey.has(getKey(row))).map((row) => row.id),
+    missing: desired.filter((row) => !existingKeys.has(getKey(row))),
+    changed: existing.filter((row) => {
+      const wanted = desiredByKey.get(getKey(row))
+      return wanted !== undefined && wanted.sees_receipts !== row.sees_receipts
+    }),
+  }
+}

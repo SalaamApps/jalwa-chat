@@ -144,6 +144,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
         inserts.map((change) => ({
           room_id: room.id,
           workspace_id: room.workspace_id,
+          room_period_id: room.current_period_id,
           user_id: change.userId,
           role: change.role,
           runs_workspace: change.runsWorkspace,
@@ -154,6 +155,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
       .execute()
   }
 
+  // Every row written goes in the room's current period, where people added from when they joined read the member list
   for (const change of changes) {
     if (change.type === 'update') {
       await trx
@@ -163,6 +165,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
           runs_workspace: change.runsWorkspace,
           name: change.name,
           title: change.title,
+          room_period_id: room.current_period_id,
           left_at: null,
           ...(change.rejoined ? { joined_at: new Date() } : {}),
         })
@@ -171,13 +174,17 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
     }
 
     if (change.type === 'leave') {
-      await trx.updateTable('sync.room_member').set({ left_at: new Date() }).where('id', '=', change.id).execute()
+      await trx
+        .updateTable('sync.room_member')
+        .set({ room_period_id: room.current_period_id, left_at: new Date() })
+        .where('id', '=', change.id)
+        .execute()
     }
 
     if (change.type === 'copy') {
       await trx
         .updateTable('sync.room_member')
-        .set({ name: change.name, title: change.title })
+        .set({ room_period_id: room.current_period_id, name: change.name, title: change.title })
         .where('id', '=', change.id)
         .execute()
     }

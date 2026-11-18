@@ -18,7 +18,15 @@ const recordRoomEvents = async (trx: Transaction<Database>, room: Room, events: 
     const seq = await takeNextSeq(trx, room.id)
     await trx
       .insertInto('sync.room_event')
-      .values({ room_id: room.id, workspace_id: room.workspace_id, seq, week, type: event.type, user_id: event.userId })
+      .values({
+        room_id: room.id,
+        workspace_id: room.workspace_id,
+        room_period_id: room.current_period_id,
+        seq,
+        week,
+        type: event.type,
+        user_id: event.userId,
+      })
       .execute()
   }
 }

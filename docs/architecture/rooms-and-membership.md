@@ -46,15 +46,41 @@ Before the room's lock, `grantRoomAccess` holds the organisation and workspace m
 
 Nobody who is in a room through a label, a linked account or the whole workspace can be taken out of it alone. Removing them, or leaving, answers `409` with the code `room_membership_locked`. Change the label or the room's audience instead.
 
+## History from when someone joins
+
+When someone is added to a room, they get either its whole history or only what is posted from then on. People who run the workspace always get everything.
+
+A room has no history periods until someone is first added from when they join. Then:
+
+1. `grantRoomAccess` starts a period in `app.room_period`, unless the current one holds no message yet. Room events don't count. So adding 30 people at once starts one period.
+2. The source records the period it gives the room from, in `from_period_id`. A source that gives the room in full leaves it empty.
+3. Everyone who already reads the room by period is given the new period too, in the same transaction.
+4. The newcomer's member row and their "joined" line go in the new period. A job, `move_members_to_period`, moves everyone else's member rows into it after the transaction, in batches of 500.
+
+Sources combine generously. A person reads the room in full if any of their sources gives it in full. Otherwise they read from the earliest period any source gives. So:
+
+- Adding someone already in the room with its whole history gives them the earlier messages. Their device then downloads the room once.
+- Making someone a room admin gives them the room in full.
+- A main account reads a room from where its linked account does, never further back.
+- Removing the only source that gives the room in full narrows what the person reads. The app says so first.
+
+Each row a room's streams send carries `room_period_id`: messages, room events, attachments, reactions, polls, votes, pins, forwards and member rows.
+
+- A message lands in the period current when it was written, by the device's time, capped at when the backend received it. A message written offline before someone was added stays out of their view.
+- A message is never placed before its author's own first period, so an author who reads from when they joined always sees what they wrote.
+- A thread reply lands in its root's period. Reactions, votes, pins, files and forwards take their message's period.
+- Someone who reads by period cannot react to, reply to, vote in or download a file from anything outside their periods. The backend answers as if the message were not there.
+
 ## Projected tables
 
 Each reconcile also brings these tables in step for the people it touched:
 
-| Table              | One row per                                                   | Used for                                                                    |
-| ------------------ | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `sync.room_member` | Person in a room, including people who left                   | The member list, names beside messages.                                     |
-| `sync.room_reader` | Member of a room who does not run its workspace               | What a member's device downloads for a room, and whether they see receipts. |
-| `sync.user_room`   | Room on a person's list, with its name and settings copied on | The room list.                                                              |
+| Table                | One row per                                                    | Used for                                                                    |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `sync.room_member`   | Person in a room, including people who left                    | The member list, names beside messages.                                     |
+| `sync.room_reader`   | Member who reads a room in full and does not run its workspace | What a member's device downloads for a room, and whether they see receipts. |
+| `sync.member_period` | History period a member added from when they joined can read   | The same, for someone who reads the room by period.                         |
+| `sync.user_room`     | Room on a person's list, with its name and settings copied on  | The room list.                                                              |
 
 A person who runs the workspace has no `room_reader` rows. Their device gets every room of the workspace through one bucket for the workspace, so a reader row would send each room twice. Their room list has every room in the workspace, with `joined` set where they are a member. Support conversations they are not in stay off it.
 
@@ -73,5 +99,13 @@ Every projection works out what the rows should be and writes only the differenc
 | `PUT /rooms/:id/admins/:userId`     | `room.set_admin`     | Workspace admins and the room's admins |
 | `DELETE /rooms/:id/admins/:userId`  | `room.set_admin`     | Workspace admins and the room's admins |
 | `POST /rooms/:id/leave`             | `room.leave`         | Members                                |
+
+`POST /rooms/:id/members` takes the people to add and what they can read:
+
+```json
+{ "userIds": ["0193..."], "history": "from_joining" }
+```
+
+`history` is `full` by default.
 
 Whoever makes a room is its admin. A room admin who does not run the workspace can only add people they already share a room with. Otherwise anyone could add a person they found by guessing an id. Workspace admins can add anyone in the workspace.
