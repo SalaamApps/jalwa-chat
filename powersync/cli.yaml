@@ -6,6 +6,3 @@
 type: self-hosted
 api_url: http://localhost:8080
 api_key: dev-token-do-not-use-in-production
-plugins:
-  docker:
-    project_name: powersync_jalwa-chat

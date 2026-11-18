@@ -37,8 +37,22 @@ services:
       S3_ACCESS_KEY_ID: jalwa
       S3_SECRET_ACCESS_KEY: jalwa-local-secret
       S3_CREATE_BUCKET: 'true'
+      POWERSYNC_URL: http://localhost:8080
+      # For local development only. Make a new key for any real deployment.
+      POWERSYNC_PRIVATE_KEY: '{"kty":"OKP","crv":"Ed25519","x":"R5JFRL4aghsixQebiDW8JjjZXhThcQ1sNYIhmdw8LsI","d":"CyDjcYZF_0SXt6rZDbA7oAUUh-lbk7PdyeZQ8a2foGk","kid":"jalwa-local","alg":"EdDSA"}'
     ports:
       - '3000:3000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     depends_on:
       postgres:
         condition: service_healthy
@@ -46,6 +60,45 @@ services:
         condition: service_started
       storage:
         condition: service_started
+
+  # Starts once the backend is healthy, since the backend's migrations create the publication PowerSync reads
+  powersync:
+    build: powersync
+    restart: unless-stopped
+    environment:
+      PS_DATA_SOURCE_URI: postgres://postgres:postgres@postgres:5432/jalwa
+      PS_DATA_SOURCE_SSLMODE: disable
+      PS_STORAGE_SOURCE_URI: postgres://postgres:postgres@powersync-storage:5432/powersync
+      PS_STORAGE_SSLMODE: disable
+      # Set to http://host.docker.internal:3000/sync/jwks.json for a backend running on your machine
+      PS_JWKS_URI: ${PS_JWKS_URI:-http://backend:3000/sync/jwks.json}
+      # Matches api_key in powersync/cli.yaml
+      PS_API_TOKEN: dev-token-do-not-use-in-production
+    ports:
+      - '8080:8080'
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      backend:
+        condition: service_healthy
+      powersync-storage:
+        condition: service_healthy
+
+  # Where PowerSync keeps its buckets
+  powersync-storage:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: powersync
+    volumes:
+      - powersync_storage_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d powersync']
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   # Catches every email the backend sends. Read them at http://localhost:8025.
   mailpit:
@@ -72,3 +125,4 @@ services:
 volumes:
   postgres_data:
   storage_data:
+  powersync_storage_data:

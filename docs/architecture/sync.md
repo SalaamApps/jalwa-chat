@@ -7,6 +7,53 @@ sidebar_position: 15
 
 PowerSync copies rows from the database's `sync` schema to each device and keeps them up to date. Devices read from their local copy. They write locally too, and the upload endpoint applies those writes on the server (see [The upload endpoint](./uploads.md)).
 
+## The config
+
+PowerSync's config lives in `powersync/`, made with the PowerSync CLI:
+
+| File               | What it holds                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| `sync-config.yaml` | The sync streams: which rows each device receives.                                              |
+| `service.yaml`     | The service: the app database, PowerSync's own storage, and the key it checks tokens with.      |
+| `Dockerfile`       | The official image with both files copied in, so deploying the folder deploys a changed config. |
+| `cli.yaml`         | Where the CLI finds the local instance, for `powersync validate`.                               |
+
+## The streams
+
+No stream names a role. Each reads rows the backend projects for the person, such as `room_reader` and `admin_workspace`, and the backend decides who gets those rows. So changing what a role may see changes no stream.
+
+| Stream          | Sends                                                                                                                                                 | Buckets           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `me`            | The person's organisation and workspace memberships, the workspaces they run, and their room list (`user_room`).                                      | One               |
+| `my_state`      | What they write for themselves: read cursors, room and app preferences, saved messages, hidden people and refused writes.                             | One               |
+| `room_content`  | Messages, room events, attachments, reactions, polls, votes, pins, forwards and member rows of each room they read, through their `room_reader` rows. | One per room      |
+| `admin_content` | The same tables for every room of each workspace they run, through their `admin_workspace` rows.                                                      | One per workspace |
+| `room_receipts` | How far each member has read a room. Subscribed on demand while the room is open.                                                                     | One per open room |
+
+`me` and `my_state` have priority 1, so the room list arrives before any message.
+
+People who run a workspace have no `room_reader` rows, so their rooms come through `admin_content` alone and nothing reaches their device twice.
+
+`room_receipts` is the only stream the app subscribes to itself:
+
+```ts
+const subscription = await db.syncStream('room_receipts', { room_id: roomId }).subscribe()
+// When the room closes
+subscription.unsubscribe()
+```
+
+It sends a room's receipts to a reader whose `room_reader` row has `sees_receipts`, and to anyone who runs the room's workspace. Anyone else gets nothing, whatever room id they pass.
+
+### Changing the streams
+
+Deploying a changed `sync-config.yaml` makes every device download everything again, so add a table to the config in the same release as the table, and do not add streams in case they are needed later.
+
+The integration test `tests/integration/sync/syncConfig.test.ts` checks that every table and column the config names exists, that every table in the `sync` schema is read by some stream, and that each has an `id` column. `npx powersync@0.10.3 validate --validate-only=sync-config` checks the config against a running instance.
+
+### The publication
+
+PowerSync reads changes through a Postgres publication named `powersync`. The backend creates it, or adds any new table in the `sync` schema to it, each time it runs migrations. So the backend must start before PowerSync whenever the schema changes.
+
 ## Tokens
 
 A device needs a token to connect to PowerSync. The backend signs it, and PowerSync checks it with the backend's public key.

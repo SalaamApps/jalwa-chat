@@ -23,7 +23,7 @@ npm install
 docker compose up --build
 ```
 
-This starts Postgres, Mailpit, RustFS for file storage, and the backend. The backend runs its migrations when it starts, then listens on http://localhost:3000. Check it with:
+This starts Postgres, Mailpit, RustFS for file storage, the backend and PowerSync. The backend runs its migrations when it starts, then listens on http://localhost:3000. Check it with:
 
 ```sh
 curl http://localhost:3000/health
@@ -32,6 +32,17 @@ curl http://localhost:3000/health
 Mailpit catches every email the backend sends, such as sign-in codes. Read them at http://localhost:8025.
 
 RustFS stores uploaded files. Its console is at http://localhost:9001, and the access key and secret are in `compose.yaml`.
+
+PowerSync listens on http://localhost:8080. It starts once the backend is healthy, since the backend's migrations create the publication PowerSync reads. It keeps its buckets in a second Postgres, `powersync-storage`. The backend signs device tokens with a key that is in `compose.yaml` and `.env.example` for local use only.
+
+After changing `powersync/sync-config.yaml`, rebuild PowerSync and check the config against it:
+
+```sh
+docker compose up -d --build powersync
+npx powersync@0.10.3 validate --validate-only=sync-config
+```
+
+`validate` only warns about an unknown column. The integration test `tests/integration/sync/syncConfig.test.ts` fails on one, and on any table in the `sync` schema the config does not read.
 
 ## Run the backend on your machine
 
@@ -44,6 +55,12 @@ npm run dev -w @jalwa/backend
 ```
 
 `npm run migrate -w @jalwa/backend` runs pending migrations without starting the server.
+
+PowerSync is left out above, since by default it fetches the backend's key from the backend container. To run it against the backend on your machine:
+
+```sh
+PS_JWKS_URI=http://host.docker.internal:3000/sync/jwks.json docker compose up -d --no-deps powersync powersync-storage
+```
 
 ## Commands
 

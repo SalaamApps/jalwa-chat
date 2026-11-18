@@ -1,25 +1,78 @@
-# Adds YAML Schema support for VSCode users with the YAML extension installed. This enables features like validation and autocompletion based on the provided schema.
 # yaml-language-server: $schema=https://unpkg.com/@powersync/service-sync-rules@latest/schema/sync_config.json
 
-# See https://docs.powersync.com/sync/advanced/compatibility
+# Which rows of the `sync` schema each device receives. See docs/architecture/sync.md.
+#
+# Changing this file makes every device download everything again, so tables are added here once, with their table.
+# No stream names a role: each reads the person's own projected rows, and the backend decides who gets those rows.
+# tests/integration/sync/syncConfig.test.ts checks every table and column named here against the database.
+
 config:
   edition: 3
 
-# Define Sync Streams to control which data is synced to each user
-# Docs: https://docs.powersync.com/sync/streams/overview
+with:
+  # Workspaces the person runs and holds in full. Owners and workspace admins have one row each.
+  admin_workspaces: SELECT workspace_id FROM "sync"."admin_workspace" WHERE user_id = auth.user_id() AND holds_all
+
 streams:
-  global:
-    # Streams without parameters sync the same data to all users
+  # Who the person is in each organisation and workspace, and their room list. Keyed by the user: one bucket.
+  me:
+    auto_subscribe: true
+    priority: 1
+    queries:
+      - SELECT * FROM "sync"."organisation_member" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."workspace_member" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."admin_workspace" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."user_room" WHERE user_id = auth.user_id()
+
+  # What the person writes for themselves. Keyed by the user: one bucket.
+  my_state:
+    auto_subscribe: true
+    priority: 1
+    queries:
+      - SELECT * FROM "sync"."read_cursor" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."room_preference" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."user_preference" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."saved_message" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."hidden_person" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."write_rejection" WHERE user_id = auth.user_id()
+
+  # Everything in each room the person reads, for members and room admins: one bucket per room. People who run the
+  # workspace have no room_reader rows and get the same rows from admin_content.
+  room_content:
+    auto_subscribe: true
+    with:
+      my_rooms: SELECT room_id FROM "sync"."room_reader" WHERE user_id = auth.user_id()
+    queries:
+      - SELECT * FROM "sync"."message" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."room_event" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."attachment" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."message_reaction" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."poll" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."poll_vote" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."message_pin" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."message_forward" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."room_member" WHERE room_id IN my_rooms
+
+  # Every room of each workspace the person runs, in one bucket per workspace, so nothing has to be opened first
+  admin_content:
     auto_subscribe: true
     queries:
-      # Sync all rows
-      - SELECT * FROM mytable
-      # Only sync some rows
-      - SELECT * FROM mytable WHERE mycolumn = false
-      # Wildcards can be used, useful in development to quickly sync all tables
-      #- SELECT * FROM "%"
+      - SELECT * FROM "sync"."message" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."room_event" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."attachment" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."message_reaction" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."poll" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."poll_vote" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."message_pin" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."message_forward" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."room_member" WHERE workspace_id IN admin_workspaces
 
-  by_user:
-    # Only sync rows belonging to the user, using fields from the auth token
-    auto_subscribe: true
-    query: SELECT * FROM mytable WHERE mytable.user_id = auth.user_id()
+  # How far each member has read, while a room is open. The app subscribes with { room_id } and lets go when the room
+  # closes. Readers who may see receipts get them, and so does anyone who runs the room's workspace.
+  room_receipts:
+    with:
+      receipt_rooms: SELECT room_id FROM "sync"."room_reader" WHERE user_id = auth.user_id() AND sees_receipts
+    query: >-
+      SELECT * FROM "sync"."room_receipt"
+      WHERE room_id = subscription.parameter('room_id')
+      AND (room_id IN receipt_rooms OR workspace_id IN admin_workspaces)
