@@ -1,4 +1,4 @@
-import { MemberStatus, type WorkspaceRole } from '@jalwa/shared/roles'
+import { MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
@@ -148,6 +148,13 @@ describe('linkAccount', () => {
     await expect(link(pupil.userId, otherParent.userId)).rejects.toThrow(InvalidLinkError)
     await expect(link(grandparent.userId, pupil.userId)).rejects.toThrow(InvalidLinkError)
     await expect(link(grandparent.userId, grandparent.userId)).rejects.toThrow(InvalidLinkError)
+  })
+
+  it('should refuse linking someone who runs the workspace, since they read every room', async () => {
+    const { addMember, parent, link } = await setUp()
+    const admin = await addMember({ role: WorkspaceRole.admin })
+
+    await expect(link(admin.userId, parent.userId)).rejects.toThrow(InvalidLinkError)
   })
 
   it('should refuse someone who is not in the workspace', async () => {
