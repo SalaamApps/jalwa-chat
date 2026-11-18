@@ -148,3 +148,17 @@ export const TodoReviewPutSchema = z.object({
   verdict: z.enum(TodoReviewVerdict),
   reviewed_at: Time,
 })
+
+export const ScheduledMessagePutSchema = z.object({
+  room_id: Id,
+  content: z.string().min(1).max(MESSAGE_CONTENT_MAX_LENGTH),
+  reply_to_message_id: Id.nullable().optional(),
+  thread_id: Id.nullable().optional(),
+  send_at: Time,
+})
+
+// A device changes the text or the time
+export const ScheduledMessagePatchSchema = z.object({
+  content: z.string().min(1).max(MESSAGE_CONTENT_MAX_LENGTH).optional(),
+  send_at: Time.optional(),
+})

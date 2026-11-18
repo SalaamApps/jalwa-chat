@@ -100,6 +100,17 @@ A poll belongs to a message, and a message has at most one. Its author adds it, 
 | `DELETE /polls/:id/vote`  | Takes back the caller's vote while the poll is open                     |
 | `POST /polls/:id/close`   | Closes it                                                               |
 
+## Scheduled messages
+
+A scheduled message is a row in `sync.scheduled_message`, synced to its author only, and a `send_scheduled_message` job due at its `send_at`, added together.
+
+- The device writes it with `PUT`, changes its text or time with `PATCH`, and cancels it with `DELETE`.
+- Its text is censored when it is scheduled, so the original is never stored.
+- One that uploads after its time has passed goes out at once.
+- When it falls due, the job posts it with the scheduled message's own id, as its author, and removes the row. Running twice posts it once. A message moved to a later time waits again.
+- It goes out even if the organisation has become read-only, since its author wrote it while they could.
+- If its author can no longer post in the room, nothing of the attempt is kept, and it becomes a rejected write with its text and the client id `scheduled`.
+
 ## Pins
 
 A pin is a row of its own, so pinning never writes to the message. The room's admins and the workspace's admins may pin. A pin's id is `makeKeyedId('message_pin', messageId)`, so a message is pinned once however many devices pin it.

@@ -33,6 +33,7 @@ streams:
       - SELECT * FROM "sync"."room_preference" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."user_preference" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."saved_message" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."scheduled_message" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."hidden_person" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."write_rejection" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."view" WHERE owner_user_id = auth.user_id() AND shared_with = 'nobody'

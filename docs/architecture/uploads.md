@@ -78,24 +78,25 @@ The device may send the same batch more than once, for example when a response i
 
 ## Tables a device writes
 
-| Table              | `PUT`                                                          | `PATCH`                                                                   | `DELETE`      |
-| ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------- |
-| `message`          | Posts                                                          | `deleted_at` deletes; `content` with `edited_at` and `edit_base_at` edits | Deletes       |
-| `attachment`       | Attaches a file                                                | Refused                                                                   | Refused       |
-| `message_reaction` | Sets                                                           | Changes the emoji                                                         | Removes       |
-| `poll`             | Adds                                                           | `closed_at` closes; anything else is refused                              | Refused       |
-| `poll_vote`        | Votes                                                          | Changes the vote                                                          | Takes it back |
-| `todo`             | Adds a task, with its message in the same transaction          | `due_at` changes the due date; `closed_at` closes                         | Refused       |
-| `todo_response`    | Marks it done                                                  | Changes when                                                              | Takes it back |
-| `todo_review`      | Reviews                                                        | Changes the verdict                                                       | Refused       |
-| `message_pin`      | Pins                                                           | Refused                                                                   | Unpins        |
-| `message_forward`  | Forwards, with the copy as a `message` in the same transaction | Refused                                                                   | Refused       |
-| `read_cursor`      | Sets                                                           | Moves forward                                                             | Refused       |
-| `room_preference`  | Sets                                                           | Changes                                                                   | Refused       |
-| `user_preference`  | Sets                                                           | Changes                                                                   | Refused       |
-| `saved_message`    | Saves                                                          | Changes the reminder                                                      | Unsaves       |
-| `hidden_person`    | Hides                                                          | Refused                                                                   | Shows again   |
-| `write_rejection`  | Refused                                                        | Refused                                                                   | Dismisses     |
+| Table               | `PUT`                                                          | `PATCH`                                                                   | `DELETE`      |
+| ------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------- |
+| `message`           | Posts                                                          | `deleted_at` deletes; `content` with `edited_at` and `edit_base_at` edits | Deletes       |
+| `attachment`        | Attaches a file                                                | Refused                                                                   | Refused       |
+| `message_reaction`  | Sets                                                           | Changes the emoji                                                         | Removes       |
+| `poll`              | Adds                                                           | `closed_at` closes; anything else is refused                              | Refused       |
+| `poll_vote`         | Votes                                                          | Changes the vote                                                          | Takes it back |
+| `todo`              | Adds a task, with its message in the same transaction          | `due_at` changes the due date; `closed_at` closes                         | Refused       |
+| `todo_response`     | Marks it done                                                  | Changes when                                                              | Takes it back |
+| `todo_review`       | Reviews                                                        | Changes the verdict                                                       | Refused       |
+| `message_pin`       | Pins                                                           | Refused                                                                   | Unpins        |
+| `message_forward`   | Forwards, with the copy as a `message` in the same transaction | Refused                                                                   | Refused       |
+| `read_cursor`       | Sets                                                           | Moves forward                                                             | Refused       |
+| `room_preference`   | Sets                                                           | Changes                                                                   | Refused       |
+| `user_preference`   | Sets                                                           | Changes                                                                   | Refused       |
+| `scheduled_message` | Schedules                                                      | Changes the text or the time                                              | Cancels       |
+| `saved_message`     | Saves                                                          | Changes the reminder                                                      | Unsaves       |
+| `hidden_person`     | Hides                                                          | Refused                                                                   | Shows again   |
+| `write_rejection`   | Refused                                                        | Refused                                                                   | Dismisses     |
 
 A write to any other table is rejected with `unknown_table`. A refused operation is rejected with `not_allowed`.
 

@@ -10,6 +10,7 @@ import pollVoteHandler from './pollVoteHandler.ts'
 import readCursorHandler from './readCursorHandler.ts'
 import roomPreferenceHandler from './roomPreferenceHandler.ts'
 import savedMessageHandler from './savedMessageHandler.ts'
+import scheduledMessageHandler from './scheduledMessageHandler.ts'
 import todoHandler from './todoHandler.ts'
 import todoResponseHandler from './todoResponseHandler.ts'
 import todoReviewHandler from './todoReviewHandler.ts'
@@ -32,6 +33,7 @@ const TABLE_HANDLERS = new Map<string, TableHandler>([
   ['room_preference', roomPreferenceHandler],
   ['user_preference', userPreferenceHandler],
   ['saved_message', savedMessageHandler],
+  ['scheduled_message', scheduledMessageHandler],
   ['hidden_person', hiddenPersonHandler],
   ['write_rejection', writeRejectionHandler],
 ])
