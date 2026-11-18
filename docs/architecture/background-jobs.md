@@ -24,7 +24,7 @@ await enqueue(trx, projectRoomReceiptsJob, { roomId }, { key: `project_room_rece
 
 ## The worker
 
-The worker starts inside the backend process. Every second, each lane takes up to 20 due jobs with `FOR UPDATE SKIP LOCKED`, sets their lease and runs them. Several backend instances can share the table, and each job runs once.
+The worker starts inside the backend process. Every second, each lane runs up to 20 due jobs, one after another. It takes each with `FOR UPDATE SKIP LOCKED` just before running it and sets its lease then, so a job waiting behind slow ones is never taken by a second instance. Several backend instances can share the table, and each job runs once.
 
 | Lane          | For                                                                                                   |
 | ------------- | ----------------------------------------------------------------------------------------------------- |

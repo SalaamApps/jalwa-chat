@@ -53,7 +53,20 @@ const addsItselfAgainJob = defineJobKind({
   },
 })
 
+// A slow job, and a job with a short lease due behind it
+const slowJob = defineJobKind({
+  ...testJob,
+  name: 'test_slow_job',
+  run: async (_context, { label }) => {
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    ran.push(label)
+  },
+})
+const shortLeaseJob = defineJobKind({ ...testJob, name: 'test_short_lease_job', leaseMs: 100 })
+
 JOB_KINDS.set(testJob.name, testJob)
+JOB_KINDS.set(slowJob.name, slowJob)
+JOB_KINDS.set(shortLeaseJob.name, shortLeaseJob)
 JOB_KINDS.set(bulkJob.name, bulkJob)
 JOB_KINDS.set(addsItselfAgainJob.name, addsItselfAgainJob)
 
@@ -183,6 +196,21 @@ describe('runJobs', () => {
     const parallel = ran.filter((label) => label.startsWith('parallel-'))
     expect(parallel).toHaveLength(20)
     expect(new Set(parallel).size).toBe(20)
+  })
+
+  it('should not let a second worker take a job that waits behind a slow one', async () => {
+    await testDatabase.db.transaction().execute(async (trx) => {
+      await enqueue(trx, slowJob, { label: 'slow' }, { dueAt: new Date(Date.now() - 2000) })
+      await enqueue(trx, shortLeaseJob, { label: 'behind' }, { dueAt: new Date(Date.now() - 1000) })
+    })
+
+    const first = runJobs(context(), { lane: 'urgent', limit: 10 })
+    // Past the short lease, while the first worker is still on the slow job
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await runJobs(context(), { lane: 'urgent', limit: 10 })
+    await first
+
+    expect(ran.filter((label) => label === 'behind' || label === 'slow').toSorted()).toEqual(['behind', 'slow'])
   })
 
   it('should keep the lanes apart', async () => {
