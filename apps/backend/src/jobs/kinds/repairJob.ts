@@ -13,7 +13,7 @@ import raiseAlert from '../raiseAlert.ts'
  */
 const repairJob = defineJobKind({
   name: 'repair',
-  lane: 'bulk',
+  lane: 'maintenance',
   schema: z.object({}),
   maxAttempts: 3,
   leaseMs: 6 * 60 * 60 * 1000, // 6 hours

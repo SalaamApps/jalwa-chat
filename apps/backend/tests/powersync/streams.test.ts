@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import createDatabase from '../../src/database/createDatabase.ts'
 import loadActor from '../../src/permissions/loadActor.ts'
-import { api, download, signIn, unique, upload } from './stack.ts'
+import { api, download, signIn, unique, upload, waitForRow } from './stack.ts'
 
 const db = createDatabase(process.env.STACK_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/jalwa')
 
@@ -14,6 +14,16 @@ afterAll(async () => {
 })
 
 type Person = Awaited<ReturnType<typeof signIn>>
+
+const userRoomId = async (userId: string, roomId: string) =>
+  (
+    await db
+      .selectFrom('sync.user_room')
+      .select('id')
+      .where('user_id', '=', userId)
+      .where('room_id', '=', roomId)
+      .executeTakeFirstOrThrow()
+  ).id
 
 const setUpWorkspace = async () => {
   const owner = await signIn('owner')
@@ -58,6 +68,7 @@ describe('the streams against PowerSync', () => {
     await api('POST', `/rooms/${roomA}/members`, owner.token, { userIds: [olly.userId], history: 'from_joining' })
     const after = await post(owner, roomA, 'After Olly')
     const inB = await post(sam, roomB, 'In B')
+    await waitForRow(owner.token, 'message', inB)
 
     const messages = await db
       .selectFrom('sync.message')
@@ -128,6 +139,7 @@ describe('the streams against PowerSync', () => {
       ],
     )
 
+    await waitForRow(owner.token, 'message', janeReply)
     const [ownerDevice, janeDevice, samDevice] = await Promise.all([
       download(owner.token),
       download(jane.token),
@@ -143,10 +155,12 @@ describe('the streams against PowerSync', () => {
   it('should give a member one more bucket for each room they join', async () => {
     const { owner, join, createRoom } = await setUpWorkspace()
     const jane = await join('jane')
-    await createRoom('One', [jane.userId])
+    const one = await createRoom('One', [jane.userId])
+    await waitForRow(jane.token, 'user_room', await userRoomId(jane.userId, one))
     const withOne = await download(jane.token)
     await createRoom('Two', [jane.userId])
-    await createRoom('Three', [jane.userId])
+    const three = await createRoom('Three', [jane.userId])
+    await waitForRow(jane.token, 'user_room', await userRoomId(jane.userId, three))
     const withThree = await download(jane.token)
     const ownerDevice = await download(owner.token)
 

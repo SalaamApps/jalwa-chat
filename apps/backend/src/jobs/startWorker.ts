@@ -7,7 +7,7 @@ const JOBS_PER_TURN = 20
 
 /**
  * Runs the worker loop inside the backend process: every second, each lane takes its due jobs separately, so a bulk
- * import never holds back an urgent email. A lane with more due jobs than it took goes again at once. Returns a
+ * import never holds back an urgent email, and the daily repair never holds back an import. A lane with more due jobs than it took goes again at once. Returns a
  * function that stops the loop once its current turn ends.
  */
 const startWorker = (context: JobContext) => {
@@ -25,7 +25,7 @@ const startWorker = (context: JobContext) => {
     }
   }
 
-  const lanes = Promise.all([runLane('urgent'), runLane('bulk')])
+  const lanes = Promise.all([runLane('urgent'), runLane('bulk'), runLane('maintenance')])
 
   return async () => {
     stopping = true

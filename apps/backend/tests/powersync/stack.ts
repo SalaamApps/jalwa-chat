@@ -5,8 +5,6 @@
 const API_URL = process.env.STACK_API_URL ?? 'http://localhost:3000'
 const POWERSYNC_URL = process.env.STACK_POWERSYNC_URL ?? 'http://localhost:8080'
 const MAILPIT_URL = process.env.STACK_MAILPIT_URL ?? 'http://localhost:8025'
-// Long enough for logical replication to carry the writes just made into PowerSync
-const REPLICATION_WAIT_MS = 1500
 
 // So one stack serves many runs, every name made here is unique to this run
 export const unique = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}`
@@ -52,7 +50,6 @@ export const signIn = async (name: string) => {
  * sent, by table, and how many buckets it holds.
  */
 export const download = async (sessionToken: string) => {
-  await new Promise((resolve) => setTimeout(resolve, REPLICATION_WAIT_MS))
   const { token } = await api<{ token: string }>('GET', '/sync/token', sessionToken)
   const response = await fetch(`${POWERSYNC_URL}/sync/stream`, {
     method: 'POST',
@@ -119,4 +116,16 @@ export const upload = async (
     crud: crud.map((entry, index) => ({ op_id: index + 1, ...entry })),
   })
   if (result.rejected > 0) throw new Error(`An upload was rejected: ${JSON.stringify(result)}`)
+}
+
+/**
+ * Waits until a row reaches PowerSync, downloading as someone who reads it, so later checks see every write before
+ * it. A check that something is not sent means nothing before the writes have arrived.
+ */
+export const waitForRow = async (sessionToken: string, table: string, id: string) => {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if ((await download(sessionToken)).has(table, id)) return
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+  throw new Error(`${table} ${id} did not reach PowerSync`)
 }

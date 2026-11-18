@@ -31,7 +31,7 @@ The worker starts inside the backend process. Every second, each lane takes up t
 | `urgent` | Anything a person waits for, such as emails and receipts. |
 | `bulk`   | Imports, reconciles, repairs and clean-ups.               |
 
-The lanes take jobs separately, so a large import never holds back an email.
+The lanes take jobs separately: `urgent` for what a person waits for, `bulk` for imports, reconciles and clean-ups, and `maintenance` for long work such as the daily repair. A large import never holds back an email, and the repair never holds back an import.
 
 - A job that succeeds is deleted.
 - A job that throws runs again after its kind's backoff. Once it runs out of attempts it stays, with `failed_at` and `last_error` set, for someone to look at.

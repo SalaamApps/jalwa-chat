@@ -909,7 +909,8 @@ export type MessageForwardTable = {
   original_created_at: Date
 }
 
-export type JobLane = 'urgent' | 'bulk'
+// urgent for what a person waits for, bulk for imports and reconciles, maintenance for long work such as the repair
+export type JobLane = 'urgent' | 'bulk' | 'maintenance'
 
 export type JobTable = {
   id: Generated<string>
