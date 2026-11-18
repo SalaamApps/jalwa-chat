@@ -11,6 +11,7 @@ import {
   SIGN_IN_ATTEMPTS_PER_IP,
   SIGN_IN_CODE_LENGTH,
   SIGN_IN_CODE_REQUESTS_PER_IP,
+  SIGN_IN_CODE_REQUESTS_PER_IP_PER_DAY,
 } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import type { AppEnv } from '../app.ts'
@@ -38,7 +39,9 @@ const SignInWithPasswordSchema = z.object({
 const auth = new Hono<AppEnv>()
   .post('/sign-in-code', async (c) => {
     const { email } = await parseJson(c, RequestSignInCodeSchema)
-    await consumeRateLimit(c.var.db, `sign_in_code:ip:${getClientIp(c)}`, SIGN_IN_CODE_REQUESTS_PER_IP)
+    const clientIp = getClientIp(c)
+    await consumeRateLimit(c.var.db, `sign_in_code:ip:${clientIp}`, SIGN_IN_CODE_REQUESTS_PER_IP)
+    await consumeRateLimit(c.var.db, `sign_in_code:ip_day:${clientIp}`, SIGN_IN_CODE_REQUESTS_PER_IP_PER_DAY)
 
     await requestSignInCode(c.var.db, c.var.mailer, { email, secretKey: c.var.config.SECRET_KEY })
     return c.body(null, 204)
