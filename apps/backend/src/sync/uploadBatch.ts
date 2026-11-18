@@ -1,9 +1,11 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { UploadBatch } from '@jalwa/shared/uploads/UploadBatch'
+import { CURRENT_UPLOAD_SCHEMA_VERSION } from '@jalwa/shared/uploads/uploadSchemaVersion'
 import { sql, type Kysely } from 'kysely'
 
 import type { Database } from '../database/types.ts'
 import AppError from '../errors/AppError.ts'
+import AppNewerThanServerError from '../errors/AppNewerThanServerError.ts'
 import FileNotUploadedError from '../errors/FileNotUploadedError.ts'
 import NotAllowedError from '../errors/NotAllowedError.ts'
 import UnknownTableError from '../errors/UnknownTableError.ts'
@@ -18,7 +20,8 @@ import translateEntries from './translations/translateEntries.ts'
 
 const ERROR_MAX_LENGTH = 2000
 
-// Named failures that may clear up by themselves, so the write is tried again rather than rejected
+// Named failures that clear up by themselves, so the write is tried again rather than rejected, and never parked. A
+// file that never finishes uploading is cleaned up, and the write is then rejected for its missing file.
 const RETRYABLE_ERRORS = [FileNotUploadedError]
 
 type UploadBatchOptions = {
@@ -85,7 +88,7 @@ const countFailure = async (
       last_error: message,
     })
     .onConflict((conflict) =>
-      conflict.columns(['client_id', 'transaction_id']).doUpdateSet({
+      conflict.columns(['user_id', 'client_id', 'transaction_id']).doUpdateSet({
         attempts: sql`app.upload_failure.attempts + 1`,
         last_failed_at: now,
         last_error: message,
@@ -100,12 +103,21 @@ const countFailure = async (
   )
 }
 
-const clearFailures = async (db: Kysely<Database>, clientId: string, transactionId: number) => {
-  await db
-    .deleteFrom('app.upload_failure')
-    .where('client_id', '=', clientId)
-    .where('transaction_id', '=', transactionId)
-    .execute()
+// Forgets a transaction's failures once it is done with. Its own try, so a failure here cannot undo the outcome.
+const clearFailures = async (
+  db: Kysely<Database>,
+  { actor, clientId, transactionId }: { actor: Actor; clientId: string; transactionId: number },
+) => {
+  try {
+    await db
+      .deleteFrom('app.upload_failure')
+      .where('user_id', '=', actor.userId)
+      .where('client_id', '=', clientId)
+      .where('transaction_id', '=', transactionId)
+      .execute()
+  } catch (error) {
+    console.error('[UPLOAD] Could not clear upload failures', { clientId, transactionId }, error)
+  }
 }
 
 /**
@@ -124,12 +136,15 @@ const uploadBatch = async (
   batch: UploadBatch,
 ): Promise<UploadResult> => {
   if (batch.schema_version < minimumSchemaVersion) throw new UpgradeRequiredError()
+  if (batch.schema_version > CURRENT_UPLOAD_SCHEMA_VERSION) throw new AppNewerThanServerError()
   await consumeRateLimit(db, `upload:user:${actor.userId}`, UPLOAD_ENTRIES_PER_USER, Math.max(1, batch.crud.length))
 
   const entries = translateEntries(batch.crud, batch.schema_version)
   const result: UploadResult = { applied: 0, rejected: 0, parked: 0 }
 
   for (const transaction of groupTransactions(entries)) {
+    const failureKey = { actor, clientId: batch.client_id, transactionId: transaction.id }
+
     try {
       await db.transaction().execute(async (trx) => {
         for (const entry of transaction.entries) {
@@ -142,13 +157,11 @@ const uploadBatch = async (
           await run({ trx, actor, storage, transactionEntries: transaction.entries }, entry)
         }
       })
-
-      await clearFailures(db, batch.client_id, transaction.id)
-      result.applied += 1
     } catch (error) {
       const retryable = RETRYABLE_ERRORS.some((ErrorClass) => error instanceof ErrorClass)
+      if (retryable || isConnectionError(error)) throw error
 
-      if (error instanceof AppError && !retryable) {
+      if (error instanceof AppError) {
         await recordRejections(db, {
           actor,
           clientId: batch.client_id,
@@ -156,19 +169,12 @@ const uploadBatch = async (
           reasonCode: error.code,
           reason: error.message,
         })
-        await clearFailures(db, batch.client_id, transaction.id)
+        await clearFailures(db, failureKey)
         result.rejected += 1
         continue
       }
 
-      if (isConnectionError(error)) throw error
-
-      const shouldPark = await countFailure(db, {
-        actor,
-        clientId: batch.client_id,
-        transactionId: transaction.id,
-        error,
-      })
+      const shouldPark = await countFailure(db, { ...failureKey, error })
       if (!shouldPark) throw error
 
       console.error(
@@ -183,9 +189,13 @@ const uploadBatch = async (
         reasonCode: 'could_not_send',
         reason: "Couldn't send. Copy what you wrote and try again later.",
       })
-      await clearFailures(db, batch.client_id, transaction.id)
+      await clearFailures(db, failureKey)
       result.parked += 1
+      continue
     }
+
+    await clearFailures(db, failureKey)
+    result.applied += 1
   }
 
   return result

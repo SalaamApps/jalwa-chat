@@ -21,6 +21,7 @@ import InvalidLinkError from '../errors/InvalidLinkError.ts'
 import InviteUnavailableError from '../errors/InviteUnavailableError.ts'
 import NotFoundError from '../errors/NotFoundError.ts'
 import PollClosedError from '../errors/PollClosedError.ts'
+import AppNewerThanServerError from '../errors/AppNewerThanServerError.ts'
 import AlreadyExistsError from '../errors/AlreadyExistsError.ts'
 import RoomMembershipLockedError from '../errors/RoomMembershipLockedError.ts'
 import TooManyAttachmentsError from '../errors/TooManyAttachmentsError.ts'
@@ -59,6 +60,7 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof InviteUnavailableError) return 410
   if (error instanceof TooManyRequestsError) return 429
   if (error instanceof UpgradeRequiredError) return 426
+  if (error instanceof AppNewerThanServerError) return 503
   return 400
 }
 

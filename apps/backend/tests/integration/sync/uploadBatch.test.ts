@@ -1,6 +1,9 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
+import { CURRENT_UPLOAD_SCHEMA_VERSION } from '@jalwa/shared/uploads/uploadSchemaVersion'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import AppNewerThanServerError from '../../../src/errors/AppNewerThanServerError.ts'
+import FileNotUploadedError from '../../../src/errors/FileNotUploadedError.ts'
 import TooManyRequestsError from '../../../src/errors/TooManyRequestsError.ts'
 import UpgradeRequiredError from '../../../src/errors/UpgradeRequiredError.ts'
 import TABLE_HANDLERS from '../../../src/sync/handlers/tableHandlers.ts'
@@ -267,6 +270,41 @@ describe('uploadBatch', () => {
     expect(failures).toEqual([])
   })
 
+  it('should never park a write whose file is still uploading, however long it takes', async () => {
+    const { jane } = await setUpRoomWithMembers(testDatabase.db)
+    const device = createTestDevice(testDatabase, jane)
+    failWith = () => new FileNotUploadedError()
+    const crud = device.build([put(FAILING_TABLE, crypto.randomUUID(), {})])
+    const start = Date.now()
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+      vi.setSystemTime(start + attempt * 5 * 60 * 1000)
+      await expect(device.sendEntries(crud)).rejects.toThrow(FileNotUploadedError)
+    }
+
+    expect(await device.readRejections()).toEqual([])
+  })
+
+  it('should count failures per person, so a device id someone else uses cannot park their writes', async () => {
+    const { jane, olly } = await setUpRoomWithMembers(testDatabase.db)
+    const sharedClientId = crypto.randomUUID()
+    const janeDevice = createTestDevice(testDatabase, jane, { clientId: sharedClientId })
+    const ollyDevice = createTestDevice(testDatabase, olly, { clientId: sharedClientId })
+    const janeCrud = janeDevice.build([put(FAILING_TABLE, crypto.randomUUID(), { content: 'Jane' })])
+    const ollyCrud = ollyDevice.build([put(FAILING_TABLE, crypto.randomUUID(), { content: 'Olly' })])
+    const start = Date.now()
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      vi.setSystemTime(start + attempt * 3 * 60 * 1000)
+      await expect(ollyDevice.sendEntries(ollyCrud)).rejects.toThrow('a bug')
+    }
+    vi.setSystemTime(start + 12 * 60 * 1000)
+
+    // Olly's four failures would make this Jane's fifth, ten minutes after the first
+    await expect(janeDevice.sendEntries(janeCrud)).rejects.toThrow('a bug')
+    expect(await janeDevice.readRejections()).toEqual([])
+  })
+
   it('should forget earlier failures once the transaction goes through', async () => {
     const { room, jane } = await setUpRoomWithMembers(testDatabase.db)
     const device = createTestDevice(testDatabase, jane)
@@ -299,6 +337,19 @@ describe('uploadBatch', () => {
 
     await expect(device.sendEntries(crud, { schemaVersion: 1, minimumSchemaVersion: 2 })).rejects.toThrow(
       UpgradeRequiredError,
+    )
+
+    expect(await readMessages(room.id)).toEqual([])
+    expect(await device.readRejections()).toEqual([])
+  })
+
+  it('should hold the writes of an app newer than the backend until the backend is updated', async () => {
+    const { room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const device = createTestDevice(testDatabase, jane)
+    const crud = device.build([message(room.id)])
+
+    await expect(device.sendEntries(crud, { schemaVersion: CURRENT_UPLOAD_SCHEMA_VERSION + 1 })).rejects.toThrow(
+      AppNewerThanServerError,
     )
 
     expect(await readMessages(room.id)).toEqual([])

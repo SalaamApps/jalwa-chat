@@ -34,19 +34,22 @@ The response says what happened:
 ## How a batch is applied
 
 1. An app below `MIN_UPLOAD_SCHEMA_VERSION` gets `426` with the code `upgrade_required`, and nothing is applied. The app shows an update screen and keeps its queue until it is updated, so no write is dropped. `GET /sync/version` tells the app both versions before it uploads.
-2. Entries from an older schema version are translated to the current shape, one version at a time, by the functions in `apps/backend/src/sync/translations/translations.ts`. An action only ever sees the current shape.
-3. The entries are split into their local transactions, in the device's order.
-4. Each local transaction runs as one backend transaction. The app writes a message in one local transaction with its files, poll or forward, so they commit together or are rejected together.
+2. An app above the backend's current version, as when an app update ships before the backend's, gets `503` with the code `app_newer_than_server`. Nothing is applied, and the device sends the batch again later.
+3. Entries from an older schema version are translated to the current shape, one version at a time, by the functions in `apps/backend/src/sync/translations/translations.ts`. An action only ever sees the current shape.
+4. The entries are split into their local transactions, in the device's order.
+5. Each local transaction runs as one backend transaction. The app writes a message in one local transaction with its files, poll or forward, so they commit together or are rejected together.
 
 What happens when a local transaction fails depends on why:
 
-| Failure                                                          | What happens                                                                                                                  |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| It breaks a rule: a permission, a schema check, a missing parent | It rolls back alone. Each of its writes becomes a rejected write. The rest of the batch carries on, and the request succeeds. |
-| The file it attaches has not finished uploading                  | The request fails, and the device sends the batch again later.                                                                |
-| Anything unexpected, such as a bug                               | The request fails after the transactions before it committed. The device sends the batch again.                               |
-| It failed unexpectedly 5 times over at least 10 minutes          | It is parked: each write becomes a rejected write saying "Couldn't send", and the rest goes through.                          |
-| The backend could not reach the database or storage              | The request fails, and the failure is not counted towards parking.                                                            |
+| Failure                                                          | What happens                                                                                                                                                  |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| It breaks a rule: a permission, a schema check, a missing parent | It rolls back alone. Each of its writes becomes a rejected write. The rest of the batch carries on, and the request succeeds.                                 |
+| The file it attaches has not finished uploading                  | The request fails, and the device sends the batch again later. This is never parked: a file that never arrives is cleaned up, and the write is then rejected. |
+| Anything unexpected, such as a bug                               | The request fails after the transactions before it committed. The device sends the batch again.                                                               |
+| It failed unexpectedly 5 times over at least 10 minutes          | It is parked: each write becomes a rejected write saying "Couldn't send", and the rest goes through.                                                          |
+| The backend could not reach the database or storage              | The request fails, and the failure is not counted towards parking.                                                                                            |
+
+Failures are counted per person, device and local transaction. The device id comes from the device, so counting it per person stops one person's failures from parking another's writes.
 
 An upload never wedges the device's queue. A write that will never apply is always answered with success sooner or later, so one bad write cannot stop a device receiving messages.
 
