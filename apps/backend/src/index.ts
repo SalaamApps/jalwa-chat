@@ -61,12 +61,15 @@ const server = serve({ fetch: app.fetch, port: config.PORT, websocket: { server:
   console.log(`[SERVER] Listening on port ${info.port}`)
 })
 
-const shutDown = () => {
+const shutDown = async () => {
   console.log('[SERVER] Shutting down')
-  server.close(() => {
-    void stopWorker().then(() => db.destroy())
-  })
+
+  // An open socket holds server.close() back until it ends, and phones keep the typing socket open
+  for (const client of websocketServer.clients) client.close(1001, 'Server restarting')
+  // The worker stops taking jobs now, rather than once every request has finished
+  await Promise.all([new Promise((resolve) => server.close(resolve)), stopWorker()])
+  await db.destroy()
 }
 
-process.on('SIGTERM', shutDown)
-process.on('SIGINT', shutDown)
+process.on('SIGTERM', () => void shutDown())
+process.on('SIGINT', () => void shutDown())
