@@ -1,8 +1,9 @@
 import type { RoomRole } from '@jalwa/shared/roles'
-import { RoomHistory, type RoomMemberSource } from '@jalwa/shared/rooms'
+import { RoomHistory, RoomKind, RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import PrivateSupportConversationError from '../../errors/PrivateSupportConversationError.ts'
 import lockMembers from './lockMembers.ts'
 import lockRoom from './lockRoom.ts'
 import reconcileRoomMembers from './reconcileRoomMembers.ts'
@@ -22,7 +23,7 @@ type GrantRoomAccess = {
 
 /**
  * The one way into a room. Records why each person is in it, then reconciles their membership. Callers check
- * permission first.
+ * permission first. Nobody is added to someone else's support conversation, whatever the caller.
  *
  * A person who already has this source keeps it, except that a grant in full widens one that gave the room from a
  * period, which is how someone is given the earlier messages.
@@ -42,6 +43,13 @@ const grantRoomAccess = async (
 
   const lockedRoom = await lockRoom(trx, roomId)
   if (userIds.length === 0) return lockedRoom
+
+  // A support conversation is its person's alone. Admins come in by answering, and a main account through its links.
+  const isSupportIntruder = (userId: string) =>
+    source !== RoomMemberSource.posted && (source !== RoomMemberSource.direct || userId !== lockedRoom.support_user_id)
+  if (lockedRoom.kind === RoomKind.support && userIds.some(isSupportIntruder)) {
+    throw new PrivateSupportConversationError()
+  }
 
   const room = history === RoomHistory.fromJoining ? await takeJoinPeriod(trx, lockedRoom) : lockedRoom
   const fromPeriodId = history === RoomHistory.fromJoining ? room.current_period_id : null

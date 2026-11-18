@@ -1,7 +1,7 @@
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { WorkspaceRole } from '@jalwa/shared/roles'
-import { RoomHistory } from '@jalwa/shared/rooms'
+import { RoomHistory, RoomKind } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
@@ -82,6 +82,8 @@ const inviteMember = async (
       .where('id', 'in', uniqueRoomIds)
       .where('workspace_id', '=', workspaceId)
       .where('deleted_at', 'is', null)
+      // Refused now, since the invite could never be accepted with one
+      .where('kind', '!=', RoomKind.support)
       .execute()
     if (rooms.length !== uniqueRoomIds.length) throw new NotFoundError('room')
   }

@@ -10,7 +10,7 @@ sidebar_position: 8.5
 A support conversation is a person's private conversation with their workspace's admins, as a team. It is a room of the kind `support`, with `support_user_id` set to the person.
 
 - `POST /workspaces/:id/support` opens the caller's conversation, making it the first time. There is one per person per workspace.
-- Its members are the person and, for a linked account, the main account.
+- Its members are the person and, for a linked account, the main account. Nobody else can be added: adding members, adding a label for people, an invite or a managed account naming it is refused with `409` and the code `support_conversation_private`, or `404` for an invite. `grantRoomAccess` checks it, so every way into a room does.
 - The workspace's admins read and answer every one without joining it. An admin who answers is added with the source `posted`, so the member list shows the admins who have answered.
 - It is on the room list of the person and their main account, never on an admin's, even after they answer.
 - Nothing can be forwarded out of it.

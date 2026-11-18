@@ -1,10 +1,11 @@
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import { RoomHistory, RoomMemberSource } from '@jalwa/shared/rooms'
+import { RoomHistory, RoomKind, RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
+import PrivateSupportConversationError from '../../errors/PrivateSupportConversationError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
@@ -34,6 +35,8 @@ const addRoomPersonLabel = async (
     workspaceId: room.workspace_id,
   }
   assertCan(actor, 'label.manage', workspaceTarget)
+  // Checked here too, since the label would otherwise stay on the room and fail everyone who gets it later
+  if (room.kind === RoomKind.support) throw new PrivateSupportConversationError()
 
   await findApplicableLabelsOrFail(trx, {
     organisationId: room.organisation_id,

@@ -1,14 +1,22 @@
+import { LabelAppliesTo, LabelAudience } from '@jalwa/shared/labels'
+import { WorkspaceRole } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
+import addRoomPersonLabel from '../../../../src/domains/labels/addRoomPersonLabel.ts'
+import createLabel from '../../../../src/domains/labels/createLabel.ts'
 import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
+import inviteMember from '../../../../src/domains/members/inviteMember.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
+import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import setBlockedWords from '../../../../src/domains/safety/setBlockedWords.ts'
 import listContentReports from '../../../../src/domains/support/listContentReports.ts'
 import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
 import reportMessage from '../../../../src/domains/support/reportMessage.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
+import NotFoundError from '../../../../src/errors/NotFoundError.ts'
+import PrivateSupportConversationError from '../../../../src/errors/PrivateSupportConversationError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
@@ -75,6 +83,39 @@ describe('support conversations', () => {
 
     expect(await isOnList(room.id, parent.userId)).toBe(true)
     expect((await readConversation(room.id))?.waiting).toBe(true)
+  })
+
+  it('should refuse to add anyone else to a support conversation, by any way into a room', async () => {
+    const { organisation, workspace, ownerActor, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
+    const room = await run((trx) => openSupportConversation(trx, jane, { workspaceId: workspace.id }))
+    const staff = await run((trx) =>
+      createLabel(trx, ownerActor, {
+        organisationId: organisation.id,
+        workspaceId: workspace.id,
+        name: 'Staff',
+        appliesTo: LabelAppliesTo.people,
+        audience: LabelAudience.everyone,
+      }),
+    )
+
+    await expect(
+      run((trx) => addRoomMembers(trx, ownerActor, { roomId: room.id, userIds: [sam.userId] })),
+    ).rejects.toThrow(PrivateSupportConversationError)
+    // Nobody has the label yet, so only the room's own check stops it
+    await expect(
+      run((trx) => addRoomPersonLabel(trx, ownerActor, { roomId: room.id, labelId: staff.id })),
+    ).rejects.toThrow(PrivateSupportConversationError)
+    await expect(
+      run((trx) =>
+        inviteMember(trx, ownerActor, {
+          workspaceId: workspace.id,
+          email: 'newcomer@example.com',
+          role: WorkspaceRole.member,
+          roomIds: [room.id],
+        }),
+      ),
+    ).rejects.toThrow(NotFoundError)
+    expect(await isOnList(room.id, sam.userId)).toBe(false)
   })
 })
 
