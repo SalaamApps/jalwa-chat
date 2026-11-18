@@ -1,3 +1,4 @@
+import { LabelSelection } from '@jalwa/shared/labels'
 import { RoomHistory } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
@@ -18,7 +19,7 @@ type AcceptInvite = {
 
 /**
  * Accepts an invite sent to the signed-in person's email address, with its rooms and labels. A label archived since
- * the invite was sent is left out. The invite works once. An invite to another
+ * the invite was sent is left out, as is one from a group that takes one where the person already has a label. The invite works once. An invite to another
  * address is answered as if it did not exist.
  */
 const acceptInvite = async (trx: Transaction<Database>, { userId, inviteId }: AcceptInvite) => {
@@ -67,10 +68,27 @@ const acceptInvite = async (trx: Transaction<Database>, { userId, inviteId }: Ac
       eb
         .selectFrom('app.invite_label')
         .innerJoin('sync.label', 'sync.label.id', 'app.invite_label.label_id')
+        .leftJoin('sync.label_group', 'sync.label_group.id', 'sync.label.group_id')
         .select((eb) => [eb.val(invite.organisation_id).as('organisation_id'), eb.val(userId).as('user_id')])
         .select('app.invite_label.label_id')
         .where('app.invite_label.invite_id', '=', inviteId)
-        .where('sync.label.archived_at', 'is', null),
+        .where('sync.label.archived_at', 'is', null)
+        // A group that takes one keeps the label the person already has from it
+        .where((eb) =>
+          eb.or([
+            eb('sync.label_group.selection', 'is distinct from', LabelSelection.one),
+            eb.not(
+              eb.exists(
+                eb
+                  .selectFrom('app.person_label as held')
+                  .innerJoin('sync.label as held_label', 'held_label.id', 'held.label_id')
+                  .select('held.label_id')
+                  .where('held.user_id', '=', userId)
+                  .whereRef('held_label.group_id', '=', 'sync.label.group_id'),
+              ),
+            ),
+          ]),
+        ),
     )
     .onConflict((conflict) => conflict.columns(['label_id', 'user_id']).doNothing())
     .returning('label_id')

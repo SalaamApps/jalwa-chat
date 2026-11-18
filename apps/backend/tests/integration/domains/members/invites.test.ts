@@ -1,4 +1,4 @@
-import { LabelAppliesTo, LabelAudience } from '@jalwa/shared/labels'
+import { LabelAppliesTo, LabelAudience, LabelSelection } from '@jalwa/shared/labels'
 import { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomHistory } from '@jalwa/shared/rooms'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { Database } from '../../../../src/database/types.ts'
 import addRoomPersonLabel from '../../../../src/domains/labels/addRoomPersonLabel.ts'
 import createLabel from '../../../../src/domains/labels/createLabel.ts'
+import createLabelGroup from '../../../../src/domains/labels/createLabelGroup.ts'
 import updateLabel from '../../../../src/domains/labels/updateLabel.ts'
 import acceptInvite from '../../../../src/domains/members/acceptInvite.ts'
 import findPendingInvites from '../../../../src/domains/members/findPendingInvites.ts'
@@ -351,6 +352,51 @@ describe('invites with labels and history', () => {
     ])
     expect(labels.map((row) => row.label_id)).toEqual([choir.id])
     expect(member.label_ids).toEqual([choir.id])
+  })
+
+  it('should keep the label someone already has from a group that takes one', async () => {
+    const { organisation, workspace, ownerActor, invitee, email } = await setUp()
+    const role = await run((trx) =>
+      createLabelGroup(trx, ownerActor, {
+        organisationId: organisation.id,
+        name: 'Role',
+        appliesTo: LabelAppliesTo.people,
+        selection: LabelSelection.one,
+      }),
+    )
+    const makeRole = (name: string) =>
+      run((trx) =>
+        createLabel(trx, ownerActor, {
+          organisationId: organisation.id,
+          groupId: role.id,
+          name,
+          appliesTo: LabelAppliesTo.people,
+          audience: LabelAudience.everyone,
+        }),
+      )
+    const teacher = await makeRole('Teacher')
+    const support = await makeRole('Support staff')
+    await testDatabase.db
+      .insertInto('app.person_label')
+      .values({ organisation_id: organisation.id, user_id: invitee.id, label_id: teacher.id })
+      .execute()
+    const invite = await run((trx) =>
+      inviteMember(trx, ownerActor, {
+        workspaceId: workspace.id,
+        email,
+        role: WorkspaceRole.member,
+        labelIds: [support.id],
+      }),
+    )
+
+    await run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))
+
+    const labels = await testDatabase.db
+      .selectFrom('app.person_label')
+      .select('label_id')
+      .where('user_id', '=', invitee.id)
+      .execute()
+    expect(labels.map((row) => row.label_id)).toEqual([teacher.id])
   })
 
   it('should refuse a label for rooms, or of another workspace', async () => {

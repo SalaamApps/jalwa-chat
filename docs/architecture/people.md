@@ -26,7 +26,7 @@ POST /workspaces/:workspaceId/invites
 The backend emails the address. The person signs in with it, sees the invite at `GET /me/invites`, and accepts it with `POST /invites/:id/accept`. Signing in with a code sent to the address proves it is theirs, so the invite carries no secret.
 
 - The rooms an invite names come with their whole history, or from joining when `roomHistory` is `from_joining`. Rooms for the whole workspace always come in full.
-- Labels on an invite are a change of access, so sending one takes `label.manage` as well. On accepting, the person gets them and joins the rooms they fill, in every workspace they are in. A label archived since the invite was sent is left out.
+- Labels on an invite are a change of access, so sending one takes `label.manage` as well. On accepting, the person gets them and joins the rooms they fill, in every workspace they are in. A label archived since the invite was sent is left out, and so is one from a group that takes one label when the person already has a label from it.
 - An invite lasts 30 days and works once.
 - A new invite to the same address in the same workspace withdraws the earlier one.
 - `DELETE /invites/:id` withdraws an invite. Only admins of its workspace may.
