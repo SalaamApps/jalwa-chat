@@ -1,8 +1,8 @@
 import { AttachmentPutSchema } from '@jalwa/shared/uploads/tableSchemas'
-import { UploadOperation } from '@jalwa/shared/uploads/UploadBatch'
 
 import addAttachment from '../../domains/files/addAttachment.ts'
 import parseData from '../parseData.ts'
+import { isForwardedCopy } from './messageHandler.ts'
 import type { TableHandler } from '../UploadContext.ts'
 
 // Attachments are added with their message and go with it. They are never changed or removed on their own.
@@ -11,13 +11,7 @@ const attachmentHandler: TableHandler = {
     const data = parseData(AttachmentPutSchema, entry.data)
 
     // A forwarded copy's attachments are copied by the forward's handler, from the original
-    const isForwardedCopy = transactionEntries.some(
-      (other) =>
-        other.type === 'message_forward' &&
-        other.op === UploadOperation.put &&
-        other.data?.message_id === data.message_id,
-    )
-    if (isForwardedCopy) return
+    if (isForwardedCopy(transactionEntries, data.message_id)) return
 
     await addAttachment(
       trx,

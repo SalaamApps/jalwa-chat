@@ -11,7 +11,8 @@ import type { TableHandler } from '../UploadContext.ts'
 const UPLOAD = { via: 'upload' } as const
 
 // A message the same local transaction forwards is posted by the forward's handler, which checks it against the original
-const isForwardedCopy = (
+// and copies its attachments
+export const isForwardedCopy = (
   entries: readonly { type: string; op: UploadOperation; data?: Record<string, unknown> | null }[],
   messageId: string,
 ) =>
