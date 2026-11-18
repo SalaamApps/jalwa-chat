@@ -59,20 +59,29 @@ const parseCsv = (text: string): CsvRow[] => {
   return rows
 }
 
+// A spreadsheet runs a cell starting with one of these as a formula, so writeCsv puts an apostrophe in front
+const FORMULA_START = /^[=+\-@\t\r]/
+
 /**
- * Writes rows of fields as CSV, quoting any field that needs it. A field that starts with =, +, - or @ gets a leading
- * apostrophe, so a spreadsheet does not run it as a formula.
+ * Writes rows of fields as CSV, quoting any field that needs it. A field that starts like a formula gets a leading
+ * apostrophe, so a spreadsheet does not run it. readCsvField takes it off again.
  */
 export const writeCsv = (rows: string[][]) =>
   rows
     .map((row) =>
       row
         .map((value) => {
-          const safe = /^[=+\-@]/.test(value) ? `'${value}` : value
+          const safe = FORMULA_START.test(value) ? `'${value}` : value
           return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
         })
         .join(','),
     )
     .join('\r\n')
+
+// A field as a person meant it: trimmed, without the apostrophe writeCsv put before what looks like a formula
+export const readCsvField = (field: string) => {
+  const value = field.trim()
+  return value.startsWith("'") && FORMULA_START.test(value.slice(1)) ? value.slice(1).trim() : value
+}
 
 export default parseCsv

@@ -13,7 +13,7 @@ import ValidationError from '../../errors/ValidationError.ts'
 import { EMAIL_MAX_LENGTH, MEMBER_IMPORT_ROWS_MAX } from '../../limits.ts'
 import { NameSchema, UsernameSchema } from '../../http/validators.ts'
 import normaliseEmail from '../accounts/normaliseEmail.ts'
-import parseCsv from './parseCsv.ts'
+import parseCsv, { readCsvField } from './parseCsv.ts'
 
 // The columns a member CSV may have, in any order. The export writes the same ones.
 export const MEMBER_CSV_COLUMNS = ['name', 'email', 'username', 'role', 'guest_until', 'labels', 'rooms'] as const
@@ -114,7 +114,7 @@ const prepareMemberImport = async (
   const rows = lines.map(({ line, fields: cells }): PreparedRow => {
     const cell = (column: (typeof MEMBER_CSV_COLUMNS)[number]) => {
       const position = columns.indexOf(column)
-      return position === -1 ? '' : (cells[position] ?? '').trim()
+      return position === -1 ? '' : readCsvField(cells[position] ?? '')
     }
     const list = (column: 'labels' | 'rooms') =>
       cell(column)

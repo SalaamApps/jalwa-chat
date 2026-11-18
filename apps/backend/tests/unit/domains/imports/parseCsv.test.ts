@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import parseCsv, { writeCsv } from '../../../../src/domains/imports/parseCsv.ts'
+import parseCsv, { readCsvField, writeCsv } from '../../../../src/domains/imports/parseCsv.ts'
 
 describe('parseCsv', () => {
   it('should read quoted fields with commas, quotes and line breaks, and skip blank lines', () => {
@@ -38,5 +38,15 @@ describe('writeCsv', () => {
 
     expect(text).toBe('"Smith, Jane","He said ""hi""",plain\r\n\'=SUM(A1),\'@home,x')
     expect(parseCsv(writeCsv([rows[0] ?? []]))).toEqual([{ line: 1, fields: rows[0] }])
+  })
+})
+
+describe('readCsvField', () => {
+  it('should take off the apostrophe writeCsv put before a formula, and nothing else', () => {
+    const values = ['+Year 7', '-1', '@home', '=SUM(A1)', '\tTabbed', "Jane's", "'quoted'", 'plain']
+
+    const [read = []] = parseCsv(writeCsv([values])).map((row) => row.fields.map(readCsvField))
+
+    expect(read).toEqual(['+Year 7', '-1', '@home', '=SUM(A1)', 'Tabbed', "Jane's", "'quoted'", 'plain'])
   })
 })
