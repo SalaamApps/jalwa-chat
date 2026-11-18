@@ -67,7 +67,7 @@ Both app stores expect people to be able to delete their account in the app. `DE
 - Every session ends.
 - Its email address, name and title are removed, and its address is free for a new account.
 - Copies of its name are removed from member rows and forwarded copies, so old messages show "Deleted user". The messages stay, and the admin archive keeps what it holds.
-- Its personal settings, saved messages, read cursors and hidden people go.
+- Its personal settings, saved and scheduled messages, rejected writes, read cursors and hidden people go.
 
 Two cases are refused:
 
