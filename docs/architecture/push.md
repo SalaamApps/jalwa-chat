@@ -17,6 +17,7 @@ PUT /devices/:deviceId
 ```
 
 - The row is tied to the session that registered it. A device of a signed-out session gets no pushes, and the hourly clean-up removes it, as it does a device unseen for 90 days.
+- A session is one install, so a new device id for the same session replaces its row.
 - A push token belongs to one install. Registering a token another row has moves it, as after a reinstall.
 - An id another person's device already has answers `409`.
 - The row is also the heartbeat member health reads: the app version, the permission and when it was last seen.
@@ -25,7 +26,7 @@ PUT /devices/:deviceId
 
 Posting a message adds a `push_message` job in the same transaction. The job works out who to push to:
 
-1. People who have joined the room and can read the message. For a private reply in a task's thread, that is the person it is about, their main account, the task's sender and the room's reviewers. Otherwise it is whoever reads the room in full or reads the message's history period.
+1. People who have joined the room and can read the message, and in a support conversation every admin of the workspace, who answer it without joining. For a private reply in a task's thread, that is the person it is about, their main account, the task's sender and the room's reviewers. Otherwise it is whoever reads the room in full or reads the message's history period.
 2. Not the author, anyone who has already read the message, or anyone who [hid](./safety.md) the author.
 3. Each person's notification level for the room, or their default: `none` gets nothing, and `mentions` gets only messages that mention them, `@all` or `@important`.
 4. A muted room, and the person's quiet hours kept in each device's own time zone, hold a push back. `@important` comes through both, and on iPhone it is time-sensitive, so it breaks through focus modes.
@@ -33,7 +34,7 @@ Posting a message adds a `push_message` job in the same transaction. The job wor
 
 The push shows the room's name as its title and "Sender: text" as its body, with mentions shown as names, cut short at 180 characters. It carries the room and message ids.
 
-Pushes go out in batches of 500. A token Apple or Google says is no longer valid is cleared from its device.
+Pushes go out in batches of 500. A request to Apple that hangs is closed after 10 seconds. A token Apple or Google says is no longer valid is cleared from its device.
 
 ## On the phone
 

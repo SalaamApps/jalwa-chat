@@ -28,6 +28,9 @@ const registerDevice = async (
   const existing = await trx.selectFrom('app.device').select('user_id').where('id', '=', deviceId).executeTakeFirst()
   if (existing && existing.user_id !== userId) throw new IdConflictError()
 
+  // A session is one install, so a new id for it replaces the old one rather than adding rows
+  await trx.deleteFrom('app.device').where('session_id', '=', sessionId).where('id', '!=', deviceId).execute()
+
   if (pushToken) {
     await trx
       .updateTable('app.device')

@@ -18,11 +18,13 @@ describe('devices over HTTP', () => {
     const { request, signIn } = createTestApp(testDatabase)
     const janeToken = await signIn('devices-jane@example.com')
     const samToken = await signIn('devices-sam@example.com')
+    // A reinstall signs in again, which is a new session
+    const janeAgainToken = await signIn('devices-jane@example.com')
     const firstId = crypto.randomUUID()
     const secondId = crypto.randomUUID()
 
     const first = await request('PUT', `/devices/${firstId}`, { token: janeToken, body: device })
-    const reinstalled = await request('PUT', `/devices/${secondId}`, { token: janeToken, body: device })
+    const reinstalled = await request('PUT', `/devices/${secondId}`, { token: janeAgainToken, body: device })
     const taken = await request('PUT', `/devices/${firstId}`, { token: samToken, body: device })
     const badZone = await request('PUT', `/devices/${crypto.randomUUID()}`, {
       token: janeToken,
@@ -40,5 +42,22 @@ describe('devices over HTTP', () => {
       { id: firstId, push_token: null },
       { id: secondId, push_token: device.pushToken },
     ])
+  })
+
+  it('should keep one device per session, replacing it when the app sends a new id', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('devices-one@example.com')
+    const firstId = crypto.randomUUID()
+    const secondId = crypto.randomUUID()
+
+    await request('PUT', `/devices/${firstId}`, { token, body: { ...device, pushToken: 'b'.repeat(64) } })
+    await request('PUT', `/devices/${secondId}`, { token, body: { ...device, pushToken: 'c'.repeat(64) } })
+
+    const rows = await testDatabase.db
+      .selectFrom('app.device')
+      .select('id')
+      .where('id', 'in', [firstId, secondId])
+      .execute()
+    expect(rows).toEqual([{ id: secondId }])
   })
 })

@@ -1,4 +1,5 @@
 import { NotificationLevel } from '@jalwa/shared/preferences'
+import { RoomKind } from '@jalwa/shared/rooms'
 import type { Kysely } from 'kysely'
 
 import type { Database, Message } from '../../database/types.ts'
@@ -13,7 +14,7 @@ export type PushRecipientDevice = {
 
 /**
  * Works out which devices a new message pushes to. Only people who have joined the room and can read the message are
- * asked: for a private reply in a task's thread, the person it is about, their main account, the task's sender and
+ * asked, and in a support conversation every admin of the workspace too: for a private reply in a task's thread, the person it is about, their main account, the task's sender and
  * the room's reviewers; otherwise whoever reads the room in full or reads the message's history period. From them it
  * leaves out the author, anyone who has already read it, anyone who hid the author, and anyone whose notification
  * level is none, or mentions without being mentioned. A muted room and quiet hours, kept in each device's own time
@@ -25,13 +26,34 @@ const findPushRecipients = async (
   message: Message,
   now = new Date(),
 ): Promise<PushRecipientDevice[]> => {
-  const members = await db
+  const room = await db
+    .selectFrom('app.room')
+    .select('kind')
+    .where('id', '=', message.room_id)
+    .executeTakeFirstOrThrow()
+  const joined = await db
     .selectFrom('sync.room_member')
     .select(['user_id', 'runs_workspace'])
     .where('room_id', '=', message.room_id)
     .where('left_at', 'is', null)
     .where('user_id', '!=', message.author_user_id)
     .execute()
+  // A support conversation reaches every admin of the workspace, who answer it from their inbox without joining
+  const admins =
+    room.kind === RoomKind.support
+      ? await db
+          .selectFrom('sync.admin_workspace')
+          .select('user_id')
+          .where('workspace_id', '=', message.workspace_id)
+          .where('user_id', '!=', message.author_user_id)
+          .execute()
+      : []
+  const members = [
+    ...joined,
+    ...admins
+      .filter((admin) => !joined.some((member) => member.user_id === admin.user_id))
+      .map((admin) => ({ user_id: admin.user_id, runs_workspace: true })),
+  ]
   if (members.length === 0) return []
   const memberIds = members.map((member) => member.user_id)
 

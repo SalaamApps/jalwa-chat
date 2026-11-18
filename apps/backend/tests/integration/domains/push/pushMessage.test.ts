@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
 import registerDevice from '../../../../src/domains/devices/registerDevice.ts'
+import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
 import pushMessageJob from '../../../../src/jobs/kinds/pushMessageJob.ts'
+import loadActor from '../../../../src/permissions/loadActor.ts'
 import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
 import createRecordingPushSender from '../../../harness/createRecordingPushSender.ts'
 import createTestStorage from '../../../harness/createTestStorage.ts'
@@ -136,5 +138,17 @@ describe('push', () => {
       .where('user_id', '=', jane.userId)
       .executeTakeFirstOrThrow()
     expect(device.push_token).toBeNull()
+  })
+
+  it('should push a support message to every admin of the workspace, who have not joined it', async () => {
+    const { ownerActor, workspace, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const ownerDevice = await addDevice(ownerActor.userId)
+    await addDevice(jane.userId)
+    const support = await run((trx) => openSupportConversation(trx, jane, { workspaceId: workspace.id }))
+    const currentJane = await loadActor(testDatabase.db, jane.userId)
+
+    const message = await postTestMessage(testDatabase.db, currentJane, { roomId: support.id, content: 'Help' })
+
+    expect((await pushFor(message.id)).map((notification) => notification.token)).toEqual([ownerDevice.token])
   })
 })

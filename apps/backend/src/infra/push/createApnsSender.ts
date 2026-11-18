@@ -14,6 +14,7 @@ type ApnsOptions = {
 
 // Apple accepts a token for an hour and refuses one renewed more often than every 20 minutes
 const TOKEN_LIFETIME_MS = 40 * 60 * 1000
+const REQUEST_TIMEOUT_MS = 10 * 1000
 
 /**
  * Sends to Apple's push service over HTTP/2, one request per device on one connection. The notification service
@@ -91,7 +92,7 @@ const sendOne = (
     })
     request.on('end', () => {
       // 410 means the app was removed. A malformed or foreign token never works either.
-      const reason = body ? ((JSON.parse(body) as { reason?: string }).reason ?? '') : ''
+      const reason = readReason(body)
       const invalid = status === 410 || reason === 'BadDeviceToken' || reason === 'DeviceTokenNotForTopic'
       if (status !== 200 && !invalid) console.error('[PUSH] APNs refused a push', status, reason)
       resolve({ token: notification.token, invalid })
@@ -100,5 +101,18 @@ const sendOne = (
       console.error('[PUSH] APNs request failed', error)
       resolve({ token: notification.token, invalid: false })
     })
+    // Apple answers in well under a second, so one that hangs is closed rather than held until the job's lease ends
+    request.setTimeout(REQUEST_TIMEOUT_MS, () => {
+      request.close()
+    })
     request.end(JSON.stringify(payload))
   })
+
+// Apple's error body is JSON with a reason. Anything else, such as a proxy's page, has no reason to read.
+const readReason = (body: string) => {
+  try {
+    return body ? ((JSON.parse(body) as { reason?: string }).reason ?? '') : ''
+  } catch {
+    return ''
+  }
+}
