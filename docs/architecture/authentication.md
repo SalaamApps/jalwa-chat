@@ -29,15 +29,17 @@ The token is 32 random bytes. The database stores only its SHA-256 hash, so a co
 
 ## Rate limits
 
-| Limit             | Per       | Allowed          |
-| ----------------- | --------- | ---------------- |
-| Asking for a code | Address   | 5 every 15 mins  |
-| Asking for a code | Client IP | 20 every 15 mins |
-| Signing in        | Address   | 10 every 15 mins |
-| Signing in        | Address   | 30 a day         |
-| Signing in        | Client IP | 30 every 15 mins |
+| Limit             | Per       | Allowed           |
+| ----------------- | --------- | ----------------- |
+| Asking for a code | Address   | 5 every 15 mins   |
+| Asking for a code | Client IP | 200 every 15 mins |
+| Signing in        | Address   | 10 every 15 mins  |
+| Signing in        | Address   | 30 a day          |
+| Signing in        | Client IP | 300 every 15 mins |
 
 Every sign-in attempt counts towards the address's limits, right or wrong, before the code is checked. Someone guessing can also ask for codes, so a guess may match any of about 4 live codes. With 30 attempts a day, the chance of guessing into an address is about 1 in 8,000 a day. The person also receives every code the guesser asks for, so a long run of guessing shows up in their inbox.
+
+The limits per IP are high because a school's staff and pupils often share one public address. The limits per address are what stop guessing.
 
 A request over a limit gets `429` with a `Retry-After` header in seconds. The limits are constants in `apps/backend/src/limits.ts`.
 

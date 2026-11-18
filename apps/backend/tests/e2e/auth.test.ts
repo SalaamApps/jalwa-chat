@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
+import { SIGN_IN_CODE_REQUESTS_PER_IP } from '../../src/limits.ts'
 import createTestApp from '../harness/createTestApp.ts'
 import setupTestDatabase from '../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
+// One more than an address may ask for in 15 minutes
+const OVER_IP_LIMIT = SIGN_IN_CODE_REQUESTS_PER_IP.limit + 1
 
 describe('signing in', () => {
   it('should sign in with an emailed code and read the account', async () => {
@@ -75,7 +78,7 @@ describe('signing in', () => {
     const headers = { 'X-Forwarded-For': '203.0.113.9' }
 
     const statuses: number[] = []
-    for (let index = 0; index < 21; index++) {
+    for (let index = 0; index < OVER_IP_LIMIT; index++) {
       const response = await request('POST', '/auth/sign-in-code', {
         body: { email: `ip${index}@example.com` },
         headers,
@@ -83,7 +86,7 @@ describe('signing in', () => {
       statuses.push(response.status)
     }
 
-    expect(statuses.slice(0, 20).every((status) => status === 204)).toBe(true)
+    expect(statuses.slice(0, -1).every((status) => status === 204)).toBe(true)
     expect(statuses.at(-1)).toBe(429)
   })
 })
@@ -94,7 +97,7 @@ describe('client addresses', () => {
     await testDatabase.db.deleteFrom('app.rate_limit').execute()
 
     const statuses: number[] = []
-    for (let index = 0; index < 21; index++) {
+    for (let index = 0; index < OVER_IP_LIMIT; index++) {
       const response = await request('POST', '/auth/sign-in-code', {
         body: { email: `chain${index}@example.com` },
         headers: { 'X-Forwarded-For': `10.0.0.${index}, 203.0.113.50` },
@@ -111,7 +114,7 @@ describe('client addresses', () => {
     await testDatabase.db.deleteFrom('app.rate_limit').execute()
 
     const statuses: number[] = []
-    for (let index = 0; index < 21; index++) {
+    for (let index = 0; index < OVER_IP_LIMIT; index++) {
       const response = await request('POST', '/auth/sign-in-code', {
         body: { email: `forged${index}@example.com` },
         headers: { 'X-Forwarded-For': `198.51.100.${index}` },
