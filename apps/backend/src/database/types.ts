@@ -157,6 +157,10 @@ export type RoomTable = {
   current_period_id: string | null
   // For a support conversation, the person it is with
   support_user_id: string | null
+  // How long each message stays before it is archived and removed. Empty keeps messages.
+  auto_delete_hours: number | null
+  // When the whole room deletes itself
+  delete_at: Date | null
   created_by_user_id: string | null
 
   created_at: CreatedAt
@@ -246,6 +250,8 @@ export type UserRoomTable = {
   post_permission: RoomPostPermission
   audience: RoomAudience
   allow_forwarding: Generated<boolean>
+  auto_delete_hours: number | null
+  delete_at: Date | null
   joined: boolean
   // The room's labels this person may see: labels for everyone, and for admins those for admins only too
   label_ids: ColumnType<string[], string | undefined, string>
@@ -312,6 +318,8 @@ export type MessageTable = {
   created_at: CreatedAt
   edited_at: Date | null
   deleted_at: Date | null
+  // When auto-delete archives and removes it
+  expires_at: Date | null
 }
 
 export type RoomEventTable = {
