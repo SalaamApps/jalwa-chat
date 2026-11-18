@@ -110,6 +110,9 @@ export type WorkspaceTable = {
   time_zone: string
   // Up to three label group ids the room list is grouped by, in order
   default_grouping: ColumnType<string[], string | undefined, string>
+  // As HH:MM in the workspace's time zone. Nothing but @important pushes to its members then.
+  quiet_hours_start: string | null
+  quiet_hours_end: string | null
 
   created_at: CreatedAt
   updated_at: UpdatedAt
@@ -369,6 +372,12 @@ export type MessageRevisionTable = {
   stored_file_ids: Generated<string[]>
 
   created_at: CreatedAt
+}
+
+// When each person's last daily digest went out
+export type DigestSentTable = {
+  user_id: string
+  sent_at: Generated<Date>
 }
 
 // Who each message mentions, for pushes and reminders. Never synced.
@@ -935,6 +944,7 @@ export type Database = {
   'app.message_revision': MessageRevisionTable
   'app.mention': MentionTable
   'app.device': DeviceTable
+  'app.digest_sent': DigestSentTable
   'app.blocked_word_list': BlockedWordListTable
   'sync.message_reaction': MessageReactionTable
   'app.file_upload': FileUploadTable
