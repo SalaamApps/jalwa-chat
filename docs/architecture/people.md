@@ -132,7 +132,7 @@ The People screen shows whether each person will actually get messages, as `heal
 | `inactive`          | No device has opened the app in 14 days                      |
 | `ok`                | At least one device can be pushed to and was used lately     |
 
-It also carries `lastSeenAt` and the `appVersions` their devices run, so an admin can spot someone on an old version.
+It also carries `lastSeenAt` and the `appVersions` their devices run, so an admin can spot someone on an old version, and the largest `firstSyncMs` and `databaseBytes` their devices reported.
 
 Delivery receipts come from the same devices: the notification service extension on iPhone, and the app woken by a data message on Android, move the room's received cursor. See [Reading](./messages.md#reading).
 

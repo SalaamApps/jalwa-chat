@@ -20,7 +20,7 @@ PUT /devices/:deviceId
 - A session is one install, so a new device id for the same session replaces its row.
 - A push token belongs to one install. Registering a token another row has moves it, as after a reinstall.
 - An id another person's device already has answers `409`.
-- The row is also the heartbeat member health reads: the app version, the permission and when it was last seen.
+- The row is also the heartbeat member health reads: the app version, the permission and when it was last seen. The app also sends `firstSyncMs`, how long its first sync took, and `databaseBytes`, its database's size, so owners can see when admins' devices hold too much and [limit them](./sync.md#limiting-what-an-admins-device-holds).
 
 ## What is pushed
 

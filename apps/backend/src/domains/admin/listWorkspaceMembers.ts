@@ -71,7 +71,9 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
               'devices', count(*),
               'reachable', count(*) FILTER (WHERE app.device.push_token IS NOT NULL AND app.device.notifications_allowed),
               'last_seen_at', max(app.device.last_seen_at),
-              'app_versions', coalesce(json_agg(DISTINCT app.device.app_version), '[]'::json)
+              'app_versions', coalesce(json_agg(DISTINCT app.device.app_version), '[]'::json),
+              'first_sync_ms', max(app.device.first_sync_ms),
+              'database_bytes', max(app.device.database_bytes)
             )`.as('summary'),
           )
           .whereRef('app.device.user_id', '=', 'sync.workspace_member.user_id')
@@ -87,7 +89,14 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
 
 export default listWorkspaceMembers
 
-type DeviceSummary = { devices: number; reachable: number; last_seen_at: string | null; app_versions: string[] }
+type DeviceSummary = {
+  devices: number
+  reachable: number
+  last_seen_at: string | null
+  app_versions: string[]
+  first_sync_ms: number | null
+  database_bytes: number | null
+}
 
 const INACTIVE_AFTER_MS = 14 * 24 * 60 * 60 * 1000
 
@@ -97,7 +106,13 @@ const INACTIVE_AFTER_MS = 14 * 24 * 60 * 60 * 1000
  */
 const getMemberHealth = (summary: DeviceSummary | null) => {
   const lastSeenAt = summary?.last_seen_at ? new Date(summary.last_seen_at) : null
-  const health = { lastSeenAt, appVersions: summary?.app_versions ?? [] }
+  const health = {
+    lastSeenAt,
+    appVersions: summary?.app_versions ?? [],
+    // The largest of their devices, so owners can see when admins' devices hold too much
+    firstSyncMs: summary?.first_sync_ms ?? null,
+    databaseBytes: summary?.database_bytes ?? null,
+  }
 
   if (!summary?.devices) return { status: 'no_app', ...health }
   if (!summary.reachable) return { status: 'notifications_off', ...health }

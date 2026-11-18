@@ -13,6 +13,8 @@ export type RegisterDevice = {
   timeZone: string
   notificationsAllowed: boolean
   pushToken: string | null
+  firstSyncMs?: number | null
+  databaseBytes?: number | null
 }
 
 /**
@@ -23,7 +25,18 @@ export type RegisterDevice = {
  */
 const registerDevice = async (
   trx: Transaction<Database>,
-  { deviceId, userId, sessionId, platform, appVersion, timeZone, notificationsAllowed, pushToken }: RegisterDevice,
+  {
+    deviceId,
+    userId,
+    sessionId,
+    platform,
+    appVersion,
+    timeZone,
+    notificationsAllowed,
+    pushToken,
+    firstSyncMs,
+    databaseBytes,
+  }: RegisterDevice,
 ) => {
   const existing = await trx.selectFrom('app.device').select('user_id').where('id', '=', deviceId).executeTakeFirst()
   if (existing && existing.user_id !== userId) throw new IdConflictError()
@@ -48,6 +61,9 @@ const registerDevice = async (
     notifications_allowed: notificationsAllowed,
     push_token: pushToken,
     last_seen_at: sql<Date>`now()`,
+    // Left as they were when the app does not send them
+    ...(firstSyncMs !== undefined ? { first_sync_ms: firstSyncMs } : {}),
+    ...(databaseBytes !== undefined ? { database_bytes: databaseBytes } : {}),
   }
   await trx
     .insertInto('app.device')

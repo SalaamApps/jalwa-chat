@@ -120,7 +120,7 @@ describe('admin screens over HTTP', () => {
     const device = { platform: 'android', appVersion: '1.0.0', timeZone: 'UTC', notificationsAllowed: true }
     await request('PUT', `/devices/${crypto.randomUUID()}`, {
       token: jane.token,
-      body: { ...device, pushToken: 'jane-token' },
+      body: { ...device, pushToken: 'jane-token', firstSyncMs: 4200, databaseBytes: 31_000_000 },
     })
     await request('PUT', `/devices/${crypto.randomUUID()}`, {
       token: sam.token,
@@ -132,7 +132,12 @@ describe('admin screens over HTTP', () => {
     ).json()) as { members: { id: string; health: { status: string; appVersions: string[] } }[] }
 
     const statusOf = (userId: string) => members.find((member) => member.id === userId)?.health
-    expect(statusOf(jane.userId)).toMatchObject({ status: 'ok', appVersions: ['1.0.0'] })
+    expect(statusOf(jane.userId)).toMatchObject({
+      status: 'ok',
+      appVersions: ['1.0.0'],
+      firstSyncMs: 4200,
+      databaseBytes: 31_000_000,
+    })
     expect(statusOf(sam.userId)?.status).toBe('notifications_off')
     expect(members.filter((member) => member.health.status === 'no_app')).toHaveLength(1)
   })

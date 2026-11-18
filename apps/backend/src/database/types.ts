@@ -37,6 +37,9 @@ export type DeviceTable = {
   time_zone: string
   notifications_allowed: boolean
   push_token: string | null
+  // How long the first sync took on this install, and how big its database is now, as the app reports them
+  first_sync_ms: number | null
+  database_bytes: ColumnType<string | null, number | null | undefined, number | null>
 
   created_at: CreatedAt
   last_seen_at: Generated<Date>

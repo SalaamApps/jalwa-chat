@@ -15,6 +15,9 @@ const RegisterDeviceSchema = z.object({
   notificationsAllowed: z.boolean(),
   // APNs tokens are 64 hex characters and FCM tokens a few hundred
   pushToken: z.string().trim().min(1).max(4096).nullable(),
+  // How long the first sync took, and the database's size, for deciding when admins' devices hold too much
+  firstSyncMs: z.int().min(0).nullable().optional(),
+  databaseBytes: z.int().min(0).nullable().optional(),
 })
 
 const devices = new Hono<SessionEnv>().use(requireSession).put('/:deviceId', async (c) => {
