@@ -1,5 +1,7 @@
 import { serve } from '@hono/node-server'
 
+import { WebSocketServer } from 'ws'
+
 import config from './config.ts'
 import createDatabase from './database/createDatabase.ts'
 import migrateToLatest from './database/migrateToLatest.ts'
@@ -10,6 +12,7 @@ import createPowerSyncTokens from './infra/powersync/createPowerSyncTokens.ts'
 import createS3Storage from './infra/storage/createS3Storage.ts'
 import ensureRecurringJobs from './jobs/ensureRecurringJobs.ts'
 import startWorker from './jobs/startWorker.ts'
+import createTypingHub from './typing/createTypingHub.ts'
 
 const db = createDatabase(config.DATABASE_URL)
 await migrateToLatest(db)
@@ -46,12 +49,15 @@ const push = createPushSender({
   fcmServiceAccount: config.FCM_SERVICE_ACCOUNT ?? null,
 })
 
-const app = createApp({ config, db, mailer, storage, powerSyncTokens })
+const typingHub = createTypingHub(db)
+const app = createApp({ config, db, mailer, storage, powerSyncTokens, typingHub })
 
 await ensureRecurringJobs(db)
 const stopWorker = startWorker({ db, mailer, storage, push })
 
-const server = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
+// Typing events are small, so a large frame is refused before it is read
+const websocketServer = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 })
+const server = serve({ fetch: app.fetch, port: config.PORT, websocket: { server: websocketServer } }, (info) => {
   console.log(`[SERVER] Listening on port ${info.port}`)
 })
 

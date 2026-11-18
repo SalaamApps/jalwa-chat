@@ -1,0 +1,131 @@
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import can from '@jalwa/shared/permissions/can'
+import type { Kysely } from 'kysely'
+
+import type { Database } from '../database/types.ts'
+import loadActor from '../permissions/loadActor.ts'
+
+// How often a connection's access and hidden people are read again, so someone removed from a room stops seeing it
+const REFRESH_MS = 2 * 60 * 1000
+// Apps send a typing event every few seconds while someone types. More than one a second is dropped.
+const TYPING_MIN_GAP_MS = 1000
+
+type RoomTarget = { type: 'room'; organisationId: string; workspaceId: string; roomId: string }
+
+export type TypingConnection = {
+  send: (data: string) => void
+}
+
+type Connected = {
+  connection: TypingConnection
+  actor: Actor
+  hiddenUserIds: ReadonlySet<string>
+  lastTypedAt: number
+  refreshedAt: number
+}
+
+/**
+ * Passes typing events between the connections of one backend instance, in memory. Nothing touches the database but
+ * reading who may do what. A connection is filed under each room it can read and each workspace it can read every
+ * room of, so an event reaches only connections that might see it, which are checked again before it is sent.
+ *
+ * shortcut: in memory, so it works with one backend instance only. A small bus between instances comes when there are
+ * several.
+ */
+const createTypingHub = (db: Kysely<Database>) => {
+  const connected = new Map<TypingConnection, Connected>()
+  const byRoom = new Map<string, Set<Connected>>()
+  const byWorkspace = new Map<string, Set<Connected>>()
+  const targets = new Map<string, RoomTarget | null>()
+
+  const file = (index: Map<string, Set<Connected>>, key: string, entry: Connected) => {
+    const entries = index.get(key) ?? new Set()
+    entries.add(entry)
+    index.set(key, entries)
+  }
+  const unfile = (entry: Connected) => {
+    for (const index of [byRoom, byWorkspace]) {
+      for (const [key, entries] of index) {
+        if (entries.delete(entry) && entries.size === 0) index.delete(key)
+      }
+    }
+  }
+
+  const load = async (entry: Connected) => {
+    const [actor, hidden] = await Promise.all([
+      loadActor(db, entry.actor.userId),
+      db.selectFrom('sync.hidden_person').select('hidden_user_id').where('user_id', '=', entry.actor.userId).execute(),
+    ])
+    unfile(entry)
+    entry.actor = actor
+    entry.hiddenUserIds = new Set(hidden.map((row) => row.hidden_user_id))
+    entry.refreshedAt = Date.now()
+    for (const roomId of actor.rooms.keys()) file(byRoom, roomId, entry)
+    for (const [workspaceId, workspace] of actor.workspaces) {
+      const target = { type: 'workspace' as const, organisationId: workspace.organisationId, workspaceId }
+      if (can(actor, 'room.read_all', target)) file(byWorkspace, workspaceId, entry)
+    }
+  }
+
+  const findTarget = async (roomId: string) => {
+    if (!targets.has(roomId)) {
+      const room = await db
+        .selectFrom('app.room')
+        .select(['organisation_id', 'workspace_id'])
+        .where('id', '=', roomId)
+        .where('deleted_at', 'is', null)
+        .executeTakeFirst()
+      targets.set(
+        roomId,
+        room ? { type: 'room', organisationId: room.organisation_id, workspaceId: room.workspace_id, roomId } : null,
+      )
+    }
+    return targets.get(roomId) ?? null
+  }
+
+  return {
+    connect: async (connection: TypingConnection, userId: string) => {
+      const entry: Connected = {
+        connection,
+        actor: { userId, organisations: new Map(), workspaces: new Map(), rooms: new Map() },
+        hiddenUserIds: new Set(),
+        lastTypedAt: 0,
+        refreshedAt: 0,
+      }
+      await load(entry)
+      connected.set(connection, entry)
+    },
+
+    disconnect: (connection: TypingConnection) => {
+      const entry = connected.get(connection)
+      if (!entry) return
+      unfile(entry)
+      connected.delete(connection)
+    },
+
+    // Passes on that the connection's person is typing in a room, if they may post there
+    typing: async (connection: TypingConnection, roomId: string) => {
+      const sender = connected.get(connection)
+      if (!sender || Date.now() - sender.lastTypedAt < TYPING_MIN_GAP_MS) return
+      sender.lastTypedAt = Date.now()
+      if (Date.now() - sender.refreshedAt > REFRESH_MS) await load(sender)
+
+      const target = await findTarget(roomId)
+      if (!target || !can(sender.actor, 'message.post', target)) return
+
+      const event = JSON.stringify({ type: 'typing', roomId, userId: sender.actor.userId })
+      const recipients = new Set([...(byRoom.get(roomId) ?? []), ...(byWorkspace.get(target.workspaceId) ?? [])])
+      for (const recipient of recipients) {
+        if (recipient.actor.userId === sender.actor.userId) continue
+        if (recipient.hiddenUserIds.has(sender.actor.userId)) continue
+        if (Date.now() - recipient.refreshedAt > REFRESH_MS) await load(recipient)
+        if (!can(recipient.actor, 'room.read', target)) continue
+        recipient.connection.send(event)
+      }
+    },
+  }
+}
+
+export type TypingHub = ReturnType<typeof createTypingHub>
+
+export default createTypingHub

@@ -7,6 +7,7 @@ import createTestStorage from './createTestStorage.ts'
 import type { TestDatabase } from './setupTestDatabase.ts'
 import { TEST_POWERSYNC_PRIVATE_KEY } from './testPowerSyncKey.ts'
 import { TEST_SECRET_KEY } from './testSecretKey.ts'
+import createTypingHub from '../../src/typing/createTypingHub.ts'
 import createRecordingPushSender from './createRecordingPushSender.ts'
 
 const TEST_SETTINGS = {
@@ -39,7 +40,8 @@ const createTestApp = (testDatabase: TestDatabase, { settings = {} }: CreateTest
   const mailer = createRecordingMailer()
   const storage = createTestStorage()
   const powerSyncTokens = createPowerSyncTokens({ privateKey: TEST_POWERSYNC_PRIVATE_KEY, audience: 'powersync' })
-  const app = createApp({ config, db: testDatabase.db, mailer, storage, powerSyncTokens })
+  const typingHub = createTypingHub(testDatabase.db)
+  const app = createApp({ config, db: testDatabase.db, mailer, storage, powerSyncTokens, typingHub })
 
   const request = (method: string, path: string, { body, token, headers = {} }: RequestOptions = {}) => {
     const allHeaders: Record<string, string> = { 'Content-Type': 'application/json', ...headers }

@@ -10,6 +10,7 @@ import type { Database } from '../database/types.ts'
 import type { Mailer } from '../infra/mailer/Mailer.ts'
 import type { PowerSyncTokens } from '../infra/powersync/createPowerSyncTokens.ts'
 import type { FileStorage } from '../infra/storage/FileStorage.ts'
+import type { TypingHub } from '../typing/createTypingHub.ts'
 import errorToResponse from './errorToResponse.ts'
 import auth from './routes/auth.ts'
 import files from './routes/files.ts'
@@ -21,6 +22,7 @@ import messages from './routes/messages.ts'
 import createOrganisationRoutes from './routes/organisations.ts'
 import people from './routes/people.ts'
 import devices from './routes/devices.ts'
+import createTypingRoutes from './routes/typing.ts'
 import polls from './routes/polls.ts'
 import createProvisioningRoutes from './routes/provisioning.ts'
 import rooms from './routes/rooms.ts'
@@ -34,6 +36,8 @@ export type AppDependencies = {
   storage: FileStorage
   // Unset when POWERSYNC_PRIVATE_KEY is, and the token routes do not exist
   powerSyncTokens: PowerSyncTokens | null
+  // Unset where there is no WebSocket server, as in tests that call the app directly
+  typingHub?: TypingHub | null
 }
 
 export type AppEnv = {
@@ -48,7 +52,7 @@ const throwRequestTooLarge = () => {
 const requestBodyLimit = bodyLimit({ maxSize: REQUEST_BODY_MAX_BYTES, onError: throwRequestTooLarge })
 const uploadBodyLimit = bodyLimit({ maxSize: UPLOAD_BATCH_MAX_BYTES, onError: throwRequestTooLarge })
 
-const createApp = ({ config, db, mailer, storage, powerSyncTokens }: AppDependencies) => {
+const createApp = ({ config, db, mailer, storage, powerSyncTokens, typingHub = null }: AppDependencies) => {
   const app = new Hono<AppEnv>()
 
   app.use(async (c, next) => {
@@ -79,6 +83,7 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens }: AppDependen
   app.route('/polls', polls)
   app.route('/people', people)
   app.route('/devices', devices)
+  if (typingHub) app.route('/typing', createTypingRoutes(typingHub, db))
   app.route('/sync', sync)
 
   if (config.PROVISIONING_API_KEY) {
