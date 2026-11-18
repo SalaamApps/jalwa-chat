@@ -15,11 +15,15 @@ PowerSync reads changes through logical replication, so add these lines to the d
 
 ```ini
 wal_level = logical
-# Keeps a stopped PowerSync from filling the disk with WAL it has not read yet
+# Keeps a stopped PowerSync from filling the disk with WAL it has not read yet. Half the free disk or less.
 max_slot_wal_keep_size = 10GB
+# Drops a replication slot nothing has read for two days, such as one left by a PowerSync that was removed
+idle_replication_slot_timeout = 2d
 ```
 
-If PowerSync is stopped long enough to fall more than `max_slot_wal_keep_size` behind, Postgres invalidates its replication slot, and PowerSync has to replicate everything again, which takes a while on a large database. Without the limit, Postgres keeps WAL until the disk is full and the app database stops.
+While PowerSync is stopped, its replication slot keeps every change for it. Without a limit, Postgres keeps WAL until the disk is full and the app database stops. Set `max_slot_wal_keep_size` to half the free disk or less.
+
+If PowerSync falls further behind than either limit allows, Postgres invalidates its slot. PowerSync then has to replicate everything again, and every device downloads all of its data again.
 
 The backend connects as the database's owner, so its migrations can create schemas, tables and the publication.
 

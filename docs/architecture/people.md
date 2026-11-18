@@ -81,6 +81,7 @@ How it works:
 - The main account stays in a room while any of its linked accounts is in it, even if its own source goes. Taking it out on its own answers `409` with the code `room_membership_locked`.
 - When the linked account leaves a room, the main account leaves too, unless it is there another way or for another linked account.
 - A linked account is out of every room while its main account cannot be in the workspace, for example while the main account is suspended.
+- Someone who runs the workspace cannot be a linked account, since they read every room whatever the main account can see. Trying answers `409` with the code `invalid_link`.
 - Links never chain. A linked account has one main account, and a main account is never linked itself. Breaking either answers `409` with the code `invalid_link`.
 - Unlinking takes the main account out of rooms it was in only through the link. The linked account stays where it is.
 
@@ -98,7 +99,7 @@ The triggers are `room_member_linked_account_has_main` and `workspace_member_lin
 
 ## Guests
 
-A guest is a workspace member with an end date, `expires_at`. Permission checks refuse a guest from the moment it passes, and the reconcile treats them as out of every room. Every minute, the `end_guests` job takes guests whose time is up out of their workspace, as an admin removing them would. The audit log records it as `member.guest_ended`, with no actor.
+A guest is a workspace member with an end date, `expires_at`. Permission checks refuse a guest from the moment it passes, and the reconcile treats them as out of every room. Every minute, the `end_guests` job takes guests whose time is up out of their workspace, as an admin removing them would. Until it runs, the guest's devices still receive their rooms, so access ends on devices within about a minute. A guest the job fails to remove is logged and tried again on the next run, without holding up the others. The audit log records it as `member.guest_ended`, with no actor.
 
 ## Suspension
 
