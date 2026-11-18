@@ -13,6 +13,7 @@ import FileTooLargeError from '../errors/FileTooLargeError.ts'
 import ForbiddenError from '../errors/ForbiddenError.ts'
 import ForwardMismatchError from '../errors/ForwardMismatchError.ts'
 import ForwardNotAllowedError from '../errors/ForwardNotAllowedError.ts'
+import EmailTakenError from '../errors/EmailTakenError.ts'
 import HandleTakenError from '../errors/HandleTakenError.ts'
 import IdConflictError from '../errors/IdConflictError.ts'
 import InvalidCredentialsError from '../errors/InvalidCredentialsError.ts'
@@ -44,6 +45,7 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof ForbiddenError) return 403
   if (error instanceof NotFoundError) return 404
   if (error instanceof HandleTakenError) return 409
+  if (error instanceof EmailTakenError) return 409
   if (error instanceof RoomMembershipLockedError) return 409
   if (error instanceof AlreadyMemberError) return 409
   if (error instanceof UsernameTakenError) return 409

@@ -4,13 +4,20 @@ import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import changeEmail from '../../domains/accounts/changeEmail.ts'
 import deleteAccount from '../../domains/accounts/deleteAccount.ts'
+import requestSignInCode from '../../domains/accounts/requestSignInCode.ts'
 import findPendingInvites from '../../domains/members/findPendingInvites.ts'
 import setUserPreference from '../../domains/preferences/setUserPreference.ts'
 import parseJson from '../parseJson.ts'
 import requireActor from '../requireActor.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import { EMAIL_MAX_LENGTH, SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
+import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import requireSession, { type SessionEnv } from '../requireSession.ts'
+
+const EmailSchema = z.object({ email: z.email().max(EMAIL_MAX_LENGTH) })
+const ChangeEmailSchema = EmailSchema.extend({ code: z.string().trim().min(1).max(20) })
 
 const me = new Hono<SessionEnv>().use(requireSession)
 
@@ -85,6 +92,30 @@ me.put('/preference', requireActor, async (c) => {
   await c.var.db.transaction().execute((trx) => setUserPreference(trx, c.var.actor, { id, changes, updatedAt }))
 
   return c.body(null, 204)
+})
+
+me.post('/email/code', async (c) => {
+  const { email } = await parseJson(c, EmailSchema)
+  await consumeRateLimit(c.var.db, `change_email:user:${c.var.session.userId}`, SIGN_IN_CODE_REQUESTS_PER_EMAIL)
+
+  await requestSignInCode(c.var.db, c.var.mailer, {
+    email,
+    secretKey: c.var.config.SECRET_KEY,
+    purpose: 'change_email',
+  })
+  return c.body(null, 204)
+})
+
+me.put('/email', async (c) => {
+  const { email, code } = await parseJson(c, ChangeEmailSchema)
+
+  const user = await changeEmail(c.var.db, {
+    userId: c.var.session.userId,
+    email,
+    code,
+    secretKey: c.var.config.SECRET_KEY,
+  })
+  return c.json({ user })
 })
 
 me.delete('/', requireActor, async (c) => {

@@ -73,3 +73,15 @@ Two cases are refused:
 
 - A managed account belongs to its organisation. It gets `403` with the code `managed_account`: "Your organisation manages this account. Ask an admin to delete it."
 - The last owner of an organisation gets `409` with the code `last_owner`: "Make someone else an owner first." Owners are admins of every workspace, so this also keeps every workspace with an admin.
+
+## Changing an email address
+
+Someone signed in with email moves their account to a new address in two steps, with the same kind of code that signs people in:
+
+1. `POST /me/email/code` with `{ "email": "new@example.com" }` emails a code to the new address.
+2. `PUT /me/email` with `{ "email": "new@example.com", "code": "123456" }` checks it and moves the account.
+
+- Guesses count towards the new address's sign-in limits, and asking for codes towards the person's own.
+- An address another account has answers `409` with `email_taken`. A managed account has no address and answers `403` with `managed_account`.
+- The old address gets an email saying the address changed, so a stolen session cannot take an account quietly.
+- Their own profile row changes at once. Invites to the new address become theirs to accept, and those to the old one stop showing.
