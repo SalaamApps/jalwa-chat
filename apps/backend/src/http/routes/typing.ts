@@ -29,6 +29,8 @@ const createTypingRoutes = (hub: TypingHub, db: Kysely<Database>) =>
     '/',
     upgradeWebSocket(() => {
       let connection: TypingConnection | null = null
+      let closed = false
+      let signingIn = false
       let authTimer: ReturnType<typeof setTimeout> | undefined
 
       return {
@@ -43,7 +45,8 @@ const createTypingRoutes = (hub: TypingHub, db: Kysely<Database>) =>
             if (!parsed.success) return
 
             if (parsed.data.type === 'auth') {
-              if (connection) return
+              if (connection || signingIn) return
+              signingIn = true
               const session = await findSessionByToken(db, parsed.data.token)
               if (!session) {
                 ws.close(CLOSE_UNAUTHENTICATED, 'Sign in again')
@@ -56,6 +59,11 @@ const createTypingRoutes = (hub: TypingHub, db: Kysely<Database>) =>
                 },
               }
               await hub.connect(ready, session.userId)
+              // The socket may have closed while this read who the person is
+              if (closed) {
+                hub.disconnect(ready)
+                return
+              }
               connection = ready
               ws.send(JSON.stringify({ type: 'ready' }))
             } else if (connection) {
@@ -67,6 +75,7 @@ const createTypingRoutes = (hub: TypingHub, db: Kysely<Database>) =>
           })
         },
         onClose: () => {
+          closed = true
           clearTimeout(authTimer)
           if (connection) hub.disconnect(connection)
         },

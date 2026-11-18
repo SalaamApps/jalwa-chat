@@ -83,6 +83,13 @@ const createTypingHub = (db: Kysely<Database>) => {
     return targets.get(roomId) ?? null
   }
 
+  const disconnect = (connection: TypingConnection) => {
+    const entry = connected.get(connection)
+    if (!entry) return
+    unfile(entry)
+    connected.delete(connection)
+  }
+
   return {
     connect: async (connection: TypingConnection, userId: string) => {
       const entry: Connected = {
@@ -96,12 +103,7 @@ const createTypingHub = (db: Kysely<Database>) => {
       connected.set(connection, entry)
     },
 
-    disconnect: (connection: TypingConnection) => {
-      const entry = connected.get(connection)
-      if (!entry) return
-      unfile(entry)
-      connected.delete(connection)
-    },
+    disconnect,
 
     // Passes on that the connection's person is typing in a room, if they may post there
     typing: async (connection: TypingConnection, roomId: string) => {
@@ -117,10 +119,21 @@ const createTypingHub = (db: Kysely<Database>) => {
       const recipients = new Set([...(byRoom.get(roomId) ?? []), ...(byWorkspace.get(target.workspaceId) ?? [])])
       for (const recipient of recipients) {
         if (recipient.actor.userId === sender.actor.userId) continue
+        // Read again in the background, so a big room's event is not held up. This event uses what is known now.
+        if (Date.now() - recipient.refreshedAt > REFRESH_MS) {
+          recipient.refreshedAt = Date.now()
+          load(recipient).catch((error: unknown) => {
+            console.error('[TYPING] Could not read access again', error)
+          })
+        }
         if (recipient.hiddenUserIds.has(sender.actor.userId)) continue
-        if (Date.now() - recipient.refreshedAt > REFRESH_MS) await load(recipient)
         if (!can(recipient.actor, 'room.read', target)) continue
-        recipient.connection.send(event)
+        try {
+          recipient.connection.send(event)
+        } catch {
+          // A socket that closed and has not been disconnected yet. The rest still get the event.
+          disconnect(recipient.connection)
+        }
       }
     },
   }
