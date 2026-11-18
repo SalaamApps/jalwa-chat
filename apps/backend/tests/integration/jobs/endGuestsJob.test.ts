@@ -58,9 +58,9 @@ describe('endGuestsJob', () => {
     expect(audit).toContainEqual({ action: 'member.guest_ended', actor_user_id: null })
   })
 
-  it('should clear a backlog bigger than one batch in a single run', async () => {
+  it('should clear a backlog bigger than one batch over the runs after it', async () => {
     const { organisation, workspace } = await createTestOrganisation(testDatabase.db)
-    const guests = []
+    const guests: { userId: string }[] = []
     for (let index = 0; index < 120; index++) {
       guests.push(
         await addTestWorkspaceMember(testDatabase.db, {
@@ -77,15 +77,33 @@ describe('endGuestsJob', () => {
       .where('expires_at', 'is not', null)
       .execute()
 
-    await endGuestsJob.run(
-      {
-        db: testDatabase.db,
-        mailer: createRecordingMailer(),
-        storage: createTestStorage(),
-        push: createRecordingPushSender().push,
-      },
-      {},
-    )
+    const runOnce = () =>
+      endGuestsJob.run(
+        {
+          db: testDatabase.db,
+          mailer: createRecordingMailer(),
+          storage: createTestStorage(),
+          push: createRecordingPushSender().push,
+        },
+        {},
+      )
+    const countLeft = async () =>
+      (
+        await testDatabase.db
+          .selectFrom('sync.workspace_member')
+          .select('id')
+          .where('workspace_id', '=', workspace.id)
+          .where(
+            'user_id',
+            'in',
+            guests.map((guest) => guest.userId),
+          )
+          .execute()
+      ).length
+
+    await runOnce()
+    expect(await countLeft()).toBe(20)
+    await runOnce()
 
     const left = await testDatabase.db
       .selectFrom('sync.workspace_member')

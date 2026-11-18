@@ -5,9 +5,8 @@ import type { Database } from '../../database/types.ts'
 import removeFromWorkspace from '../../domains/members/removeFromWorkspace.ts'
 import defineJobKind from '../JobKind.ts'
 
+// One batch a run, so the urgent lane is never held for long. The rest wait the 10 seconds to the next run.
 const BATCH_SIZE = 100
-// The rest wait for the next run
-const MAX_BATCHES_PER_RUN = 20
 
 /**
  * Every 10 seconds: takes guests whose end date has passed out of their workspace. HTTP permission checks refuse them from
@@ -26,27 +25,20 @@ const endGuestsJob = defineJobKind({
   // Often, since a guest's devices keep syncing until this removes the rows the streams read
   everyMs: 10 * 1000, // 10 secs
   run: async ({ db }) => {
-    for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch++) {
-      const ended = await db
-        .selectFrom('sync.workspace_member')
-        .select(['organisation_id', 'workspace_id', 'user_id'])
-        .where('expires_at', '<=', new Date())
-        .orderBy('expires_at')
-        .limit(BATCH_SIZE)
-        .execute()
+    const ended = await db
+      .selectFrom('sync.workspace_member')
+      .select(['organisation_id', 'workspace_id', 'user_id'])
+      .where('expires_at', '<=', new Date())
+      .orderBy('expires_at')
+      .limit(BATCH_SIZE)
+      .execute()
 
-      let removed = 0
-      for (const guest of ended) {
-        try {
-          await endGuest(db, guest)
-          removed += 1
-        } catch (error) {
-          console.error('[JOBS] Could not end a guest', guest, error)
-        }
+    for (const guest of ended) {
+      try {
+        await endGuest(db, guest)
+      } catch (error) {
+        console.error('[JOBS] Could not end a guest', guest, error)
       }
-
-      // A short batch was the last, and one where every guest failed would only fail again
-      if (ended.length < BATCH_SIZE || removed === 0) return
     }
   },
 })

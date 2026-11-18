@@ -101,7 +101,7 @@ The triggers are `room_member_linked_account_has_main` and `workspace_member_lin
 
 ## Guests
 
-A guest is a workspace member with an end date, `expires_at`. Permission checks refuse a guest from the moment it passes, and the reconcile treats them as out of every room. Every 10 seconds, the `end_guests` job takes guests whose time is up out of their workspace, as an admin removing them would. Until it runs, the guest's devices still receive their rooms, so access ends on devices within about 10 seconds. A guest the job fails to remove is logged and tried again on the next run, without holding up the others. The audit log records it as `member.guest_ended`, with no actor.
+A guest is a workspace member with an end date, `expires_at`. Permission checks refuse a guest from the moment it passes, and the reconcile treats them as out of every room. Every 10 seconds, the `end_guests` job takes guests whose time is up out of their workspace, as an admin removing them would. Until it runs, the guest's devices still receive their rooms, so access ends on devices within about 10 seconds. Each run takes up to 100 guests, so it never holds up the emails and pushes in its lane for long, and a bigger group ends over the next few runs. A guest the job fails to remove is logged and tried again on the next run, without holding up the others. The audit log records it as `member.guest_ended`, with no actor.
 
 ## Suspension
 
