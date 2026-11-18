@@ -14,16 +14,6 @@ const findRow = ({ trx, actor }: UploadContext, id: string) =>
     .where('user_id', '=', actor.userId)
     .executeTakeFirst()
 
-const findMessageId = async ({ trx, actor }: UploadContext, id: string) => {
-  const row = await trx
-    .selectFrom('sync.message_reaction')
-    .select('message_id')
-    .where('id', '=', id)
-    .where('user_id', '=', actor.userId)
-    .executeTakeFirst()
-  return row?.message_id
-}
-
 const messageReactionHandler: TableHandler = {
   put: async ({ trx, actor }, entry) => {
     const data = parseData(MessageReactionPutSchema, entry.data)
@@ -37,7 +27,7 @@ const messageReactionHandler: TableHandler = {
 
   // A change names only the columns that changed, so the message comes from the row
   patch: async (context, entry) => {
-    const messageId = (entry.data?.message_id as string | undefined) ?? (await findMessageId(context, entry.id))
+    const messageId = (entry.data?.message_id as string | undefined) ?? (await findRow(context, entry.id))?.message_id
     const data = parseData(MessageReactionPutSchema, { ...entry.data, message_id: messageId })
     await setReaction(
       context.trx,
