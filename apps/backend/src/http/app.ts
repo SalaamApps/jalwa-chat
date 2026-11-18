@@ -1,7 +1,11 @@
+import { UPLOAD_BATCH_MAX_BYTES } from '@jalwa/shared/uploads/UploadBatch'
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import type { Kysely } from 'kysely'
 
 import type { Config } from '../loadConfig.ts'
+import RequestTooLargeError from '../errors/RequestTooLargeError.ts'
+import { REQUEST_BODY_MAX_BYTES } from '../limits.ts'
 import type { Database } from '../database/types.ts'
 import type { Mailer } from '../infra/mailer/Mailer.ts'
 import type { PowerSyncTokens } from '../infra/powersync/createPowerSyncTokens.ts'
@@ -34,6 +38,14 @@ export type AppEnv = {
   Variables: AppDependencies
 }
 
+const UPLOAD_PATH = '/sync/upload'
+
+const throwRequestTooLarge = () => {
+  throw new RequestTooLargeError()
+}
+const requestBodyLimit = bodyLimit({ maxSize: REQUEST_BODY_MAX_BYTES, onError: throwRequestTooLarge })
+const uploadBodyLimit = bodyLimit({ maxSize: UPLOAD_BATCH_MAX_BYTES, onError: throwRequestTooLarge })
+
 const createApp = ({ config, db, mailer, storage, powerSyncTokens }: AppDependencies) => {
   const app = new Hono<AppEnv>()
 
@@ -45,6 +57,9 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens }: AppDependen
     c.set('powerSyncTokens', powerSyncTokens)
     await next()
   })
+
+  // Routes read the whole body into memory, so without a limit one request could exhaust it
+  app.use((c, next) => (c.req.path === UPLOAD_PATH ? uploadBodyLimit : requestBodyLimit)(c, next))
 
   app.onError(errorToResponse)
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'There is nothing at this address.' } }, 404))

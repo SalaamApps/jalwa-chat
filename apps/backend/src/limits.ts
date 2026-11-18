@@ -1,5 +1,8 @@
 // Limits the backend enforces. Limits the app also needs live in @jalwa/shared/limits.
 
+// Every request but an upload batch, which has its own limit in @jalwa/shared
+export const REQUEST_BODY_MAX_BYTES = 1024 * 1024 // 1 MB
+
 export const SIGN_IN_CODE_LENGTH = 6
 export const SIGN_IN_CODE_LIFETIME_MS = 10 * 60 * 1000 // 10 mins
 export const EMAIL_MAX_LENGTH = 254

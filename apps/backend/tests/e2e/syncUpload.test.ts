@@ -56,6 +56,30 @@ describe('POST /sync/upload', () => {
     expect(await response.json()).toEqual({ applied: 2, rejected: 1, parked: 0 })
   })
 
+  it('should take a batch over the 1 MB limit other requests have', async () => {
+    const { request, token, roomId } = await setUp()
+    const crud = Array.from({ length: 150 }, (_, index) =>
+      messageEntry(roomId, index + 1, index + 1, 'a'.repeat(10_000)),
+    )
+
+    const response = await request('POST', '/sync/upload', { token, body: batch(crud) })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ applied: 150, rejected: 0, parked: 0 })
+  })
+
+  it('should refuse a batch over 8 MB before reading it', async () => {
+    const { request, token, roomId } = await setUp()
+
+    const response = await request('POST', '/sync/upload', {
+      token,
+      body: batch([messageEntry(roomId, 1, 1, 'a'.repeat(9 * 1024 * 1024))]),
+    })
+
+    expect(response.status).toBe(413)
+    expect(await response.json()).toMatchObject({ error: { code: 'request_too_large' } })
+  })
+
   it('should refuse an upload without a session', async () => {
     const { request, roomId } = await setUp()
 

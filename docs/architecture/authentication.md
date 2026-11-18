@@ -53,6 +53,8 @@ Every error response has the same shape:
 
 `code` is stable, and the app can act on it. `message` is a sentence the app can show. A failed schema check has the code `validation_failed`, status `422`, and lists each field in `issues`.
 
+A request body over 1 MB gets `413` with the code `request_too_large`, before the backend reads it. An upload batch may be up to 8 MB.
+
 ## Deleting an account
 
 Both app stores expect people to be able to delete their account in the app. `DELETE /me` deletes the signed-in email account:

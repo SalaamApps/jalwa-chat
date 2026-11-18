@@ -23,6 +23,7 @@ import NotFoundError from '../errors/NotFoundError.ts'
 import PollClosedError from '../errors/PollClosedError.ts'
 import AppNewerThanServerError from '../errors/AppNewerThanServerError.ts'
 import AlreadyExistsError from '../errors/AlreadyExistsError.ts'
+import RequestTooLargeError from '../errors/RequestTooLargeError.ts'
 import RoomMembershipLockedError from '../errors/RoomMembershipLockedError.ts'
 import TooManyAttachmentsError from '../errors/TooManyAttachmentsError.ts'
 import TooManyRequestsError from '../errors/TooManyRequestsError.ts'
@@ -48,6 +49,7 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof FileNotUploadedError) return 409
   if (error instanceof FileAlreadyAttachedError) return 409
   if (error instanceof FileTooLargeError) return 413
+  if (error instanceof RequestTooLargeError) return 413
   if (error instanceof TooManyAttachmentsError) return 422
   if (error instanceof PollClosedError) return 409
   if (error instanceof AlreadyExistsError) return 409

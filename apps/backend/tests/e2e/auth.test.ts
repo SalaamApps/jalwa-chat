@@ -53,6 +53,15 @@ describe('signing in', () => {
     expect(response.status).toBe(422)
   })
 
+  it('should refuse a body over 1 MB before reading it', async () => {
+    const { request } = createTestApp(testDatabase)
+
+    const response = await request('POST', '/auth/sign-in-code', { body: { email: 'a'.repeat(2 * 1024 * 1024) } })
+
+    expect(response.status).toBe(413)
+    expect(await response.json()).toMatchObject({ error: { code: 'request_too_large' } })
+  })
+
   it('should refuse an invalid email address', async () => {
     const { request } = createTestApp(testDatabase)
 
