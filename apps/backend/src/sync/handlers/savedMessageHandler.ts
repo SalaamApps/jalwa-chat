@@ -9,7 +9,7 @@ import type { TableHandler, UploadContext } from '../UploadContext.ts'
 const findRow = (context: UploadContext, id: string) =>
   context.trx
     .selectFrom('sync.saved_message')
-    .select(['message_id', 'saved_at'])
+    .select(['message_id', 'remind_at', 'saved_at'])
     .where('id', '=', id)
     .where('user_id', '=', context.actor.userId)
     .executeTakeFirst()
@@ -19,7 +19,7 @@ const write = async (context: UploadContext, entry: CrudEntry, data: Record<stri
   await saveMessage(
     context.trx,
     context.actor,
-    { id: entry.id, messageId: parsed.message_id, remindAt: parsed.remind_at ?? null, savedAt: parsed.saved_at },
+    { id: entry.id, messageId: parsed.message_id, remindAt: parsed.remind_at, savedAt: parsed.saved_at },
     { via: 'upload' },
   )
 }

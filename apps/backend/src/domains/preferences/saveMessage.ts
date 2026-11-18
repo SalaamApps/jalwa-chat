@@ -12,6 +12,7 @@ import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.t
 type SaveMessage = {
   id: string
   messageId: string
+  // Null clears the reminder. Left out, saving again keeps it, so an older app that does not send it unsets nothing.
   remindAt?: Date | null
   savedAt: Date
 }
@@ -22,7 +23,7 @@ type SaveMessage = {
 const saveMessage = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { id, messageId, remindAt = null, savedAt }: SaveMessage,
+  { id, messageId, remindAt, savedAt }: SaveMessage,
   options: CanOptions = {},
 ) => {
   if (id !== makeKeyedId('saved_message', actor.userId, messageId)) throw new InvalidIdError()
@@ -37,10 +38,14 @@ const saveMessage = async (
       user_id: actor.userId,
       message_id: messageId,
       room_id: message.room_id,
-      remind_at: remindAt,
+      remind_at: remindAt ?? null,
       saved_at: capClientTime(savedAt, new Date()),
     })
-    .onConflict((conflict) => conflict.column('id').doUpdateSet({ remind_at: remindAt }))
+    .onConflict((conflict) =>
+      remindAt === undefined
+        ? conflict.column('id').doNothing()
+        : conflict.column('id').doUpdateSet({ remind_at: remindAt }),
+    )
     .execute()
 }
 

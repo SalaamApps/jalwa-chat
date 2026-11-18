@@ -109,6 +109,25 @@ describe('saved message and hidden person uploads', () => {
     expect(await read()).toBeUndefined()
   })
 
+  it('should keep a reminder when a write leaves it out, as an older app would', async () => {
+    const { jane, janeDevice, messageIds } = await setUp()
+    const messageId = messageIds[0] ?? ''
+    const id = makeKeyedId('saved_message', jane.userId, messageId)
+    const read = () =>
+      testDatabase.db.selectFrom('sync.saved_message').select('remind_at').where('id', '=', id).executeTakeFirst()
+    const remindAt = new Date(Date.now() + 3_600_000)
+    await janeDevice.send([
+      put('saved_message', id, { message_id: messageId, saved_at: ago(5), remind_at: remindAt.toISOString() }),
+    ])
+
+    await janeDevice.send([put('saved_message', id, { message_id: messageId, saved_at: ago(5) })])
+    await janeDevice.send([patch('saved_message', id, { saved_at: ago(4) })])
+    expect((await read())?.remind_at).toEqual(remindAt)
+
+    await janeDevice.send([patch('saved_message', id, { remind_at: null })])
+    expect((await read())?.remind_at).toBeNull()
+  })
+
   it('should hide and show a member, and reject hiding an admin', async () => {
     const { jane, sam, ownerActor, janeDevice } = await setUp()
     const id = makeKeyedId('hidden_person', jane.userId, sam.userId)
