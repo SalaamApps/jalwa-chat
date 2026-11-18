@@ -24,6 +24,7 @@ The admins' inbox reads `sync.support_conversation`, one row per conversation, t
 - The report goes into the reporter's support conversation, as a copy of the message with a `message_forward` row naming the original. The workspace's admins read it there.
 - The copy is not censored again, since the message may predate a word being blocked.
 - The note, if any, follows it as a message of its own.
+- Deleting the original does not delete the copy, unlike other forwarded copies, so nobody can remove what was reported about them.
 
 A report about someone who runs the workspace goes to the organisation's owners instead, so it never reaches the person it is about:
 

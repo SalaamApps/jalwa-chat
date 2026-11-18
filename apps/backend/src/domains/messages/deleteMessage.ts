@@ -1,3 +1,4 @@
+import { RoomKind } from '@jalwa/shared/rooms'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
@@ -33,11 +34,14 @@ const deleteMessage = async (
   const deleted = await blankMessage(trx, message, { deletedByUserId: actor.userId })
 
   // Copies are locked in order of id and take no room lock, so this never waits in a circle with anything else
+  // A report's copy in a support conversation stays, so the author cannot remove what was reported about them
   const copies = await trx
     .selectFrom('sync.message_forward')
-    .select('message_id')
-    .where('original_message_id', '=', messageId)
-    .orderBy('message_id')
+    .innerJoin('app.room', 'app.room.id', 'sync.message_forward.room_id')
+    .select('sync.message_forward.message_id')
+    .where('sync.message_forward.original_message_id', '=', messageId)
+    .where('app.room.kind', '!=', RoomKind.support)
+    .orderBy('sync.message_forward.message_id')
     .execute()
 
   for (const copy of copies) {

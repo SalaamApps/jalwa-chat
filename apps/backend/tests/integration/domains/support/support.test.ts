@@ -2,6 +2,7 @@ import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
+import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
 import setBlockedWords from '../../../../src/domains/safety/setBlockedWords.ts'
 import listContentReports from '../../../../src/domains/support/listContentReports.ts'
@@ -97,6 +98,22 @@ describe('reportMessage', () => {
       original_author_user_id: sam.userId,
       support_user_id: jane.userId,
     })
+  })
+
+  it('should keep the report copy when the reported message is deleted', async () => {
+    const { room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
+    const message = await postTestMessage(testDatabase.db, sam, { roomId: room.id, content: 'Something unkind' })
+    await run((trx) => reportMessage(trx, jane, { messageId: message.id }))
+
+    await run((trx) => deleteMessage(trx, sam, { messageId: message.id }))
+
+    const copy = await testDatabase.db
+      .selectFrom('sync.message_forward')
+      .innerJoin('sync.message', 'sync.message.id', 'sync.message_forward.message_id')
+      .select(['sync.message.content', 'sync.message.deleted_at'])
+      .where('sync.message_forward.original_message_id', '=', message.id)
+      .executeTakeFirstOrThrow()
+    expect(copy).toEqual({ content: 'Something unkind', deleted_at: null })
   })
 
   it('should send a report about an admin to the owners, never into a conversation the admins read', async () => {
