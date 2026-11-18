@@ -14,7 +14,7 @@ The repository uses npm workspaces.
 | `powersync`       | PowerSync's service config and sync streams, made with the PowerSync CLI.         |
 | `docs`            | This documentation.                                                               |
 
-The [backend rewrite plan](../plans/backend-rewrite-plan.md) explains the design. Pages in this section describe what is built.
+Pages in this section describe what is built.
 
 ## How data moves
 

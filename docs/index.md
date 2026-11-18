@@ -16,7 +16,6 @@ This repository holds the backend and, later, the Expo app.
 - [Architecture](architecture/overview.md) describes how the backend is built.
 - [Contributing](contributing/conventions.md) covers code style, tests and commits.
 - [Self-hosting](self-hosting/overview.md) deploys Jalwa on your own servers.
-- [Plans](plans/backend-rewrite-plan.md) holds the design written before the code.
 
 ## Writing these docs
 
