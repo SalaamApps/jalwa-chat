@@ -5,6 +5,7 @@ import setOrganisationReadOnly from '../../domains/organisations/setOrganisation
 import listOrganisationsWithUsage from '../../domains/provisioning/listOrganisationsWithUsage.ts'
 import provisionOrganisation from '../../domains/provisioning/provisionOrganisation.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import ValidationError from '../../errors/ValidationError.ts'
 import { EMAIL_MAX_LENGTH } from '../../limits.ts'
 import type { AppEnv } from '../app.ts'
 import parseIdParam from '../parseIdParam.ts'
@@ -39,7 +40,9 @@ const createProvisioningRoutes = ({ apiKey }: { apiKey: string }) =>
       return c.json(result, 201)
     })
     .get('/organisations', async (c) => {
-      const { limit, after } = ListSchema.parse(c.req.query())
+      const query = ListSchema.safeParse(c.req.query())
+      if (!query.success) throw ValidationError.fromZodError(query.error)
+      const { limit, after } = query.data
 
       const organisations = await listOrganisationsWithUsage(c.var.db, { limit, afterId: after })
 
