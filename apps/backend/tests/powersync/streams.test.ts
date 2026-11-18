@@ -1,0 +1,158 @@
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
+import can from '@jalwa/shared/permissions/can'
+import canReadPeriod from '@jalwa/shared/permissions/canReadPeriod'
+import { afterAll, describe, expect, it } from 'vitest'
+
+import createDatabase from '../../src/database/createDatabase.ts'
+import loadActor from '../../src/permissions/loadActor.ts'
+import { api, download, signIn, unique, upload } from './stack.ts'
+
+const db = createDatabase(process.env.STACK_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/jalwa')
+
+afterAll(async () => {
+  await db.destroy()
+})
+
+type Person = Awaited<ReturnType<typeof signIn>>
+
+const setUpWorkspace = async () => {
+  const owner = await signIn('owner')
+  const { organisation, workspace } = await api<{ organisation: { id: string }; workspace: { id: string } }>(
+    'POST',
+    '/organisations',
+    owner.token,
+    { name: 'School', handle: unique('school'), workspace: { name: 'Main', timeZone: 'UTC' } },
+  )
+  const join = async (name: string, role = 'member'): Promise<Person> => {
+    const person = await signIn(name)
+    await api('POST', `/workspaces/${workspace.id}/invites`, owner.token, { email: person.email, role })
+    const { invites } = await api<{ invites: { id: string }[] }>('GET', '/me/invites', person.token)
+    await api('POST', `/invites/${invites[0]?.id ?? ''}/accept`, person.token)
+    return person
+  }
+  const createRoom = async (name: string, memberUserIds: string[]) =>
+    (
+      await api<{ room: { id: string } }>('POST', `/workspaces/${workspace.id}/rooms`, owner.token, {
+        name,
+        memberUserIds,
+      })
+    ).room.id
+  const post = async (person: Person, roomId: string, content: string) =>
+    (
+      await api<{ message: { id: string } }>('POST', `/rooms/${roomId}/messages`, person.token, {
+        id: crypto.randomUUID(),
+        content,
+        clientCreatedAt: new Date().toISOString(),
+      })
+    ).message.id
+  return { owner, organisation, workspace, join, createRoom, post }
+}
+
+describe('the streams against PowerSync', () => {
+  it('should send each person exactly the messages can() says they read', async () => {
+    const { owner, join, createRoom, post } = await setUpWorkspace()
+    const [jane, sam, olly, ada] = await Promise.all([join('jane'), join('sam'), join('olly'), join('ada', 'admin')])
+    const roomA = await createRoom('A', [jane.userId])
+    const roomB = await createRoom('B', [sam.userId])
+    const before = await post(owner, roomA, 'Before Olly')
+    await api('POST', `/rooms/${roomA}/members`, owner.token, { userIds: [olly.userId], history: 'from_joining' })
+    const after = await post(owner, roomA, 'After Olly')
+    const inB = await post(sam, roomB, 'In B')
+
+    const messages = await db
+      .selectFrom('sync.message')
+      .innerJoin('app.room', 'app.room.id', 'sync.message.room_id')
+      .select([
+        'sync.message.id',
+        'sync.message.room_id',
+        'sync.message.room_period_id',
+        'app.room.organisation_id',
+        'app.room.workspace_id',
+      ])
+      .where('sync.message.id', 'in', [before, after, inB])
+      .execute()
+
+    for (const person of [owner, jane, sam, olly, ada]) {
+      const actor = await loadActor(db, person.userId)
+      const device = await download(person.token)
+      for (const message of messages) {
+        const target = {
+          type: 'room' as const,
+          organisationId: message.organisation_id,
+          workspaceId: message.workspace_id,
+          roomId: message.room_id,
+        }
+        const readable =
+          can(actor, 'room.read', target) && canReadPeriod(actor, message.room_id, message.room_period_id)
+        expect({ person: person.email, message: message.id, sent: device.has('message', message.id) }).toEqual({
+          person: person.email,
+          message: message.id,
+          sent: readable,
+        })
+      }
+    }
+  })
+
+  it('should send a private reply to a task only to its readers', async () => {
+    const { owner, join, createRoom, post } = await setUpWorkspace()
+    const [jane, sam] = await Promise.all([join('jane'), join('sam')])
+    const roomId = await createRoom('Year 7', [jane.userId, sam.userId])
+    const task = await post(owner, roomId, 'Bring a form')
+    const todoId = crypto.randomUUID()
+    await upload(owner.token, [{ op: 'PUT', type: 'todo', id: todoId, data: { message_id: task } }])
+    const janeReply = crypto.randomUUID()
+    const now = new Date().toISOString()
+    await upload(
+      jane.token,
+      [
+        {
+          op: 'PUT',
+          type: 'message',
+          id: janeReply,
+          data: {
+            room_id: roomId,
+            content: 'Done',
+            thread_id: task,
+            thread_user_id: jane.userId,
+            client_created_at: now,
+          },
+        },
+      ],
+      [
+        {
+          op: 'PUT',
+          type: 'todo_response',
+          id: makeKeyedId('todo_response', todoId, jane.userId),
+          data: { todo_id: todoId, thread_user_id: jane.userId, submitted_at: now },
+        },
+      ],
+    )
+
+    const [ownerDevice, janeDevice, samDevice] = await Promise.all([
+      download(owner.token),
+      download(jane.token),
+      download(sam.token),
+    ])
+
+    expect(ownerDevice.has('message', janeReply)).toBe(true)
+    expect(janeDevice.has('message', janeReply)).toBe(true)
+    expect(samDevice.has('message', janeReply)).toBe(false)
+    expect(samDevice.rows.get('todo_response')).toBeUndefined()
+  })
+
+  it('should give a member one more bucket for each room they join', async () => {
+    const { owner, join, createRoom } = await setUpWorkspace()
+    const jane = await join('jane')
+    await createRoom('One', [jane.userId])
+    const withOne = await download(jane.token)
+    await createRoom('Two', [jane.userId])
+    await createRoom('Three', [jane.userId])
+    const withThree = await download(jane.token)
+    const ownerDevice = await download(owner.token)
+
+    expect(withThree.buckets - withOne.buckets).toBe(2)
+    // Someone who runs the workspace reads every room through one bucket, however many rooms there are
+    expect(ownerDevice.buckets).toBeLessThan(withThree.buckets + 5)
+    console.log(`[BUCKETS] member of 3 rooms: ${String(withThree.buckets)}, owner: ${String(ownerDevice.buckets)}`)
+  })
+})

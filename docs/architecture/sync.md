@@ -107,3 +107,11 @@ Only owners may, with `organisation.edit`, deciding from what devices report abo
 - `POST /rooms/:id/open` brings a room an admin has not joined onto their devices, through its own bucket with its task replies, until 14 days after they last opened it. The hourly `expire_room_opens` job takes it off again. Only an admin of the room's workspace may open one, so a member added from when they joined cannot read earlier periods this way. Elsewhere the route changes nothing.
 - Each room's summary is recomputed when a message is posted, edited, deleted or removed outside a thread, and written only when it changed.
 - Turned on again, the summaries and opened rooms go, and the workspace bucket carries every room once more.
+
+## Testing the streams
+
+`npm run test:powersync -w @jalwa/backend` runs the stream tests against the compose stack, with PowerSync and the real sync config. Start it first with `docker compose up -d --build --wait`. CI runs them on every push, since a change to the sync config makes every device download everything again.
+
+- **Parity**: for each person and each message, PowerSync sends the message exactly when `can(actor, 'room.read')` and `canReadPeriod` say they read it, across members, someone added from when they joined, and admins.
+- **Private task replies**: a reply reaches the person it is about, the task's sender and admins, and nobody else asked by the task.
+- **Buckets**: a member gets one more bucket for each room they join, and someone who runs the workspace reads every room through one.

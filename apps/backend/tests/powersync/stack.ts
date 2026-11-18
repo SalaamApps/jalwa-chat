@@ -1,0 +1,122 @@
+// Talks to the running compose stack as the app does: the backend's HTTP routes, Mailpit for sign-in codes, and
+// PowerSync's sync stream. Start it with `docker compose up -d --build --wait` first. Every sign-in counts towards the
+// per-address limit on codes, so run it again on a fresh stack, `docker compose down -v` first, after a few runs.
+
+const API_URL = process.env.STACK_API_URL ?? 'http://localhost:3000'
+const POWERSYNC_URL = process.env.STACK_POWERSYNC_URL ?? 'http://localhost:8080'
+const MAILPIT_URL = process.env.STACK_MAILPIT_URL ?? 'http://localhost:8025'
+// Long enough for logical replication to carry the writes just made into PowerSync
+const REPLICATION_WAIT_MS = 1500
+
+// So one stack serves many runs, every name made here is unique to this run
+export const unique = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}`
+
+export const api = async <Body = unknown>(method: string, path: string, token?: string, body?: unknown) => {
+  const response = await fetch(API_URL + path, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const text = await response.text()
+  if (response.status >= 400) throw new Error(`${method} ${path} answered ${String(response.status)}: ${text}`)
+  return (text ? JSON.parse(text) : null) as Body
+}
+
+const readCode = async (email: string) => {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const search = (await (await fetch(`${MAILPIT_URL}/api/v1/search?query=to:${email}`)).json()) as {
+      messages: { ID: string }[]
+    }
+    const [latest] = search.messages
+    if (latest) {
+      const message = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${latest.ID}`)).json()) as { Text: string }
+      return message.Text.trim().slice(-6)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  throw new Error(`No code arrived for ${email}`)
+}
+
+export const signIn = async (name: string) => {
+  const email = `${unique(name)}@example.com`
+  await api('POST', '/auth/sign-in-code', undefined, { email })
+  const { token, user } = await api<{ token: string; user: { id: string } }>('POST', '/auth/sign-in', undefined, {
+    email,
+    code: await readCode(email),
+  })
+  return { token, userId: user.id, email }
+}
+
+/**
+ * Connects to PowerSync as a device does and reads up to the first complete checkpoint: the ids of the rows it was
+ * sent, by table, and how many buckets it holds.
+ */
+export const download = async (sessionToken: string) => {
+  await new Promise((resolve) => setTimeout(resolve, REPLICATION_WAIT_MS))
+  const { token } = await api<{ token: string }>('GET', '/sync/token', sessionToken)
+  const response = await fetch(`${POWERSYNC_URL}/sync/stream`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Token ${token}` },
+    body: JSON.stringify({
+      buckets: [],
+      include_checksum: true,
+      raw_data: true,
+      binary_data: false,
+      client_id: crypto.randomUUID(),
+      parameters: {},
+      streams: { include_defaults: true, subscriptions: [] },
+    }),
+  })
+  if (!response.body) throw new Error('PowerSync sent no stream')
+
+  const rows = new Map<string, Set<string>>()
+  let buckets = 0
+  let buffered = ''
+  const decoder = new TextDecoder()
+  const reader = (response.body as ReadableStream<Uint8Array>).getReader()
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffered += decoder.decode(value, { stream: true })
+    const lines = buffered.split('\n')
+    buffered = lines.pop() ?? ''
+    for (const line of lines.filter((text) => text.trim())) {
+      const message = JSON.parse(line) as {
+        checkpoint?: { buckets: unknown[] }
+        data?: { data: { op: string; object_type: string; object_id: string }[] }
+        checkpoint_complete?: unknown
+        error?: unknown
+      }
+      if (message.error) throw new Error(`PowerSync refused the connection: ${JSON.stringify(message.error)}`)
+      if (message.checkpoint) buckets = message.checkpoint.buckets.length
+      for (const op of message.data?.data ?? []) {
+        if (op.op !== 'PUT') continue
+        const ids = rows.get(op.object_type) ?? new Set()
+        ids.add(op.object_id)
+        rows.set(op.object_type, ids)
+      }
+      if (message.checkpoint_complete) {
+        await reader.cancel()
+        return { rows, buckets, has: (table: string, id: string) => rows.get(table)?.has(id) ?? false }
+      }
+    }
+  }
+  throw new Error('The stream ended before a checkpoint')
+}
+
+// Writes rows as the app does, through the upload route, one transaction per list of entries
+export const upload = async (
+  token: string,
+  ...transactions: { op: 'PUT' | 'PATCH' | 'DELETE'; type: string; id: string; data?: Record<string, unknown> }[][]
+) => {
+  const startTxId = Date.now()
+  const crud = transactions.flatMap((entries, index) =>
+    entries.map((entry) => ({ ...entry, tx_id: startTxId + index })),
+  )
+  const result = await api<{ rejected: number }>('POST', '/sync/upload', token, {
+    schema_version: 1,
+    client_id: crypto.randomUUID(),
+    crud: crud.map((entry, index) => ({ op_id: index + 1, ...entry })),
+  })
+  if (result.rejected > 0) throw new Error(`An upload was rejected: ${JSON.stringify(result)}`)
+}

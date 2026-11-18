@@ -57,3 +57,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:${{ matrix.project }} --workspaces --if-present
+
+  # The streams against PowerSync with the real sync config, since a change to it makes every device download
+  # everything again: parity between can() and what devices are sent, the leak check for private task replies, and
+  # buckets per room
+  powersync:
+    name: PowerSync streams
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: docker compose up -d --build --wait
+      - run: npm run test:powersync -w @jalwa/backend
+      - if: failure()
+        run: docker compose logs --tail 200
