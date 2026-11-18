@@ -1,24 +1,34 @@
+// A row and the line of the file it starts on, counting from 1, so a problem can name the line a person sees
+export type CsvRow = {
+  line: number
+  fields: string[]
+}
+
 /**
  * Reads CSV text into rows of fields, as spreadsheets write it: commas between fields, double quotes around a field
  * that holds commas, quotes or line breaks, and two double quotes for one inside. Accepts \r\n or \n line ends and a
  * byte order mark, and drops blank lines.
  */
-const parseCsv = (text: string): string[][] => {
-  const rows: string[][] = []
-  let row: string[] = []
+const parseCsv = (text: string): CsvRow[] => {
+  const rows: CsvRow[] = []
+  let fields: string[] = []
   let field = ''
   let quoted = false
-  const input = text.startsWith('﻿') ? text.slice(1) : text
+  let line = 1
+  let rowLine = 1
+  const input = text.startsWith('\uFEFF') ? text.slice(1) : text
 
   const endRow = () => {
-    row.push(field)
-    if (row.length > 1 || row[0] !== '') rows.push(row)
-    row = []
+    fields.push(field)
+    if (fields.length > 1 || fields[0] !== '') rows.push({ line: rowLine, fields })
+    fields = []
     field = ''
   }
 
   for (let index = 0; index < input.length; index++) {
     const char = input[index] ?? ''
+    if (char === '\n' || (char === '\r' && input[index + 1] !== '\n')) line++
+
     if (quoted) {
       if (char === '"' && input[index + 1] === '"') {
         field += '"'
@@ -31,16 +41,20 @@ const parseCsv = (text: string): string[][] => {
     } else if (char === '"') {
       quoted = true
     } else if (char === ',') {
-      row.push(field)
+      fields.push(field)
       field = ''
     } else if (char === '\n' || char === '\r') {
-      if (char === '\r' && input[index + 1] === '\n') index++
+      if (char === '\r' && input[index + 1] === '\n') {
+        index++
+        line++
+      }
       endRow()
+      rowLine = line
     } else {
       field += char
     }
   }
-  if (field !== '' || row.length > 0) endRow()
+  if (field !== '' || fields.length > 0) endRow()
 
   return rows
 }

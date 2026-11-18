@@ -50,8 +50,8 @@ const prepareMemberImport = async (
     throw new ForbiddenError()
   }
 
-  const [header = [], ...lines] = parseCsv(csv)
-  const columns = header.map((name) => name.trim().toLowerCase())
+  const [header, ...lines] = parseCsv(csv)
+  const columns = (header?.fields ?? []).map((name) => name.trim().toLowerCase())
   const unknown = columns.filter((name) => !(MEMBER_CSV_COLUMNS as readonly string[]).includes(name))
   if (unknown.length > 0 || !columns.includes('name')) {
     throw new ValidationError([
@@ -111,7 +111,7 @@ const prepareMemberImport = async (
   const memberEmails = new Set(existing.flatMap((row) => (row.email && row.workspace_member_id ? [row.email] : [])))
   const seen = new Set<string>()
 
-  const rows = lines.map((cells, index): PreparedRow => {
+  const rows = lines.map(({ line, fields: cells }): PreparedRow => {
     const cell = (column: (typeof MEMBER_CSV_COLUMNS)[number]) => {
       const position = columns.indexOf(column)
       return position === -1 ? '' : (cells[position] ?? '').trim()
@@ -179,7 +179,7 @@ const prepareMemberImport = async (
     ])
 
     return {
-      line: index + 2,
+      line,
       name: name.success ? name.data : '',
       email: normalisedEmail,
       username: normalisedUsername,
