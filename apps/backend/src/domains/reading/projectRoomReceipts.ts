@@ -35,30 +35,32 @@ const projectRoomReceipts = async (trx: Transaction<Database>, { roomId }: { roo
   const staleIds = existing.filter((row) => !memberIds.has(row.user_id)).map((row) => row.id)
   if (staleIds.length > 0) await trx.deleteFrom('sync.room_receipt').where('id', 'in', staleIds).execute()
 
-  for (const member of members) {
-    const readSeq = member.read_seq ?? 0
-    const receivedSeq = member.received_seq ?? 0
-    const current = existingByUserId.get(member.user_id)
+  const desired = members.map((member) => ({
+    room_id: roomId,
+    workspace_id: member.workspace_id,
+    user_id: member.user_id,
+    read_seq: member.read_seq ?? 0,
+    received_seq: member.received_seq ?? 0,
+  }))
 
-    if (!current) {
-      await trx
-        .insertInto('sync.room_receipt')
-        .values({
-          room_id: roomId,
-          workspace_id: member.workspace_id,
-          user_id: member.user_id,
-          read_seq: readSeq,
-          received_seq: receivedSeq,
-        })
-        .onConflict((conflict) => conflict.columns(['room_id', 'user_id']).doNothing())
-        .execute()
-    } else if (current.read_seq !== readSeq || current.received_seq !== receivedSeq) {
-      await trx
-        .updateTable('sync.room_receipt')
-        .set({ read_seq: readSeq, received_seq: receivedSeq })
-        .where('id', '=', current.id)
-        .execute()
-    }
+  const missing = desired.filter((receipt) => !existingByUserId.has(receipt.user_id))
+  if (missing.length > 0) {
+    await trx
+      .insertInto('sync.room_receipt')
+      .values(missing)
+      .onConflict((conflict) => conflict.columns(['room_id', 'user_id']).doNothing())
+      .execute()
+  }
+
+  for (const receipt of desired) {
+    const current = existingByUserId.get(receipt.user_id)
+    if (!current || (current.read_seq === receipt.read_seq && current.received_seq === receipt.received_seq)) continue
+
+    await trx
+      .updateTable('sync.room_receipt')
+      .set({ read_seq: receipt.read_seq, received_seq: receipt.received_seq })
+      .where('id', '=', current.id)
+      .execute()
   }
 }
 
