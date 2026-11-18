@@ -10,6 +10,7 @@ import requestFileUpload from '../../../../src/domains/files/requestFileUpload.t
 import forwardMessage from '../../../../src/domains/forwarding/forwardMessage.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
 import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
+import editMessage from '../../../../src/domains/messages/editMessage.ts'
 import createPoll from '../../../../src/domains/polls/createPoll.ts'
 import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import updateRoom from '../../../../src/domains/rooms/updateRoom.ts'
@@ -180,6 +181,22 @@ describe('forwardMessage', () => {
     await expect(forward(jane, original.id, target.id, { content: 'Trip cancelled' })).rejects.toThrow(
       ForwardMismatchError,
     )
+  })
+
+  it('should refuse editing a copy, which would change what its original author said', async () => {
+    const { jane, target, original, forward } = await setUp()
+    const row = await forward(jane, original.id, target.id)
+
+    const edit = run((trx) =>
+      editMessage(trx, jane, {
+        messageId: row.message_id,
+        content: 'Trip cancelled',
+        editedAt: new Date(),
+        editBaseAt: null,
+      }),
+    )
+
+    await expect(edit).rejects.toBeInstanceOf(ForbiddenError)
   })
 
   it('should delete every copy when the original is deleted', async () => {

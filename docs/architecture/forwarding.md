@@ -31,7 +31,7 @@ The person forwarding must be able to read the source room and post in the targe
 
 ## Deleting
 
-Deleting the original deletes every copy in the same transaction, in order of id. Each copy shows "The original message was deleted", and admins can still read them in the archive. Editing the original leaves the copies as they were.
+Deleting the original deletes every copy in the same transaction, in order of id. Each copy shows "The original message was deleted", and admins can still read them in the archive. Editing the original leaves the copies as they were. A copy cannot be edited, since it shows who wrote the original.
 
 ## Route
 
