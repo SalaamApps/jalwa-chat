@@ -155,6 +155,8 @@ export type RoomTable = {
   last_seq: Generated<number>
   // The history period new messages go in. Empty until someone is first added from when they join.
   current_period_id: string | null
+  // For a support conversation, the person it is with
+  support_user_id: string | null
   created_by_user_id: string | null
 
   created_at: CreatedAt
@@ -602,6 +604,34 @@ export type ScheduledMessageTable = {
   updated_at: UpdatedAt
 }
 
+// One row per support conversation, for the admins' inbox. Waiting while the person spoke last.
+export type SupportConversationTable = {
+  id: Generated<string>
+  room_id: string
+  workspace_id: string
+  user_id: string
+
+  last_message_at: Date | null
+  waiting: Generated<boolean>
+}
+
+// A report about an admin's message, read by the organisation's owners over HTTP
+export type ContentReportTable = {
+  id: Generated<string>
+  organisation_id: string
+  workspace_id: string
+  room_id: string
+  message_id: string
+  reported_user_id: string
+  reporter_user_id: string
+
+  // What the message said when it was reported, never censored again
+  content: string
+  note: string | null
+
+  created_at: CreatedAt
+}
+
 export type PollTable = {
   id: string
   message_id: string
@@ -823,6 +853,8 @@ export type Database = {
   'app.stored_file': StoredFileTable
   'sync.attachment': AttachmentTable
   'sync.poll': PollTable
+  'sync.support_conversation': SupportConversationTable
+  'app.content_report': ContentReportTable
   'sync.scheduled_message': ScheduledMessageTable
   'sync.label_group': LabelGroupTable
   'sync.label': LabelTable

@@ -17,6 +17,7 @@ export const ACTION_TARGETS = {
   'member.link': 'workspace',
   'member.remove': 'workspace',
   'label.manage': 'workspace',
+  'support.open': 'workspace',
 
   'room.read_all': 'room',
   'room.edit': 'room',

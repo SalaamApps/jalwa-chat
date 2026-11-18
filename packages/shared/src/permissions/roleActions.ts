@@ -28,6 +28,7 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'member.link',
     'member.remove',
     'label.manage',
+    'support.open',
     'room.read_all',
     'room.edit',
     'room.label',
@@ -45,7 +46,7 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'todo.respond',
     'todo.review_any',
   ],
-  [WorkspaceRole.member]: [],
+  [WorkspaceRole.member]: ['support.open'],
 } as const satisfies Record<WorkspaceRole, readonly Action[]>
 
 // A room role's actions apply to that room only
