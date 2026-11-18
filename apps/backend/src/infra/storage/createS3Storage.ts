@@ -14,6 +14,10 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import type { FileStorage } from './FileStorage.ts'
 
 export const SIGNED_URL_LIFETIME_SECONDS = 5 * 60 // 5 mins
+// Calls to storage can run inside a database transaction, so one that hangs must fail rather than hold its connection
+const STORAGE_CONNECTION_TIMEOUT_MS = 5 * 1000 // 5 secs
+// The backend only checks and removes files, which are small requests. The SDK tries three times.
+const STORAGE_REQUEST_TIMEOUT_MS = 5 * 1000 // 5 secs
 
 type CreateS3Storage = {
   endpoint?: string
@@ -47,7 +51,18 @@ const createS3Storage = ({
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
   } as const
-  const client = new S3Client({ endpoint, region, credentials, forcePathStyle, ...checksums })
+  const client = new S3Client({
+    endpoint,
+    region,
+    credentials,
+    forcePathStyle,
+    ...checksums,
+    requestHandler: {
+      connectionTimeout: STORAGE_CONNECTION_TIMEOUT_MS,
+      requestTimeout: STORAGE_REQUEST_TIMEOUT_MS,
+      throwOnRequestTimeout: true,
+    },
+  })
   const signingClient = new S3Client({
     endpoint: publicEndpoint ?? endpoint,
     region,
