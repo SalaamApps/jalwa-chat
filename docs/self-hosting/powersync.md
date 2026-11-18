@@ -62,6 +62,8 @@ Add a scheduled task to the PowerSync application in Coolify, with the schedule 
 node service/lib/entry.js compact
 ```
 
+The local stack in `compose.yaml` does the same with a `powersync-compact` service, which runs it every hour.
+
 ## Limits
 
 A device may hold up to 1,000 buckets. A member gets one per room they read, so someone in more than about 990 rooms cannot sync at all. Raise the limits in `powersync/service.yaml` before anyone gets near them:

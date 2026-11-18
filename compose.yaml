@@ -79,6 +79,26 @@ services:
       powersync-storage:
         condition: service_healthy
 
+  # Compacts PowerSync's buckets every hour, as a scheduled task does in production, so a deleted message's text
+  # leaves PowerSync's storage and a device syncing from scratch downloads less
+  powersync-compact:
+    build: powersync
+    restart: unless-stopped
+    entrypoint: ['sh', '-c']
+    command: ['while true; do sleep 3600; node service/lib/entry.js compact; done']
+    environment:
+      PS_DATA_SOURCE_URI: postgres://postgres:postgres@postgres:5432/jalwa
+      PS_DATA_SOURCE_SSLMODE: disable
+      PS_STORAGE_SOURCE_URI: postgres://postgres:postgres@powersync-storage:5432/powersync
+      PS_STORAGE_SSLMODE: disable
+      PS_JWKS_URI: http://backend:3000/sync/jwks.json
+      PS_API_TOKEN: dev-token-do-not-use-in-production
+    healthcheck:
+      disable: true
+    depends_on:
+      powersync:
+        condition: service_started
+
   # Where PowerSync keeps its buckets
   powersync-storage:
     image: postgres:18.7-alpine
