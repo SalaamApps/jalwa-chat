@@ -123,4 +123,4 @@ Deleting a message removes its poll, the poll's votes and its pin.
 
 `PUT /rooms/:id/read-cursor` sets `{ readSeq, receivedSeq?, threadId? }`.
 
-`sync.room_receipt` holds one row per active member of a room, with how far they have read and received it, for the ticks beside a message. `projectRoomReceipts` recomputes a room's receipts from the cursors and writes only rows that changed. A background job runs it for a room at most every few seconds, never once per cursor update, since everyone in the room downloads each change.
+`sync.room_receipt` holds one row per active member of a room, with how far they have read and received it, for the ticks beside a message. `projectRoomReceipts` recomputes a room's receipts from the cursors and writes only rows that changed. A background job runs it for a room at most every few seconds, never once per cursor update, since everyone in the room downloads each change. Members of a broadcast room who cannot post there do not receive receipts.

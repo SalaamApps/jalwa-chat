@@ -42,11 +42,13 @@ const subscription = await db.syncStream('room_receipts', { room_id: roomId }).s
 subscription.unsubscribe()
 ```
 
-It sends a room's receipts to a reader whose `room_reader` row has `sees_receipts`, and to anyone who runs the room's workspace. Anyone else gets nothing, whatever room id they pass.
+It sends a room's receipts to a reader whose `room_reader` row has `sees_receipts`, and to anyone who runs the room's workspace. Every reader has `sees_receipts` except members of a broadcast room who cannot post in it. Anyone else gets nothing, whatever room id they pass.
 
 ### Changing the streams
 
 Deploying a changed `sync-config.yaml` makes every device download everything again, so add a table to the config in the same release as the table, and do not add streams in case they are needed later.
+
+A new nullable column on a synced table needs no config change, since the streams select `*`. PowerSync does not replicate the table again: rows written after the migration carry the column, and older rows show it empty on devices until they are next written. So a new column must mean the same thing empty as it does for existing rows, or the release must touch the config to make devices download everything again.
 
 The integration test `tests/integration/sync/syncConfig.test.ts` checks that every table and column the config names exists, that every table in the `sync` schema is read by some stream, and that each has an `id` column. `npx powersync@0.10.3 validate --validate-only=sync-config` checks the config against a running instance.
 

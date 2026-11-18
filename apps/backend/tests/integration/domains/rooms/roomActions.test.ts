@@ -64,6 +64,32 @@ describe('updateRoom', () => {
     expect(updated.post_permission).toBe(RoomPostPermission.admins)
   })
 
+  it('should stop members of a broadcast room seeing receipts, while its admins still do, and undo it', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const [member, roomAdmin] = await Promise.all([addMember(), addMember()])
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId, roomAdmin.userId],
+    })
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: roomAdmin.userId, admin: true }))
+    const readSeesReceipts = async () =>
+      Object.fromEntries(
+        (
+          await testDatabase.db
+            .selectFrom('sync.room_reader')
+            .select(['user_id', 'sees_receipts'])
+            .where('room_id', '=', room.id)
+            .execute()
+        ).map((row) => [row.user_id, row.sees_receipts]),
+      )
+
+    await run((trx) => updateRoom(trx, ownerActor, { roomId: room.id, postPermission: RoomPostPermission.admins }))
+    expect(await readSeesReceipts()).toEqual({ [member.userId]: false, [roomAdmin.userId]: true })
+
+    await run((trx) => updateRoom(trx, ownerActor, { roomId: room.id, postPermission: RoomPostPermission.everyone }))
+    expect(await readSeesReceipts()).toEqual({ [member.userId]: true, [roomAdmin.userId]: true })
+  })
+
   it('should refuse a member', async () => {
     const { workspace, ownerActor, addMember, reload } = await setUp()
     const member = await addMember()

@@ -5,6 +5,7 @@ import type { Transaction } from 'kysely'
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
 import findRoomTargetOrFail from './findRoomTargetOrFail.ts'
 
@@ -37,6 +38,8 @@ const updateRoom = async (trx: Transaction<Database>, actor: Actor, { roomId, ..
     .returningAll()
     .executeTakeFirstOrThrow()
 
+  // Readers of a room made a broadcast stop seeing receipts, and the reverse
+  await projectRoomReaders(trx, { roomId })
   await projectUserRooms(trx, { roomId })
 
   await recordAuditEvent(trx, {
