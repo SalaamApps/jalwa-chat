@@ -7,14 +7,12 @@ import enqueue from '../enqueue.ts'
 import defineJobKind from '../JobKind.ts'
 import sendEmailJob from './sendEmailJob.ts'
 
-// The local hour the digest goes out, in the person's time zone
+// The local hour from which the digest goes out, in the person's time zone
 const DIGEST_HOUR = '08'
-// Less than a day, so a digest that went out a little late does not push the next one to the day after
-const RESEND_AFTER_HOURS = 20
 
 /**
- * Every hour: emails a daily digest of unread messages to everyone who asked for one, where it is now 08:00 in their
- * time zone: their most recently used device's, else their first workspace's. Someone with nothing unread gets no
+ * Every hour: emails a daily digest of unread messages to everyone who asked for one, the first time it runs from
+ * 08:00 on each day in their time zone: their most recently used device's, else their first workspace's. Someone with nothing unread gets no
  * email. Each email is its own job, added with the record that it went out, so it goes once.
  */
 const sendDigestsJob = defineJobKind({
@@ -29,7 +27,8 @@ const sendDigestsJob = defineJobKind({
     const people = await db
       .selectFrom('sync.user_preference')
       .innerJoin('app.user', 'app.user.id', 'sync.user_preference.user_id')
-      .select(['app.user.id', 'app.user.email'])
+      .leftJoin('app.digest_sent', 'app.digest_sent.user_id', 'app.user.id')
+      .select(['app.user.id', 'app.user.email', 'app.digest_sent.sent_at'])
       .select((eb) => [
         eb
           .selectFrom('app.device')
@@ -50,24 +49,16 @@ const sendDigestsJob = defineJobKind({
       .where('sync.user_preference.digest', '=', DigestFrequency.daily)
       .where('app.user.email', 'is not', null)
       .where('app.user.deleted_at', 'is', null)
-      .where((eb) =>
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom('app.digest_sent')
-              .select('app.digest_sent.user_id')
-              .whereRef('app.digest_sent.user_id', '=', 'app.user.id')
-              .where('app.digest_sent.sent_at', '>', sql<Date>`now() - make_interval(hours => ${RESEND_AFTER_HOURS})`),
-          ),
-        ),
-      )
       .execute()
 
     const now = new Date()
     for (const person of people) {
       const timeZone = person.device_time_zone ?? person.workspace_time_zone ?? 'UTC'
+      // From 08:00 on, once each local day, so a run that starts after 09:00 still sends that day's digest
+      const localDate = (at: Date) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(at)
       const hour = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now)
-      if (hour !== DIGEST_HOUR || !person.email) continue
+      if (hour < DIGEST_HOUR || !person.email) continue
+      if (person.sent_at && localDate(person.sent_at) === localDate(now)) continue
 
       const rooms = await findUnreadByRoom(db, person.id)
       if (rooms.length === 0) continue

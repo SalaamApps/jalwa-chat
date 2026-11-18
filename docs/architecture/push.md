@@ -54,7 +54,7 @@ A reminder whose time moved later adds itself again for the new time. One whose 
 
 ## The email digest
 
-Someone whose `digest` preference is `daily` gets an email at 08:00 in their time zone, from their most recently used device or else their first workspace: how many messages they have not read in each room, up to 10 rooms, most first. It counts only messages they can read, and leaves out their own, deleted ones, thread replies, those of people they hid, and rooms whose notification level is `none`. Nothing unread means no email. The hourly `send_digests` job sends it, once a day.
+Someone whose `digest` preference is `daily` gets an email each day, the first time the hourly job runs from 08:00 in their time zone, from their most recently used device or else their first workspace: how many messages they have not read in each room, up to 10 rooms, most first. It counts only messages they can read, and leaves out their own, deleted ones, thread replies, those of people they hid, and rooms whose notification level is `none`. Nothing unread means no email. The hourly `send_digests` job sends it once per local day, so a run that starts late still sends that day's.
 
 ## On the phone
 

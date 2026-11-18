@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
 import saveMessage from '../../../../src/domains/preferences/saveMessage.ts'
+import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setReadCursor, { makeReadCursorId } from '../../../../src/domains/reading/setReadCursor.ts'
 import createTodo from '../../../../src/domains/todos/createTodo.ts'
 import setWorkspaceQuietHours from '../../../../src/domains/workspaces/setWorkspaceQuietHours.ts'
@@ -108,6 +109,25 @@ describe('reminders', () => {
 
     await save(new Date(Date.now() - 1000))
     expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([janeDevice.token])
+  })
+
+  it('should not remind someone of a saved message in a room they were removed from since', async () => {
+    const { ownerActor, room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
+    await addTestDevice(testDatabase.db, jane.userId)
+    const message = await postTestMessage(testDatabase.db, sam, { roomId: room.id, content: 'Secret plans' })
+    const savedId = makeKeyedId('saved_message', jane.userId, message.id)
+    await run((trx) =>
+      saveMessage(trx, jane, {
+        id: savedId,
+        messageId: message.id,
+        remindAt: new Date(Date.now() - 1000),
+        savedAt: new Date(),
+      }),
+    )
+
+    await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: jane.userId }))
+
+    expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([])
   })
 })
 
