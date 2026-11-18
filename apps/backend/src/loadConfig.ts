@@ -20,6 +20,12 @@ const ConfigSchema = z.object({
   S3_FORCE_PATH_STYLE: z.stringbool().default(true),
   // Creates the bucket on start if it is missing. For local development.
   S3_CREATE_BUCKET: z.stringbool().default(false),
+  // Where the app reaches PowerSync, given to it with each token
+  POWERSYNC_URL: z.url().optional(),
+  // An Ed25519 private key as a JWK, which signs the tokens devices give PowerSync. Make one with
+  // `npm run generate-powersync-key -w @jalwa/backend`. PowerSync checks tokens against /sync/jwks.json.
+  POWERSYNC_PRIVATE_KEY: z.string().min(1).optional(),
+  POWERSYNC_AUDIENCE: z.string().min(1).default('powersync'),
   // The oldest upload schema the backend accepts. An app below it is asked to update and keeps its queue until then.
   MIN_UPLOAD_SCHEMA_VERSION: z.coerce.number().int().positive().default(1),
   // Set on the hosted service only. Turns on the /provisioning routes, which accept this key and nothing else.

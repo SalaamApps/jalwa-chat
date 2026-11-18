@@ -1,9 +1,11 @@
 import createApp from '../../src/http/app.ts'
+import createPowerSyncTokens from '../../src/infra/powersync/createPowerSyncTokens.ts'
 import runJobs from '../../src/jobs/runJobs.ts'
 import loadConfig from '../../src/loadConfig.ts'
 import createRecordingMailer from './createRecordingMailer.ts'
 import createTestStorage from './createTestStorage.ts'
 import type { TestDatabase } from './setupTestDatabase.ts'
+import { TEST_POWERSYNC_PRIVATE_KEY } from './testPowerSyncKey.ts'
 import { TEST_SECRET_KEY } from './testSecretKey.ts'
 
 const TEST_SETTINGS = {
@@ -14,6 +16,7 @@ const TEST_SETTINGS = {
   S3_BUCKET: 'unused-in-tests',
   S3_ACCESS_KEY_ID: 'unused',
   S3_SECRET_ACCESS_KEY: 'unused',
+  POWERSYNC_URL: 'http://localhost:8080',
 }
 
 type RequestOptions = {
@@ -34,7 +37,8 @@ const createTestApp = (testDatabase: TestDatabase, { settings = {} }: CreateTest
   const config = loadConfig({ ...TEST_SETTINGS, DATABASE_URL: testDatabase.url, ...settings })
   const mailer = createRecordingMailer()
   const storage = createTestStorage()
-  const app = createApp({ config, db: testDatabase.db, mailer, storage })
+  const powerSyncTokens = createPowerSyncTokens({ privateKey: TEST_POWERSYNC_PRIVATE_KEY, audience: 'powersync' })
+  const app = createApp({ config, db: testDatabase.db, mailer, storage, powerSyncTokens })
 
   const request = (method: string, path: string, { body, token, headers = {} }: RequestOptions = {}) => {
     const allHeaders: Record<string, string> = { 'Content-Type': 'application/json', ...headers }

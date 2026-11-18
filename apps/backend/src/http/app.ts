@@ -4,6 +4,7 @@ import type { Kysely } from 'kysely'
 import type { Config } from '../loadConfig.ts'
 import type { Database } from '../database/types.ts'
 import type { Mailer } from '../infra/mailer/Mailer.ts'
+import type { PowerSyncTokens } from '../infra/powersync/createPowerSyncTokens.ts'
 import type { FileStorage } from '../infra/storage/FileStorage.ts'
 import errorToResponse from './errorToResponse.ts'
 import auth from './routes/auth.ts'
@@ -25,13 +26,15 @@ export type AppDependencies = {
   db: Kysely<Database>
   mailer: Mailer
   storage: FileStorage
+  // Unset when POWERSYNC_PRIVATE_KEY is, and the token routes do not exist
+  powerSyncTokens: PowerSyncTokens | null
 }
 
 export type AppEnv = {
   Variables: AppDependencies
 }
 
-const createApp = ({ config, db, mailer, storage }: AppDependencies) => {
+const createApp = ({ config, db, mailer, storage, powerSyncTokens }: AppDependencies) => {
   const app = new Hono<AppEnv>()
 
   app.use(async (c, next) => {
@@ -39,6 +42,7 @@ const createApp = ({ config, db, mailer, storage }: AppDependencies) => {
     c.set('db', db)
     c.set('mailer', mailer)
     c.set('storage', storage)
+    c.set('powerSyncTokens', powerSyncTokens)
     await next()
   })
 

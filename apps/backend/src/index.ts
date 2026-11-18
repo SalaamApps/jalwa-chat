@@ -5,6 +5,7 @@ import createDatabase from './database/createDatabase.ts'
 import migrateToLatest from './database/migrateToLatest.ts'
 import createApp from './http/app.ts'
 import createSmtpMailer from './infra/mailer/createSmtpMailer.ts'
+import createPowerSyncTokens from './infra/powersync/createPowerSyncTokens.ts'
 import createS3Storage from './infra/storage/createS3Storage.ts'
 import ensureRecurringJobs from './jobs/ensureRecurringJobs.ts'
 import startWorker from './jobs/startWorker.ts'
@@ -25,7 +26,12 @@ const { storage, ensureBucket } = createS3Storage({
 })
 if (config.S3_CREATE_BUCKET) await ensureBucket()
 
-const app = createApp({ config, db, mailer, storage })
+const powerSyncTokens = config.POWERSYNC_PRIVATE_KEY
+  ? createPowerSyncTokens({ privateKey: config.POWERSYNC_PRIVATE_KEY, audience: config.POWERSYNC_AUDIENCE })
+  : null
+if (!powerSyncTokens) console.warn('[SERVER] POWERSYNC_PRIVATE_KEY is not set, so devices cannot connect to PowerSync')
+
+const app = createApp({ config, db, mailer, storage, powerSyncTokens })
 
 await ensureRecurringJobs(db)
 const stopWorker = startWorker({ db, mailer, storage })
