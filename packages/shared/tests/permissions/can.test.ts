@@ -90,6 +90,7 @@ const EXPECTED: Record<
   'label.manage': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'room.read_all': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'room.edit': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
+  'room.delete': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'room.label': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'room.add_member': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'room.remove_member': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },

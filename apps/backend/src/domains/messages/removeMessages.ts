@@ -1,4 +1,4 @@
-import { MessageRevisionReason } from '@jalwa/shared/messages'
+import type { MessageRevisionReason } from '@jalwa/shared/messages'
 import type { Transaction } from 'kysely'
 
 import type { Database, Message } from '../../database/types.ts'
@@ -10,7 +10,11 @@ import deleteMessageParts from './deleteMessageParts.ts'
  * archived then, so it is not archived again. Replies and forwarded copies stay and must allow for the message being
  * gone. The caller holds the messages' row locks.
  */
-const removeMessages = async (trx: Transaction<Database>, messages: Message[]) => {
+const removeMessages = async (
+  trx: Transaction<Database>,
+  messages: Message[],
+  { reason }: { reason: MessageRevisionReason.expired | MessageRevisionReason.roomDeleted },
+) => {
   if (messages.length === 0) return
   const messageIds = messages.map((message) => message.id)
 
@@ -30,7 +34,7 @@ const removeMessages = async (trx: Transaction<Database>, messages: Message[]) =
           room_id: message.room_id,
           author_user_id: message.author_user_id,
           content: message.content,
-          reason: MessageRevisionReason.expired,
+          reason,
           revised_by_user_id: null,
           stored_file_ids: attachments
             .filter((attachment) => attachment.message_id === message.id)

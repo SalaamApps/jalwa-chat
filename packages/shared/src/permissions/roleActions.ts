@@ -31,6 +31,7 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'support.open',
     'room.read_all',
     'room.edit',
+    'room.delete',
     'room.label',
     'room.add_member',
     'room.remove_member',

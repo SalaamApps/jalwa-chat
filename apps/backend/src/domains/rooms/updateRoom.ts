@@ -31,6 +31,8 @@ export type UpdateRoomPayload = {
 const updateRoom = async (trx: Transaction<Database>, actor: Actor, { roomId, ...changes }: UpdateRoomPayload) => {
   const { room, target } = await findRoomTargetOrFail(trx, roomId)
   assertCan(actor, 'room.edit', target)
+  // Choosing the day a room deletes itself is deleting it, which only people who run the workspace may
+  if (changes.deleteAt !== undefined) assertCan(actor, 'room.delete', target)
   assertValidRoomDeletion(room.kind, changes)
   const turnsOnAutoDelete = !room.auto_delete_hours && Boolean(changes.autoDeleteHours)
   const allowForwarding = changes.allowForwarding ?? (turnsOnAutoDelete ? false : undefined)

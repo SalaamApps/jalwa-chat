@@ -1,3 +1,4 @@
+import { MessageRevisionReason } from '@jalwa/shared/messages'
 import { z } from 'zod'
 
 import removeMessages from '../../domains/messages/removeMessages.ts'
@@ -31,7 +32,7 @@ const removeExpiredMessagesJob = defineJobKind({
           .forUpdate()
           .skipLocked()
           .execute()
-        await removeMessages(trx, messages)
+        await removeMessages(trx, messages, { reason: MessageRevisionReason.expired })
         return messages.length
       })
       if (removed < BATCH_SIZE) return

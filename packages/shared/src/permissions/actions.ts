@@ -21,6 +21,7 @@ export const ACTION_TARGETS = {
 
   'room.read_all': 'room',
   'room.edit': 'room',
+  'room.delete': 'room',
   'room.label': 'room',
   'room.add_member': 'room',
   'room.remove_member': 'room',

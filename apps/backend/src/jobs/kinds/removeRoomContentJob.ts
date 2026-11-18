@@ -1,3 +1,4 @@
+import { MessageRevisionReason } from '@jalwa/shared/messages'
 import { z } from 'zod'
 
 import removeMessages from '../../domains/messages/removeMessages.ts'
@@ -35,7 +36,7 @@ const removeRoomContentJob = defineJobKind({
           .limit(BATCH_SIZE)
           .forUpdate()
           .execute()
-        await removeMessages(trx, messages)
+        await removeMessages(trx, messages, { reason: MessageRevisionReason.roomDeleted })
         return messages.length
       })
       if (removed < BATCH_SIZE) break

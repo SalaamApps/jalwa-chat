@@ -75,7 +75,7 @@ Each row a room's streams send carries `room_period_id`: messages, room events, 
 
 A room can keep each message for a set time, `autoDeleteHours`, from 1 hour to a year. A message posted while the setting is on gets an `expires_at`, so changing the setting applies to messages posted from then on. Every minute, the `remove_expired_messages` job archives each message past its time and removes its row outright, with its reactions, files, poll, pin, task and people's saves. Replies, threads and forwarded copies stay, and must allow for the message being gone. Turning auto-delete on also turns forwarding out of the room off, unless the same change turns it on.
 
-A room can also delete itself on a chosen day, `deleteAt`. Every minute, the `delete_due_rooms` job deletes each room whose day has come. Deleting a room takes it off every room list and device in one transaction: its sources, member rows, reader rows and room list entries all go. Then the `remove_room_content` job archives and removes its messages in batches of 500, and the rest of what is kept by room. Admins can still read what it said in the archive.
+A room can also delete itself on a chosen day, `deleteAt`. Choosing the day is deleting the room, so it takes `room.delete`, which only people who run the workspace have, not the room's admins. Every minute, the `delete_due_rooms` job deletes each room whose day has come. Deleting a room takes it off every room list and device in one transaction: its sources, member rows, reader rows and room list entries all go. Then the `remove_room_content` job archives and removes its messages in batches of 500, and the rest of what is kept by room. Admins can still read what it said in the archive, marked `room_deleted`.
 
 A support conversation can have neither, since reports are copied into it. Both settings are copied onto each person's room list entry, so the app can say when messages and the room go.
 
@@ -98,15 +98,15 @@ Every projection works out what the rows should be and writes only the differenc
 
 ## Routes
 
-| Route                               | Action               | Who may call it                        |
-| ----------------------------------- | -------------------- | -------------------------------------- |
-| `POST /workspaces/:id/rooms`        | `room.create`        | Workspace admins                       |
-| `PATCH /rooms/:id`                  | `room.edit`          | Workspace admins and the room's admins |
-| `POST /rooms/:id/members`           | `room.add_member`    | Workspace admins and the room's admins |
-| `DELETE /rooms/:id/members/:userId` | `room.remove_member` | Workspace admins and the room's admins |
-| `PUT /rooms/:id/admins/:userId`     | `room.set_admin`     | Workspace admins and the room's admins |
-| `DELETE /rooms/:id/admins/:userId`  | `room.set_admin`     | Workspace admins and the room's admins |
-| `POST /rooms/:id/leave`             | `room.leave`         | Members                                |
+| Route                               | Action                                           | Who may call it                        |
+| ----------------------------------- | ------------------------------------------------ | -------------------------------------- |
+| `POST /workspaces/:id/rooms`        | `room.create`                                    | Workspace admins                       |
+| `PATCH /rooms/:id`                  | `room.edit`, and `room.delete` to set `deleteAt` | Workspace admins and the room's admins |
+| `POST /rooms/:id/members`           | `room.add_member`                                | Workspace admins and the room's admins |
+| `DELETE /rooms/:id/members/:userId` | `room.remove_member`                             | Workspace admins and the room's admins |
+| `PUT /rooms/:id/admins/:userId`     | `room.set_admin`                                 | Workspace admins and the room's admins |
+| `DELETE /rooms/:id/admins/:userId`  | `room.set_admin`                                 | Workspace admins and the room's admins |
+| `POST /rooms/:id/leave`             | `room.leave`                                     | Members                                |
 
 `POST /rooms/:id/members` takes the people to add and what they can read:
 

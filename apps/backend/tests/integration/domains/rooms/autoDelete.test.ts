@@ -4,11 +4,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
 import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
+import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
 import updateRoom from '../../../../src/domains/rooms/updateRoom.ts'
+import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import ValidationError from '../../../../src/errors/ValidationError.ts'
 import deleteDueRoomsJob from '../../../../src/jobs/kinds/deleteDueRoomsJob.ts'
 import removeExpiredMessagesJob from '../../../../src/jobs/kinds/removeExpiredMessagesJob.ts'
 import removeRoomContentJob from '../../../../src/jobs/kinds/removeRoomContentJob.ts'
+import loadActor from '../../../../src/permissions/loadActor.ts'
 import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
 import createTestStorage from '../../../harness/createTestStorage.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
@@ -158,10 +161,21 @@ describe('rooms that delete themselves', () => {
     expect(await countRows('sync.message_reaction', message.id)).toBe(0)
     const archive = await testDatabase.db
       .selectFrom('app.message_revision')
-      .select('content')
+      .select(['content', 'reason'])
       .where('message_id', '=', message.id)
       .execute()
-    expect(archive).toEqual([{ content: 'Last words' }])
+    expect(archive).toEqual([{ content: 'Last words', reason: MessageRevisionReason.roomDeleted }])
+  })
+
+  it('should let only people who run the workspace choose the day, not the room admins', async () => {
+    const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    await run((trx) => setRoomAdmin(trx, ownerActor, { roomId: room.id, userId: jane.userId, admin: true }))
+    const roomAdmin = await loadActor(testDatabase.db, jane.userId)
+
+    await expect(
+      run((trx) => updateRoom(trx, roomAdmin, { roomId: room.id, deleteAt: new Date(Date.now() + 60 * 60 * 1000) })),
+    ).rejects.toBeInstanceOf(ForbiddenError)
+    await run((trx) => updateRoom(trx, roomAdmin, { roomId: room.id, name: 'Year 7A' }))
   })
 
   it('should leave a room whose day was moved later', async () => {

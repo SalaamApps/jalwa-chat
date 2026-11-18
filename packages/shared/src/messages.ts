@@ -9,6 +9,7 @@ export enum MessageRevisionReason {
   edited = 'edited',
   deleted = 'deleted',
   expired = 'expired',
+  roomDeleted = 'room_deleted',
 }
 
 // What the app shows for a file. On a synced table, so it only grows: an unknown kind shows as a plain file.
