@@ -272,6 +272,26 @@ describe('private replies in a task thread', () => {
   })
 })
 
+describe('forwarding a task', () => {
+  it('should refuse it, since its answers belong to the room it was sent in', async () => {
+    const { workspace, ownerActor, tess, sendTask } = await setUp()
+    const { message } = await sendTask(tess)
+    const otherRoom = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id, name: 'Staff' })
+
+    await expect(
+      run((trx) =>
+        forwardMessage(trx, ownerActor, {
+          forwardId: crypto.randomUUID(),
+          messageId: crypto.randomUUID(),
+          roomId: otherRoom.id,
+          sourceMessageId: message.id,
+          clientCreatedAt: new Date(),
+        }),
+      ),
+    ).rejects.toThrow(ForwardNotAllowedError)
+  })
+})
+
 describe('responses and reviews', () => {
   it('should mark a task done for the person, with the later time winning', async () => {
     const { tess, sam, sendTask } = await setUp()

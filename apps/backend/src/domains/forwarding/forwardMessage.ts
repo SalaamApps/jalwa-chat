@@ -28,7 +28,7 @@ export type ForwardMessage = {
 /**
  * Forwards a copy of a message into another room. The backend builds the copy from the original and refuses one whose
  * text differs, so nobody can forge "Forwarded from" someone. The copy keeps the first original's author and time
- * when the source is itself a forward, and shares the original's files. Polls, task replies, support conversations,
+ * when the source is itself a forward, and shares the original's files. Polls, tasks, task replies, support conversations,
  * linked accounts' messages and rooms that turn forwarding off cannot be forwarded, nor can anything leave its
  * organisation.
  */
@@ -52,12 +52,13 @@ const forwardMessage = async (
   if (sourceRow.thread_user_id) throw new ForwardNotAllowedError()
   assertCan(actor, 'room.read', sourceTarget, options)
 
-  const [source, sourceRoom, targetRoom, sourceForward, sourcePoll] = await Promise.all([
+  const [source, sourceRoom, targetRoom, sourceForward, sourcePoll, sourceTodo] = await Promise.all([
     trx.selectFrom('sync.message').selectAll().where('id', '=', sourceMessageId).executeTakeFirstOrThrow(),
     trx.selectFrom('app.room').selectAll().where('id', '=', sourceTarget.roomId).executeTakeFirstOrThrow(),
     trx.selectFrom('app.room').selectAll().where('id', '=', roomId).where('deleted_at', 'is', null).executeTakeFirst(),
     trx.selectFrom('sync.message_forward').selectAll().where('message_id', '=', sourceMessageId).executeTakeFirst(),
     trx.selectFrom('sync.poll').select('id').where('message_id', '=', sourceMessageId).executeTakeFirst(),
+    trx.selectFrom('sync.todo').select('id').where('message_id', '=', sourceMessageId).executeTakeFirst(),
   ])
 
   const sourceAuthorIsLinked = await trx
@@ -74,6 +75,7 @@ const forwardMessage = async (
     sourceRoom.kind !== RoomKind.support &&
     sourceRoom.allow_forwarding &&
     !sourcePoll &&
+    !sourceTodo &&
     !sourceAuthorIsLinked
   if (!isForwardable) throw new ForwardNotAllowedError()
   if (content !== undefined && content !== source.content) throw new ForwardMismatchError()
