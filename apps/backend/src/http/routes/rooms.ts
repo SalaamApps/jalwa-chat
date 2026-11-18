@@ -15,6 +15,7 @@ import setReadCursor, { makeReadCursorId } from '../../domains/reading/setReadCu
 import postMessage from '../../domains/messages/postMessage.ts'
 import addRoomMembers from '../../domains/rooms/addRoomMembers.ts'
 import leaveRoom from '../../domains/rooms/leaveRoom.ts'
+import openRoom from '../../domains/rooms/openRoom.ts'
 import removeRoomMember from '../../domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../domains/rooms/setRoomAdmin.ts'
 import updateRoom from '../../domains/rooms/updateRoom.ts'
@@ -94,6 +95,13 @@ const rooms = new Hono<ActorEnv>()
     const room = await c.var.db.transaction().execute((trx) => updateRoom(trx, c.var.actor, { roomId, ...input }))
 
     return c.json({ room })
+  })
+  .post('/:roomId/open', async (c) => {
+    const roomId = parseIdParam(c, 'roomId', 'room')
+
+    await c.var.db.transaction().execute((trx) => openRoom(trx, c.var.actor, { roomId }))
+
+    return c.body(null, 204)
   })
   .post('/:roomId/members', async (c) => {
     const roomId = parseIdParam(c, 'roomId', 'room')

@@ -2,6 +2,7 @@ import { MessageRevisionReason } from '@jalwa/shared/messages'
 import type { Transaction } from 'kysely'
 
 import type { Database, Message } from '../../database/types.ts'
+import projectRoomSummary from '../projections/projectRoomSummary.ts'
 import deleteMessageParts from './deleteMessageParts.ts'
 
 /**
@@ -34,12 +35,14 @@ const blankMessage = async (
 
   await deleteMessageParts(trx, [message.id])
 
-  return trx
+  const blanked = await trx
     .updateTable('sync.message')
     .set({ content: '', deleted_at: new Date() })
     .where('id', '=', message.id)
     .returningAll()
     .executeTakeFirstOrThrow()
+  if (!message.thread_id) await projectRoomSummary(trx, message.room_id)
+  return blanked
 }
 
 export default blankMessage

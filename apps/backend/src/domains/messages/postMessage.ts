@@ -13,6 +13,7 @@ import enqueue from '../../jobs/enqueue.ts'
 import pushMessageJob from '../../jobs/kinds/pushMessageJob.ts'
 import remindImportantJob, { IMPORTANT_REMINDER_AFTER_MS } from '../../jobs/kinds/remindImportantJob.ts'
 import loadActor from '../../permissions/loadActor.ts'
+import projectRoomSummary from '../projections/projectRoomSummary.ts'
 import recordMentions from '../mentions/recordMentions.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
@@ -206,6 +207,7 @@ const postMessage = async (
     )
   }
   if (room.kind === RoomKind.support) await projectSupportConversation(trx, room)
+  if (!threadId) await projectRoomSummary(trx, roomId)
 
   return message
 }

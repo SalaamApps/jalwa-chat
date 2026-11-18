@@ -30,7 +30,7 @@ No stream names a role. Each reads rows the backend projects for the person, suc
 | `admin_content`                                                                        | The same tables for every room of each workspace they run, through their `admin_workspace` rows.                                                                                                                                                                                                 | One per workspace                                                                           |
 | `task_threads`, `task_threads_sent`, `task_threads_run`                                | Private replies in tasks' threads, with their files and reactions, and responses and reviews. See [Tasks](./tasks.md#how-threads-reach-devices).                                                                                                                                                 | One per workspace, per room someone sent a task in, and per room someone is a room admin of |
 | `label_definitions`, `organisation_labels`, `admin_state`, `admin_organisation_labels` | Label groups and labels, who has labels for admins only, and shared views. See [Labels](./labels.md#how-labels-reach-devices).                                                                                                                                                                   | One per workspace and one per organisation                                                  |
-| `admin_summary`                                                                        | One row per room with its newest message, for an admin's room list once a workspace limits what admins hold. Empty until that is built.                                                                                                                                                          | One per workspace                                                                           |
+| `admin_summary`                                                                        | One row per room with its newest message, for an admin's room list once a workspace limits what admins hold. Empty in other workspaces.                                                                                                                                                          | One per workspace                                                                           |
 | `room_receipts`                                                                        | How far each member has read a room. Subscribed on demand while the room is open.                                                                                                                                                                                                                | One per open room                                                                           |
 
 `me` and `my_state` have priority 1, so the room list arrives before any message.
@@ -91,3 +91,19 @@ Without the key, the backend still starts but logs a warning, and `/sync/token` 
 ### Changing the key
 
 Set a new `POWERSYNC_PRIVATE_KEY`, restart the backend, then restart PowerSync so it loads the new key set. Connections using a token signed with the old key fail their next check, and the app fetches a new token and reconnects.
+
+## Limiting what an admin's device holds
+
+Admins' devices hold every room of their workspace to start with, through `admin_content`. A workspace that is too much for a phone can limit that, with no change to the sync config, so no device downloads everything again:
+
+```http
+PUT /workspaces/:id/admin-devices
+{ "holdAll": false }
+```
+
+Only owners may, with `organisation.edit`, deciding from what devices report about their first sync and database size.
+
+- Turned off, `admin_workspace.holds_all` is false for the workspace's admins, which stops their workspace bucket. They get reader and task reply rows for the rooms they joined, as members do, and `room_summary` rows for every room, so the room list shows previews.
+- `POST /rooms/:id/open` brings a room an admin has not joined onto their devices, through its own bucket with its task replies, until 14 days after they last opened it. The hourly `expire_room_opens` job takes it off again. Only an admin of the room's workspace may open one, so a member added from when they joined cannot read earlier periods this way. Elsewhere the route changes nothing.
+- Each room's summary is recomputed when a message is posted, edited, deleted or removed outside a thread, and written only when it changed.
+- Turned on again, the summaries and opened rooms go, and the workspace bucket carries every room once more.

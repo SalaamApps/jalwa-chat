@@ -4,13 +4,15 @@ import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import getFirstPeriodId from '../rooms/getFirstPeriodId.ts'
+import findRoomOpeners from './findRoomOpeners.ts'
 import type { ProjectionScope } from './ProjectionScope.ts'
 
 /**
  * Recomputes what each member reads of their rooms, within the scope. Someone who reads a room in full gets a
  * room_reader row. Someone added from when they joined gets a member_period row for each history period from their
- * first. People who run the workspace get neither: they read every room through the workspace's own bucket, so a row
- * would send them each room twice.
+ * first. People who run the workspace get neither while their devices hold every room: they read every room through
+ * the workspace's own bucket, so a row would send them each room twice. Where the workspace limits that, they get rows
+ * for the rooms they joined and for those they opened lately.
  *
  * A reader sees receipts unless the room is a broadcast and they cannot post in it. Writes only the difference.
  */
@@ -30,7 +32,7 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
         ).map((room) => room.id)
   if (roomIds.length === 0) return
 
-  const [members, sources, periods, existingReaders, existingPeriods] = await Promise.all([
+  const [members, sources, periods, existingReaders, existingPeriods, openers] = await Promise.all([
     trx
       .selectFrom('sync.room_member')
       .leftJoin('sync.admin_workspace', (join) =>
@@ -47,7 +49,10 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
       ])
       .where('sync.room_member.room_id', 'in', roomIds)
       .where('sync.room_member.left_at', 'is', null)
-      .where('sync.admin_workspace.id', 'is', null)
+      // Admins whose devices hold every room read them through the workspace's bucket instead
+      .where((eb) =>
+        eb.or([eb('sync.admin_workspace.id', 'is', null), eb('sync.admin_workspace.holds_all', '=', false)]),
+      )
       .$if(Boolean(scope.userIds), (query) => query.where('sync.room_member.user_id', 'in', scope.userIds ?? []))
       .execute(),
     trx
@@ -74,6 +79,7 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
       .where('room_id', 'in', roomIds)
       .$if(Boolean(scope.userIds), (query) => query.where('user_id', 'in', scope.userIds ?? []))
       .execute(),
+    findRoomOpeners(trx, scope),
   ])
 
   const sourcesByMember = Map.groupBy(sources, (source) => `${source.user_id}:${source.room_id}`)
@@ -107,6 +113,12 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
         sees_receipts: seesReceipts,
       })
     }
+  }
+
+  // An admin who opened a room they have not joined reads it in full, as admins may
+  for (const opener of openers) {
+    if (desiredReaders.some((row) => row.room_id === opener.room_id && row.user_id === opener.user_id)) continue
+    desiredReaders.push({ room_id: opener.room_id, user_id: opener.user_id, sees_receipts: true })
   }
 
   const readerChanges = diffRows(existingReaders, desiredReaders, (row) => `${row.user_id}:${row.room_id}`)

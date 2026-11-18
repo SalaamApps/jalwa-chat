@@ -2,6 +2,7 @@ import { getRoomRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import findRoomOpeners from './findRoomOpeners.ts'
 import type { ProjectionScope } from './ProjectionScope.ts'
 
 type AccessRow = { id: string; user_id: string; room_id: string }
@@ -13,8 +14,8 @@ type AccessTable = 'sync.admin_room' | 'sync.task_sender_room'
  * - admin_room, for each member whose room role reviews tasks, so they read every thread of the room
  * - task_sender_room, for each member who has sent a task in the room, so they read their tasks' threads while there
  *
- * People who run the workspace get neither, since the workspace's bucket carries every thread. Writes only the
- * difference.
+ * People who run the workspace get neither while their devices hold every room, since the workspace's bucket carries
+ * every thread. Where it limits that, an admin who opened a room gets its admin_room row. Writes only the difference.
  */
 const projectTaskAccess = async (trx: Transaction<Database>, scope: ProjectionScope) => {
   if (scope.userIds?.length === 0) return
@@ -40,13 +41,27 @@ const projectTaskAccess = async (trx: Transaction<Database>, scope: ProjectionSc
     )
     .$if(Boolean(scope.userIds), (query) => query.where('user_id', 'in', scope.userIds ?? []))
     .where('left_at', 'is', null)
-    .where('runs_workspace', '=', false)
+    // Admins whose devices hold every room get every thread through the workspace's bucket
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('sync.admin_workspace')
+            .select('sync.admin_workspace.id')
+            .whereRef('sync.admin_workspace.user_id', '=', 'sync.room_member.user_id')
+            .whereRef('sync.admin_workspace.workspace_id', '=', 'sync.room_member.workspace_id')
+            .where('sync.admin_workspace.holds_all', '=', true),
+        ),
+      ),
+    )
     .execute()
+  const openers = await findRoomOpeners(trx, scope)
 
   const reviewerRoles = getRoomRolesAllowing('todo.review_any')
 
   await writeDifference(trx, 'sync.admin_room', scope, {
-    desired: members.filter((member) => reviewerRoles.includes(member.role)),
+    // An admin who opened a room they have not joined reads its task replies too
+    desired: [...members.filter((member) => reviewerRoles.includes(member.role)), ...openers],
   })
   await writeDifference(trx, 'sync.task_sender_room', scope, {
     desired: members.filter((member) => member.has_sent_task),

@@ -2,6 +2,7 @@ import type { MessageRevisionReason } from '@jalwa/shared/messages'
 import type { Transaction } from 'kysely'
 
 import type { Database, Message } from '../../database/types.ts'
+import projectRoomSummary from '../projections/projectRoomSummary.ts'
 import deleteMessageParts from './deleteMessageParts.ts'
 
 /**
@@ -48,6 +49,7 @@ const removeMessages = async (
   await trx.deleteFrom('sync.saved_message').where('message_id', 'in', messageIds).execute()
   await trx.deleteFrom('sync.message_forward').where('message_id', 'in', messageIds).execute()
   await trx.deleteFrom('sync.message').where('id', 'in', messageIds).execute()
+  for (const roomId of new Set(messages.map((message) => message.room_id))) await projectRoomSummary(trx, roomId)
 }
 
 export default removeMessages

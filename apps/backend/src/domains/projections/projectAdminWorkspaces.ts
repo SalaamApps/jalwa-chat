@@ -6,10 +6,18 @@ import type { Database } from '../../database/types.ts'
 
 /**
  * Recomputes the admin_workspace rows of one workspace: one for each active member whose role reads every room. A
- * guest whose end date has passed gets none.
+ * guest whose end date has passed gets none. Each says whether their devices hold every room, from the workspace's
+ * setting.
  * Writes only the difference, so calling it twice changes nothing the second time.
  */
 const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId }: { workspaceId: string }) => {
+  const workspace = await trx
+    .selectFrom('app.workspace')
+    .select('admins_hold_all')
+    .where('id', '=', workspaceId)
+    .executeTakeFirstOrThrow()
+  const holdsAll = workspace.admins_hold_all
+
   const admins = await trx
     .selectFrom('sync.workspace_member')
     .innerJoin('sync.organisation_member', (join) =>
@@ -31,7 +39,7 @@ const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId 
 
   const existing = await trx
     .selectFrom('sync.admin_workspace')
-    .select(['id', 'user_id'])
+    .select(['id', 'user_id', 'holds_all'])
     .where('workspace_id', '=', workspaceId)
     .execute()
 
@@ -43,6 +51,13 @@ const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId 
 
   if (staleIds.length > 0) await trx.deleteFrom('sync.admin_workspace').where('id', 'in', staleIds).execute()
 
+  const changedIds = existing
+    .filter((row) => adminUserIds.has(row.user_id) && row.holds_all !== holdsAll)
+    .map((row) => row.id)
+  if (changedIds.length > 0) {
+    await trx.updateTable('sync.admin_workspace').set({ holds_all: holdsAll }).where('id', 'in', changedIds).execute()
+  }
+
   if (missing.length > 0) {
     await trx
       .insertInto('sync.admin_workspace')
@@ -51,6 +66,7 @@ const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId 
           user_id: admin.user_id,
           workspace_id: workspaceId,
           organisation_id: admin.organisation_id,
+          holds_all: holdsAll,
         })),
       )
       // Another transaction projecting the same workspace may have added the row since it was read

@@ -24,6 +24,7 @@ import openSupportConversation from '../../domains/support/openSupportConversati
 import removeWorkspaceMember from '../../domains/members/removeWorkspaceMember.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
+import setAdminsHoldAll from '../../domains/workspaces/setAdminsHoldAll.ts'
 import setWorkspaceQuietHours from '../../domains/workspaces/setWorkspaceQuietHours.ts'
 import ValidationError from '../../errors/ValidationError.ts'
 import { EMAIL_MAX_LENGTH, REQUEST_BODY_MAX_BYTES, ROOM_AUTO_DELETE_HOURS_MAX } from '../../limits.ts'
@@ -196,6 +197,14 @@ const workspaces = new Hono<ActorEnv>()
 
     const url = await getArchivedFileDownloadUrl(c.var.db, c.var.actor, c.var.storage, { workspaceId, fileId })
     return c.json({ url })
+  })
+  .put('/:workspaceId/admin-devices', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const { holdAll } = await parseJson(c, z.object({ holdAll: z.boolean() }))
+
+    await c.var.db.transaction().execute((trx) => setAdminsHoldAll(trx, c.var.actor, { workspaceId, holdAll }))
+
+    return c.body(null, 204)
   })
   .put('/:workspaceId/quiet-hours', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

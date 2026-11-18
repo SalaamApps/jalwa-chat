@@ -51,6 +51,7 @@ const removeRoomContentJob = defineJobKind({
       await trx.deleteFrom('sync.room_summary').where('room_id', '=', roomId).execute()
       await trx.deleteFrom('app.room_label').where('room_id', '=', roomId).execute()
       await trx.deleteFrom('app.room_person_label').where('room_id', '=', roomId).execute()
+      await trx.deleteFrom('app.room_opened').where('room_id', '=', roomId).execute()
     })
   },
 })
