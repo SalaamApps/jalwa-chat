@@ -1,6 +1,8 @@
 import AppError from './AppError.ts'
 
 class InvalidLinkError extends AppError {
+  override readonly status = 409
+
   constructor() {
     super(
       'invalid_link',

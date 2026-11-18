@@ -1,6 +1,7 @@
 import AppError from './AppError.ts'
 
 class TooManyRequestsError extends AppError {
+  override readonly status = 429
   readonly retryAfterSeconds: number
 
   constructor(retryAfterSeconds: number) {

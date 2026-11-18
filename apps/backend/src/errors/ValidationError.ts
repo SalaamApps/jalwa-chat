@@ -8,6 +8,7 @@ export type ValidationIssue = {
 }
 
 class ValidationError extends AppError {
+  override readonly status = 422
   readonly issues: ValidationIssue[]
 
   constructor(issues: ValidationIssue[]) {
