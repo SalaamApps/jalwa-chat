@@ -2,7 +2,7 @@ import type { Kysely } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import InvalidSignInCodeError from '../../errors/InvalidSignInCodeError.ts'
-import { SIGN_IN_ATTEMPTS_PER_EMAIL } from '../../limits.ts'
+import { SIGN_IN_ATTEMPTS_PER_EMAIL, SIGN_IN_ATTEMPTS_PER_EMAIL_PER_DAY } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import createSession from './createSession.ts'
 import hashSignInCode from './hashSignInCode.ts'
@@ -16,12 +16,13 @@ type SignInWithCode = {
 
 /**
  * Exchanges an emailed code for a session. Any unexpired, unused code for the address works, once. Every attempt
- * counts towards a limit per address before the code is checked, so parallel guesses cannot get round it. Signing in
- * for the first time makes the account.
+ * counts towards the address's limits, for 15 minutes and for the day, before the code is checked, so parallel
+ * guesses cannot get round them. Signing in for the first time makes the account.
  */
 const signInWithCode = async (db: Kysely<Database>, { email, code, secretKey }: SignInWithCode) => {
   const normalisedEmail = normaliseEmail(email)
   await consumeRateLimit(db, `sign_in:email:${normalisedEmail}`, SIGN_IN_ATTEMPTS_PER_EMAIL)
+  await consumeRateLimit(db, `sign_in:email_day:${normalisedEmail}`, SIGN_IN_ATTEMPTS_PER_EMAIL_PER_DAY)
 
   return db.transaction().execute(async (trx) => {
     // Marking the code used only where it is still unused means two requests racing with the same code get one session

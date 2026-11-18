@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import hashSecret from '../../../../src/domains/accounts/hashSecret.ts'
 import requestSignInCode from '../../../../src/domains/accounts/requestSignInCode.ts'
@@ -19,6 +19,10 @@ const requestCode = async (email: string): Promise<string> => {
 
 const signIn = (email: string, code: string) =>
   signInWithCode(testDatabase.db, { email, code, secretKey: TEST_SECRET_KEY })
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const wrongCodeFor = (code: string): string => (code === '000000' ? '000001' : '000000')
 
@@ -105,6 +109,22 @@ describe('signInWithCode', () => {
     }
 
     await expect(signIn('guessing@example.com', code)).rejects.toThrow(TooManyRequestsError)
+  })
+
+  it('should refuse even the right code after thirty attempts at one address in a day', async () => {
+    const startOfDay = new Date()
+    startOfDay.setUTCHours(1, 0, 0, 0)
+    for (let window = 0; window < 3; window++) {
+      vi.setSystemTime(startOfDay.getTime() + window * 15 * 60 * 1000)
+      for (let index = 0; index < 10; index++) {
+        await signIn('patient-guessing@example.com', '000000').catch(() => undefined)
+      }
+    }
+
+    vi.setSystemTime(startOfDay.getTime() + 3 * 15 * 60 * 1000)
+    const code = await requestCode('patient-guessing@example.com')
+
+    await expect(signIn('patient-guessing@example.com', code)).rejects.toThrow(TooManyRequestsError)
   })
 
   it('should check no more than ten of many guesses sent at once', async () => {
