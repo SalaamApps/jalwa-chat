@@ -374,6 +374,41 @@ export type MessageRevisionTable = {
   created_at: CreatedAt
 }
 
+// One row of a member import, with the ids its labels and rooms were resolved to
+export type MemberImportRow = {
+  line: number
+  name: string
+  email: string | null
+  username: string | null
+  role: WorkspaceRole
+  memberExpiresAt: string | null
+  labelIds: string[]
+  roomIds: string[]
+}
+
+export type MemberImportResult =
+  | {
+      line: number
+      ok: true
+      userId?: string
+      inviteId?: string
+      slip?: { organisation: string; username: string; password: string } | null
+    }
+  | { line: number; ok: false; code: string; message: string }
+
+export type MemberImportTable = {
+  id: Generated<string>
+  organisation_id: string
+  workspace_id: string
+  created_by_user_id: string
+  rows: ColumnType<MemberImportRow[], string, string>
+  // One per row done so far, in order
+  results: ColumnType<MemberImportResult[], string | undefined, string>
+  created_at: CreatedAt
+  finished_at: Date | null
+  slips_read_at: Date | null
+}
+
 // When each person's last daily digest went out
 export type DigestSentTable = {
   user_id: string
@@ -945,6 +980,7 @@ export type Database = {
   'app.mention': MentionTable
   'app.device': DeviceTable
   'app.digest_sent': DigestSentTable
+  'app.member_import': MemberImportTable
   'app.blocked_word_list': BlockedWordListTable
   'sync.message_reaction': MessageReactionTable
   'app.file_upload': FileUploadTable
