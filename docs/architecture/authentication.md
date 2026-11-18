@@ -25,7 +25,7 @@ People with an email address sign in with a six-digit code sent to it. The backe
 
 ## Sessions
 
-The token is 32 random bytes. The database stores only its SHA-256 hash, so a copy of the database cannot be used to sign in. A session lasts until it is signed out or the account is deleted. `last_used_at` records when the token was last used, to the nearest minute.
+The token is 32 random bytes. The database stores only its SHA-256 hash, so a copy of the database cannot be used to sign in. A session lasts until it is signed out or the account is deleted. It has no maximum age, since a phone may be offline for months and its data is wiped only when the backend says the session ended. `POST /auth/sign-out-others` ends every other session of the account, for someone who thinks one was taken. Ended sessions are removed a month later. `last_used_at` records when the token was last used, to the nearest minute.
 
 ## Rate limits
 

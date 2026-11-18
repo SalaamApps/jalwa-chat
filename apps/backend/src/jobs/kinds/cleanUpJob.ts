@@ -11,11 +11,12 @@ const SIGN_IN_CODE_KEEP_MS = DAY_MS
 const FINISHED_INVITE_KEEP_MS = 90 * DAY_MS
 const DEVICE_UNSEEN_LIFETIME_MS = 90 * DAY_MS
 const SLIP_KEEP_MS = 7 * DAY_MS
+const ENDED_SESSION_KEEP_MS = 30 * DAY_MS
 const BATCH_SIZE = 500
 
 /**
  * Removes what has outlived its use: rate-limit windows that ended, old sign-in codes, rejected writes nobody
- * dismissed within 30 days, devices signed out or unseen for 90 days, and uploads that were never attached, with their bytes in storage. Each step is its own statement, so one failing does not undo the others.
+ * dismissed within 30 days, devices signed out or unseen for 90 days, sessions ended a month ago, and uploads that were never attached, with their bytes in storage. Each step is its own statement, so one failing does not undo the others.
  */
 const cleanUpJob = defineJobKind({
   name: 'clean_up',
@@ -75,6 +76,22 @@ const cleanUpJob = defineJobKind({
               .where('app.session.revoked_at', 'is not', null),
           ),
         ]),
+      )
+      .execute()
+
+    // Ended sessions go after a month, once their devices above are gone
+    await db
+      .deleteFrom('app.session')
+      .where('revoked_at', '<', new Date(now - ENDED_SESSION_KEEP_MS))
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('app.device')
+              .select('app.device.id')
+              .whereRef('app.device.session_id', '=', 'app.session.id'),
+          ),
+        ),
       )
       .execute()
 

@@ -61,5 +61,16 @@ const auth = new Hono<AppEnv>()
     await revokeSession(c.var.db, c.var.session.id)
     return c.body(null, 204)
   })
+  // Every other device of the account, for someone who thinks a session was taken
+  .post('/sign-out-others', requireSession, async (c) => {
+    await c.var.db
+      .updateTable('app.session')
+      .set({ revoked_at: new Date() })
+      .where('user_id', '=', c.var.session.userId)
+      .where('id', '!=', c.var.session.id)
+      .where('revoked_at', 'is', null)
+      .execute()
+    return c.body(null, 204)
+  })
 
 export default auth
