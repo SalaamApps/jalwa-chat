@@ -34,6 +34,7 @@ const messageHandler: TableHandler = {
         content: data.content,
         replyToMessageId: data.reply_to_message_id ?? null,
         threadId: data.thread_id ?? null,
+        threadUserId: data.thread_user_id ?? null,
         clientCreatedAt: data.client_created_at,
       },
       UPLOAD,

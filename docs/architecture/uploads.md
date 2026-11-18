@@ -37,7 +37,7 @@ The response says what happened:
 2. An app above the backend's current version, as when an app update ships before the backend's, gets `503` with the code `app_newer_than_server`. Nothing is applied, and the device sends the batch again later.
 3. Entries from an older schema version are translated to the current shape, one version at a time, by the functions in `apps/backend/src/sync/translations/translations.ts`. An action only ever sees the current shape.
 4. The entries are split into their local transactions, in the device's order.
-5. Each local transaction runs as one backend transaction. The app writes a message in one local transaction with its files, poll or forward, so they commit together or are rejected together.
+5. Each local transaction runs as one backend transaction. The app writes a message in one local transaction with its files, poll, task or forward, so they commit together or are rejected together.
 
 What happens when a local transaction fails depends on why:
 
@@ -85,6 +85,9 @@ The device may send the same batch more than once, for example when a response i
 | `message_reaction` | Sets                                                           | Changes the emoji                                                         | Removes       |
 | `poll`             | Adds                                                           | `closed_at` closes; anything else is refused                              | Refused       |
 | `poll_vote`        | Votes                                                          | Changes the vote                                                          | Takes it back |
+| `todo`             | Adds a task, with its message in the same transaction          | `due_at` changes the due date; `closed_at` closes                         | Refused       |
+| `todo_response`    | Marks it done                                                  | Changes when                                                              | Takes it back |
+| `todo_review`      | Reviews                                                        | Changes the verdict                                                       | Refused       |
 | `message_pin`      | Pins                                                           | Refused                                                                   | Unpins        |
 | `message_forward`  | Forwards, with the copy as a `message` in the same transaction | Refused                                                                   | Refused       |
 | `read_cursor`      | Sets                                                           | Moves forward                                                             | Refused       |

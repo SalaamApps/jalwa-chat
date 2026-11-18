@@ -6,9 +6,11 @@ import {
   POLL_OPTIONS_MAX,
   POLL_QUESTION_MAX_LENGTH,
   QUICK_REACTIONS_MAX,
+  TODO_CHOSEN_PEOPLE_MAX,
 } from '../limits.ts'
 import { AttachmentKind } from '../messages.ts'
 import { DigestFrequency, NotificationLevel } from '../preferences.ts'
+import { TodoReviewVerdict } from '../todos.ts'
 
 // What each table's uploads may carry, in the columns' own names. Columns the backend sets, such as seq, week and
 // workspace_id, are left out and ignored if a device sends them.
@@ -21,6 +23,8 @@ export const MessagePutSchema = z.object({
   content: z.string().max(MESSAGE_CONTENT_MAX_LENGTH),
   reply_to_message_id: Id.nullable().optional(),
   thread_id: Id.nullable().optional(),
+  // In a task's thread, whose private thread the reply is in
+  thread_user_id: Id.nullable().optional(),
   client_created_at: Time,
 })
 
@@ -113,4 +117,30 @@ export const HiddenPersonPutSchema = z.object({
 export const MessageForwardPutSchema = z.object({
   message_id: Id,
   original_message_id: Id,
+})
+
+export const TodoPutSchema = z.object({
+  message_id: Id,
+  // Leave out to ask everyone in the room
+  chosen_user_ids: z.array(Id).min(1).max(TODO_CHOSEN_PEOPLE_MAX).nullable().optional(),
+  due_at: Time.nullable().optional(),
+})
+
+// A device changes a task's due date, or closes it
+export const TodoPatchSchema = z.object({
+  due_at: Time.nullable().optional(),
+  closed_at: Time.nullable().optional(),
+})
+
+export const TodoResponsePutSchema = z.object({
+  todo_id: Id,
+  thread_user_id: Id,
+  submitted_at: Time,
+})
+
+export const TodoReviewPutSchema = z.object({
+  todo_id: Id,
+  thread_user_id: Id,
+  verdict: z.enum(TodoReviewVerdict),
+  reviewed_at: Time,
 })
