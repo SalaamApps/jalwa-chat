@@ -51,6 +51,23 @@ Deleting keeps the row and blanks its text, so what it said leaves every device,
 
 A message in a room with auto-delete is removed outright once its time passes, after it is archived. See [Auto-delete](./rooms-and-membership.md#auto-delete-and-rooms-that-delete-themselves).
 
+## Mentions
+
+A message's text names people with tokens the app shows as names:
+
+| Token          | Means                                                | Who may use it                                                  |
+| -------------- | ---------------------------------------------------- | --------------------------------------------------------------- |
+| `<@userId>`    | That person                                          | Anyone                                                          |
+| `<!all>`       | Everyone who can read the message                    | `message.mention_all`: room admins, workspace admins and owners |
+| `<!important>` | Everyone, with reminders for whoever has not read it | `message.mention_all`                                           |
+
+`findMentions` and `neutraliseGroupMentions` in `@jalwa/shared/mentions` read them, on the device and the backend alike.
+
+- From someone who may not use them, `<!all>` and `<!important>` are rewritten to the text `@all` and `@important` before the row is written, as the word filter rewrites a blocked word.
+- Posting and editing record who a message mentions in `app.mention`, for pushes and reminders. It never syncs: the device counts mentions from the text of the messages it holds. Everyone is one row with no person. A person is recorded only while they are in the room, and never for mentioning themselves.
+- An edit records the mentions again, so one taken out stops counting. Deleting or removing a message deletes its mentions.
+- A forwarded or reported copy mentions nobody: its group tokens become text and nothing is recorded.
+
 ## The archive
 
 `app.message_revision` keeps what edited, deleted and removed messages said, and which files they had, for the people who run the workspace. It never syncs.

@@ -1,5 +1,6 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import type { CanOptions } from '@jalwa/shared/permissions/can'
+import { findMentions, neutraliseGroupMentions } from '@jalwa/shared/mentions'
+import can, { type CanOptions } from '@jalwa/shared/permissions/can'
 import { MessageRevisionReason } from '@jalwa/shared/messages'
 import type { Transaction } from 'kysely'
 
@@ -7,6 +8,7 @@ import type { Database } from '../../database/types.ts'
 import EditedElsewhereError from '../../errors/EditedElsewhereError.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import MessageDeletedError from '../../errors/MessageDeletedError.ts'
+import recordMentions from '../mentions/recordMentions.ts'
 import assertCanPost from './assertCanPost.ts'
 import censorText from '../safety/censorText.ts'
 import loadBlockedWords from '../safety/loadBlockedWords.ts'
@@ -31,7 +33,8 @@ const sameTime = (first: Date | null, second: Date | null): boolean =>
  * Changes a message's text. Only its author may, while they may still post in the room. An edit made offline against
  * an older version is rejected as edited elsewhere, so it never undoes a newer one. Sending the same edit twice
  * applies it once, even if the word list changed in between. A replay that arrives after a newer edit is rejected as
- * edited elsewhere. What the message said before goes to the archive admins can read.
+ * edited elsewhere. What the message said before goes to the archive admins can read, and its mentions are recorded
+ * again.
  */
 const editMessage = async (
   trx: Transaction<Database>,
@@ -51,6 +54,9 @@ const editMessage = async (
 
   // The original text is never stored, so the censored text is what the archive and every device get
   const censoredContent = censorText(content, await loadBlockedWords(trx, room.organisation_id))
+  const finalContent = can(actor, 'message.mention_all', target, options)
+    ? censoredContent
+    : neutraliseGroupMentions(censoredContent)
   if (sameTime(message.edited_at, editedAt)) return message
   if (!sameTime(message.edited_at, editBaseAt)) throw new EditedElsewhereError()
 
@@ -66,12 +72,22 @@ const editMessage = async (
     })
     .execute()
 
-  return trx
+  const edited = await trx
     .updateTable('sync.message')
-    .set({ content: censoredContent, edited_at: editedAt })
+    .set({ content: finalContent, edited_at: editedAt })
     .where('id', '=', messageId)
     .returningAll()
     .executeTakeFirstOrThrow()
+
+  // A forwarded copy notifies nobody, so it records no mentions however it is edited
+  const isCopy = await trx
+    .selectFrom('sync.message_forward')
+    .select('id')
+    .where('message_id', '=', messageId)
+    .executeTakeFirst()
+  if (!isCopy) await recordMentions(trx, edited, findMentions(finalContent))
+
+  return edited
 }
 
 export default editMessage

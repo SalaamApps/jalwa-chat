@@ -3,7 +3,7 @@ import type { Transaction } from 'kysely'
 import type { Database } from '../../database/types.ts'
 
 /**
- * Deletes what hangs from messages: reactions, files, polls with their votes, pins, and tasks with everything about
+ * Deletes what hangs from messages: reactions, files, polls with their votes, pins, mentions, and tasks with everything about
  * them. Private replies in a task's thread stay, like any thread's. The files stay in storage while the archive points
  * at them.
  */
@@ -14,6 +14,7 @@ const deleteMessageParts = async (trx: Transaction<Database>, messageIds: string
   await trx.deleteFrom('sync.attachment').where('message_id', 'in', messageIds).execute()
   await trx.deleteFrom('sync.poll').where('message_id', 'in', messageIds).execute()
   await trx.deleteFrom('sync.message_pin').where('message_id', 'in', messageIds).execute()
+  await trx.deleteFrom('app.mention').where('message_id', 'in', messageIds).execute()
 
   const todoIds = (await trx.selectFrom('sync.todo').select('id').where('message_id', 'in', messageIds).execute()).map(
     (todo) => todo.id,

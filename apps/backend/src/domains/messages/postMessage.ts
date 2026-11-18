@@ -1,5 +1,6 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import type { CanOptions } from '@jalwa/shared/permissions/can'
+import { findMentions, neutraliseGroupMentions } from '@jalwa/shared/mentions'
+import can, { type CanOptions } from '@jalwa/shared/permissions/can'
 import canReadPeriod from '@jalwa/shared/permissions/canReadPeriod'
 import { RoomKind, RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
@@ -9,6 +10,7 @@ import IdConflictError from '../../errors/IdConflictError.ts'
 import InvalidThreadError from '../../errors/InvalidThreadError.ts'
 import ParentMissingError from '../../errors/ParentMissingError.ts'
 import loadActor from '../../permissions/loadActor.ts'
+import recordMentions from '../mentions/recordMentions.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
 import lockRoom from '../rooms/lockRoom.ts'
@@ -33,6 +35,8 @@ export type PostMessage = {
   clientCreatedAt: Date
   // Off only for a report, which shows admins what the message said even if a word was blocked since
   censor?: boolean
+  // Off for copies, such as forwards and reports, which notify nobody
+  mentions?: boolean
 }
 
 /**
@@ -44,6 +48,9 @@ export type PostMessage = {
  *
  * A message lands in the history period current when it was written. A thread reply lands in its root's, so it never
  * reaches someone who cannot see the root.
+ *
+ * Mentions are recorded for pushes and reminders. `<!all>` and `<!important>` from someone who may not use them, or
+ * in a copy, become plain text.
  *
  * Every reply in a task's thread is private to one person the task asks, and must name them. It may be written by that
  * person, their main account, the sender or an admin. Any other message names nobody.
@@ -62,6 +69,7 @@ const postMessage = async (
     threadUserId = null,
     clientCreatedAt,
     censor = true,
+    mentions = true,
   }: PostMessage,
   options: CanOptions = {},
 ): Promise<Message> => {
@@ -149,6 +157,10 @@ const postMessage = async (
 
   // The original text is never stored, so the censored text is what the archive and every device get
   const censoredContent = censor ? censorText(content, await loadBlockedWords(trx, room.organisation_id)) : content
+  const finalContent =
+    mentions && can(currentActor, 'message.mention_all', target, options)
+      ? censoredContent
+      : neutraliseGroupMentions(censoredContent)
   const receivedAt = new Date()
   const writtenAt = capClientTime(clientCreatedAt, receivedAt)
   const roomPeriodId = root
@@ -168,7 +180,7 @@ const postMessage = async (
       seq,
       week: getWeek(receivedAt),
       author_user_id: actor.userId,
-      content: censoredContent,
+      content: finalContent,
       reply_to_message_id: replyToMessageId,
       thread_id: threadId,
       client_created_at: writtenAt,
@@ -178,6 +190,7 @@ const postMessage = async (
     .returningAll()
     .executeTakeFirstOrThrow()
 
+  if (mentions) await recordMentions(trx, message, findMentions(finalContent))
   if (room.kind === RoomKind.support) await projectSupportConversation(trx, room)
 
   return message

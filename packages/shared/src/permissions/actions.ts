@@ -31,6 +31,7 @@ export const ACTION_TARGETS = {
   'room.read': 'room',
   'message.post': 'room',
   'message.post_in_broadcast': 'room',
+  'message.mention_all': 'room',
   'message.delete_any': 'room',
   'message.react': 'room',
   'message.pin': 'room',

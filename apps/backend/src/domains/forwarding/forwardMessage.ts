@@ -83,7 +83,7 @@ const forwardMessage = async (
   const copy = await postMessage(
     trx,
     actor,
-    { id: messageId, roomId, content: source.content, clientCreatedAt },
+    { id: messageId, roomId, content: source.content, clientCreatedAt, mentions: false },
     options,
   )
 

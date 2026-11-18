@@ -104,6 +104,13 @@ const EXPECTED: Record<
     roomMember: false,
     outsider: false,
   },
+  'message.mention_all': {
+    owner: true,
+    workspaceAdmin: true,
+    roomAdmin: true,
+    roomMember: false,
+    outsider: false,
+  },
   'message.react': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: false },
   'message.pin': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'poll.close_any': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },

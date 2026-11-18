@@ -79,6 +79,7 @@ const reportMessage = async (
     content: original.content,
     clientCreatedAt: new Date(),
     censor: false,
+    mentions: false,
   })
 
   await trx
