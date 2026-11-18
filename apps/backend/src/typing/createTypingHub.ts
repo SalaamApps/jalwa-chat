@@ -5,7 +5,8 @@ import type { Kysely } from 'kysely'
 import type { Database } from '../database/types.ts'
 import loadActor from '../permissions/loadActor.ts'
 
-// How often a connection's access and hidden people are read again, so someone removed from a room stops seeing it
+// How often a connection's session, access and hidden people are read again, so someone signed out or removed from a
+// room stops seeing it
 const REFRESH_MS = 2 * 60 * 1000
 // Apps send a typing event every few seconds while someone types. More than one a second is dropped.
 const TYPING_MIN_GAP_MS = 1000
@@ -14,10 +15,13 @@ type RoomTarget = { type: 'room'; organisationId: string; workspaceId: string; r
 
 export type TypingConnection = {
   send: (data: string) => void
+  // Ends the socket, once its session has been signed out
+  close: () => void
 }
 
 type Connected = {
   connection: TypingConnection
+  sessionId: string
   actor: Actor
   hiddenUserIds: ReadonlySet<string>
   lastTypedAt: number
@@ -51,11 +55,31 @@ const createTypingHub = (db: Kysely<Database>) => {
     }
   }
 
-  const load = async (entry: Connected) => {
-    const [actor, hidden] = await Promise.all([
+  const disconnect = (connection: TypingConnection) => {
+    const entry = connected.get(connection)
+    if (!entry) return
+    unfile(entry)
+    connected.delete(connection)
+  }
+
+  // Reads the connection's access again. Returns false, and closes it, once its session has ended.
+  const load = async (entry: Connected): Promise<boolean> => {
+    const [session, actor, hidden] = await Promise.all([
+      db
+        .selectFrom('app.session')
+        .select('id')
+        .where('id', '=', entry.sessionId)
+        .where('revoked_at', 'is', null)
+        .executeTakeFirst(),
       loadActor(db, entry.actor.userId),
       db.selectFrom('sync.hidden_person').select('hidden_user_id').where('user_id', '=', entry.actor.userId).execute(),
     ])
+    if (!session) {
+      disconnect(entry.connection)
+      entry.connection.close()
+      return false
+    }
+
     unfile(entry)
     entry.actor = actor
     entry.hiddenUserIds = new Set(hidden.map((row) => row.hidden_user_id))
@@ -65,6 +89,7 @@ const createTypingHub = (db: Kysely<Database>) => {
       const target = { type: 'workspace' as const, organisationId: workspace.organisationId, workspaceId }
       if (can(actor, 'room.read_all', target)) file(byWorkspace, workspaceId, entry)
     }
+    return true
   }
 
   // Only rooms that exist are kept, so typing to made-up ids cannot grow this without end
@@ -90,24 +115,21 @@ const createTypingHub = (db: Kysely<Database>) => {
     return target
   }
 
-  const disconnect = (connection: TypingConnection) => {
-    const entry = connected.get(connection)
-    if (!entry) return
-    unfile(entry)
-    connected.delete(connection)
-  }
-
   return {
-    connect: async (connection: TypingConnection, userId: string) => {
+    // Returns false, having closed the connection, if the session ended while it was read
+    connect: async (connection: TypingConnection, session: { id: string; userId: string }) => {
       const entry: Connected = {
         connection,
-        actor: { userId, organisations: new Map(), workspaces: new Map(), rooms: new Map() },
+        sessionId: session.id,
+        actor: { userId: session.userId, organisations: new Map(), workspaces: new Map(), rooms: new Map() },
         hiddenUserIds: new Set(),
         lastTypedAt: 0,
         refreshedAt: 0,
       }
-      await load(entry)
+      if (!(await load(entry))) return false
+
       connected.set(connection, entry)
+      return true
     },
 
     disconnect,
@@ -117,7 +139,7 @@ const createTypingHub = (db: Kysely<Database>) => {
       const sender = connected.get(connection)
       if (!sender || Date.now() - sender.lastTypedAt < TYPING_MIN_GAP_MS) return
       sender.lastTypedAt = Date.now()
-      if (Date.now() - sender.refreshedAt > REFRESH_MS) await load(sender)
+      if (Date.now() - sender.refreshedAt > REFRESH_MS && !(await load(sender))) return
 
       const target = await findTarget(roomId)
       if (!target || !can(sender.actor, 'message.post', target)) return

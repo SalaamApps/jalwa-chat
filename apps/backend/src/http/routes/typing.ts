@@ -57,8 +57,11 @@ const createTypingRoutes = (hub: TypingHub, db: Kysely<Database>) =>
                 send: (data) => {
                   ws.send(data)
                 },
+                close: () => {
+                  ws.close(CLOSE_UNAUTHENTICATED, 'Sign in again')
+                },
               }
-              await hub.connect(ready, session.userId)
+              if (!(await hub.connect(ready, session))) return
               // The socket may have closed while this read who the person is
               if (closed) {
                 hub.disconnect(ready)
