@@ -16,6 +16,7 @@ import updateRoom from '../../../../src/domains/rooms/updateRoom.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import ForwardMismatchError from '../../../../src/errors/ForwardMismatchError.ts'
 import ForwardNotAllowedError from '../../../../src/errors/ForwardNotAllowedError.ts'
+import IdConflictError from '../../../../src/errors/IdConflictError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import createTestStorage from '../../../harness/createTestStorage.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -52,7 +53,7 @@ const setUp = async () => {
     actor: Actor,
     sourceMessageId: string,
     roomId: string,
-    extra: { content?: string; forwardId?: string; messageId?: string } = {},
+    extra: { content?: string; forwardId?: string; messageId?: string; attachmentIds?: string[] } = {},
   ) =>
     run((trx) =>
       forwardMessage(trx, actor, {
@@ -61,6 +62,7 @@ const setUp = async () => {
         sourceMessageId,
         roomId,
         content: extra.content,
+        attachmentIds: extra.attachmentIds,
         clientCreatedAt: new Date(),
       }),
     )
@@ -133,6 +135,33 @@ describe('forwardMessage', () => {
       .where('message_id', '=', row.message_id)
       .execute()
     expect(copied).toEqual([expect.objectContaining({ stored_file_id: fileId, room_id: target.id, name: 'trip.txt' })])
+  })
+
+  it('should refuse a copied file whose id is already taken, rather than fail', async () => {
+    const { organisation, ownerActor, jane, target, original, forward } = await setUp()
+    const fileId = crypto.randomUUID()
+    const takenId = crypto.randomUUID()
+    const { uploadUrl } = await run((trx) =>
+      requestFileUpload(trx, ownerActor, storage, {
+        fileId,
+        organisationId: organisation.id,
+        contentType: 'text/plain',
+        sizeBytes: 4,
+      }),
+    )
+    await fetch(uploadUrl, { method: 'PUT', body: 'trip', headers: { 'content-type': 'text/plain' } })
+    await run((trx) =>
+      addAttachment(trx, ownerActor, storage, {
+        id: takenId,
+        messageId: original.id,
+        storedFileId: fileId,
+        position: 0,
+        kind: AttachmentKind.file,
+        name: 'trip.txt',
+      }),
+    )
+
+    await expect(forward(jane, original.id, target.id, { attachmentIds: [takenId] })).rejects.toThrow(IdConflictError)
   })
 
   it('should count the same forward sent twice as one', async () => {

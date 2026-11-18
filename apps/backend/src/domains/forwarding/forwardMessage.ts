@@ -115,7 +115,7 @@ const forwardMessage = async (
     .execute()
 
   for (const attachment of sourceAttachments) {
-    await trx
+    const inserted = await trx
       .insertInto('sync.attachment')
       .values({
         ...attachment,
@@ -126,7 +126,10 @@ const forwardMessage = async (
         week: copy.week,
         created_at: undefined,
       })
-      .execute()
+      .onConflict((conflict) => conflict.column('id').doNothing())
+      .returning('id')
+      .executeTakeFirst()
+    if (!inserted) throw new IdConflictError()
   }
 
   return forward

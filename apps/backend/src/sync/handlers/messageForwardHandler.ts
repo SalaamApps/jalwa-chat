@@ -1,10 +1,22 @@
+import { ATTACHMENTS_PER_MESSAGE_MAX } from '@jalwa/shared/limits'
 import { MessageForwardPutSchema, MessagePutSchema } from '@jalwa/shared/uploads/tableSchemas'
 import { UploadOperation } from '@jalwa/shared/uploads/UploadBatch'
+import { z } from 'zod'
 
 import forwardMessage from '../../domains/forwarding/forwardMessage.ts'
 import ParentMissingError from '../../errors/ParentMissingError.ts'
 import parseData from '../parseData.ts'
 import type { TableHandler } from '../UploadContext.ts'
+
+// What this handler reads of the copy's attachment rows, which the attachment handler leaves to it
+const ForwardedAttachmentSchema = z.object({
+  position: z
+    .number()
+    .int()
+    .min(0)
+    .max(ATTACHMENTS_PER_MESSAGE_MAX - 1),
+})
+const ForwardedAttachmentIdSchema = z.uuid()
 
 /**
  * A device forwards by writing, in one local transaction, the copy as a message, this row beside it, and the copy's
@@ -30,8 +42,8 @@ const messageForwardHandler: TableHandler = {
       ) {
         continue
       }
-      const position = other.data.position
-      if (typeof position === 'number') attachmentIds[position] = other.id
+      const { position } = parseData(ForwardedAttachmentSchema, other.data)
+      attachmentIds[position] = parseData(ForwardedAttachmentIdSchema, other.id)
     }
 
     await forwardMessage(
