@@ -10,6 +10,9 @@ describe('isConnectionError', () => {
     ['a reset connection', { code: 'ECONNRESET' }],
     ['a storage server error', { $metadata: { httpStatusCode: 503 } }],
     ['a timeout', { name: 'TimeoutError' }],
+    ['Postgres refusing more connections', { code: '53300' }],
+    ['a connection dropped mid-query', new Error('Connection terminated unexpectedly')],
+    ['no pool connection free in time', new Error('timeout exceeded when trying to connect')],
   ])('should count %s as not reaching a service', (_name, error) => {
     expect(isConnectionError(error)).toBe(true)
   })

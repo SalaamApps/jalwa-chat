@@ -1,14 +1,22 @@
-// Postgres codes for a connection that failed or was closed, and Node's for a network that failed
+// Postgres codes for a connection that failed, was closed or was refused for lack of room, and Node's for a network
+// that failed
 const CONNECTION_ERROR_CODES = new Set([
   '57P01',
   '57P02',
   '57P03',
+  '53300',
   'ECONNREFUSED',
   'ECONNRESET',
   'ETIMEDOUT',
   'EPIPE',
   'ENOTFOUND',
 ])
+
+const PG_CONNECTION_MESSAGES = [
+  'Connection terminated',
+  'timeout exceeded when trying to connect',
+  'Client has encountered a connection error',
+]
 
 /**
  * Whether an error means the backend could not reach the database or file storage, rather than that the write was
@@ -19,6 +27,10 @@ const isConnectionError = (error: unknown): boolean => {
 
   const code = 'code' in error ? String(error.code) : ''
   if (code.startsWith('08') || CONNECTION_ERROR_CODES.has(code)) return true
+
+  // node-postgres throws these without a code when a connection drops or the pool has none free in time
+  const message = 'message' in error ? String(error.message) : ''
+  if (PG_CONNECTION_MESSAGES.some((text) => message.includes(text))) return true
 
   // An S3 error the service answered with a 5xx, or a request that timed out on its way
   const status =
