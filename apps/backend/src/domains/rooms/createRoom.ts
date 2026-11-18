@@ -8,6 +8,7 @@ import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import assertCanAddPeople from './assertCanAddPeople.ts'
+import projectUserRooms from '../projections/projectUserRooms.ts'
 import grantRoomAccess from './grantRoomAccess.ts'
 
 type CreateRoom = {
@@ -85,6 +86,9 @@ const createRoom = async (
       grantedByUserId: actor.userId,
     })
   }
+
+  // Everyone who runs the workspace has the room on their list, though only its members were granted access above
+  await projectUserRooms(trx, { roomId: room.id })
 
   await recordAuditEvent(trx, {
     organisationId,

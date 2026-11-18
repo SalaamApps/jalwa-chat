@@ -39,6 +39,20 @@ describe('createRoom', () => {
     expect(state.members).toContainEqual(expect.objectContaining({ user_id: member.userId, role: RoomRole.member }))
   })
 
+  it('should put a room with chosen members on the list of everyone who runs the workspace', async () => {
+    const { organisation, workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+    const admin = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+
+    const state = await readRoomState(testDatabase.db, room.id)
+    expect(state.userRooms).toContainEqual({ user_id: admin.userId, joined: false, name: room.name })
+  })
+
   it('should put everyone in the workspace in a workspace room', async () => {
     const { organisation, workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
     const members = await Promise.all(
