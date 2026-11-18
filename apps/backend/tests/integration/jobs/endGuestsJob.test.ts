@@ -48,4 +48,38 @@ describe('endGuestsJob', () => {
       .execute()
     expect(audit).toContainEqual({ action: 'member.guest_ended', actor_user_id: null })
   })
+
+  it('should clear a backlog bigger than one batch in a single run', async () => {
+    const { organisation, workspace } = await createTestOrganisation(testDatabase.db)
+    const guests = []
+    for (let index = 0; index < 120; index++) {
+      guests.push(
+        await addTestWorkspaceMember(testDatabase.db, {
+          organisationId: organisation.id,
+          workspaceId: workspace.id,
+          expiresAt: new Date(Date.now() + 60_000),
+        }),
+      )
+    }
+    await testDatabase.db
+      .updateTable('sync.workspace_member')
+      .set({ expires_at: new Date(Date.now() - 1000) })
+      .where('workspace_id', '=', workspace.id)
+      .where('expires_at', 'is not', null)
+      .execute()
+
+    await endGuestsJob.run({ db: testDatabase.db, mailer: createRecordingMailer(), storage: createTestStorage() }, {})
+
+    const left = await testDatabase.db
+      .selectFrom('sync.workspace_member')
+      .select('id')
+      .where('workspace_id', '=', workspace.id)
+      .where(
+        'user_id',
+        'in',
+        guests.map((guest) => guest.userId),
+      )
+      .execute()
+    expect(left).toEqual([])
+  })
 })
