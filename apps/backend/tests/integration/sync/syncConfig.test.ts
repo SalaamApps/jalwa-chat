@@ -1,0 +1,98 @@
+import { readFile } from 'node:fs/promises'
+
+import { sql } from 'kysely'
+import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
+
+import setupTestDatabase from '../../harness/setupTestDatabase.ts'
+
+const testDatabase = setupTestDatabase()
+
+const SYNC_CONFIG_PATH = new URL('../../../../../powersync/sync-config.yaml', import.meta.url)
+
+type Stream = { query?: string; queries?: string[]; with?: Record<string, string> }
+type SyncConfig = { with?: Record<string, string>; streams: Record<string, Stream> }
+
+type ParsedQuery = { stream: string; table: string; columns: string[] }
+
+const SQL_WORDS = new Set(['and', 'or', 'in', 'is', 'not', 'null', 'true', 'false'])
+
+// Reads a query of the form the config uses: SELECT <* or columns> FROM "sync"."table" WHERE <filter>
+const parseQuery = (text: string, { stream, cteNames }: { stream: string; cteNames: string[] }): ParsedQuery => {
+  const match =
+    /^SELECT\s+(?<selected>.+?)\s+FROM\s+"(?<schema>\w+)"\."(?<table>\w+)"(?:\s+WHERE\s+(?<filter>.+))?$/is.exec(
+      text.trim(),
+    )
+  if (!match?.groups) throw new Error(`Cannot read the query in ${stream}: ${text}`)
+
+  const { selected = '', schema, table = '', filter = '' } = match.groups
+  if (schema !== 'sync') throw new Error(`${stream} reads ${schema}.${table}, outside the sync schema`)
+
+  const selectedColumns = selected === '*' ? [] : selected.split(',').map((column) => column.trim())
+  const filterColumns = (
+    filter
+      .replace(/'[^']*'/g, '')
+      .replace(/\b(auth|subscription|connection)\.\w+\([^)]*\)/g, '')
+      .match(/\b[a-z_][a-z0-9_]*\b/gi) ?? []
+  ).filter((word) => !SQL_WORDS.has(word.toLowerCase()) && !cteNames.includes(word))
+
+  return { stream, table, columns: [...selectedColumns, ...filterColumns] }
+}
+
+const readSyncConfigQueries = async (): Promise<ParsedQuery[]> => {
+  const config = parse(await readFile(SYNC_CONFIG_PATH, 'utf8')) as SyncConfig
+  const globalCtes = config.with ?? {}
+
+  return Object.entries(config.streams).flatMap(([stream, definition]) => {
+    const ctes = { ...globalCtes, ...definition.with }
+    const cteNames = Object.keys(ctes)
+    const queries = definition.queries ?? (definition.query ? [definition.query] : [])
+
+    return [
+      ...Object.values(ctes).map((text) => parseQuery(text, { stream, cteNames })),
+      ...queries.map((text) => parseQuery(text, { stream, cteNames })),
+    ]
+  })
+}
+
+const readSyncColumns = async () => {
+  const { rows } = await sql<{ table_name: string; column_name: string }>`
+    select table_name, column_name from information_schema.columns where table_schema = 'sync'
+  `.execute(testDatabase.db)
+
+  const columnsByTable = new Map<string, Set<string>>()
+  for (const row of rows) {
+    const columns = columnsByTable.get(row.table_name) ?? new Set()
+    columns.add(row.column_name)
+    columnsByTable.set(row.table_name, columns)
+  }
+  return columnsByTable
+}
+
+describe('the PowerSync sync config', () => {
+  it('should name only tables and columns that exist in the sync schema', async () => {
+    const [queries, columnsByTable] = await Promise.all([readSyncConfigQueries(), readSyncColumns()])
+
+    const missing = queries.flatMap(({ stream, table, columns }) => {
+      const tableColumns = columnsByTable.get(table)
+      if (!tableColumns) return [`${stream}: sync.${table}`]
+      return columns.filter((column) => !tableColumns.has(column)).map((column) => `${stream}: sync.${table}.${column}`)
+    })
+
+    expect(queries.length).toBeGreaterThan(0)
+    expect(missing).toEqual([])
+  })
+
+  it('should read every table in the sync schema, to send it or to look up who gets what', async () => {
+    const [queries, columnsByTable] = await Promise.all([readSyncConfigQueries(), readSyncColumns()])
+    const readTables = new Set(queries.map((query) => query.table))
+
+    expect([...columnsByTable.keys()].filter((table) => !readTables.has(table))).toEqual([])
+  })
+
+  it('should give every synced table the id column PowerSync keys rows by', async () => {
+    const columnsByTable = await readSyncColumns()
+
+    expect([...columnsByTable].filter(([, columns]) => !columns.has('id')).map(([table]) => table)).toEqual([])
+  })
+})
