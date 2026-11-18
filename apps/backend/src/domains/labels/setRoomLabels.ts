@@ -42,6 +42,8 @@ const setRoomLabels = async (
     .innerJoin('sync.label', 'sync.label.id', 'app.room_label.label_id')
     .select(['app.room_label.label_id', 'sync.label.audience'])
     .where('app.room_label.room_id', '=', roomId)
+    // Archived labels are off the picker, so a change never names them, and they stay as they are
+    .where('sync.label.archived_at', 'is', null)
     .execute()
 
   const wanted = new Set([

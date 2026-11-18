@@ -57,6 +57,8 @@ const setPersonLabels = async (
     .where('app.person_label.user_id', '=', userId)
     .where('app.person_label.organisation_id', '=', organisationId)
     .where((eb) => eb.or([eb('sync.label.workspace_id', 'is', null), eb('sync.label.workspace_id', '=', workspaceId)]))
+    // Archived labels are off the picker, so a change never names them, and they stay as they are
+    .where('sync.label.archived_at', 'is', null)
     .execute()
 
   const wanted = new Set(labelIds)

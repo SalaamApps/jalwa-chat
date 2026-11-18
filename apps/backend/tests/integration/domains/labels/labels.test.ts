@@ -264,6 +264,23 @@ describe('labels that fill rooms', () => {
     expect((await readMember(room.id, olly.userId))?.left_at).not.toBeNull()
   })
 
+  it('should keep an archived label, and the rooms it fills, when the person labels are changed', async () => {
+    const { workspace, room, ada, olly, makeLabel } = await setUp()
+    const choir = await makeLabel(ada, { name: 'Choir', appliesTo: LabelAppliesTo.people })
+    const teacher = await makeLabel(ada, { name: 'Teacher', appliesTo: LabelAppliesTo.people })
+    await run((trx) =>
+      setPersonLabels(trx, ada, { workspaceId: workspace.id, userId: olly.userId, labelIds: [choir.id] }),
+    )
+    await run((trx) => addRoomPersonLabel(trx, ada, { roomId: room.id, labelId: choir.id }))
+    await run((trx) => updateLabel(trx, ada, { labelId: choir.id, archived: true }))
+
+    await run((trx) =>
+      setPersonLabels(trx, ada, { workspaceId: workspace.id, userId: olly.userId, labelIds: [teacher.id] }),
+    )
+
+    expect((await readMember(room.id, olly.userId))?.left_at).toBeNull()
+  })
+
   it('should take someone out when their label is taken away, unless they are in the room another way', async () => {
     const { workspace, room, ada, jane, olly, makeLabel } = await setUp()
     const choir = await makeLabel(ada, { name: 'Choir', appliesTo: LabelAppliesTo.people })
