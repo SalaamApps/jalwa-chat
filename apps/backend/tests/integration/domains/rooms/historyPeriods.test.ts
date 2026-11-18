@@ -174,6 +174,34 @@ describe('history periods', () => {
     expect(members.every((member) => member.room_period_id === currentPeriod?.id)).toBe(true)
   })
 
+  it('should fail, to run again, while another transaction holds a member row it has to move', async () => {
+    const { room, jane, addFromJoining, addNewcomer } = await setUp()
+    await addFromJoining([await addNewcomer()])
+    await postTestMessage(testDatabase.db, jane, { roomId: room.id })
+    await addFromJoining([await addNewcomer()])
+
+    const { promise: released, resolve: release } = Promise.withResolvers<undefined>()
+    const { promise: locked, resolve: markLocked } = Promise.withResolvers<undefined>()
+    const holding = testDatabase.db.transaction().execute(async (trx) => {
+      await trx
+        .selectFrom('sync.room_member')
+        .select('id')
+        .where('room_id', '=', room.id)
+        .where('user_id', '=', jane.userId)
+        .forUpdate()
+        .execute()
+      markLocked(undefined)
+      await released
+    })
+    await locked
+
+    await expect(moveMembersToCurrentPeriod(testDatabase.db, room.id)).rejects.toThrow()
+
+    release(undefined)
+    await holding
+    await moveMembersToCurrentPeriod(testDatabase.db, room.id)
+  })
+
   it('should swap periods for the whole room when someone is given the earlier messages', async () => {
     const { room, ownerActor, addFromJoining, addNewcomer } = await setUp()
     const newcomerId = await addNewcomer()
