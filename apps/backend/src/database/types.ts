@@ -1,3 +1,4 @@
+import type { DevicePlatform } from '@jalwa/shared/devices'
 import type { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
 import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import type { AttachmentKind, MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
@@ -22,6 +23,23 @@ export type UserTable = {
   created_at: CreatedAt
   updated_at: UpdatedAt
   deleted_at: Date | null
+}
+
+// One per install of the app. Never synced.
+export type DeviceTable = {
+  id: string
+  user_id: string
+  session_id: string
+
+  platform: DevicePlatform
+  app_version: string
+  // An IANA name such as Europe/London. Quiet hours are kept in it.
+  time_zone: string
+  notifications_allowed: boolean
+  push_token: string | null
+
+  created_at: CreatedAt
+  last_seen_at: Generated<Date>
 }
 
 export type SessionTable = {
@@ -916,6 +934,7 @@ export type Database = {
   'sync.room_event': RoomEventTable
   'app.message_revision': MessageRevisionTable
   'app.mention': MentionTable
+  'app.device': DeviceTable
   'app.blocked_word_list': BlockedWordListTable
   'sync.message_reaction': MessageReactionTable
   'app.file_upload': FileUploadTable
