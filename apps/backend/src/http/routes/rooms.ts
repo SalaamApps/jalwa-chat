@@ -149,11 +149,7 @@ const rooms = new Hono<ActorEnv>()
   .get('/:roomId/messages', async (c) => {
     const roomId = parseIdParam(c, 'roomId', 'room')
     const query = ListMessagesSchema.safeParse(c.req.query())
-    if (!query.success) {
-      throw new ValidationError(
-        query.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
-      )
-    }
+    if (!query.success) throw ValidationError.fromZodError(query.error)
     const { beforeSeq, limit } = query.data
 
     const page = await listMessages(c.var.db, c.var.actor, { roomId, beforeSeq, limit })

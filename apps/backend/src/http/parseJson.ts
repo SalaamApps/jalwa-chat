@@ -11,9 +11,7 @@ const parseJson = async <Schema extends z.ZodType>(c: Context, schema: Schema): 
   const result = schema.safeParse(body)
   if (result.success) return result.data
 
-  throw new ValidationError(
-    result.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
-  )
+  throw ValidationError.fromZodError(result.error)
 }
 
 export default parseJson
