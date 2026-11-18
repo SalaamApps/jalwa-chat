@@ -35,6 +35,54 @@ streams:
       - SELECT * FROM "sync"."saved_message" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."hidden_person" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."write_rejection" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."view" WHERE owner_user_id = auth.user_id() AND shared_with = 'nobody'
+
+  # Label groups and labels for everyone, and views shared with everyone, of each workspace the person is in: one
+  # bucket per workspace. Labels for admins only never come here.
+  label_definitions:
+    auto_subscribe: true
+    priority: 1
+    with:
+      my_workspaces: SELECT workspace_id FROM "sync"."workspace_member" WHERE user_id = auth.user_id()
+    queries:
+      - SELECT * FROM "sync"."label_group" WHERE workspace_id IN my_workspaces
+      - SELECT * FROM "sync"."label" WHERE workspace_id IN my_workspaces AND audience = 'everyone'
+      - SELECT * FROM "sync"."view" WHERE workspace_id IN my_workspaces AND shared_with = 'everyone'
+
+  # The same for the organisation's own groups and labels: one bucket per organisation
+  organisation_labels:
+    auto_subscribe: true
+    priority: 1
+    with:
+      my_organisations: SELECT organisation_id FROM "sync"."organisation_member" WHERE user_id = auth.user_id()
+    queries:
+      - SELECT * FROM "sync"."label_group" WHERE organisation_id IN my_organisations AND workspace_id IS NULL
+      - >-
+        SELECT * FROM "sync"."label"
+        WHERE organisation_id IN my_organisations AND workspace_id IS NULL AND audience = 'everyone'
+
+  # For people who run a workspace: its labels for admins only, who has them, and views shared with admins. Stays when
+  # the workspace limits what admins hold. One bucket per workspace.
+  admin_state:
+    auto_subscribe: true
+    priority: 1
+    with:
+      run_workspaces: SELECT workspace_id FROM "sync"."admin_workspace" WHERE user_id = auth.user_id()
+    queries:
+      - SELECT * FROM "sync"."label" WHERE workspace_id IN run_workspaces AND audience = 'admins'
+      - SELECT * FROM "sync"."admin_person_label" WHERE workspace_id IN run_workspaces
+      - SELECT * FROM "sync"."view" WHERE workspace_id IN run_workspaces AND shared_with = 'admins'
+
+  # The organisation's labels for admins only, for anyone who runs one of its workspaces: one bucket per organisation
+  admin_organisation_labels:
+    auto_subscribe: true
+    priority: 1
+    with:
+      run_organisations: SELECT organisation_id FROM "sync"."admin_workspace" WHERE user_id = auth.user_id()
+    queries:
+      - >-
+        SELECT * FROM "sync"."label"
+        WHERE organisation_id IN run_organisations AND workspace_id IS NULL AND audience = 'admins'
 
   # Everything in each room the person reads, for members and room admins. Private replies in a task's thread, with
   # their files and reactions, are left out and come through the task thread streams. Someone who reads a room in full gets one
