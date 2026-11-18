@@ -39,6 +39,8 @@ const cleanUpJob = defineJobKind({
       .deleteFrom('sync.write_rejection')
       .where('created_at', '<', new Date(now - WRITE_REJECTION_LIFETIME_MS))
       .execute()
+    // An invite the app can no longer accept leaves the person's device
+    await db.deleteFrom('sync.pending_invite').where('expires_at', '<', new Date()).execute()
     await db
       .deleteFrom('app.invite')
       .where((eb) =>

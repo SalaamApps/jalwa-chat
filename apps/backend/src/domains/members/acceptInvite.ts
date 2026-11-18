@@ -5,6 +5,7 @@ import type { Database } from '../../database/types.ts'
 import InviteUnavailableError from '../../errors/InviteUnavailableError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import joinWorkspace from './joinWorkspace.ts'
+import projectPendingInvites from './projectPendingInvites.ts'
 
 type AcceptInvite = {
   userId: string
@@ -68,6 +69,7 @@ const acceptInvite = async (trx: Transaction<Database>, { userId, inviteId }: Ac
     .set({ accepted_at: new Date(), accepted_by_user_id: userId })
     .where('id', '=', inviteId)
     .execute()
+  await projectPendingInvites(trx, invite.email)
 
   await recordAuditEvent(trx, {
     organisationId: invite.organisation_id,

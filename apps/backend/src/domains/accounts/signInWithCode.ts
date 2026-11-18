@@ -7,6 +7,8 @@ import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import createSession from './createSession.ts'
 import hashSignInCode from './hashSignInCode.ts'
 import normaliseEmail from './normaliseEmail.ts'
+import projectPendingInvites from '../members/projectPendingInvites.ts'
+import projectUserProfile from './projectUserProfile.ts'
 
 type SignInWithCode = {
   email: string
@@ -51,6 +53,9 @@ const signInWithCode = async (db: Kysely<Database>, { email, code, secretKey }: 
       .executeTakeFirst()
 
     if (!user) throw new InvalidSignInCodeError()
+
+    await projectUserProfile(trx, user.id)
+    await projectPendingInvites(trx, normalisedEmail)
 
     const token = await createSession(trx, user.id)
     return { token, user }

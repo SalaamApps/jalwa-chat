@@ -14,7 +14,8 @@ with:
   admin_workspaces: SELECT workspace_id FROM "sync"."admin_workspace" WHERE user_id = auth.user_id() AND holds_all
 
 streams:
-  # Who the person is in each organisation and workspace, and their room list. Keyed by the user: one bucket.
+  # The person's own profile, who they are in each organisation and workspace, the invites they can accept, and their
+  # room list. Keyed by the user: one bucket.
   me:
     auto_subscribe: true
     priority: 1
@@ -23,6 +24,8 @@ streams:
       - SELECT * FROM "sync"."workspace_member" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."admin_workspace" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."user_room" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."user_profile" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."pending_invite" WHERE user_id = auth.user_id()
 
   # What the person writes for themselves. Keyed by the user: one bucket.
   my_state:
@@ -195,6 +198,14 @@ streams:
       - SELECT * FROM "sync"."message_reaction" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
       - SELECT * FROM "sync"."todo_response" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
       - SELECT * FROM "sync"."todo_review" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
+
+  # One row per room with its newest message, for an admin's room list once a workspace limits what admins hold. Empty
+  # until that is built, and here from the start so switching it on needs no config change.
+  admin_summary:
+    auto_subscribe: true
+    with:
+      summary_workspaces: SELECT workspace_id FROM "sync"."admin_workspace" WHERE user_id = auth.user_id()
+    query: SELECT * FROM "sync"."room_summary" WHERE workspace_id IN summary_workspaces
 
   # How far each member has read, while a room is open. The app subscribes with { room_id } and lets go when the room
   # closes. Readers who may see receipts get them, and so does anyone who runs the room's workspace.

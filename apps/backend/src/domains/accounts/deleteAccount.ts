@@ -7,6 +7,7 @@ import type { Database } from '../../database/types.ts'
 import LastOwnerError from '../../errors/LastOwnerError.ts'
 import ManagedAccountError from '../../errors/ManagedAccountError.ts'
 import removeFromWorkspace from '../members/removeFromWorkspace.ts'
+import projectUserProfile from './projectUserProfile.ts'
 
 const OWNER_ROLES = getOrganisationRolesAllowing('organisation.manage_owners')
 
@@ -101,6 +102,8 @@ const deleteAccount = async (trx: Transaction<Database>, actor: Actor) => {
     .set({ email: null, name: null, preferred_name: null, title: null, deleted_at: new Date(), updated_at: new Date() })
     .where('id', '=', userId)
     .execute()
+  await projectUserProfile(trx, userId)
+  await trx.deleteFrom('sync.pending_invite').where('user_id', '=', userId).execute()
 
   for (const membership of memberships) {
     await recordAuditEvent(trx, {

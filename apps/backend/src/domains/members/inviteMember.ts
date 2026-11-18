@@ -13,6 +13,7 @@ import sendEmailJob from '../../jobs/kinds/sendEmailJob.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import normaliseEmail from '../accounts/normaliseEmail.ts'
+import projectPendingInvites from './projectPendingInvites.ts'
 
 type InviteMember = {
   workspaceId: string
@@ -118,6 +119,8 @@ const inviteMember = async (
     subject: `You're invited to ${workspace.name} on Jalwa`,
     text: `You've been invited to ${workspace.name} on Jalwa. Sign in with this email address to accept.`,
   })
+
+  await projectPendingInvites(trx, normalisedEmail)
 
   return invite
 }

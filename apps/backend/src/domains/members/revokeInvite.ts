@@ -5,6 +5,7 @@ import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import projectPendingInvites from './projectPendingInvites.ts'
 
 // Withdraws an invite that has not been accepted. Withdrawing one twice changes nothing.
 const revokeInvite = async (trx: Transaction<Database>, actor: Actor, { inviteId }: { inviteId: string }) => {
@@ -20,6 +21,7 @@ const revokeInvite = async (trx: Transaction<Database>, actor: Actor, { inviteId
   if (invite.accepted_at || invite.revoked_at) return
 
   await trx.updateTable('app.invite').set({ revoked_at: new Date() }).where('id', '=', inviteId).execute()
+  await projectPendingInvites(trx, invite.email)
 
   await recordAuditEvent(trx, {
     organisationId: invite.organisation_id,

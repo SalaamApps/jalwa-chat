@@ -5,6 +5,7 @@ import enqueue from '../../jobs/enqueue.ts'
 import sendEmailJob from '../../jobs/kinds/sendEmailJob.ts'
 import normaliseEmail from '../accounts/normaliseEmail.ts'
 import createOrganisation from '../organisations/createOrganisation.ts'
+import projectUserProfile from '../accounts/projectUserProfile.ts'
 
 type ProvisionOrganisation = {
   name: string
@@ -34,6 +35,7 @@ const provisionOrganisation = async (
     .where('email', '=', email)
     .where('deleted_at', 'is', null)
     .executeTakeFirstOrThrow()
+  await projectUserProfile(trx, owner.id)
 
   const result = await createOrganisation(trx, { ownerUserId: owner.id, name, handle, workspace: { name, timeZone } })
 

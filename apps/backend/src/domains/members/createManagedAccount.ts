@@ -12,6 +12,7 @@ import assertCan from '../../permissions/assertCan.ts'
 import generateManagedPassword from '../accounts/generateManagedPassword.ts'
 import normaliseUsername from '../accounts/normaliseUsername.ts'
 import joinWorkspace from './joinWorkspace.ts'
+import projectUserProfile from '../accounts/projectUserProfile.ts'
 
 type CreateManagedAccount = {
   workspaceId: string
@@ -52,6 +53,7 @@ const createManagedAccount = async (
   if (usernameInUse) throw new UsernameTakenError()
 
   const user = await trx.insertInto('app.user').values({ name }).returning('id').executeTakeFirstOrThrow()
+  await projectUserProfile(trx, user.id)
 
   const password = generateManagedPassword()
   await trx
