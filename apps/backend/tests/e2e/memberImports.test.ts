@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+
+import createTestApp from '../harness/createTestApp.ts'
+import setupTestDatabase from '../harness/setupTestDatabase.ts'
+
+const testDatabase = setupTestDatabase()
+
+const setUp = async (handle: string) => {
+  const testApp = createTestApp(testDatabase)
+  const ownerToken = await testApp.signIn(`${handle}-owner@example.com`)
+  const created = (await (
+    await testApp.request('POST', '/organisations', {
+      token: ownerToken,
+      body: { name: 'School', handle, workspace: { name: 'Main', timeZone: 'UTC' } },
+    })
+  ).json()) as { organisation: { id: string }; workspace: { id: string } }
+  const workspacePath = `/workspaces/${created.workspace.id}`
+  const choir = (await (
+    await testApp.request('POST', '/labels', {
+      token: ownerToken,
+      body: {
+        organisationId: created.organisation.id,
+        workspaceId: created.workspace.id,
+        name: 'Choir',
+        appliesTo: 'people',
+        audience: 'everyone',
+      },
+    })
+  ).json()) as { label: { id: string } }
+  const { room } = (await (
+    await testApp.request('POST', `${workspacePath}/rooms`, { token: ownerToken, body: { name: 'Year 7' } })
+  ).json()) as { room: { id: string } }
+  await testApp.request('POST', `/rooms/${room.id}/person-labels`, {
+    token: ownerToken,
+    body: { labelId: choir.label.id },
+  })
+  return { ...testApp, ownerToken, created, workspacePath, room }
+}
+
+describe('member CSV over HTTP', () => {
+  it('should preview, import invites and managed accounts with labels, hand over slips once, and export', async () => {
+    const { request, ownerToken, workspacePath, room, runDueJobs } = await setUp('csv-school')
+    const csv = [
+      'name,email,username,role,labels,rooms',
+      'Jane Smith,jane.csv@example.com,,admin,,Year 7',
+      '"Kid, Sam",,sam.kid,member,Choir,',
+    ].join('\n')
+
+    const preview = (await (
+      await request('POST', `${workspacePath}/imports/preview`, { token: ownerToken, body: { csv } })
+    ).json()) as {
+      rows: { line: number; roomCount: number; problems: string[] }[]
+    }
+    const started = await request('POST', `${workspacePath}/imports`, { token: ownerToken, body: { csv } })
+    const { import: memberImport } = (await started.json()) as { import: { id: string } }
+    await runDueJobs()
+    const read = async () =>
+      (
+        (await (await request('GET', `${workspacePath}/imports/${memberImport.id}`, { token: ownerToken })).json()) as {
+          import: {
+            finishedAt: string | null
+            results: { line: number; ok: boolean; slip?: { password: string } | null }[]
+          }
+        }
+      ).import
+    const first = await read()
+    const second = await read()
+    const exported = await (await request('GET', `${workspacePath}/members.csv`, { token: ownerToken })).text()
+
+    expect(preview.rows.map((row) => [row.line, row.roomCount, row.problems])).toEqual([
+      [2, 1, []],
+      [3, 1, []],
+    ])
+    expect(started.status).toBe(202)
+    expect(first.finishedAt).not.toBeNull()
+    expect(first.results.map((result) => result.ok)).toEqual([true, true])
+    expect(first.results[1]?.slip?.password).toEqual(expect.any(String))
+    expect(second.results[1]?.slip).toBeNull()
+    // The managed account joined the room its label fills
+    const member = await testDatabase.db
+      .selectFrom('sync.room_member')
+      .innerJoin('sync.organisation_member', 'sync.organisation_member.user_id', 'sync.room_member.user_id')
+      .select('sync.room_member.left_at')
+      .where('sync.room_member.room_id', '=', room.id)
+      .where('sync.organisation_member.username', '=', 'sam.kid')
+      .executeTakeFirst()
+    expect(member).toEqual({ left_at: null })
+    expect(exported.split('\r\n')).toContain('"Kid, Sam",,sam.kid,member,,Choir,')
+  })
+
+  it('should refuse a file with problems, naming each line', async () => {
+    const { request, ownerToken, workspacePath } = await setUp('csv-bad')
+    const csv = ['name,email,username,labels', 'Twice,a@example.com,,', 'Twice,a@example.com,,', ',,x.y,Nope'].join(
+      '\n',
+    )
+
+    const response = await request('POST', `${workspacePath}/imports`, { token: ownerToken, body: { csv } })
+    const body = (await response.json()) as { error: { issues: { path: string; message: string }[] } }
+
+    expect(response.status).toBe(422)
+    expect(body.error.issues).toEqual([
+      { path: 'line 3', message: 'This person is on an earlier line too.' },
+      { path: 'line 4', message: 'Give a name.' },
+      { path: 'line 4', message: 'A label is not one for people here.' },
+    ])
+  })
+})

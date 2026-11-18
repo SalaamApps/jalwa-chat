@@ -1,9 +1,8 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import can from '@jalwa/shared/permissions/can'
 import { MemberStatus } from '@jalwa/shared/roles'
-import type { Transaction } from 'kysely'
 
-import type { Database } from '../../database/types.ts'
+import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import NotInWorkspaceError from '../../errors/NotInWorkspaceError.ts'
 
 type AssertCanAddPeople = {
@@ -18,7 +17,7 @@ type AssertCanAddPeople = {
  * anyone could add a person they found by guessing an id.
  */
 const assertCanAddPeople = async (
-  trx: Transaction<Database>,
+  trx: DatabaseExecutor,
   actor: Actor,
   { organisationId, workspaceId, userIds }: AssertCanAddPeople,
 ) => {

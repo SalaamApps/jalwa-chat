@@ -9,8 +9,14 @@ import listWorkspaceInvites from '../../domains/admin/listWorkspaceInvites.ts'
 import listWorkspaceMembers from '../../domains/admin/listWorkspaceMembers.ts'
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
+import checkBulkChange from '../../domains/members/checkBulkChange.ts'
+import startBulkChange from '../../domains/members/startBulkChange.ts'
 import getArchivedFileDownloadUrl from '../../domains/archive/getArchivedFileDownloadUrl.ts'
 import listArchive from '../../domains/archive/listArchive.ts'
+import exportMembersCsv from '../../domains/imports/exportMembersCsv.ts'
+import prepareMemberImport from '../../domains/imports/prepareMemberImport.ts'
+import readMemberImport from '../../domains/imports/readMemberImport.ts'
+import startMemberImport from '../../domains/imports/startMemberImport.ts'
 import setDefaultGrouping from '../../domains/labels/setDefaultGrouping.ts'
 import setPersonLabels from '../../domains/labels/setPersonLabels.ts'
 import linkAccount from '../../domains/members/linkAccount.ts'
@@ -20,7 +26,7 @@ import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
 import setWorkspaceQuietHours from '../../domains/workspaces/setWorkspaceQuietHours.ts'
 import ValidationError from '../../errors/ValidationError.ts'
-import { EMAIL_MAX_LENGTH, ROOM_AUTO_DELETE_HOURS_MAX } from '../../limits.ts'
+import { EMAIL_MAX_LENGTH, REQUEST_BODY_MAX_BYTES, ROOM_AUTO_DELETE_HOURS_MAX } from '../../limits.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
@@ -50,6 +56,7 @@ const CreateManagedAccountSchema = z.object({
   name: NameSchema,
   username: UsernameSchema,
   roomIds: z.array(IdSchema).max(500).default([]),
+  labelIds: z.array(IdSchema).max(100).default([]),
 })
 
 const SetLabelsSchema = z.object({
@@ -68,6 +75,19 @@ const ArchiveQuerySchema = z.object({
 const QuietHoursSchema = z
   .object({ start: LocalTimeSchema.nullable(), end: LocalTimeSchema.nullable() })
   .refine(({ start, end }) => (start === null) === (end === null), { message: 'Set both times, or neither.' })
+
+const MemberCsvSchema = z.object({ csv: z.string().min(1).max(REQUEST_BODY_MAX_BYTES) })
+
+const BulkChangeSchema = z.object({
+  userIds: z.array(IdSchema).min(1).max(500),
+  addLabelIds: z.array(IdSchema).max(100).default([]),
+  removeLabelIds: z.array(IdSchema).max(100).default([]),
+  addRoomIds: z.array(IdSchema).max(100).default([]),
+  removeRoomIds: z.array(IdSchema).max(100).default([]),
+  roomHistory: z.enum(RoomHistory).default(RoomHistory.full),
+  // Says what it would do, and changes nothing
+  preview: z.boolean().default(false),
+})
 
 const LinkAccountSchema = z.object({
   linkedUserId: IdSchema,
@@ -184,6 +204,49 @@ const workspaces = new Hono<ActorEnv>()
     await c.var.db.transaction().execute((trx) => setWorkspaceQuietHours(trx, c.var.actor, { workspaceId, start, end }))
 
     return c.body(null, 204)
+  })
+  .post('/:workspaceId/members/bulk', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const { preview, ...input } = await parseJson(c, BulkChangeSchema)
+    const change = { workspaceId, ...input, userIds: [...new Set(input.userIds)] }
+
+    if (preview) {
+      const { people } = await checkBulkChange(c.var.db, c.var.actor, change)
+      return c.json({ people })
+    }
+    const people = await c.var.db.transaction().execute((trx) => startBulkChange(trx, c.var.actor, change))
+    return c.json({ people }, 202)
+  })
+  .get('/:workspaceId/members.csv', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    const csv = await exportMembersCsv(c.var.db, c.var.actor, { workspaceId })
+    return c.body(csv, 200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="members.csv"',
+    })
+  })
+  .post('/:workspaceId/imports/preview', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const { csv } = await parseJson(c, MemberCsvSchema)
+
+    const { rows } = await prepareMemberImport(c.var.db, c.var.actor, { workspaceId, csv })
+    return c.json({ rows })
+  })
+  .post('/:workspaceId/imports', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const { csv } = await parseJson(c, MemberCsvSchema)
+
+    const memberImport = await c.var.db
+      .transaction()
+      .execute((trx) => startMemberImport(trx, c.var.actor, { workspaceId, csv }))
+    return c.json({ import: { id: memberImport.id } }, 202)
+  })
+  .get('/:workspaceId/imports/:importId', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const importId = parseIdParam(c, 'importId', 'import')
+
+    return c.json({ import: await readMemberImport(c.var.db, c.var.actor, { workspaceId, importId }) })
   })
   .get('/:workspaceId/invites', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

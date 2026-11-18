@@ -1,5 +1,6 @@
 import { hash } from '@node-rs/argon2'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
+import { LabelAppliesTo } from '@jalwa/shared/labels'
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
 
@@ -11,6 +12,7 @@ import UsernameTakenError from '../../errors/UsernameTakenError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import generateManagedPassword from '../accounts/generateManagedPassword.ts'
 import normaliseUsername from '../accounts/normaliseUsername.ts'
+import findApplicableLabelsOrFail from '../labels/findApplicableLabelsOrFail.ts'
 import joinWorkspace from './joinWorkspace.ts'
 import projectUserProfile from '../accounts/projectUserProfile.ts'
 
@@ -19,6 +21,8 @@ type CreateManagedAccount = {
   name: string
   username: string
   roomIds?: string[]
+  // Labels for people, which may fill more rooms. Labelling takes label.manage as well.
+  labelIds?: string[]
 }
 
 /**
@@ -29,7 +33,7 @@ type CreateManagedAccount = {
 const createManagedAccount = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { workspaceId, name, username, roomIds = [] }: CreateManagedAccount,
+  { workspaceId, name, username, roomIds = [], labelIds = [] }: CreateManagedAccount,
 ) => {
   const workspace = await trx
     .selectFrom('app.workspace')
@@ -42,6 +46,13 @@ const createManagedAccount = async (
 
   const organisationId = workspace.organisation_id
   assertCan(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId })
+  if (labelIds.length > 0) assertCan(actor, 'label.manage', { type: 'workspace', organisationId, workspaceId })
+  const labels = await findApplicableLabelsOrFail(trx, {
+    organisationId,
+    workspaceId,
+    appliesTo: LabelAppliesTo.people,
+    labelIds,
+  })
 
   const normalisedUsername = normaliseUsername(username)
   const usernameInUse = await trx
@@ -60,6 +71,14 @@ const createManagedAccount = async (
     .insertInto('app.password_credential')
     .values({ user_id: user.id, password_hash: await hash(password) })
     .execute()
+
+  // Labels go on first, so the member rows joining makes carry them and the rooms they fill come with it
+  if (labels.length > 0) {
+    await trx
+      .insertInto('app.person_label')
+      .values(labels.map((label) => ({ organisation_id: organisationId, user_id: user.id, label_id: label.id })))
+      .execute()
+  }
 
   await joinWorkspace(trx, {
     organisationId,
@@ -91,6 +110,7 @@ const createManagedAccount = async (
     action: 'member.create_managed_account',
     subjectType: 'user',
     subjectId: user.id,
+    details: { roomCount: roomIds.length, labelIds: labels.map((label) => label.id) },
   })
 
   return { userId: user.id, slip: { organisation: workspace.handle, username: normalisedUsername, password } }

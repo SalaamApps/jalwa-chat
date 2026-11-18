@@ -135,3 +135,31 @@ The People screen shows whether each person will actually get messages, as `heal
 It also carries `lastSeenAt` and the `appVersions` their devices run, so an admin can spot someone on an old version.
 
 Delivery receipts come from the same devices: the notification service extension on iPhone, and the app woken by a data message on Android, move the room's received cursor. See [Reading](./messages.md#reading).
+
+## CSV import and export
+
+`GET /workspaces/:id/members.csv` downloads everyone in the workspace, for roles with `member.list`, in the columns an import reads: `name`, `email`, `username`, `role`, `guest_until` and `labels`. Labels are named and separated by `;`. The `rooms` column is left empty, since a person's rooms come from many places. A field that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so a spreadsheet does not run it as a formula.
+
+An import takes the same columns, in any order, with `name` required, and up to 1,000 people:
+
+| Route                                   | What it does                                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `POST /workspaces/:id/imports/preview`  | Checks each row and says how many rooms each person will join, and what is wrong. Changes nothing.           |
+| `POST /workspaces/:id/imports`          | Starts the import and answers `202` with its id. A file with any problem is refused whole, naming each line. |
+| `GET /workspaces/:id/imports/:importId` | How far it has got, with each row's result.                                                                  |
+
+- A row with an email sends an invite. A row with a username makes a managed account. Labels and rooms are found by name, `;` between them.
+- The `import_members` job does one row per transaction, saving each result with it, so a run that stops picks up at the next row and nothing holds the workspace.
+- A row refused while importing, such as a username taken since the preview or the daily invite limit, is recorded with why, and the rest carry on. Each row acts as the admin who started it, as they can act then.
+- The sign-in slips of the managed accounts go to the admin who ran the import, once it has finished, the first time they read it. Then they are wiped.
+
+## Bulk changes
+
+`POST /workspaces/:id/members/bulk` changes up to 500 people at once: `addLabelIds`, `removeLabelIds`, `addRoomIds` and `removeRoomIds`, with `roomHistory` for the rooms added. With `"preview": true` it changes nothing and says, for each person, how many rooms they would join and leave: "Adds Jane to 12 rooms". Otherwise it answers `202` with the same and hands the change to the `bulk_change` job.
+
+- Each room is one transaction for everyone, so adding 30 people from when they join starts one history period.
+- Each person's labels are one transaction for them. A label added from a group that takes one replaces the one they had from it.
+- Taking a room away leaves anyone who is in it through a label, since a label is a unit.
+- Every step can run again without changing more, so a run that stops is simply run again.
+
+Managed accounts can be made with labels too: `POST /workspaces/:id/managed-accounts` takes `labelIds`, which needs `label.manage` as well.

@@ -48,3 +48,6 @@ export const ROOM_AUTO_DELETE_HOURS_MAX = 24 * 365
 // How long an organisation's archive may keep what messages said: a month to ten years
 export const ARCHIVE_RETENTION_DAYS_MIN = 30
 export const ARCHIVE_RETENTION_DAYS_MAX = 3650
+
+// The most people one CSV import brings in
+export const MEMBER_IMPORT_ROWS_MAX = 1000

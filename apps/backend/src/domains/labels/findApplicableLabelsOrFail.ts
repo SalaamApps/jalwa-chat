@@ -1,7 +1,6 @@
 import { type LabelAppliesTo, LabelSelection } from '@jalwa/shared/labels'
-import type { Transaction } from 'kysely'
 
-import type { Database } from '../../database/types.ts'
+import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import ValidationError from '../../errors/ValidationError.ts'
 
 type FindApplicableLabels = {
@@ -16,7 +15,7 @@ type FindApplicableLabels = {
  * another organisation or workspace, for the other kind of thing, archived, or two from a group that takes one.
  */
 const findApplicableLabelsOrFail = async (
-  trx: Transaction<Database>,
+  trx: DatabaseExecutor,
   { organisationId, workspaceId, appliesTo, labelIds }: FindApplicableLabels,
 ) => {
   const uniqueIds = [...new Set(labelIds)]
