@@ -57,11 +57,11 @@ Renaming a label rewrites one row. A change to who sees it, whether it shows bes
 
 ## How labels reach devices
 
-| Stream                      | Sends                                                                                                  | Buckets              |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------- |
-| `label_definitions`         | Each workspace's groups, labels for everyone, and views shared with everyone                           | One per workspace    |
-| `organisation_labels`       | The organisation's groups and labels for everyone                                                      | One per organisation |
-| `admin_state`               | For people who run a workspace: its labels for admins only, who has them, and views shared with admins | One per workspace    |
-| `admin_organisation_labels` | The organisation's labels for admins only, for anyone who runs one of its workspaces                   | One per organisation |
+| Stream                      | Sends                                                                                                                     | Buckets              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `label_definitions`         | Each workspace's groups, labels for everyone, and views shared with everyone                                              | One per workspace    |
+| `organisation_labels`       | The organisation's groups and labels for everyone                                                                         | One per organisation |
+| `admin_state`               | For people who run a workspace: its labels for admins only, who has them, views shared with admins, and the support inbox | One per workspace    |
+| `admin_organisation_labels` | The organisation's labels for admins only, for anyone who runs one of its workspaces                                      | One per organisation |
 
 Saved views, in `sync.view`, are in the sync config from the start and built after launch. A private view comes through `my_state`.

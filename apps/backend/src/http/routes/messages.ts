@@ -10,6 +10,7 @@ import { AttachmentKind } from '@jalwa/shared/messages'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import reportMessage from '../../domains/support/reportMessage.ts'
 import addAttachment from '../../domains/files/addAttachment.ts'
 import forwardMessage from '../../domains/forwarding/forwardMessage.ts'
 import deleteMessage from '../../domains/messages/deleteMessage.ts'
@@ -62,8 +63,21 @@ const SetReactionSchema = z.object({
   reactedAt: z.coerce.date().optional(),
 })
 
+const ReportMessageSchema = z.object({
+  note: z.string().trim().min(1).max(MESSAGE_CONTENT_MAX_LENGTH).nullable().optional(),
+})
+
 const messages = new Hono<ActorEnv>()
   .use(requireSession, requireActor)
+  .post('/:messageId/report', async (c) => {
+    const messageId = parseIdParam(c, 'messageId', 'message')
+    const { note = null } = await parseJson(c, ReportMessageSchema)
+    const supportEmail = c.var.config.SUPPORT_EMAIL
+
+    await c.var.db.transaction().execute((trx) => reportMessage(trx, c.var.actor, { messageId, note, supportEmail }))
+
+    return c.body(null, 204)
+  })
   .patch('/:messageId', async (c) => {
     const messageId = parseIdParam(c, 'messageId', 'message')
     const { content, editedAt = new Date(), editBaseAt } = await parseJson(c, EditMessageSchema)

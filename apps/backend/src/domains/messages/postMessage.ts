@@ -1,7 +1,7 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import canReadPeriod from '@jalwa/shared/permissions/canReadPeriod'
-import { RoomMemberSource } from '@jalwa/shared/rooms'
+import { RoomKind, RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import type { Database, Message, Room } from '../../database/types.ts'
@@ -15,6 +15,7 @@ import lockRoom from '../rooms/lockRoom.ts'
 import assertCanPost from './assertCanPost.ts'
 import censorText from '../safety/censorText.ts'
 import loadBlockedWords from '../safety/loadBlockedWords.ts'
+import projectSupportConversation from '../support/projectSupportConversation.ts'
 import assertCanReplyInThread from '../todos/assertCanReplyInThread.ts'
 import capClientTime from './capClientTime.ts'
 import findMessagePeriodId from './findMessagePeriodId.ts'
@@ -30,6 +31,8 @@ export type PostMessage = {
   // In a task's thread, whose private thread the reply is in
   threadUserId?: string | null
   clientCreatedAt: Date
+  // Off only for a report, which shows admins what the message said even if a word was blocked since
+  censor?: boolean
 }
 
 /**
@@ -48,7 +51,16 @@ export type PostMessage = {
 const postMessage = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { id, roomId, content, replyToMessageId = null, threadId = null, threadUserId = null, clientCreatedAt }: PostMessage,
+  {
+    id,
+    roomId,
+    content,
+    replyToMessageId = null,
+    threadId = null,
+    threadUserId = null,
+    clientCreatedAt,
+    censor = true,
+  }: PostMessage,
   options: CanOptions = {},
 ): Promise<Message> => {
   const findReplay = async () => {
@@ -134,7 +146,7 @@ const postMessage = async (
   }
 
   // The original text is never stored, so the censored text is what the archive and every device get
-  const censoredContent = censorText(content, await loadBlockedWords(trx, room.organisation_id))
+  const censoredContent = censor ? censorText(content, await loadBlockedWords(trx, room.organisation_id)) : content
   const receivedAt = new Date()
   const writtenAt = capClientTime(clientCreatedAt, receivedAt)
   const roomPeriodId = root
@@ -142,7 +154,7 @@ const postMessage = async (
     : await findMessagePeriodId(trx, room, { authorUserId: actor.userId, writtenAt })
   const seq = await takeNextSeq(trx, roomId)
 
-  return trx
+  const message = await trx
     .insertInto('sync.message')
     .values({
       id,
@@ -162,6 +174,10 @@ const postMessage = async (
     })
     .returningAll()
     .executeTakeFirstOrThrow()
+
+  if (room.kind === RoomKind.support) await projectSupportConversation(trx, room)
+
+  return message
 }
 
 export default postMessage

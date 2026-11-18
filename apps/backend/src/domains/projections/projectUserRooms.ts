@@ -51,6 +51,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       'app.room.post_permission',
       'app.room.audience',
       'app.room.allow_forwarding',
+      'app.room.support_user_id',
     ])
     .where('app.room.deleted_at', 'is', null)
   const rooms = await (
@@ -122,7 +123,10 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
     const room = roomsById.get(roomId)
     if (!room) return
     const joined = memberKeys.has(`${userId}:${roomId}`)
-    if (!joined && room.kind === RoomKind.support) return
+    // A support conversation is on the list of the person it is with and their main account, never on an admin's,
+    // even after they answer in it: the admins' inbox shows those
+    const runsWorkspace = adminKeys.has(`${userId}:${room.workspace_id}`)
+    if (room.kind === RoomKind.support && (!joined || (runsWorkspace && room.support_user_id !== userId))) return
 
     desiredByKey.set(`${userId}:${roomId}`, {
       user_id: userId,

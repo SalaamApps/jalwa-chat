@@ -72,6 +72,7 @@ During a rolling update the previous version keeps serving against the migrated 
 | `POWERSYNC_AUDIENCE`        | `powersync` | The audience in each token. Must match `client_auth.audience` in `powersync/service.yaml`. |
 | `S3_CREATE_BUCKET`          | `false`     | Creates the bucket when the backend starts. For local development.                         |
 | `PROVISIONING_API_KEY`      | unset       | For the hosted service only. Turns on the `/provisioning` routes.                          |
+| `SUPPORT_EMAIL`             | unset       | Your support address. A report about an organisation's only owner is sent here.            |
 
 ## Check it
 

@@ -62,7 +62,8 @@ streams:
         SELECT * FROM "sync"."label"
         WHERE organisation_id IN my_organisations AND workspace_id IS NULL AND audience = 'everyone'
 
-  # For people who run a workspace: its labels for admins only, who has them, and views shared with admins. Stays when
+  # For people who run a workspace: its labels for admins only, who has them, views shared with admins, and the
+  # support inbox. Stays when
   # the workspace limits what admins hold. One bucket per workspace.
   admin_state:
     auto_subscribe: true
@@ -72,6 +73,7 @@ streams:
     queries:
       - SELECT * FROM "sync"."label" WHERE workspace_id IN run_workspaces AND audience = 'admins'
       - SELECT * FROM "sync"."admin_person_label" WHERE workspace_id IN run_workspaces
+      - SELECT * FROM "sync"."support_conversation" WHERE workspace_id IN run_workspaces
       - SELECT * FROM "sync"."view" WHERE workspace_id IN run_workspaces AND shared_with = 'admins'
 
   # The organisation's labels for admins only, for anyone who runs one of its workspaces: one bucket per organisation

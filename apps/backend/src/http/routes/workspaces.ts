@@ -11,6 +11,7 @@ import inviteMember from '../../domains/members/inviteMember.ts'
 import setDefaultGrouping from '../../domains/labels/setDefaultGrouping.ts'
 import setPersonLabels from '../../domains/labels/setPersonLabels.ts'
 import linkAccount from '../../domains/members/linkAccount.ts'
+import openSupportConversation from '../../domains/support/openSupportConversation.ts'
 import removeWorkspaceMember from '../../domains/members/removeWorkspaceMember.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
@@ -128,6 +129,15 @@ const workspaces = new Hono<ActorEnv>()
     await c.var.db.transaction().execute((trx) => setDefaultGrouping(trx, c.var.actor, { workspaceId, groupIds }))
 
     return c.body(null, 204)
+  })
+  .post('/:workspaceId/support', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    const room = await c.var.db
+      .transaction()
+      .execute((trx) => openSupportConversation(trx, c.var.actor, { workspaceId }))
+
+    return c.json({ room })
   })
   .get('/:workspaceId/members', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

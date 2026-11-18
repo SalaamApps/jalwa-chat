@@ -1,0 +1,33 @@
+---
+title: Support and reports
+sidebar_position: 8.5
+---
+
+# Support and reports
+
+## Support conversations
+
+A support conversation is a person's private conversation with their workspace's admins, as a team. It is a room of the kind `support`, with `support_user_id` set to the person.
+
+- `POST /workspaces/:id/support` opens the caller's conversation, making it the first time. There is one per person per workspace.
+- Its members are the person and, for a linked account, the main account.
+- The workspace's admins read and answer every one without joining it. An admin who answers is added with the source `posted`, so the member list shows the admins who have answered.
+- It is on the room list of the person and their main account, never on an admin's, even after they answer.
+- Nothing can be forwarded out of it.
+
+The admins' inbox reads `sync.support_conversation`, one row per conversation, through the `admin_state` stream. `waiting` is true while the person, or their main account, spoke last.
+
+## Report to admins
+
+`POST /messages/:id/report` reports a message the caller can read, with an optional `note`.
+
+- The report goes into the reporter's support conversation, as a copy of the message with a `message_forward` row naming the original. The workspace's admins read it there.
+- The copy is not censored again, since the message may predate a word being blocked.
+- The note, if any, follows it as a message of its own.
+
+A report about someone who runs the workspace goes to the organisation's owners instead, so it never reaches the person it is about:
+
+- It is stored in `app.content_report`, with what the message said.
+- Each owner other than the person reported gets an email saying there is a report, without what it is about.
+- With no other owner, the email goes to `SUPPORT_EMAIL`.
+- Owners read reports with `GET /organisations/:id/reports`.

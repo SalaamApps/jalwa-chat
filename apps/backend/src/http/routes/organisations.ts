@@ -2,6 +2,7 @@ import can from '@jalwa/shared/permissions/can'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import listContentReports from '../../domains/support/listContentReports.ts'
 import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
 import setMemberSuspended from '../../domains/members/setMemberSuspended.ts'
 import addOwner from '../../domains/organisations/addOwner.ts'
@@ -111,6 +112,12 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
       return c.body(null, 204)
     })
   }
+
+  organisations.get('/:organisationId/reports', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+
+    return c.json({ reports: await listContentReports(c.var.db, c.var.actor, { organisationId }) })
+  })
 
   organisations.get('/:organisationId/blocked-words', async (c) => {
     const organisationId = parseIdParam(c, 'organisationId', 'organisation')
