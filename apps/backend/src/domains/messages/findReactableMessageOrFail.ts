@@ -1,3 +1,5 @@
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import canReadPeriod from '@jalwa/shared/permissions/canReadPeriod'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
@@ -9,15 +11,18 @@ import ParentMissingError from '../../errors/ParentMissingError.ts'
  * row hanging from it cannot be written, so it is refused as a missing parent. Holds the message's row until the
  * transaction ends, so a delete running at the same time either waits and removes the new row, or goes first and
  * this sees it.
+ *
+ * A message from a history period the actor cannot read is missing too, as far as they are concerned.
  */
-const findReactableMessageOrFail = async (trx: Transaction<Database>, messageId: string) => {
+const findReactableMessageOrFail = async (trx: Transaction<Database>, actor: Actor, messageId: string) => {
   const row = await trx
     .selectFrom('sync.message')
-    .select(['id', 'room_id', 'workspace_id', 'week', 'deleted_at'])
+    .select(['id', 'room_id', 'workspace_id', 'room_period_id', 'week', 'deleted_at'])
     .where('id', '=', messageId)
     .forShare()
     .executeTakeFirst()
   if (!row) throw new ParentMissingError()
+  if (!canReadPeriod(actor, row.room_id, row.room_period_id)) throw new ParentMissingError()
 
   const room = await trx
     .selectFrom('app.room')

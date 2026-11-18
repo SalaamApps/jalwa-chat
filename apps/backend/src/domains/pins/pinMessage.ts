@@ -20,7 +20,7 @@ const pinMessage = async (
 ) => {
   if (id !== makeKeyedId('message_pin', messageId)) throw new InvalidIdError()
 
-  const { message, target } = await findReactableMessageOrFail(trx, messageId)
+  const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
   assertCan(actor, 'message.pin', target, options)
 
   await trx
@@ -30,6 +30,7 @@ const pinMessage = async (
       message_id: messageId,
       room_id: message.room_id,
       workspace_id: message.workspace_id,
+      room_period_id: message.room_period_id,
       week: message.week,
       pinned_by_user_id: actor.userId,
     })

@@ -22,17 +22,19 @@ PowerSync's config lives in `powersync/`, made with the PowerSync CLI:
 
 No stream names a role. Each reads rows the backend projects for the person, such as `room_reader` and `admin_workspace`, and the backend decides who gets those rows. So changing what a role may see changes no stream.
 
-| Stream          | Sends                                                                                                                                                 | Buckets           |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `me`            | The person's organisation and workspace memberships, the workspaces they run, and their room list (`user_room`).                                      | One               |
-| `my_state`      | What they write for themselves: read cursors, room and app preferences, saved messages, hidden people and refused writes.                             | One               |
-| `room_content`  | Messages, room events, attachments, reactions, polls, votes, pins, forwards and member rows of each room they read, through their `room_reader` rows. | One per room      |
-| `admin_content` | The same tables for every room of each workspace they run, through their `admin_workspace` rows.                                                      | One per workspace |
-| `room_receipts` | How far each member has read a room. Subscribed on demand while the room is open.                                                                     | One per open room |
+| Stream          | Sends                                                                                                                                                                                                                        | Buckets                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `me`            | The person's organisation and workspace memberships, the workspaces they run, and their room list (`user_room`).                                                                                                             | One                                     |
+| `my_state`      | What they write for themselves: read cursors, room and app preferences, saved messages, hidden people and refused writes.                                                                                                    | One                                     |
+| `room_content`  | Messages, room events, attachments, reactions, polls, votes, pins, forwards and member rows of each room they read, through their `room_reader` rows, or their `member_period` rows for someone added from when they joined. | One per room, or one per history period |
+| `admin_content` | The same tables for every room of each workspace they run, through their `admin_workspace` rows.                                                                                                                             | One per workspace                       |
+| `room_receipts` | How far each member has read a room. Subscribed on demand while the room is open.                                                                                                                                            | One per open room                       |
 
 `me` and `my_state` have priority 1, so the room list arrives before any message.
 
 People who run a workspace have no `room_reader` rows, so their rooms come through `admin_content` alone and nothing reaches their device twice.
+
+Someone added to a room from when they joined has no `room_reader` row for it. They get one bucket per history period they can read, keyed by `room_period_id`, so nothing from before they joined reaches them. The room's member rows always sit in its current period, so they still get the whole member list. See [History from when someone joins](./rooms-and-membership.md#history-from-when-someone-joins).
 
 `room_receipts` is the only stream the app subscribes to itself:
 
@@ -42,7 +44,7 @@ const subscription = await db.syncStream('room_receipts', { room_id: roomId }).s
 subscription.unsubscribe()
 ```
 
-It sends a room's receipts to a reader whose `room_reader` row has `sees_receipts`, and to anyone who runs the room's workspace. Every reader has `sees_receipts` except members of a broadcast room who cannot post in it. Anyone else gets nothing, whatever room id they pass.
+It sends a room's receipts to a reader whose `room_reader` or `member_period` row has `sees_receipts`, and to anyone who runs the room's workspace. Every reader has `sees_receipts` except members of a broadcast room who cannot post in it. Anyone else gets nothing, whatever room id they pass.
 
 ### Changing the streams
 

@@ -51,7 +51,7 @@ const addAttachment = async (
     throw new TooManyAttachmentsError()
   }
 
-  const { message, target } = await findReactableMessageOrFail(trx, messageId)
+  const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
   const [room, author] = await Promise.all([
     trx.selectFrom('app.room').selectAll().where('id', '=', message.room_id).executeTakeFirstOrThrow(),
     trx.selectFrom('sync.message').select('author_user_id').where('id', '=', messageId).executeTakeFirstOrThrow(),
@@ -123,6 +123,7 @@ const addAttachment = async (
       message_id: messageId,
       room_id: message.room_id,
       workspace_id: message.workspace_id,
+      room_period_id: message.room_period_id,
       week: message.week,
       stored_file_id: storedFileId,
       position,

@@ -28,7 +28,7 @@ const saveMessage = async (
 ) => {
   if (id !== makeKeyedId('saved_message', actor.userId, messageId)) throw new InvalidIdError()
 
-  const { message, target } = await findReactableMessageOrFail(trx, messageId)
+  const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
   assertCan(actor, 'room.read', target, options)
 
   await trx

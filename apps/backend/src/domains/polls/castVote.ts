@@ -31,7 +31,7 @@ const castVote = async (
 ) => {
   if (id !== makeKeyedId('poll_vote', pollId, actor.userId)) throw new InvalidIdError()
 
-  const { poll, target } = await findPollOrFail(trx, pollId)
+  const { poll, target } = await findPollOrFail(trx, actor, pollId)
   assertCan(actor, 'message.react', target, options)
 
   const cappedVotedAt = capClientTime(votedAt, new Date())
@@ -52,6 +52,7 @@ const castVote = async (
       poll_id: pollId,
       room_id: poll.room_id,
       workspace_id: poll.workspace_id,
+      room_period_id: poll.room_period_id,
       week: poll.week,
       user_id: actor.userId,
       option_ids: JSON.stringify(uniqueOptionIds.toSorted()),

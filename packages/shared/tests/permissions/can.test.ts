@@ -38,7 +38,9 @@ const buildActor = ({ organisation = {}, workspace = {}, room = null }: ActorOve
       ? [[WORKSPACE_ID, { organisationId: ORGANISATION_ID, role: WorkspaceRole.member, expiresAt: null, ...workspace }]]
       : [],
   ),
-  rooms: new Map(room ? [[ROOM_ID, { workspaceId: WORKSPACE_ID, role: RoomRole.member, ...room }]] : []),
+  rooms: new Map(
+    room ? [[ROOM_ID, { workspaceId: WORKSPACE_ID, role: RoomRole.member, periodIds: null, ...room }]] : [],
+  ),
 })
 
 const OWNER = buildActor({

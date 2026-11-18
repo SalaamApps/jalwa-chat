@@ -32,7 +32,7 @@ const setReaction = async (
   if (id !== makeKeyedId('message_reaction', messageId, actor.userId)) throw new InvalidIdError()
   if (!isSingleEmoji(emoji)) throw new InvalidEmojiError()
 
-  const { message, target } = await findReactableMessageOrFail(trx, messageId)
+  const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
   assertCan(actor, 'message.react', target, options)
 
   await trx
@@ -42,6 +42,7 @@ const setReaction = async (
       message_id: messageId,
       room_id: message.room_id,
       workspace_id: message.workspace_id,
+      room_period_id: message.room_period_id,
       week: message.week,
       user_id: actor.userId,
       emoji,

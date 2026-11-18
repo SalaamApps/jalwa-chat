@@ -19,11 +19,15 @@ const listMessages = async (db: DatabaseExecutor, actor: Actor, { roomId, before
   const { target } = await findRoomTargetOrFail(db, roomId)
   if (!can(actor, 'room.read', target)) throw new ForbiddenError()
 
+  // Someone added from when they joined reads only their history periods
+  const periodIds = actor.rooms.get(roomId)?.periodIds
+
   return db
     .selectFrom('sync.message')
     .selectAll()
     .where('room_id', '=', roomId)
     .$if(beforeSeq !== undefined, (query) => query.where('seq', '<', beforeSeq ?? 0))
+    .$if(Boolean(periodIds), (query) => query.where('room_period_id', 'in', [...(periodIds ?? [])]))
     .orderBy('seq', 'desc')
     .limit(limit)
     .execute()

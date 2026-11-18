@@ -48,7 +48,7 @@ const forwardMessage = async (
     throw new IdConflictError()
   }
 
-  const { target: sourceTarget } = await findReactableMessageOrFail(trx, sourceMessageId)
+  const { target: sourceTarget } = await findReactableMessageOrFail(trx, actor, sourceMessageId)
   assertCan(actor, 'room.read', sourceTarget, options)
 
   const [source, sourceRoom, targetRoom, sourceForward, sourcePoll] = await Promise.all([
@@ -97,6 +97,7 @@ const forwardMessage = async (
       message_id: copy.id,
       room_id: copy.room_id,
       workspace_id: copy.workspace_id,
+      room_period_id: copy.room_period_id,
       week: copy.week,
       original_message_id: sourceForward?.original_message_id ?? source.id,
       original_room_id: sourceForward?.original_room_id ?? source.room_id,
@@ -123,6 +124,7 @@ const forwardMessage = async (
         message_id: copy.id,
         room_id: copy.room_id,
         workspace_id: copy.workspace_id,
+        room_period_id: copy.room_period_id,
         week: copy.week,
         created_at: undefined,
       })

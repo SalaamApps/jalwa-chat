@@ -15,6 +15,8 @@ export type ActorWorkspace = {
 export type ActorRoom = {
   workspaceId: string
   role: RoomRole
+  // The history periods the person reads, when they were added from when they joined. Empty when they read it in full.
+  periodIds: ReadonlySet<string> | null
 }
 
 /**

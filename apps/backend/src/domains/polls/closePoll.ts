@@ -16,7 +16,7 @@ const closePoll = async (
   { pollId }: { pollId: string },
   options: CanOptions = {},
 ) => {
-  const { poll, target } = await findPollOrFail(trx, pollId)
+  const { poll, target } = await findPollOrFail(trx, actor, pollId)
 
   const message = await trx
     .selectFrom('sync.message')

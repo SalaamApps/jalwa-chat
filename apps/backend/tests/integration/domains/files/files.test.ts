@@ -1,4 +1,5 @@
 import { AttachmentKind } from '@jalwa/shared/messages'
+import { RoomHistory } from '@jalwa/shared/rooms'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import { sql, type Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
@@ -8,6 +9,7 @@ import addAttachment from '../../../../src/domains/files/addAttachment.ts'
 import getFileDownloadUrl from '../../../../src/domains/files/getFileDownloadUrl.ts'
 import requestFileUpload from '../../../../src/domains/files/requestFileUpload.ts'
 import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
+import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import FileAlreadyAttachedError from '../../../../src/errors/FileAlreadyAttachedError.ts'
 import FileNeverUploadedError from '../../../../src/errors/FileNeverUploadedError.ts'
 import FileNotUploadedError from '../../../../src/errors/FileNotUploadedError.ts'
@@ -309,6 +311,23 @@ describe('getFileDownloadUrl', () => {
     await attach(jane, fileId)
 
     await expect(getFileDownloadUrl(testDatabase.db, outsider, storage, { fileId })).rejects.toThrow(NotFoundError)
+  })
+
+  it('should answer NotFoundError to someone added after the file, from when they joined', async () => {
+    const { ownerActor, room, jane, outsider, upload, attach } = await setUp()
+    const fileId = await upload(jane)
+    await attach(jane, fileId)
+
+    await run((trx) =>
+      addRoomMembers(trx, ownerActor, {
+        roomId: room.id,
+        userIds: [outsider.userId],
+        history: RoomHistory.fromJoining,
+      }),
+    )
+    const newcomer = await loadActor(testDatabase.db, outsider.userId)
+
+    await expect(getFileDownloadUrl(testDatabase.db, newcomer, storage, { fileId })).rejects.toThrow(NotFoundError)
   })
 })
 

@@ -49,7 +49,7 @@ const createPoll = async (
     !optionTexts.has('')
   if (!isValid) throw new InvalidPollError()
 
-  const { message, target } = await findReactableMessageOrFail(trx, messageId)
+  const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
   const room = await trx.selectFrom('app.room').selectAll().where('id', '=', message.room_id).executeTakeFirstOrThrow()
   const author = await trx
     .selectFrom('sync.message')
@@ -71,6 +71,7 @@ const createPoll = async (
       message_id: messageId,
       room_id: message.room_id,
       workspace_id: message.workspace_id,
+      room_period_id: message.room_period_id,
       week: message.week,
       question: censorText(question.trim(), blockedWords),
       options: JSON.stringify(

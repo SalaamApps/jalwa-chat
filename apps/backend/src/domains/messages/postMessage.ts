@@ -1,5 +1,6 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
+import canReadPeriod from '@jalwa/shared/permissions/canReadPeriod'
 import { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
@@ -14,6 +15,7 @@ import assertCanPost from './assertCanPost.ts'
 import censorText from '../safety/censorText.ts'
 import loadBlockedWords from '../safety/loadBlockedWords.ts'
 import capClientTime from './capClientTime.ts'
+import findMessagePeriodId from './findMessagePeriodId.ts'
 import getWeek from './getWeek.ts'
 import takeNextSeq from './takeNextSeq.ts'
 
@@ -32,6 +34,9 @@ export type PostMessage = {
  * the author's own row and returns it.
  *
  * An admin who posts in a room they have not joined is added to it first, with the source `posted`.
+ *
+ * A message lands in the history period current when it was written. A thread reply lands in its root's, so it never
+ * reaches someone who cannot see the root.
  */
 const postMessage = async (
   trx: Transaction<Database>,
@@ -69,32 +74,39 @@ const postMessage = async (
   if (lateReplay) return lateReplay
 
   // Who is in the room may have changed while this waited for the lock, so the check runs again on what is true now
-  assertCanPost(await loadActor(trx, actor.userId), room, target, options)
+  const currentActor = await loadActor(trx, actor.userId)
+  assertCanPost(currentActor, room, target, options)
 
   if (replyToMessageId) {
     const parent = await trx
       .selectFrom('sync.message')
-      .select('id')
+      .select('room_period_id')
       .where('id', '=', replyToMessageId)
       .where('room_id', '=', roomId)
       .executeTakeFirst()
-    if (!parent) throw new ParentMissingError()
+    if (!parent || !canReadPeriod(currentActor, roomId, parent.room_period_id)) throw new ParentMissingError()
   }
 
-  if (threadId) {
-    const root = await trx
-      .selectFrom('sync.message')
-      .select('id')
-      .where('id', '=', threadId)
-      .where('room_id', '=', roomId)
-      .where('thread_id', 'is', null)
-      .executeTakeFirst()
-    if (!root) throw new ParentMissingError()
+  const root = threadId
+    ? await trx
+        .selectFrom('sync.message')
+        .select('room_period_id')
+        .where('id', '=', threadId)
+        .where('room_id', '=', roomId)
+        .where('thread_id', 'is', null)
+        .executeTakeFirst()
+    : null
+  if (threadId && (!root || !canReadPeriod(currentActor, roomId, root.room_period_id))) {
+    throw new ParentMissingError()
   }
 
   // The original text is never stored, so the censored text is what the archive and every device get
   const censoredContent = censorText(content, await loadBlockedWords(trx, room.organisation_id))
   const receivedAt = new Date()
+  const writtenAt = capClientTime(clientCreatedAt, receivedAt)
+  const roomPeriodId = root
+    ? root.room_period_id
+    : await findMessagePeriodId(trx, room, { authorUserId: actor.userId, writtenAt })
   const seq = await takeNextSeq(trx, roomId)
 
   return trx
@@ -103,13 +115,14 @@ const postMessage = async (
       id,
       room_id: roomId,
       workspace_id: room.workspace_id,
+      room_period_id: roomPeriodId,
       seq,
       week: getWeek(receivedAt),
       author_user_id: actor.userId,
       content: censoredContent,
       reply_to_message_id: replyToMessageId,
       thread_id: threadId,
-      client_created_at: capClientTime(clientCreatedAt, receivedAt),
+      client_created_at: writtenAt,
       created_at: receivedAt,
     })
     .returningAll()
