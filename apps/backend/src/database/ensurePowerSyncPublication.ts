@@ -3,12 +3,22 @@ import { type Kysely, sql } from 'kysely'
 export const POWERSYNC_PUBLICATION = 'powersync'
 
 /**
- * Makes the `powersync` publication list exactly the tables in the `sync` schema, so PowerSync replicates those and
- * nothing in `app`. Runs after every migration, so a migration that adds a synced table needs no publication step.
- * Uses an explicit list of tables rather than FOR TABLES IN SCHEMA, which needs a superuser that a managed database
- * may not give.
+ * Adds every table in the `sync` schema to the `powersync` publication, creating it first if needed, so PowerSync
+ * replicates those and nothing in `app`. Runs after every migration, so a migration that adds a synced table needs no
+ * publication step. Never removes a table, since synced tables are never dropped. Uses an explicit list of tables
+ * rather than FOR TABLES IN SCHEMA, which needs a superuser that a managed database may not give. Takes a lock, so two
+ * instances starting together do not both try to add the same table.
  */
 const ensurePowerSyncPublication = async <T>(db: Kysely<T>) => {
+  await db.transaction().execute(async (trx) => {
+    await sql`SELECT pg_advisory_xact_lock(hashtext('jalwa:powersync_publication'))`.execute(trx)
+    await updatePublication(trx)
+  })
+}
+
+export default ensurePowerSyncPublication
+
+const updatePublication = async <T>(db: Kysely<T>) => {
   const { rows: tables } = await sql<{ tablename: string }>`
     SELECT tablename FROM pg_tables WHERE schemaname = 'sync' ORDER BY tablename
   `.execute(db)
@@ -36,5 +46,3 @@ const ensurePowerSyncPublication = async <T>(db: Kysely<T>) => {
     console.log(`[MIGRATE] Added ${missing.join(', ')} to the ${POWERSYNC_PUBLICATION} publication`)
   }
 }
-
-export default ensurePowerSyncPublication
