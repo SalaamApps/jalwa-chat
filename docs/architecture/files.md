@@ -17,6 +17,8 @@ A device writes a message and its files in one local transaction, possibly while
 
 If the attachment row arrives before the file has finished uploading, it fails with `file_not_uploaded`. Over HTTP that answers `409`. The upload layer tries it again later rather than rejecting it.
 
+An hour after the device first asked for the upload URL, a file that has still not arrived fails with `file_never_uploaded` instead, and the upload layer rejects the write. The device may have given up on the file, and the rest of its queue would otherwise wait behind it. The limit is `FILE_UPLOAD_WAIT_MS` in `apps/backend/src/limits.ts`.
+
 ## Rules
 
 - A file is at most 100 MB, and a message has at most 10 files.

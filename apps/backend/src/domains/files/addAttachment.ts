@@ -6,6 +6,7 @@ import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import FileAlreadyAttachedError from '../../errors/FileAlreadyAttachedError.ts'
+import FileNeverUploadedError from '../../errors/FileNeverUploadedError.ts'
 import FileNotUploadedError from '../../errors/FileNotUploadedError.ts'
 import FileNotYoursError from '../../errors/FileNotYoursError.ts'
 import FileTooLargeError from '../../errors/FileTooLargeError.ts'
@@ -15,6 +16,7 @@ import TooManyAttachmentsError from '../../errors/TooManyAttachmentsError.ts'
 import type { FileStorage } from '../../infra/storage/FileStorage.ts'
 import assertCanPost from '../messages/assertCanPost.ts'
 import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
+import { FILE_UPLOAD_WAIT_MS } from '../../limits.ts'
 import getStorageKey from './getStorageKey.ts'
 
 export type AddAttachment = {
@@ -34,7 +36,8 @@ export type AddAttachment = {
  * storage and the type from the signed upload URL, so nothing the device claims about the file counts. A file is
  * attached only by whoever uploaded it, and only once. The same file on the same message again counts as a replay.
  * A file that has not finished uploading fails with FileNotUploadedError, which the upload layer retries rather than
- * rejects.
+ * rejects. An hour after the upload URL was first asked for, it fails with FileNeverUploadedError instead, which is
+ * rejected, so a file the device gave up on does not hold up the rest of its queue.
  */
 const addAttachment = async (
   trx: Transaction<Database>,
@@ -90,6 +93,9 @@ const addAttachment = async (
   if (!storedFile) {
     const storageKey = getStorageKey(upload.organisation_id, storedFileId)
     const sizeBytes = await storage.findObjectSize(storageKey)
+    if (sizeBytes === null && Date.now() - upload.created_at.getTime() > FILE_UPLOAD_WAIT_MS) {
+      throw new FileNeverUploadedError()
+    }
     if (sizeBytes === null) throw new FileNotUploadedError()
     if (sizeBytes > FILE_MAX_BYTES) {
       await storage.deleteObject(storageKey)

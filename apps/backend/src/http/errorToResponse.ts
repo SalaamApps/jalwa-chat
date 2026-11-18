@@ -7,6 +7,7 @@ import CannotHideAdminError from '../errors/CannotHideAdminError.ts'
 import CannotRemoveOwnerError from '../errors/CannotRemoveOwnerError.ts'
 import EditedElsewhereError from '../errors/EditedElsewhereError.ts'
 import FileAlreadyAttachedError from '../errors/FileAlreadyAttachedError.ts'
+import FileNeverUploadedError from '../errors/FileNeverUploadedError.ts'
 import FileNotUploadedError from '../errors/FileNotUploadedError.ts'
 import FileTooLargeError from '../errors/FileTooLargeError.ts'
 import ForbiddenError from '../errors/ForbiddenError.ts'
@@ -47,6 +48,7 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof IdConflictError) return 409
   if (error instanceof EditedElsewhereError) return 409
   if (error instanceof FileNotUploadedError) return 409
+  if (error instanceof FileNeverUploadedError) return 409
   if (error instanceof FileAlreadyAttachedError) return 409
   if (error instanceof FileTooLargeError) return 413
   if (error instanceof RequestTooLargeError) return 413

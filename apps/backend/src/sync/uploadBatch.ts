@@ -21,7 +21,7 @@ import translateEntries from './translations/translateEntries.ts'
 const ERROR_MAX_LENGTH = 2000
 
 // Named failures that clear up by themselves, so the write is tried again rather than rejected, and never parked. A
-// file that never finishes uploading is cleaned up, and the write is then rejected for its missing file.
+// file still missing an hour after its upload URL was asked for fails with FileNeverUploadedError, which is rejected.
 const RETRYABLE_ERRORS = [FileNotUploadedError]
 
 type UploadBatchOptions = {

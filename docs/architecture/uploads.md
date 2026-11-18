@@ -41,13 +41,13 @@ The response says what happened:
 
 What happens when a local transaction fails depends on why:
 
-| Failure                                                          | What happens                                                                                                                                                |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| It breaks a rule: a permission, a schema check, a missing parent | It rolls back alone. Each of its writes becomes a rejected write. The rest of the batch carries on, and the request succeeds.                               |
-| The file it attaches has not finished uploading                  | The request fails, and the device sends the batch again later. It is never parked. A file that never arrives is cleaned up, and the write is then rejected. |
-| Anything unexpected, such as a bug                               | The request fails after the transactions before it committed. The device sends the batch again.                                                             |
-| It failed unexpectedly 5 times over at least 10 minutes          | It is parked. Each write becomes a rejected write saying "Couldn't send", and the rest goes through.                                                        |
-| The backend could not reach the database or storage              | The request fails, and the failure is not counted towards parking.                                                                                          |
+| Failure                                                          | What happens                                                                                                                                                                                                                      |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| It breaks a rule: a permission, a schema check, a missing parent | It rolls back alone. Each of its writes becomes a rejected write. The rest of the batch carries on, and the request succeeds.                                                                                                     |
+| The file it attaches has not finished uploading                  | The request fails, and the device sends the batch again later. It is never parked. A file still missing an hour after its upload URL was asked for is rejected with `file_never_uploaded`, so the rest of the queue goes through. |
+| Anything unexpected, such as a bug                               | The request fails after the transactions before it committed. The device sends the batch again.                                                                                                                                   |
+| It failed unexpectedly 5 times over at least 10 minutes          | It is parked. Each write becomes a rejected write saying "Couldn't send", and the rest goes through.                                                                                                                              |
+| The backend could not reach the database or storage              | The request fails, and the failure is not counted towards parking.                                                                                                                                                                |
 
 Failures are counted per person, device and local transaction. The device id comes from the device, so counting it per person stops one person's failures from parking another's writes.
 

@@ -1,6 +1,6 @@
 import { AttachmentKind } from '@jalwa/shared/messages'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import type { Transaction } from 'kysely'
+import { sql, type Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
@@ -9,6 +9,7 @@ import getFileDownloadUrl from '../../../../src/domains/files/getFileDownloadUrl
 import requestFileUpload from '../../../../src/domains/files/requestFileUpload.ts'
 import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
 import FileAlreadyAttachedError from '../../../../src/errors/FileAlreadyAttachedError.ts'
+import FileNeverUploadedError from '../../../../src/errors/FileNeverUploadedError.ts'
 import FileNotUploadedError from '../../../../src/errors/FileNotUploadedError.ts'
 import FileNotYoursError from '../../../../src/errors/FileNotYoursError.ts'
 import FileTooLargeError from '../../../../src/errors/FileTooLargeError.ts'
@@ -175,6 +176,24 @@ describe('addAttachment', () => {
     )
 
     await expect(attach(jane, fileId)).rejects.toThrow(FileNotUploadedError)
+  })
+
+  it('should reject, rather than wait for, a file still missing an hour after its upload URL was asked for', async () => {
+    const { organisation, jane, attach } = await setUp()
+    const fileId = crypto.randomUUID()
+    await run((trx) =>
+      requestFileUpload(trx, jane, storage, {
+        fileId,
+        organisationId: organisation.id,
+        contentType: 'text/plain',
+        sizeBytes: 5,
+      }),
+    )
+    await sql`update app.file_upload set created_at = now() - interval '61 minutes' where id = ${fileId}`.execute(
+      testDatabase.db,
+    )
+
+    await expect(attach(jane, fileId)).rejects.toThrow(FileNeverUploadedError)
   })
 
   it('should refuse a file someone else uploaded', async () => {
