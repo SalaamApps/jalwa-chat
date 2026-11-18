@@ -23,7 +23,7 @@ Authorization: Bearer <session token>
 }
 ```
 
-Each entry in `crud` is PowerSync's `CrudEntry.toJSON()`: `op` is `PUT`, `PATCH` or `DELETE`, `type` is the table, `data` holds the columns written, and `tx_id` is the local transaction. A batch holds up to 1,000 entries and 8 MB. A larger request gets `413` with the code `request_too_large`. The app splits its queue into batches under both limits, set in `packages/shared/src/uploads/UploadBatch.ts`. One entry is far smaller than 8 MB, so every write fits in some batch.
+Each entry in `crud` is PowerSync's `CrudEntry.toJSON()`: `op` is `PUT`, `PATCH` or `DELETE`, `type` is the table, `data` holds the columns written, and `tx_id` is the local transaction. A batch holds up to 1,000 entries and 8 MB. A larger request gets `413` with the code `request_too_large`. The app splits its queue into batches under both limits, set in `packages/shared/src/uploads/UploadBatch.ts`. One entry is under 100 KB, so every write fits in a batch.
 
 The response says what happened:
 

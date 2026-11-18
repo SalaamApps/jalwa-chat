@@ -58,7 +58,7 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens }: AppDependen
     await next()
   })
 
-  // Routes read the whole body into memory, so without a limit one request could exhaust it
+  // Routes read the whole body into memory, so one very large request could run the process out of memory
   app.use((c, next) => (c.req.path === UPLOAD_PATH ? uploadBodyLimit : requestBodyLimit)(c, next))
 
   app.onError(errorToResponse)

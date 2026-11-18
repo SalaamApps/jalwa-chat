@@ -22,8 +22,8 @@ export const CrudEntrySchema = z.object({
 export type CrudEntry = z.infer<typeof CrudEntrySchema>
 
 export const UPLOAD_BATCH_MAX_ENTRIES = 1000
-// The backend refuses a larger request. The app splits its queue into batches under this size, and one entry is far
-// smaller, so every write fits in some batch.
+// The backend refuses a larger request. The app splits its queue into batches under this size. One entry is under
+// 100 KB, so every write fits in a batch.
 export const UPLOAD_BATCH_MAX_BYTES = 8 * 1024 * 1024 // 8 MB
 
 export const UploadBatchSchema = z.object({

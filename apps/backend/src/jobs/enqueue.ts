@@ -42,7 +42,7 @@ const enqueue = async <Schema extends z.ZodType>(
           THEN LEAST(app.job.due_at, excluded.due_at)
           ELSE excluded.due_at END
         `,
-        // Back to 0 tells a run in progress that the job was added again, so it keeps the row rather than deleting it
+        // A run in progress finds attempts back at 0, so it keeps the row and does not delete it
         attempts: 0,
         failed_at: null,
       }),
