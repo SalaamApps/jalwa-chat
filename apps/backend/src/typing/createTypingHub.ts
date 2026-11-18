@@ -36,7 +36,7 @@ const createTypingHub = (db: Kysely<Database>) => {
   const connected = new Map<TypingConnection, Connected>()
   const byRoom = new Map<string, Set<Connected>>()
   const byWorkspace = new Map<string, Set<Connected>>()
-  const targets = new Map<string, RoomTarget | null>()
+  const targets = new Map<string, RoomTarget>()
 
   const file = (index: Map<string, Set<Connected>>, key: string, entry: Connected) => {
     const entries = index.get(key) ?? new Set()
@@ -67,20 +67,27 @@ const createTypingHub = (db: Kysely<Database>) => {
     }
   }
 
-  const findTarget = async (roomId: string) => {
-    if (!targets.has(roomId)) {
-      const room = await db
-        .selectFrom('app.room')
-        .select(['organisation_id', 'workspace_id'])
-        .where('id', '=', roomId)
-        .where('deleted_at', 'is', null)
-        .executeTakeFirst()
-      targets.set(
-        roomId,
-        room ? { type: 'room', organisationId: room.organisation_id, workspaceId: room.workspace_id, roomId } : null,
-      )
+  // Only rooms that exist are kept, so typing to made-up ids cannot grow this without end
+  const findTarget = async (roomId: string): Promise<RoomTarget | null> => {
+    const cached = targets.get(roomId)
+    if (cached) return cached
+
+    const room = await db
+      .selectFrom('app.room')
+      .select(['organisation_id', 'workspace_id'])
+      .where('id', '=', roomId)
+      .where('deleted_at', 'is', null)
+      .executeTakeFirst()
+    if (!room) return null
+
+    const target: RoomTarget = {
+      type: 'room',
+      organisationId: room.organisation_id,
+      workspaceId: room.workspace_id,
+      roomId,
     }
-    return targets.get(roomId) ?? null
+    targets.set(roomId, target)
+    return target
   }
 
   const disconnect = (connection: TypingConnection) => {
