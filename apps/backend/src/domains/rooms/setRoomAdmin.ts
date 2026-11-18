@@ -8,6 +8,7 @@ import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import findRoomTargetOrFail from './findRoomTargetOrFail.ts'
+import lockMembers from './lockMembers.ts'
 import lockRoom from './lockRoom.ts'
 import reconcileRoomMembers from './reconcileRoomMembers.ts'
 
@@ -22,9 +23,15 @@ type SetRoomAdmin = {
  * reads the room in full and stays in it if the label that brought them in is taken away.
  */
 const setRoomAdmin = async (trx: Transaction<Database>, actor: Actor, { roomId, userId, admin }: SetRoomAdmin) => {
-  const { target } = await findRoomTargetOrFail(trx, roomId)
+  const { room: unlockedRoom, target } = await findRoomTargetOrFail(trx, roomId)
   assertCan(actor, 'room.set_admin', target)
 
+  // Writes a source as a grant does, so it waits for a removal of the same person the same way
+  await lockMembers(trx, {
+    organisationId: unlockedRoom.organisation_id,
+    workspaceId: unlockedRoom.workspace_id,
+    userIds: [userId],
+  })
   const room = await lockRoom(trx, roomId)
 
   const member = await trx

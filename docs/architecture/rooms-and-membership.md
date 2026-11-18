@@ -40,7 +40,7 @@ Two functions change sources, and nothing else does:
 
 Both lock the room's row first, so changes to one room happen one at a time.
 
-Before the room's lock, `grantRoomAccess` holds the organisation and workspace memberships of the people it adds with `FOR SHARE`. Removing someone, suspending them or changing their role updates those rows first. So a grant and a removal of the same person run one after the other, and the second sees what the first did. A transaction that locks several rooms locks them in order of id, so two transactions never wait on each other in a circle.
+Before the room's lock, `grantRoomAccess`, and `setRoomAdmin`, which writes the admin role onto a direct source, hold the organisation and workspace memberships of the people they add with `FOR SHARE`. Removing someone, suspending them or changing their role updates those rows first. So a grant and a removal of the same person run one after the other, and the second sees what the first did. A transaction that locks several rooms locks them in order of id, so two transactions never wait on each other in a circle.
 
 ## People who came with a group
 
