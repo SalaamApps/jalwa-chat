@@ -2,6 +2,7 @@ import { PollVotePutSchema } from '@jalwa/shared/uploads/tableSchemas'
 
 import castVote from '../../domains/polls/castVote.ts'
 import retractVote from '../../domains/polls/retractVote.ts'
+import isStaleDelete from '../isStaleDelete.ts'
 import parseData from '../parseData.ts'
 import type { TableHandler, UploadContext } from '../UploadContext.ts'
 
@@ -36,8 +37,15 @@ const pollVoteHandler: TableHandler = {
   },
 
   delete: async (context, entry) => {
-    const pollId = await findPollId(context, entry.id)
-    if (pollId) await retractVote(context.trx, context.actor, { pollId })
+    const row = await context.trx
+      .selectFrom('sync.poll_vote')
+      .select(['poll_id', 'voted_at'])
+      .where('id', '=', entry.id)
+      .where('user_id', '=', context.actor.userId)
+      .executeTakeFirst()
+    if (row && !isStaleDelete(entry, row.voted_at)) {
+      await retractVote(context.trx, context.actor, { pollId: row.poll_id })
+    }
   },
 }
 

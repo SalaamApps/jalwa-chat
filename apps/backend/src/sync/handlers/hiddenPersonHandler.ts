@@ -2,6 +2,7 @@ import { HiddenPersonPutSchema } from '@jalwa/shared/uploads/tableSchemas'
 
 import hidePerson from '../../domains/safety/hidePerson.ts'
 import showPerson from '../../domains/safety/showPerson.ts'
+import isStaleDelete from '../isStaleDelete.ts'
 import parseData from '../parseData.ts'
 import type { TableHandler } from '../UploadContext.ts'
 
@@ -14,11 +15,11 @@ const hiddenPersonHandler: TableHandler = {
   delete: async ({ trx, actor }, entry) => {
     const row = await trx
       .selectFrom('sync.hidden_person')
-      .select('hidden_user_id')
+      .select(['hidden_user_id', 'created_at'])
       .where('id', '=', entry.id)
       .where('user_id', '=', actor.userId)
       .executeTakeFirst()
-    if (row) await showPerson(trx, actor, { hiddenUserId: row.hidden_user_id })
+    if (row && !isStaleDelete(entry, row.created_at)) await showPerson(trx, actor, { hiddenUserId: row.hidden_user_id })
   },
 }
 

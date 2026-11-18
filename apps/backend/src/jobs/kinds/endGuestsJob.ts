@@ -6,11 +6,11 @@ import removeFromWorkspace from '../../domains/members/removeFromWorkspace.ts'
 import defineJobKind from '../JobKind.ts'
 
 const BATCH_SIZE = 100
-// The rest wait for the next minute's run
+// The rest wait for the next run
 const MAX_BATCHES_PER_RUN = 20
 
 /**
- * Every minute: takes guests whose end date has passed out of their workspace. HTTP permission checks refuse them from
+ * Every 10 seconds: takes guests whose end date has passed out of their workspace. HTTP permission checks refuse them from
  * that moment, but their devices keep receiving rooms until this removes the projected rows the streams read. Each
  * guest is their own transaction, and one that fails is logged and left for the next run, so it cannot hold up the
  * others.
@@ -22,7 +22,8 @@ const endGuestsJob = defineJobKind({
   maxAttempts: 3,
   leaseMs: 5 * 60 * 1000, // 5 mins
   backoffMs: () => 60 * 1000, // 1 min
-  everyMs: 60 * 1000, // 1 min
+  // Often, since a guest's devices keep syncing until this removes the rows the streams read
+  everyMs: 10 * 1000, // 10 secs
   run: async ({ db }) => {
     for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch++) {
       const ended = await db

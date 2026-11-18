@@ -12,6 +12,7 @@ import UnknownTableError from '../errors/UnknownTableError.ts'
 import UpgradeRequiredError from '../errors/UpgradeRequiredError.ts'
 import type { FileStorage } from '../infra/storage/FileStorage.ts'
 import { UPLOAD_ENTRIES_PER_USER, UPLOAD_PARK_AFTER_FAILURES, UPLOAD_PARK_AFTER_MS } from '../limits.ts'
+import loadActor from '../permissions/loadActor.ts'
 import consumeRateLimit from '../rateLimits/consumeRateLimit.ts'
 import groupTransactions, { type LocalTransaction } from './groupTransactions.ts'
 import TABLE_HANDLERS from './handlers/tableHandlers.ts'
@@ -141,12 +142,16 @@ const uploadBatch = async (
 
   const entries = translateEntries(batch.crud, batch.schema_version)
   const result: UploadResult = { applied: 0, rejected: 0, parked: 0 }
+  const transactions = groupTransactions(entries)
 
-  for (const transaction of groupTransactions(entries)) {
+  for (const [index, transaction] of transactions.entries()) {
     const failureKey = { actor, clientId: batch.client_id, transactionId: transaction.id }
 
     try {
       await db.transaction().execute(async (trx) => {
+        // Read again for each transaction, so a write that changes the person's own access, such as an admin's first
+        // post in a room, counts for the writes after it
+        const currentActor = await loadActor(trx, actor.userId)
         for (const entry of transaction.entries) {
           const handler = TABLE_HANDLERS.get(entry.type)
           if (!handler) throw new UnknownTableError()
@@ -154,12 +159,19 @@ const uploadBatch = async (
           const run = { PUT: handler.put, PATCH: handler.patch, DELETE: handler.delete }[entry.op]
           if (!run) throw new NotAllowedError()
 
-          await run({ trx, actor, storage, transactionEntries: transaction.entries }, entry)
+          await run({ trx, actor: currentActor, storage, transactionEntries: transaction.entries }, entry)
         }
       })
     } catch (error) {
       const retryable = RETRYABLE_ERRORS.some((ErrorClass) => error instanceof ErrorClass)
-      if (retryable || isConnectionError(error)) throw error
+      if (retryable || isConnectionError(error)) {
+        // The device sends the batch again, so the writes not done this time are not counted twice
+        const notDone = transactions.slice(index).reduce((sum, rest) => sum + rest.entries.length, 0)
+        await consumeRateLimit(db, `upload:user:${actor.userId}`, UPLOAD_ENTRIES_PER_USER, -notDone).catch(
+          () => undefined,
+        )
+        throw error
+      }
 
       if (error instanceof AppError) {
         await recordRejections(db, {

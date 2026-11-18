@@ -2,6 +2,7 @@ import { TodoResponsePutSchema } from '@jalwa/shared/uploads/tableSchemas'
 
 import removeTodoResponse from '../../domains/todos/removeTodoResponse.ts'
 import setTodoResponse from '../../domains/todos/setTodoResponse.ts'
+import isStaleDelete from '../isStaleDelete.ts'
 import parseData from '../parseData.ts'
 import type { TableHandler, UploadContext } from '../UploadContext.ts'
 
@@ -22,7 +23,15 @@ const write = async ({ trx, actor }: UploadContext, id: string, data: unknown) =
 const todoResponseHandler: TableHandler = {
   put: (context, entry) => write(context, entry.id, entry.data),
   patch: async (context, entry) => write(context, entry.id, { ...(await findKeys(context, entry.id)), ...entry.data }),
-  delete: ({ trx, actor }, entry) => removeTodoResponse(trx, actor, { id: entry.id }, { via: 'upload' }),
+  delete: async ({ trx, actor }, entry) => {
+    const row = await trx
+      .selectFrom('sync.todo_response')
+      .select('submitted_at')
+      .where('id', '=', entry.id)
+      .executeTakeFirst()
+    if (row && isStaleDelete(entry, row.submitted_at)) return
+    await removeTodoResponse(trx, actor, { id: entry.id }, { via: 'upload' })
+  },
 }
 
 export default todoResponseHandler

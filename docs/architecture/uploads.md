@@ -74,6 +74,7 @@ The device may send the same batch more than once, for example when a response i
 - An edit carries the `edited_at` it sets, so a replay finds its own result and counts as applied.
 - A reaction, vote, preference, saved message or read cursor takes its id from its key, and the later write wins, or the cursor only moves forward.
 - A delete of something already gone changes nothing.
+- A delete of a reaction, vote, saved message, task response or hidden person may carry the device's time it was made, as `data.deleted_at`. One older than the row, which another device set since, changes nothing, so a phone that was offline cannot take back what a tablet did later. An older app sends no time, and its delete applies.
 - A refused write is refused again, but its `write_rejection` row is recorded once.
 
 ## Tables a device writes
@@ -108,7 +109,9 @@ Uploads pass `via: 'upload'` to every permission check. For seven days after an 
 
 ## Rate limit
 
-One person may upload 5,000 writes a minute. Over that, the request gets `429` and the device tries again later.
+One person may upload 5,000 writes a minute. Over that, the request gets `429` and the device tries again later. When a batch stops at a write that is still waiting, such as a file still uploading, the writes it did not reach are not counted, so sending the same batch again costs only what was done.
+
+Each local transaction reads the person's access again, so a write that changes it, such as an admin's first post in a room they had not joined, counts for the writes after it.
 
 ## Adding a table
 

@@ -370,6 +370,21 @@ describe('uploadBatch', () => {
     expect(await readMessages(room.id)).toEqual([])
   })
 
+  it('should not count again the writes a stuck batch did not reach, when it is sent again', async () => {
+    const { room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const device = createTestDevice(testDatabase, jane)
+    failWith = () => new FileNotUploadedError()
+    const stuck = [put(FAILING_TABLE, crypto.randomUUID(), {})]
+    const waiting = Array.from({ length: 999 }, () => [message(room.id)])
+    const crud = device.build(stuck, ...waiting)
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await expect(device.sendEntries(crud)).rejects.toThrow(FileNotUploadedError)
+    }
+
+    expect(await readMessages(room.id)).toEqual([])
+  })
+
   it('should accept writes queued offline in a read-only organisation within the grace, and reject them after', async () => {
     const { organisation, room, jane } = await setUpRoomWithMembers(testDatabase.db)
     const device = createTestDevice(testDatabase, jane)

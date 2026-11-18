@@ -26,6 +26,21 @@ const setUp = async () => {
 }
 
 describe('reaction uploads', () => {
+  it('should keep a reaction set again since a delete a device made offline', async () => {
+    const { sam, samDevice, messageId } = await setUp()
+    const tabletDevice = createTestDevice(testDatabase, sam)
+    const id = makeKeyedId('message_reaction', messageId, sam.userId)
+    const read = () =>
+      testDatabase.db.selectFrom('sync.message_reaction').select('emoji').where('id', '=', id).executeTakeFirst()
+
+    await tabletDevice.send([put('message_reaction', id, { message_id: messageId, emoji: '👍', reacted_at: ago(10) })])
+    await samDevice.send([{ ...remove('message_reaction', id), data: { deleted_at: ago(60) } }])
+    expect((await read())?.emoji).toBe('👍')
+
+    await samDevice.send([{ ...remove('message_reaction', id), data: { deleted_at: ago(1) } }])
+    expect(await read()).toBeUndefined()
+  })
+
   it('should set with a PUT, change with a PATCH that names only the emoji, and remove with a DELETE', async () => {
     const { sam, samDevice, messageId } = await setUp()
     const id = makeKeyedId('message_reaction', messageId, sam.userId)

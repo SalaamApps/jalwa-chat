@@ -2,8 +2,17 @@ import { MessageReactionPutSchema } from '@jalwa/shared/uploads/tableSchemas'
 
 import removeReaction from '../../domains/reactions/removeReaction.ts'
 import setReaction from '../../domains/reactions/setReaction.ts'
+import isStaleDelete from '../isStaleDelete.ts'
 import parseData from '../parseData.ts'
 import type { TableHandler, UploadContext } from '../UploadContext.ts'
+
+const findRow = ({ trx, actor }: UploadContext, id: string) =>
+  trx
+    .selectFrom('sync.message_reaction')
+    .select(['message_id', 'reacted_at'])
+    .where('id', '=', id)
+    .where('user_id', '=', actor.userId)
+    .executeTakeFirst()
 
 const findMessageId = async ({ trx, actor }: UploadContext, id: string) => {
   const row = await trx
@@ -38,10 +47,12 @@ const messageReactionHandler: TableHandler = {
     )
   },
 
-  // Removing a reaction that is not there changes nothing
+  // Removing a reaction that is not there, or that another device set since, changes nothing
   delete: async (context, entry) => {
-    const messageId = await findMessageId(context, entry.id)
-    if (messageId) await removeReaction(context.trx, context.actor, { messageId })
+    const row = await findRow(context, entry.id)
+    if (row && !isStaleDelete(entry, row.reacted_at)) {
+      await removeReaction(context.trx, context.actor, { messageId: row.message_id })
+    }
   },
 }
 

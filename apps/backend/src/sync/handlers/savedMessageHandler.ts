@@ -3,6 +3,7 @@ import type { CrudEntry } from '@jalwa/shared/uploads/UploadBatch'
 
 import saveMessage from '../../domains/preferences/saveMessage.ts'
 import unsaveMessage from '../../domains/preferences/unsaveMessage.ts'
+import isStaleDelete from '../isStaleDelete.ts'
 import parseData from '../parseData.ts'
 import type { TableHandler, UploadContext } from '../UploadContext.ts'
 
@@ -31,7 +32,9 @@ const savedMessageHandler: TableHandler = {
 
   delete: async (context, entry) => {
     const row = await findRow(context, entry.id)
-    if (row) await unsaveMessage(context.trx, context.actor, { messageId: row.message_id })
+    if (row && !isStaleDelete(entry, row.saved_at)) {
+      await unsaveMessage(context.trx, context.actor, { messageId: row.message_id })
+    }
   },
 }
 
