@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import deleteAccount from '../../../../src/domains/accounts/deleteAccount.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setBlockedWords from '../../../../src/domains/safety/setBlockedWords.ts'
 import cancelScheduledMessage from '../../../../src/domains/scheduling/cancelScheduledMessage.ts'
@@ -128,6 +129,22 @@ describe('scheduled messages', () => {
     await sendScheduledMessage(testDatabase.db, scheduled.id)
 
     expect(await findMessage(scheduled.id)).toBeDefined()
+  })
+
+  it('should remove scheduled messages with the account that wrote them', async () => {
+    const { jane, schedule } = await setUp()
+    const scheduled = await schedule('Call me', new Date(Date.now() + 60 * MINUTE_MS))
+
+    await testDatabase.db.transaction().execute((trx) => deleteAccount(trx, jane))
+    await sendScheduledMessage(testDatabase.db, scheduled.id)
+
+    expect(await findScheduled(scheduled.id)).toBeUndefined()
+    const rejections = await testDatabase.db
+      .selectFrom('sync.write_rejection')
+      .select('id')
+      .where('user_id', '=', jane.userId)
+      .execute()
+    expect(rejections).toEqual([])
   })
 
   it('should take a scheduled message from a device upload', async () => {

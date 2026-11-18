@@ -78,6 +78,8 @@ const deleteAccount = async (trx: Transaction<Database>, actor: Actor) => {
     'sync.room_preference',
     'sync.user_preference',
     'sync.saved_message',
+    'sync.scheduled_message',
+    'sync.write_rejection',
     'sync.read_cursor',
   ] as const) {
     await trx.deleteFrom(table).where('user_id', '=', userId).execute()
