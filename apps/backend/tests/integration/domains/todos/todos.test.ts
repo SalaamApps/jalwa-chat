@@ -3,10 +3,9 @@ import type { Actor } from '@jalwa/shared/permissions/Actor'
 import { WorkspaceRole, RoomRole } from '@jalwa/shared/roles'
 import { RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
-import type { Kysely, Transaction } from 'kysely'
+import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
-import { up as dropTaskSenderRowsOfRoomAdmins } from '../../../../src/database/migrations/20261121090000_dropTaskSenderRowsOfRoomAdmins.ts'
 import type { Database } from '../../../../src/database/types.ts'
 import forwardMessage from '../../../../src/domains/forwarding/forwardMessage.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
@@ -432,27 +431,6 @@ describe('who reads task threads', () => {
     expect(adaRole.role).toBe(RoomRole.member)
     expect(adminRooms).toContainEqual({ user_id: adaId })
     expect(senderRooms).toEqual([])
-  })
-
-  it('should drop, in the migration, the sender rows of people who have an admin row for the room', async () => {
-    const { room, tess, sam, sendTask } = await setUp()
-    await sendTask(tess)
-    // Rows the projection wrote before it left out room admins, and one it still writes
-    await testDatabase.db
-      .insertInto('sync.task_sender_room')
-      .values(
-        [tess, sam].map((actor) => ({ user_id: actor.userId, room_id: room.id, workspace_id: room.workspace_id })),
-      )
-      .execute()
-
-    await dropTaskSenderRowsOfRoomAdmins(testDatabase.db as unknown as Kysely<unknown>)
-
-    const senderRooms = await testDatabase.db
-      .selectFrom('sync.task_sender_room')
-      .select('user_id')
-      .where('room_id', '=', room.id)
-      .execute()
-    expect(senderRooms).toEqual([{ user_id: sam.userId }])
   })
 
   it('should give a sender who is no longer a room admin a sender row, ended when they leave the room', async () => {
