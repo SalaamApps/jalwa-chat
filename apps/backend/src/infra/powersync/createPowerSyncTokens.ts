@@ -26,8 +26,18 @@ const createPowerSyncTokens = ({ privateKey, audience }: CreatePowerSyncTokens) 
   // Imported on first use, so the factory stays synchronous
   let signingKey: ReturnType<typeof importJWK> | null = null
 
+  // Forgotten if it fails, so one failed import does not fail every later token
+  const importSigningKey = async () => {
+    try {
+      return await importJWK(privateJwk, 'EdDSA')
+    } catch (error) {
+      signingKey = null
+      throw error
+    }
+  }
+
   const signToken = async (userId: string) => {
-    signingKey ??= importJWK(privateJwk, 'EdDSA')
+    signingKey ??= importSigningKey()
 
     const issuedAt = Math.floor(Date.now() / 1000)
     const expiresAt = issuedAt + POWERSYNC_TOKEN_LIFETIME_SECONDS
