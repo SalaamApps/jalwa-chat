@@ -261,6 +261,7 @@ export type InviteTable = {
   // Makes the person a guest, who leaves the workspace at this time
   member_expires_at: Date | null
   invited_by_user_id: string
+  rooms_from_joining: Generated<boolean>
 
   created_at: CreatedAt
   expires_at: Date
@@ -272,6 +273,11 @@ export type InviteTable = {
 export type InviteRoomTable = {
   invite_id: string
   room_id: string
+}
+
+export type InviteLabelTable = {
+  invite_id: string
+  label_id: string
 }
 
 export type PasswordCredentialTable = {
@@ -882,6 +888,7 @@ export type Database = {
   'sync.user_room': UserRoomTable
   'app.invite': InviteTable
   'app.invite_room': InviteRoomTable
+  'app.invite_label': InviteLabelTable
   'app.password_credential': PasswordCredentialTable
   'sync.message': MessageTable
   'sync.room_event': RoomEventTable
