@@ -1,0 +1,54 @@
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+
+import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
+import NotFoundError from '../../errors/NotFoundError.ts'
+import assertCan from '../../permissions/assertCan.ts'
+
+const PAGE_SIZE = 100
+
+type ListArchive = {
+  workspaceId: string
+  // One room's, deleted rooms included. Leave out for every room of the workspace.
+  roomId?: string
+  // The page before this time, newest first
+  before?: Date
+}
+
+/**
+ * What edited, deleted and removed messages said, for the people who run the workspace. Read over HTTP, never synced.
+ * Kept for the organisation's retention.
+ */
+const listArchive = async (db: DatabaseExecutor, actor: Actor, { workspaceId, roomId, before }: ListArchive) => {
+  const workspace = await db
+    .selectFrom('app.workspace')
+    .select('organisation_id')
+    .where('id', '=', workspaceId)
+    .where('deleted_at', 'is', null)
+    .executeTakeFirst()
+  if (!workspace) throw new NotFoundError('workspace')
+  assertCan(actor, 'archive.read', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+
+  return db
+    .selectFrom('app.message_revision')
+    .innerJoin('app.room', 'app.room.id', 'app.message_revision.room_id')
+    .select([
+      'app.message_revision.id',
+      'app.message_revision.message_id',
+      'app.message_revision.room_id',
+      'app.room.name as room_name',
+      'app.message_revision.author_user_id',
+      'app.message_revision.content',
+      'app.message_revision.reason',
+      'app.message_revision.revised_by_user_id',
+      'app.message_revision.stored_file_ids',
+      'app.message_revision.created_at',
+    ])
+    .where('app.room.workspace_id', '=', workspaceId)
+    .$if(roomId !== undefined, (query) => query.where('app.message_revision.room_id', '=', roomId ?? ''))
+    .$if(before !== undefined, (query) => query.where('app.message_revision.created_at', '<', before ?? new Date()))
+    .orderBy('app.message_revision.created_at', 'desc')
+    .limit(PAGE_SIZE)
+    .execute()
+}
+
+export default listArchive

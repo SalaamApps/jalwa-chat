@@ -115,6 +115,7 @@ const EXPECTED: Record<
     outsider: false,
   },
   'support.open': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: true },
+  'archive.read': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'todo.create': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'todo.respond': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: false },
   'todo.review_any': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },

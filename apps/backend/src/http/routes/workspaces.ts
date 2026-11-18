@@ -8,6 +8,8 @@ import listWorkspaceInvites from '../../domains/admin/listWorkspaceInvites.ts'
 import listWorkspaceMembers from '../../domains/admin/listWorkspaceMembers.ts'
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
+import getArchivedFileDownloadUrl from '../../domains/archive/getArchivedFileDownloadUrl.ts'
+import listArchive from '../../domains/archive/listArchive.ts'
 import setDefaultGrouping from '../../domains/labels/setDefaultGrouping.ts'
 import setPersonLabels from '../../domains/labels/setPersonLabels.ts'
 import linkAccount from '../../domains/members/linkAccount.ts'
@@ -15,6 +17,7 @@ import openSupportConversation from '../../domains/support/openSupportConversati
 import removeWorkspaceMember from '../../domains/members/removeWorkspaceMember.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
+import ValidationError from '../../errors/ValidationError.ts'
 import { EMAIL_MAX_LENGTH, ROOM_AUTO_DELETE_HOURS_MAX } from '../../limits.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
@@ -53,6 +56,11 @@ const SetLabelsSchema = z.object({
 
 const SetDefaultGroupingSchema = z.object({
   groupIds: z.array(IdSchema).max(GROUPING_GROUPS_MAX),
+})
+
+const ArchiveQuerySchema = z.object({
+  roomId: IdSchema.optional(),
+  before: z.coerce.date().optional(),
 })
 
 const LinkAccountSchema = z.object({
@@ -147,6 +155,21 @@ const workspaces = new Hono<ActorEnv>()
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
 
     return c.json({ members: await listWorkspaceMembers(c.var.db, c.var.actor, { workspaceId }) })
+  })
+  .get('/:workspaceId/archive', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const query = ArchiveQuerySchema.safeParse(c.req.query())
+    if (!query.success) throw ValidationError.fromZodError(query.error)
+    const { roomId, before } = query.data
+
+    return c.json({ entries: await listArchive(c.var.db, c.var.actor, { workspaceId, roomId, before }) })
+  })
+  .get('/:workspaceId/archive/files/:fileId', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const fileId = parseIdParam(c, 'fileId', 'file')
+
+    const url = await getArchivedFileDownloadUrl(c.var.db, c.var.actor, c.var.storage, { workspaceId, fileId })
+    return c.json({ url })
   })
   .get('/:workspaceId/invites', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

@@ -35,7 +35,7 @@ An hour after the device first asked for the upload URL, a file that has still n
 
 ## Deleting
 
-Deleting a message deletes its attachment rows, so its files leave every device. The files stay in storage, and the archived revision lists their ids in `stored_file_ids`, so admins can still see them. A background job removes files that were uploaded and never attached. Removing an attached file once nothing points at it is not built yet, so for now attached files stay in storage.
+Deleting a message deletes its attachment rows, so its files leave every device. The files stay in storage, and the archived revision lists their ids in `stored_file_ids`, so admins can still see them. A background job removes files that were uploaded and never attached. When the archive's retention ends, the `expire_archive` job removes the archived revisions and takes each file they pointed at out of storage, once no attachment and no other revision points at it. The file's `stored_file` row is marked `deleted_at`, so usage stops counting it, and it can never be attached again.
 
 ## Storage usage
 

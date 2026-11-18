@@ -95,6 +95,8 @@ const addAttachment = async (
   if (alreadyAttached) throw new FileAlreadyAttachedError()
 
   let storedFile = await trx.selectFrom('app.stored_file').selectAll().where('id', '=', storedFileId).executeTakeFirst()
+  // A file taken out of storage once nothing pointed at it cannot come back
+  if (storedFile?.deleted_at) throw new FileNeverUploadedError()
 
   if (!storedFile) {
     const storageKey = getStorageKey(upload.organisation_id, storedFileId)

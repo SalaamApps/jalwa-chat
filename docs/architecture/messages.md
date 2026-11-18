@@ -51,6 +51,18 @@ Deleting keeps the row and blanks its text, so what it said leaves every device,
 
 A message in a room with auto-delete is removed outright once its time passes, after it is archived. See [Auto-delete](./rooms-and-membership.md#auto-delete-and-rooms-that-delete-themselves).
 
+## The archive
+
+`app.message_revision` keeps what edited, deleted and removed messages said, and which files they had, for the people who run the workspace. It never syncs.
+
+| Route                                         | Who                                         | What it returns                                                                                                           |
+| --------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `GET /workspaces/:id/archive?roomId=&before=` | `archive.read`: workspace admins and owners | 100 entries, newest first, deleted rooms included. Each has the reason: `edited`, `deleted`, `expired` or `room_deleted`. |
+| `GET /workspaces/:id/archive/files/:fileId`   | `archive.read`                              | A short-lived download URL for a file an archive entry of the workspace points at.                                        |
+| `PATCH /organisations/:id`                    | `organisation.edit`: owners                 | Sets `archiveRetentionDays`, from 30 to 3650. 365 by default.                                                             |
+
+Every hour, the `expire_archive` job removes entries older than their organisation's retention, and the files only they pointed at. See [Files](./files.md#deleting).
+
 ## Room events
 
 `sync.room_event` holds lines such as "Jane joined" and "Jane left". The reconcile writes them when membership changes, in the same transaction and with the next seq. An admin added only because they posted gets no "joined" line. An app that meets an event type it does not know shows nothing for it.

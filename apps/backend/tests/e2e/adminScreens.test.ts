@@ -65,4 +65,37 @@ describe('admin screens over HTTP', () => {
       expect((await request('GET', path, { token: jane.token })).status).toBe(403)
     }
   })
+
+  it('should set the archive retention for owners, and list the archive for admins only', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('archive-owner@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token: ownerToken,
+        body: { name: 'School', handle: 'archive-school', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const jane = await addTestMemberOverHttp({
+      signIn,
+      testDatabase,
+      organisationId: created.organisation.id,
+      workspaceId: created.workspace.id,
+    })
+
+    const retention = await request('PATCH', `/organisations/${created.organisation.id}`, {
+      token: ownerToken,
+      body: { archiveRetentionDays: 90 },
+    })
+    const tooShort = await request('PATCH', `/organisations/${created.organisation.id}`, {
+      token: ownerToken,
+      body: { archiveRetentionDays: 7 },
+    })
+    const ownerArchive = await request('GET', `/workspaces/${created.workspace.id}/archive`, { token: ownerToken })
+    const janeArchive = await request('GET', `/workspaces/${created.workspace.id}/archive`, { token: jane.token })
+
+    expect(await retention.json()).toEqual({ organisation: { archiveRetentionDays: 90 } })
+    expect(tooShort.status).toBe(422)
+    expect(await ownerArchive.json()).toEqual({ entries: [] })
+    expect(janeArchive.status).toBe(403)
+  })
 })

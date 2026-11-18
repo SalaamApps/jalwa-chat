@@ -7,10 +7,17 @@ import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
 import setMemberSuspended from '../../domains/members/setMemberSuspended.ts'
 import addOwner from '../../domains/organisations/addOwner.ts'
 import setBlockedWords from '../../domains/safety/setBlockedWords.ts'
+import setArchiveRetention from '../../domains/archive/setArchiveRetention.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import createOrganisation from '../../domains/organisations/createOrganisation.ts'
 import createWorkspace from '../../domains/workspaces/createWorkspace.ts'
-import { BLOCKED_WORD_MAX_LENGTH, BLOCKED_WORDS_MAX_COUNT, ORGANISATIONS_CREATED_PER_USER } from '../../limits.ts'
+import {
+  ARCHIVE_RETENTION_DAYS_MAX,
+  ARCHIVE_RETENTION_DAYS_MIN,
+  BLOCKED_WORD_MAX_LENGTH,
+  BLOCKED_WORDS_MAX_COUNT,
+  ORGANISATIONS_CREATED_PER_USER,
+} from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
@@ -31,6 +38,10 @@ const CreateOrganisationSchema = z.object({
 
 const AddOwnerSchema = z.object({
   userId: IdSchema,
+})
+
+const UpdateOrganisationSchema = z.object({
+  archiveRetentionDays: z.int().min(ARCHIVE_RETENTION_DAYS_MIN).max(ARCHIVE_RETENTION_DAYS_MAX),
 })
 
 const SetBlockedWordsSchema = z.object({
@@ -112,6 +123,17 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
       return c.body(null, 204)
     })
   }
+
+  organisations.patch('/:organisationId', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    const { archiveRetentionDays } = await parseJson(c, UpdateOrganisationSchema)
+
+    const organisation = await c.var.db
+      .transaction()
+      .execute((trx) => setArchiveRetention(trx, c.var.actor, { organisationId, days: archiveRetentionDays }))
+
+    return c.json({ organisation: { archiveRetentionDays: organisation.archive_retention_days } })
+  })
 
   organisations.get('/:organisationId/reports', async (c) => {
     const organisationId = parseIdParam(c, 'organisationId', 'organisation')

@@ -44,3 +44,7 @@ export const UPLOAD_ENTRIES_PER_USER = { limit: 5000, windowMs: 60 * 1000 } // 5
 
 // The longest a room's auto-delete can keep a message: a year
 export const ROOM_AUTO_DELETE_HOURS_MAX = 24 * 365
+
+// How long an organisation's archive may keep what messages said: a month to ten years
+export const ARCHIVE_RETENTION_DAYS_MIN = 30
+export const ARCHIVE_RETENTION_DAYS_MAX = 3650
