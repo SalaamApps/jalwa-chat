@@ -53,11 +53,8 @@ const addAttachment = async (
   }
 
   const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
-  const [room, author] = await Promise.all([
-    trx.selectFrom('app.room').selectAll().where('id', '=', message.room_id).executeTakeFirstOrThrow(),
-    trx.selectFrom('sync.message').select('author_user_id').where('id', '=', messageId).executeTakeFirstOrThrow(),
-  ])
-  if (author.author_user_id !== actor.userId) throw new ForbiddenError()
+  const room = await trx.selectFrom('app.room').selectAll().where('id', '=', message.room_id).executeTakeFirstOrThrow()
+  if (message.author_user_id !== actor.userId) throw new ForbiddenError()
   if (message.thread_user_id) {
     const thread = { threadUserId: message.thread_user_id, todoSenderId: message.todo_sender_id }
     await assertCanReplyInThread(trx, actor, target, thread, options)

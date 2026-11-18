@@ -44,13 +44,8 @@ const createTodo = async (
   if (message.thread_user_id) throw new PrivateThreadError()
   assertCan(actor, 'todo.create', target, options)
 
-  const row = await trx
-    .selectFrom('sync.message')
-    .select(['author_user_id', 'thread_id'])
-    .where('id', '=', messageId)
-    .executeTakeFirstOrThrow()
-  if (row.author_user_id !== actor.userId) throw new ForbiddenError()
-  if (row.thread_id) throw new PrivateThreadError()
+  if (message.author_user_id !== actor.userId) throw new ForbiddenError()
+  if (message.thread_id) throw new PrivateThreadError()
 
   await lockRoom(trx, message.room_id)
 

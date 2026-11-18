@@ -25,6 +25,8 @@ const findReactableMessageOrFail = async (trx: Transaction<Database>, actor: Act
       'workspace_id',
       'room_period_id',
       'week',
+      'author_user_id',
+      'thread_id',
       'thread_user_id',
       'todo_sender_id',
       'deleted_at',

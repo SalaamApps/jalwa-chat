@@ -53,12 +53,7 @@ const createPoll = async (
   const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
   if (message.thread_user_id) throw new PrivateThreadError()
   const room = await trx.selectFrom('app.room').selectAll().where('id', '=', message.room_id).executeTakeFirstOrThrow()
-  const author = await trx
-    .selectFrom('sync.message')
-    .select('author_user_id')
-    .where('id', '=', messageId)
-    .executeTakeFirstOrThrow()
-  if (author.author_user_id !== actor.userId) throw new ForbiddenError()
+  if (message.author_user_id !== actor.userId) throw new ForbiddenError()
   assertCanPost(actor, room, target, canOptions)
 
   const hasPoll = await trx.selectFrom('sync.poll').select('id').where('message_id', '=', messageId).executeTakeFirst()
