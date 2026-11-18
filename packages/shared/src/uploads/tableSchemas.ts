@@ -7,6 +7,8 @@ import {
   POLL_QUESTION_MAX_LENGTH,
   QUICK_REACTIONS_MAX,
   TODO_CHOSEN_PEOPLE_MAX,
+  CHIP_LABELS_MAX,
+  GROUPING_GROUPS_MAX,
 } from '../limits.ts'
 import { AttachmentKind } from '../messages.ts'
 import { DigestFrequency, NotificationLevel } from '../preferences.ts'
@@ -101,6 +103,8 @@ export const UserPreferencePutSchema = z.object({
   quiet_hours_end: z.string().nullable().optional(),
   language: z.string().min(2).max(35).nullable().optional(),
   quick_reactions: z.array(z.string().min(1).max(32)).max(QUICK_REACTIONS_MAX).nullable().optional(),
+  grouping_group_ids: z.array(Id).max(GROUPING_GROUPS_MAX).nullable().optional(),
+  chip_label_ids: z.array(Id).max(CHIP_LABELS_MAX).nullable().optional(),
   updated_at: Time,
 })
 

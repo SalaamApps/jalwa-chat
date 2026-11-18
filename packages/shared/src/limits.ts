@@ -16,3 +16,9 @@ export const FORWARD_ROOMS_MAX = 5
 
 // The most people one task can ask by name. A task for more asks everyone in the room.
 export const TODO_CHOSEN_PEOPLE_MAX = 500
+
+// A room list is grouped by up to this many label groups
+export const GROUPING_GROUPS_MAX = 3
+
+// The most labels a person can keep as chips across the top of their room list
+export const CHIP_LABELS_MAX = 20

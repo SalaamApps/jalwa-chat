@@ -1,5 +1,5 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
-import { QUICK_REACTIONS_MAX } from '@jalwa/shared/limits'
+import { CHIP_LABELS_MAX, GROUPING_GROUPS_MAX, QUICK_REACTIONS_MAX } from '@jalwa/shared/limits'
 import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -73,6 +73,8 @@ const SetUserPreferenceSchema = z.object({
   quietHoursEnd: z.string().nullable().optional(),
   language: z.string().min(2).max(35).nullable().optional(),
   quickReactions: z.array(z.string().min(1).max(32)).max(QUICK_REACTIONS_MAX).nullable().optional(),
+  groupingGroupIds: z.array(z.uuid()).max(GROUPING_GROUPS_MAX).nullable().optional(),
+  chipLabelIds: z.array(z.uuid()).max(CHIP_LABELS_MAX).nullable().optional(),
   updatedAt: z.coerce.date().optional(),
 })
 

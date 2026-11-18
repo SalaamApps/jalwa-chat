@@ -17,6 +17,8 @@ const write = async (context: UploadContext, entry: CrudEntry) => {
       quietHoursEnd: parsed.quiet_hours_end,
       language: parsed.language,
       quickReactions: parsed.quick_reactions,
+      groupingGroupIds: parsed.grouping_group_ids,
+      chipLabelIds: parsed.chip_label_ids,
     },
   })
 }

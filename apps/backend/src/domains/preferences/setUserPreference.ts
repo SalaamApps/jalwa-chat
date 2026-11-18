@@ -20,6 +20,9 @@ export type UserPreferenceChanges = {
   quietHoursEnd?: string | null
   language?: string | null
   quickReactions?: string[] | null
+  // Label groups and labels are only the person's own choice of arrangement, so they need no check of access
+  groupingGroupIds?: string[] | null
+  chipLabelIds?: string[] | null
 }
 
 type SetUserPreference = {
@@ -63,6 +66,12 @@ const setUserPreference = async (
           quick_reactions:
             changes.quickReactions === null ? null : JSON.stringify([...new Set(changes.quickReactions)]),
         }
+      : {}),
+    ...(changes.groupingGroupIds !== undefined
+      ? { grouping_group_ids: changes.groupingGroupIds === null ? null : JSON.stringify(changes.groupingGroupIds) }
+      : {}),
+    ...(changes.chipLabelIds !== undefined
+      ? { chip_label_ids: changes.chipLabelIds === null ? null : JSON.stringify(changes.chipLabelIds) }
       : {}),
     updated_at: capClientTime(updatedAt, new Date()),
   }
