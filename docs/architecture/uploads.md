@@ -71,6 +71,7 @@ The device may send the same batch more than once, for example when a response i
 - An edit carries the `edited_at` it sets, so a replay finds its own result and counts as applied.
 - A reaction, vote, preference, saved message or read cursor takes its id from its key, and the later write wins, or the cursor only moves forward.
 - A delete of something already gone changes nothing.
+- A refused write is refused again, but its `write_rejection` row is recorded once.
 
 ## Tables a device writes
 

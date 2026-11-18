@@ -89,6 +89,18 @@ describe('uploadBatch', () => {
     })
   })
 
+  it('should record a refused write once when the batch is sent again after a lost response', async () => {
+    const { room, olly } = await setUpRoomWithMembers(testDatabase.db)
+    const device = createTestDevice(testDatabase, olly)
+    const crud = device.build([message(room.id, 'Not my room')])
+
+    await device.sendEntries(crud)
+    const second = await device.sendEntries(crud)
+
+    expect(second).toEqual({ applied: 0, rejected: 1, parked: 0 })
+    expect(await device.readRejections()).toHaveLength(1)
+  })
+
   it('should keep the writes of a refused transaction together: none of them applies', async () => {
     const { room, jane } = await setUpRoomWithMembers(testDatabase.db)
     const device = createTestDevice(testDatabase, jane)

@@ -59,6 +59,9 @@ const recordRejections = async (
         content: entry.data ? JSON.stringify(entry.data) : null,
       })),
     )
+    .onConflict((conflict) =>
+      conflict.columns(['user_id', 'client_id', 'transaction_id', 'table_name', 'row_id', 'operation']).doNothing(),
+    )
     .execute()
 }
 
