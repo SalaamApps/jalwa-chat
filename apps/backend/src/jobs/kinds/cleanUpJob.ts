@@ -8,11 +8,12 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const UNATTACHED_UPLOAD_LIFETIME_MS = DAY_MS
 const SIGN_IN_CODE_KEEP_MS = DAY_MS
 const FINISHED_INVITE_KEEP_MS = 90 * DAY_MS
+const DEVICE_UNSEEN_LIFETIME_MS = 90 * DAY_MS
 const BATCH_SIZE = 500
 
 /**
  * Removes what has outlived its use: rate-limit windows that ended, old sign-in codes, rejected writes nobody
- * dismissed within 30 days, and uploads that were never attached, with their bytes in storage. Each step is its own statement, so one failing does not undo the others.
+ * dismissed within 30 days, devices signed out or unseen for 90 days, and uploads that were never attached, with their bytes in storage. Each step is its own statement, so one failing does not undo the others.
  */
 const cleanUpJob = defineJobKind({
   name: 'clean_up',
@@ -57,6 +58,23 @@ const cleanUpJob = defineJobKind({
       await trx.deleteFrom('app.invite_label').where('invite_id', 'in', finished).execute()
       await trx.deleteFrom('app.invite').where('id', 'in', finished).execute()
     })
+
+    // A device of a session that ended, or that has not been seen in 90 days, gets no more pushes
+    await db
+      .deleteFrom('app.device')
+      .where((eb) =>
+        eb.or([
+          eb('last_seen_at', '<', new Date(now - DEVICE_UNSEEN_LIFETIME_MS)),
+          eb.exists(
+            eb
+              .selectFrom('app.session')
+              .select('app.session.id')
+              .whereRef('app.session.id', '=', 'app.device.session_id')
+              .where('app.session.revoked_at', 'is not', null),
+          ),
+        ]),
+      )
+      .execute()
 
     const unattached = await db
       .selectFrom('app.file_upload')

@@ -19,6 +19,7 @@ import createTestStorage from '../../../harness/createTestStorage.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
 import setUpRoomWithMembers from '../../../harness/factories/setUpRoomWithMembers.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
+import createRecordingPushSender from '../../../harness/createRecordingPushSender.ts'
 
 const testDatabase = setupTestDatabase()
 const storage = createTestStorage()
@@ -72,7 +73,10 @@ const ageArchive = (messageId: string, days: number) =>
   )
 
 const runExpireArchive = () =>
-  expireArchiveJob.run({ db: testDatabase.db, mailer: createRecordingMailer(), storage }, {})
+  expireArchiveJob.run(
+    { db: testDatabase.db, mailer: createRecordingMailer(), storage, push: createRecordingPushSender().push },
+    {},
+  )
 
 describe('the archive', () => {
   it('should show admins what a deleted message said, and refuse members', async () => {

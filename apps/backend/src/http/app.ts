@@ -20,6 +20,7 @@ import me from './routes/me.ts'
 import messages from './routes/messages.ts'
 import createOrganisationRoutes from './routes/organisations.ts'
 import people from './routes/people.ts'
+import devices from './routes/devices.ts'
 import polls from './routes/polls.ts'
 import createProvisioningRoutes from './routes/provisioning.ts'
 import rooms from './routes/rooms.ts'
@@ -77,6 +78,7 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens }: AppDependen
   app.route('/files', files)
   app.route('/polls', polls)
   app.route('/people', people)
+  app.route('/devices', devices)
   app.route('/sync', sync)
 
   if (config.PROVISIONING_API_KEY) {

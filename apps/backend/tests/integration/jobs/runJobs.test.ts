@@ -9,6 +9,7 @@ import runJobs from '../../../src/jobs/runJobs.ts'
 import createRecordingMailer from '../../harness/createRecordingMailer.ts'
 import createTestStorage from '../../harness/createTestStorage.ts'
 import setupTestDatabase from '../../harness/setupTestDatabase.ts'
+import createRecordingPushSender from '../../harness/createRecordingPushSender.ts'
 
 const testDatabase = setupTestDatabase()
 
@@ -56,7 +57,12 @@ JOB_KINDS.set(testJob.name, testJob)
 JOB_KINDS.set(bulkJob.name, bulkJob)
 JOB_KINDS.set(addsItselfAgainJob.name, addsItselfAgainJob)
 
-const context = () => ({ db: testDatabase.db, mailer: createRecordingMailer(), storage: createTestStorage() })
+const context = () => ({
+  db: testDatabase.db,
+  mailer: createRecordingMailer(),
+  storage: createTestStorage(),
+  push: createRecordingPushSender().push,
+})
 
 const readJobs = () => testDatabase.db.selectFrom('app.job').selectAll().where('kind', 'like', 'test_%').execute()
 

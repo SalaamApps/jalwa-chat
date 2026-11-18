@@ -30,6 +30,7 @@ import createTestRoom from '../../../harness/factories/createTestRoom.ts'
 import createTestUser from '../../../harness/factories/createTestUser.ts'
 import readRoomState from '../../../harness/readRoomState.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
+import createRecordingPushSender from '../../../harness/createRecordingPushSender.ts'
 
 const testDatabase = setupTestDatabase()
 
@@ -480,7 +481,15 @@ describe('invites with labels and history', () => {
       UPDATE app.invite SET created_at = now() - interval '100 days', revoked_at = now() WHERE id = ${invite.id}
     `.execute(testDatabase.db)
 
-    await cleanUpJob.run({ db: testDatabase.db, mailer: createRecordingMailer(), storage: createTestStorage() }, {})
+    await cleanUpJob.run(
+      {
+        db: testDatabase.db,
+        mailer: createRecordingMailer(),
+        storage: createTestStorage(),
+        push: createRecordingPushSender().push,
+      },
+      {},
+    )
 
     const remaining = await testDatabase.db.selectFrom('app.invite').select('id').where('id', '=', invite.id).execute()
     expect(remaining).toEqual([])

@@ -9,6 +9,8 @@ import type { Database, Message, Room } from '../../database/types.ts'
 import IdConflictError from '../../errors/IdConflictError.ts'
 import InvalidThreadError from '../../errors/InvalidThreadError.ts'
 import ParentMissingError from '../../errors/ParentMissingError.ts'
+import enqueue from '../../jobs/enqueue.ts'
+import pushMessageJob from '../../jobs/kinds/pushMessageJob.ts'
 import loadActor from '../../permissions/loadActor.ts'
 import recordMentions from '../mentions/recordMentions.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
@@ -191,6 +193,7 @@ const postMessage = async (
     .executeTakeFirstOrThrow()
 
   if (mentions) await recordMentions(trx, message, findMentions(finalContent))
+  await enqueue(trx, pushMessageJob, { messageId: message.id })
   if (room.kind === RoomKind.support) await projectSupportConversation(trx, room)
 
   return message

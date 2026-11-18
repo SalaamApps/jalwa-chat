@@ -5,6 +5,7 @@ import createDatabase from './database/createDatabase.ts'
 import migrateToLatest from './database/migrateToLatest.ts'
 import createApp from './http/app.ts'
 import createSmtpMailer from './infra/mailer/createSmtpMailer.ts'
+import createPushSender from './infra/push/createPushSender.ts'
 import createPowerSyncTokens from './infra/powersync/createPowerSyncTokens.ts'
 import createS3Storage from './infra/storage/createS3Storage.ts'
 import ensureRecurringJobs from './jobs/ensureRecurringJobs.ts'
@@ -31,10 +32,24 @@ const powerSyncTokens = config.POWERSYNC_PRIVATE_KEY
   : null
 if (!powerSyncTokens) console.warn('[SERVER] POWERSYNC_PRIVATE_KEY is not set, so devices cannot connect to PowerSync')
 
+const push = createPushSender({
+  apns:
+    config.APNS_KEY && config.APNS_KEY_ID && config.APNS_TEAM_ID && config.APNS_BUNDLE_ID
+      ? {
+          key: config.APNS_KEY,
+          keyId: config.APNS_KEY_ID,
+          teamId: config.APNS_TEAM_ID,
+          bundleId: config.APNS_BUNDLE_ID,
+          sandbox: config.APNS_SANDBOX,
+        }
+      : null,
+  fcmServiceAccount: config.FCM_SERVICE_ACCOUNT ?? null,
+})
+
 const app = createApp({ config, db, mailer, storage, powerSyncTokens })
 
 await ensureRecurringJobs(db)
-const stopWorker = startWorker({ db, mailer, storage })
+const stopWorker = startWorker({ db, mailer, storage, push })
 
 const server = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
   console.log(`[SERVER] Listening on port ${info.port}`)

@@ -9,6 +9,7 @@ import createTestOrganisation from '../../harness/factories/createTestOrganisati
 import createTestRoom from '../../harness/factories/createTestRoom.ts'
 import readRoomState from '../../harness/readRoomState.ts'
 import setupTestDatabase from '../../harness/setupTestDatabase.ts'
+import createRecordingPushSender from '../../harness/createRecordingPushSender.ts'
 
 const testDatabase = setupTestDatabase()
 
@@ -35,7 +36,15 @@ describe('endGuestsJob', () => {
       .where('user_id', '=', guest.userId)
       .execute()
 
-    await endGuestsJob.run({ db: testDatabase.db, mailer: createRecordingMailer(), storage: createTestStorage() }, {})
+    await endGuestsJob.run(
+      {
+        db: testDatabase.db,
+        mailer: createRecordingMailer(),
+        storage: createTestStorage(),
+        push: createRecordingPushSender().push,
+      },
+      {},
+    )
 
     expect((await loadActor(testDatabase.db, guest.userId)).workspaces.has(workspace.id)).toBe(false)
     const state = await readRoomState(testDatabase.db, room.id)
@@ -68,7 +77,15 @@ describe('endGuestsJob', () => {
       .where('expires_at', 'is not', null)
       .execute()
 
-    await endGuestsJob.run({ db: testDatabase.db, mailer: createRecordingMailer(), storage: createTestStorage() }, {})
+    await endGuestsJob.run(
+      {
+        db: testDatabase.db,
+        mailer: createRecordingMailer(),
+        storage: createTestStorage(),
+        push: createRecordingPushSender().push,
+      },
+      {},
+    )
 
     const left = await testDatabase.db
       .selectFrom('sync.workspace_member')

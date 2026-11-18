@@ -28,6 +28,15 @@ const ConfigSchema = z.object({
   POWERSYNC_AUDIENCE: z.string().min(1).default('powersync'),
   // The oldest upload schema the backend accepts. An app below it is asked to update and keeps its queue until then.
   MIN_UPLOAD_SCHEMA_VERSION: z.coerce.number().int().positive().default(1),
+  // Apple push: the .p8 key's contents, its id, the team id and the app's bundle id. Without them, iPhones get no
+  // pushes. APNS_SANDBOX sends to development builds.
+  APNS_KEY: z.string().min(1).optional(),
+  APNS_KEY_ID: z.string().min(1).optional(),
+  APNS_TEAM_ID: z.string().min(1).optional(),
+  APNS_BUNDLE_ID: z.string().min(1).optional(),
+  APNS_SANDBOX: z.stringbool().default(false),
+  // Google push: a Firebase service account's JSON key. Without it, Android phones get no pushes.
+  FCM_SERVICE_ACCOUNT: z.string().min(1).optional(),
   // Set on the hosted service only. Turns on the /provisioning routes, which accept this key and nothing else.
   PROVISIONING_API_KEY: z.string().min(32).optional(),
   // Shown in the app and on the store listing, and where a report about an organisation's only owner goes

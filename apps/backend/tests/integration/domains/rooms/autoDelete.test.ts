@@ -17,13 +17,19 @@ import createTestStorage from '../../../harness/createTestStorage.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
 import setUpRoomWithMembers from '../../../harness/factories/setUpRoomWithMembers.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
+import createRecordingPushSender from '../../../harness/createRecordingPushSender.ts'
 
 const testDatabase = setupTestDatabase()
 
 const run = <Result>(action: (trx: Transaction<Database>) => Promise<Result>) =>
   testDatabase.db.transaction().execute(action)
 
-const jobContext = () => ({ db: testDatabase.db, mailer: createRecordingMailer(), storage: createTestStorage() })
+const jobContext = () => ({
+  db: testDatabase.db,
+  mailer: createRecordingMailer(),
+  storage: createTestStorage(),
+  push: createRecordingPushSender().push,
+})
 
 const react = (message: { id: string; room_id: string; workspace_id: string; week: string }, userId: string) =>
   testDatabase.db

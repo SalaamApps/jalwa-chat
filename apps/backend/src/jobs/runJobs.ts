@@ -1,8 +1,14 @@
+import { sql } from 'kysely'
+
 import type { JobLane } from '../database/types.ts'
 import type { JobContext } from './JobContext.ts'
 import JOB_KINDS from './jobKinds.ts'
 
 const ERROR_MAX_LENGTH = 2000
+
+// Times come from the database's clock, which also stamps jobs as they are added, so a job is never early or late by
+// the gap between two machines' clocks
+const fromNow = (ms: number) => sql<Date>`now() + ${ms} * interval '1 millisecond'`
 
 type RunJobs = {
   lane: JobLane
@@ -16,16 +22,14 @@ type RunJobs = {
  * added again while it ran stays, and runs again. Returns how many jobs ran.
  */
 const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<number> => {
-  const now = new Date()
-
   const jobs = await context.db.transaction().execute(async (trx) => {
     const due = await trx
       .selectFrom('app.job')
       .selectAll()
       .where('lane', '=', lane)
       .where('failed_at', 'is', null)
-      .where('due_at', '<=', now)
-      .where((eb) => eb.or([eb('locked_until', 'is', null), eb('locked_until', '<', now)]))
+      .where('due_at', '<=', sql<Date>`now()`)
+      .where((eb) => eb.or([eb('locked_until', 'is', null), eb('locked_until', '<', sql<Date>`now()`)]))
       .orderBy('due_at')
       .limit(limit)
       .forUpdate()
@@ -36,7 +40,7 @@ const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<n
       const leaseMs = JOB_KINDS.get(job.kind)?.leaseMs ?? 60 * 1000
       await trx
         .updateTable('app.job')
-        .set((eb) => ({ locked_until: new Date(now.getTime() + leaseMs), attempts: eb('attempts', '+', 1) }))
+        .set((eb) => ({ locked_until: fromNow(leaseMs), attempts: eb('attempts', '+', 1) }))
         .where('id', '=', job.id)
         .execute()
     }
@@ -54,7 +58,7 @@ const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<n
       if (kind.everyMs) {
         await context.db
           .updateTable('app.job')
-          .set({ due_at: new Date(Date.now() + kind.everyMs), attempts: 0, locked_until: null, last_error: null })
+          .set({ due_at: fromNow(kind.everyMs), attempts: 0, locked_until: null, last_error: null })
           .where('id', '=', job.id)
           .execute()
       } else {
@@ -80,8 +84,8 @@ const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<n
           locked_until: null,
           last_error: message,
           ...(outOfAttempts
-            ? { failed_at: new Date() }
-            : { due_at: new Date(Date.now() + (kind?.backoffMs(job.attempts) ?? 60 * 1000)) }),
+            ? { failed_at: sql<Date>`now()` }
+            : { due_at: fromNow(kind?.backoffMs(job.attempts) ?? 60 * 1000) }),
         })
         .where('id', '=', job.id)
         .where('attempts', '=', job.attempts)

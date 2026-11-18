@@ -1,0 +1,54 @@
+---
+title: Push notifications
+sidebar_position: 8.7
+---
+
+# Push notifications
+
+The backend sends pushes itself, to Apple's push service (APNs) and to Firebase Cloud Messaging (FCM). There is no relay: someone hosting Jalwa builds their own app and gives their backend its push credentials.
+
+## Devices
+
+Each install of the app is a row in `app.device`, with the id the app made. It never syncs. The app calls this route when it opens, when its push token or notification permission changes, and every day it is used:
+
+```http
+PUT /devices/:deviceId
+{ "platform": "ios", "appVersion": "1.2.0", "timeZone": "Europe/London", "notificationsAllowed": true, "pushToken": "..." }
+```
+
+- The row is tied to the session that registered it. A device of a signed-out session gets no pushes, and the hourly clean-up removes it, as it does a device unseen for 90 days.
+- A push token belongs to one install. Registering a token another row has moves it, as after a reinstall.
+- An id another person's device already has answers `409`.
+- The row is also the heartbeat member health reads: the app version, the permission and when it was last seen.
+
+## What is pushed
+
+Posting a message adds a `push_message` job in the same transaction. The job works out who to push to:
+
+1. People who have joined the room and can read the message. For a private reply in a task's thread, that is the person it is about, their main account, the task's sender and the room's reviewers. Otherwise it is whoever reads the room in full or reads the message's history period.
+2. Not the author, anyone who has already read the message, or anyone who [hid](./safety.md) the author.
+3. Each person's notification level for the room, or their default: `none` gets nothing, and `mentions` gets only messages that mention them, `@all` or `@important`.
+4. A muted room, and the person's quiet hours kept in each device's own time zone, hold a push back. `@important` comes through both, and on iPhone it is time-sensitive, so it breaks through focus modes.
+5. Only devices of live sessions that allow notifications and have a token.
+
+The push shows the room's name as its title and "Sender: text" as its body, with mentions shown as names, cut short at 180 characters. It carries the room and message ids.
+
+Pushes go out in batches of 500. A token Apple or Google says is no longer valid is cleared from its device.
+
+## On the phone
+
+- **iPhone**: the push asks for the notification service extension with `mutable-content`. The extension sets the number on the app icon, counted from the app's own database, and posts the delivery receipt by moving the room's received cursor. Pushes from one room are grouped by `thread-id`.
+- **Android**: the push is a data message at high priority, which wakes the app. The app shows the notification itself, grouped by room, and posts the delivery receipt.
+
+## Settings
+
+| Variable              | What it is                                                      |
+| --------------------- | --------------------------------------------------------------- |
+| `APNS_KEY`            | The contents of the `.p8` key from your Apple developer account |
+| `APNS_KEY_ID`         | The key's id                                                    |
+| `APNS_TEAM_ID`        | Your Apple team id                                              |
+| `APNS_BUNDLE_ID`      | The app's bundle id                                             |
+| `APNS_SANDBOX`        | `true` to send to development builds                            |
+| `FCM_SERVICE_ACCOUNT` | A Firebase service account's JSON key                           |
+
+Without Apple's settings, iPhones get no pushes. Without the service account, Android phones get none. The backend runs either way and says so in its log when it starts.

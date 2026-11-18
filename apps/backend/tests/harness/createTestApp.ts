@@ -7,6 +7,7 @@ import createTestStorage from './createTestStorage.ts'
 import type { TestDatabase } from './setupTestDatabase.ts'
 import { TEST_POWERSYNC_PRIVATE_KEY } from './testPowerSyncKey.ts'
 import { TEST_SECRET_KEY } from './testSecretKey.ts'
+import createRecordingPushSender from './createRecordingPushSender.ts'
 
 const TEST_SETTINGS = {
   NODE_ENV: 'test',
@@ -64,7 +65,7 @@ const createTestApp = (testDatabase: TestDatabase, { settings = {} }: CreateTest
 
   // Runs every job that is due, as the worker would, until none is left
   const runDueJobs = async () => {
-    const context = { db: testDatabase.db, mailer, storage }
+    const context = { db: testDatabase.db, mailer, storage, push: createRecordingPushSender().push }
     for (const lane of ['urgent', 'bulk'] as const) {
       while ((await runJobs(context, { lane, limit: 50 })) > 0) {
         // Keep going until the lane is empty
