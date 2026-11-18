@@ -53,7 +53,7 @@ const typingHub = createTypingHub(db)
 const app = createApp({ config, db, mailer, storage, powerSyncTokens, typingHub })
 
 await ensureRecurringJobs(db)
-const stopWorker = startWorker({ db, mailer, storage, push })
+const stopWorker = startWorker({ db, mailer, storage, push, alertEmail: config.ALERT_EMAIL ?? null })
 
 // Typing events are small, so a large frame is refused before it is read
 const websocketServer = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 })

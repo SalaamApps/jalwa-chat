@@ -1,4 +1,4 @@
-import type { Transaction } from 'kysely'
+import type { ExpressionBuilder, Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import projectAdminPersonLabels from '../labels/projectAdminPersonLabels.ts'
@@ -25,21 +25,21 @@ const refreshWorkspaceAccess = async (trx: Transaction<Database>, { workspaceId,
 
   await projectAdminWorkspaces(trx, { workspaceId })
 
+  // Only rows whose flag changes, since every write is downloaded again
+  const runsWorkspace = (eb: ExpressionBuilder<Database, 'sync.room_member'>) =>
+    eb.exists(
+      eb
+        .selectFrom('sync.admin_workspace')
+        .select('sync.admin_workspace.id')
+        .whereRef('sync.admin_workspace.user_id', '=', 'sync.room_member.user_id')
+        .whereRef('sync.admin_workspace.workspace_id', '=', 'sync.room_member.workspace_id'),
+    )
   await trx
     .updateTable('sync.room_member')
-    .set((eb) => ({
-      runs_workspace: eb
-        .exists(
-          eb
-            .selectFrom('sync.admin_workspace')
-            .select('sync.admin_workspace.id')
-            .whereRef('sync.admin_workspace.user_id', '=', 'sync.room_member.user_id')
-            .whereRef('sync.admin_workspace.workspace_id', '=', 'sync.room_member.workspace_id'),
-        )
-        .$castTo<boolean>(),
-    }))
+    .set((eb) => ({ runs_workspace: runsWorkspace(eb).$castTo<boolean>() }))
     .where('workspace_id', '=', workspaceId)
     .where('user_id', 'in', userIds)
+    .where((eb) => eb('runs_workspace', 'is distinct from', runsWorkspace(eb).$castTo<boolean>()))
     .execute()
 
   await projectRoomReaders(trx, { workspaceId, userIds })

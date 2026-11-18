@@ -67,3 +67,19 @@ Never remove a kind while jobs of it may be waiting. A job whose kind is missing
 ## In tests
 
 `createTestApp` returns `runDueJobs()`, which runs every due job with the test mailer, as the worker would.
+
+## Repair and alerts
+
+`repairOrganisation` rebuilds every projected row of one organisation with the same code the actions run: each room's members, readers, summary and support inbox row, each workspace's access rows, and each person's label copies, profile and pending invites. It answers how many synced rows it changed, counted by a Kysely plugin from what each write affected. Projections write only differences, so a clean organisation gives 0. A test runs many kinds of action and asserts the repair then changes nothing.
+
+It works one room per transaction, then each workspace, then the organisation's people, with a short pause between, so nothing holds the organisation and PowerSync keeps up. Data brought in from elsewhere is projected the same way: write the `app` rows, then run the repair for that organisation.
+
+The daily `repair` job runs it for every organisation, then raises an alert:
+
+- when it changed any rows, since that is drift a fix should explain;
+- for anyone whose devices sync 800 buckets or more, so the limit in `service.yaml` is raised before they reach PowerSync's 1,000, past which their whole sync fails;
+- for any organisation that stored more than 5 GB of files in the last day.
+
+A job that changes who can read what, such as a bulk change, an import, a label refresh, a move to a new history period or removing a deleted room, alerts when it fails for good.
+
+An alert is logged with `[ALERT]` in front, for log-based alerting, and emailed to `ALERT_EMAIL` when it is set.

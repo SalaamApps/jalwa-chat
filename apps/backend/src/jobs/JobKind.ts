@@ -12,6 +12,8 @@ export type JobKind<Schema extends z.ZodType = z.ZodType> = {
   // How long a run may take before another worker may pick the job up
   leaseMs: number
   backoffMs: (attempts: number) => number
+  // Raises an alert when it fails for good, for jobs that change who can read what
+  alertOnFailure?: boolean
   // Set for a job that runs for ever at this interval. Its one row is moved on after each run rather than deleted.
   everyMs?: number
   run: (context: JobContext, payload: z.infer<Schema>) => Promise<void>

@@ -19,6 +19,7 @@ const importMembersJob = defineJobKind({
   lane: 'bulk',
   schema: z.object({ importId: z.uuid() }),
   maxAttempts: 5,
+  alertOnFailure: true,
   leaseMs: 60 * 60 * 1000, // 1 hour
   backoffMs: (attempts) => attempts * 60 * 1000, // 1 min, 2, 3...
   run: async ({ db }, { importId }) => {

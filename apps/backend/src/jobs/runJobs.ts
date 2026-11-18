@@ -3,6 +3,7 @@ import { sql } from 'kysely'
 import type { JobLane } from '../database/types.ts'
 import type { JobContext } from './JobContext.ts'
 import JOB_KINDS from './jobKinds.ts'
+import raiseAlert from './raiseAlert.ts'
 
 const ERROR_MAX_LENGTH = 2000
 
@@ -91,6 +92,12 @@ const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<n
         .where('attempts', '=', job.attempts)
         .executeTakeFirst()
       if (updated.numUpdatedRows === 0n) await releaseAddedAgain(context, job.id)
+      if (outOfAttempts && kind?.alertOnFailure) {
+        await raiseAlert(context, `The ${job.kind} job failed for good`, {
+          jobId: job.id,
+          error: message.slice(0, 500),
+        })
+      }
     }
   }
 

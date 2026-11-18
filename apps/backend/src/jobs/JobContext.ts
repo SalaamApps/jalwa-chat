@@ -10,5 +10,7 @@ export type JobContext = {
   db: Kysely<Database>
   mailer: Mailer
   push: PushSender
+  // Where alerts are emailed. Without it they are only logged.
+  alertEmail?: string | null
   storage: FileStorage
 }

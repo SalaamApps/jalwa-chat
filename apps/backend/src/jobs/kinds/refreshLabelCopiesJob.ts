@@ -9,6 +9,7 @@ const refreshLabelCopiesJob = defineJobKind({
   lane: 'bulk',
   schema: z.object({ labelId: z.uuid() }),
   maxAttempts: 10,
+  alertOnFailure: true,
   leaseMs: 10 * 60 * 1000, // 10 mins
   backoffMs: (attempts) => attempts * 60 * 1000, // 1 min, 2, 3...
   run: async ({ db }, { labelId }) => {

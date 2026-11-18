@@ -1,4 +1,4 @@
-import type { Transaction } from 'kysely'
+import { sql, type Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 
@@ -19,7 +19,16 @@ const projectUserProfile = async (trx: Transaction<Database>, userId: string) =>
   await trx
     .insertInto('sync.user_profile')
     .values({ id: userId, user_id: userId, ...values })
-    .onConflict((conflict) => conflict.column('id').doUpdateSet(values))
+    // An unchanged profile is left alone, since every write is downloaded again
+    .onConflict((conflict) =>
+      conflict
+        .column('id')
+        .doUpdateSet(values)
+        .where(
+          sql<boolean>`(sync.user_profile.name, sync.user_profile.preferred_name, sync.user_profile.title, sync.user_profile.email)
+            IS DISTINCT FROM (excluded.name, excluded.preferred_name, excluded.title, excluded.email)`,
+        ),
+    )
     .execute()
 }
 

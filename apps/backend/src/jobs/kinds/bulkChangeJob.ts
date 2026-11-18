@@ -32,6 +32,7 @@ const bulkChangeJob = defineJobKind({
     roomHistory: z.enum(RoomHistory),
   }),
   maxAttempts: 5,
+  alertOnFailure: true,
   leaseMs: 30 * 60 * 1000, // 30 mins
   backoffMs: (attempts) => attempts * 60 * 1000, // 1 min, 2, 3...
   run: async ({ db }, { actorUserId, ...change }) => {

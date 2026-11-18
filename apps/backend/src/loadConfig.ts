@@ -37,6 +37,9 @@ const ConfigSchema = z.object({
   APNS_SANDBOX: z.stringbool().default(false),
   // Google push: a Firebase service account's JSON key. Without it, Android phones get no pushes.
   FCM_SERVICE_ACCOUNT: z.string().min(1).optional(),
+  // Where operational alerts are emailed: drift the daily repair found, someone near the bucket limit, fast storage
+  // growth, and a job that changes access failing for good. Without it they are only logged, with [ALERT] in front.
+  ALERT_EMAIL: z.email().optional(),
   // Set on the hosted service only. Turns on the /provisioning routes, which accept this key and nothing else.
   PROVISIONING_API_KEY: z.string().min(32).optional(),
   // Shown in the app and on the store listing, and where a report about an organisation's only owner goes

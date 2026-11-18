@@ -15,6 +15,7 @@ const removeRoomContentJob = defineJobKind({
   lane: 'bulk',
   schema: z.object({ roomId: z.uuid() }),
   maxAttempts: 10,
+  alertOnFailure: true,
   leaseMs: 15 * 60 * 1000, // 15 mins
   backoffMs: (attempts) => Math.min(attempts, 10) * 60 * 1000,
   run: async ({ db }, { roomId }) => {

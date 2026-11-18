@@ -1,4 +1,4 @@
-import type { Transaction } from 'kysely'
+import { sql, type Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import findPendingInvites from './findPendingInvites.ts'
@@ -42,7 +42,17 @@ const projectPendingInvites = async (trx: Transaction<Database>, email: string) 
     await trx
       .insertInto('sync.pending_invite')
       .values({ id: invite.id, ...values })
-      .onConflict((conflict) => conflict.column('id').doUpdateSet(values))
+      .onConflict((conflict) =>
+        conflict
+          .column('id')
+          .doUpdateSet(values)
+          .where(
+            sql<boolean>`(sync.pending_invite.organisation_name, sync.pending_invite.workspace_name, sync.pending_invite.role,
+              sync.pending_invite.member_expires_at, sync.pending_invite.expires_at)
+              IS DISTINCT FROM (excluded.organisation_name, excluded.workspace_name, excluded.role,
+              excluded.member_expires_at, excluded.expires_at)`,
+          ),
+      )
       .execute()
   }
 }

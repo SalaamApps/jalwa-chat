@@ -76,6 +76,7 @@ During a rolling update the previous version keeps serving against the migrated 
 | `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` | unset       | Apple push credentials. Without them, iPhones get no pushes. See [Push notifications](../architecture/push.md#settings). |
 | `APNS_SANDBOX`                                              | `false`     | Sends Apple pushes to development builds.                                                                                |
 | `FCM_SERVICE_ACCOUNT`                                       | unset       | A Firebase service account's JSON key. Without it, Android phones get no pushes.                                         |
+| `ALERT_EMAIL`                                               | unset       | Where operational alerts are emailed. Without it they are only logged, with `[ALERT]` in front.                          |
 
 ## Check it
 
