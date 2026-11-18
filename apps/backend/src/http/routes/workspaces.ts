@@ -1,5 +1,5 @@
 import { WorkspaceRole } from '@jalwa/shared/roles'
-import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
+import { RoomAudience, RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
 import { GROUPING_GROUPS_MAX } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -35,6 +35,8 @@ const InviteMemberSchema = z.object({
   role: z.enum(WorkspaceRole).default(WorkspaceRole.member),
   memberExpiresAt: z.coerce.date().nullable().optional(),
   roomIds: z.array(IdSchema).max(500).default([]),
+  roomHistory: z.enum(RoomHistory).default(RoomHistory.full),
+  labelIds: z.array(IdSchema).max(100).default([]),
 })
 
 const CreateManagedAccountSchema = z.object({

@@ -16,15 +16,17 @@ A person suspended from the organisation cannot join any of its workspaces.
 
 ## Invites
 
-An admin invites an email address to a workspace. The invite can name rooms, a role, and an end date that makes the person a guest.
+An admin invites an email address to a workspace. The invite can name rooms, a role, labels for people, and an end date that makes the person a guest.
 
 ```http
 POST /workspaces/:workspaceId/invites
-{ "email": "teacher@example.com", "role": "member", "roomIds": ["..."], "memberExpiresAt": "2027-07-31T00:00:00Z" }
+{ "email": "teacher@example.com", "role": "member", "roomIds": ["..."], "roomHistory": "full", "labelIds": ["..."], "memberExpiresAt": "2027-07-31T00:00:00Z" }
 ```
 
 The backend emails the address. The person signs in with it, sees the invite at `GET /me/invites`, and accepts it with `POST /invites/:id/accept`. Signing in with a code sent to the address proves it is theirs, so the invite carries no secret.
 
+- The rooms an invite names come with their whole history, or from joining when `roomHistory` is `from_joining`. Rooms for the whole workspace always come in full.
+- Labels on an invite are a change of access, so sending one takes `label.manage` as well. On accepting, the person gets them and joins the rooms they fill, in every workspace they are in. A label archived since the invite was sent is left out.
 - An invite lasts 30 days and works once.
 - A new invite to the same address in the same workspace withdraws the earlier one.
 - `DELETE /invites/:id` withdraws an invite. Only admins of its workspace may.

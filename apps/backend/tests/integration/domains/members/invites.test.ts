@@ -1,9 +1,14 @@
+import { LabelAppliesTo, LabelAudience } from '@jalwa/shared/labels'
 import { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/roles'
-import { RoomAudience } from '@jalwa/shared/rooms'
-import type { Transaction } from 'kysely'
+import { RoomAudience, RoomHistory } from '@jalwa/shared/rooms'
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import { sql, type Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
+import addRoomPersonLabel from '../../../../src/domains/labels/addRoomPersonLabel.ts'
+import createLabel from '../../../../src/domains/labels/createLabel.ts'
+import updateLabel from '../../../../src/domains/labels/updateLabel.ts'
 import acceptInvite from '../../../../src/domains/members/acceptInvite.ts'
 import findPendingInvites from '../../../../src/domains/members/findPendingInvites.ts'
 import inviteMember from '../../../../src/domains/members/inviteMember.ts'
@@ -14,7 +19,10 @@ import InviteUnavailableError from '../../../../src/errors/InviteUnavailableErro
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import TooManyRequestsError from '../../../../src/errors/TooManyRequestsError.ts'
 import ValidationError from '../../../../src/errors/ValidationError.ts'
+import cleanUpJob from '../../../../src/jobs/kinds/cleanUpJob.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
+import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
+import createTestStorage from '../../../harness/createTestStorage.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
@@ -298,5 +306,137 @@ describe('acceptInvite', () => {
     await expect(run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))).rejects.toThrow(
       ForbiddenError,
     )
+  })
+})
+
+describe('invites with labels and history', () => {
+  const makePeopleLabel = (actor: Actor, organisationId: string, workspaceId: string | null, name: string) =>
+    run((trx) =>
+      createLabel(trx, actor, {
+        organisationId,
+        workspaceId,
+        name,
+        appliesTo: LabelAppliesTo.people,
+        audience: LabelAudience.everyone,
+        shownBesideName: true,
+      }),
+    )
+
+  it('should give the labels on accepting, with the rooms they fill, and leave out one archived since', async () => {
+    const { organisation, workspace, ownerActor, invitee, email } = await setUp()
+    const choir = await makePeopleLabel(ownerActor, organisation.id, workspace.id, 'Choir')
+    const band = await makePeopleLabel(ownerActor, organisation.id, workspace.id, 'Band')
+    const choirRoom = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id, name: 'Choir' })
+    await run((trx) => addRoomPersonLabel(trx, ownerActor, { roomId: choirRoom.id, labelId: choir.id }))
+    const invite = await run((trx) =>
+      inviteMember(trx, ownerActor, {
+        workspaceId: workspace.id,
+        email,
+        role: WorkspaceRole.member,
+        labelIds: [choir.id, band.id],
+      }),
+    )
+    await run((trx) => updateLabel(trx, ownerActor, { labelId: band.id, archived: true }))
+
+    await run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))
+
+    const [labels, member] = await Promise.all([
+      testDatabase.db.selectFrom('app.person_label').select('label_id').where('user_id', '=', invitee.id).execute(),
+      testDatabase.db
+        .selectFrom('sync.room_member')
+        .select('label_ids')
+        .where('room_id', '=', choirRoom.id)
+        .where('user_id', '=', invitee.id)
+        .executeTakeFirstOrThrow(),
+    ])
+    expect(labels.map((row) => row.label_id)).toEqual([choir.id])
+    expect(member.label_ids).toEqual([choir.id])
+  })
+
+  it('should refuse a label for rooms, or of another workspace', async () => {
+    const { organisation, workspace, ownerActor, email } = await setUp()
+    const roomLabel = await run((trx) =>
+      createLabel(trx, ownerActor, {
+        organisationId: organisation.id,
+        workspaceId: workspace.id,
+        name: 'Year 7',
+        appliesTo: LabelAppliesTo.rooms,
+        audience: LabelAudience.everyone,
+      }),
+    )
+
+    await expect(
+      run((trx) =>
+        inviteMember(trx, ownerActor, {
+          workspaceId: workspace.id,
+          email,
+          role: WorkspaceRole.member,
+          labelIds: [roomLabel.id],
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ValidationError)
+  })
+
+  it('should give the rooms named from joining when the invite says so', async () => {
+    const { workspace, ownerActor, invitee, email } = await setUp()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+    const invite = await run((trx) =>
+      inviteMember(trx, ownerActor, {
+        workspaceId: workspace.id,
+        email,
+        role: WorkspaceRole.member,
+        roomIds: [room.id],
+        roomHistory: RoomHistory.fromJoining,
+      }),
+    )
+
+    await run((trx) => acceptInvite(trx, { userId: invitee.id, inviteId: invite.id }))
+
+    const [source, reader, periods] = await Promise.all([
+      testDatabase.db
+        .selectFrom('app.room_member_source')
+        .select('from_period_id')
+        .where('room_id', '=', room.id)
+        .where('user_id', '=', invitee.id)
+        .executeTakeFirstOrThrow(),
+      testDatabase.db
+        .selectFrom('sync.room_reader')
+        .select('id')
+        .where('room_id', '=', room.id)
+        .where('user_id', '=', invitee.id)
+        .executeTakeFirst(),
+      testDatabase.db
+        .selectFrom('sync.member_period')
+        .select('id')
+        .where('room_id', '=', room.id)
+        .where('user_id', '=', invitee.id)
+        .execute(),
+    ])
+    expect(source.from_period_id).not.toBeNull()
+    expect(reader).toBeUndefined()
+    expect(periods).toHaveLength(1)
+  })
+
+  it('should clean up a long-finished invite with its rooms and labels', async () => {
+    const { organisation, workspace, ownerActor, email } = await setUp()
+    const choir = await makePeopleLabel(ownerActor, organisation.id, workspace.id, 'Choir')
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+    const invite = await run((trx) =>
+      inviteMember(trx, ownerActor, {
+        workspaceId: workspace.id,
+        email,
+        role: WorkspaceRole.member,
+        roomIds: [room.id],
+        labelIds: [choir.id],
+      }),
+    )
+    await sql`
+      UPDATE app.invite SET created_at = now() - interval '100 days', revoked_at = now() WHERE id = ${invite.id}
+    `.execute(testDatabase.db)
+
+    await cleanUpJob.run({ db: testDatabase.db, mailer: createRecordingMailer(), storage: createTestStorage() }, {})
+
+    const remaining = await testDatabase.db.selectFrom('app.invite').select('id').where('id', '=', invite.id).execute()
+    expect(remaining).toEqual([])
   })
 })

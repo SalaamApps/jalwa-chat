@@ -1,5 +1,5 @@
 import { MemberStatus, OrganisationRole, type WorkspaceRole } from '@jalwa/shared/roles'
-import { RoomAudience, RoomMemberSource } from '@jalwa/shared/rooms'
+import { RoomAudience, RoomHistory, RoomMemberSource } from '@jalwa/shared/rooms'
 import { sql, type Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
@@ -17,6 +17,8 @@ type JoinWorkspace = {
   role: WorkspaceRole
   expiresAt: Date | null
   roomIds: string[]
+  // Of the rooms above. Rooms for the whole workspace always come in full.
+  roomHistory?: RoomHistory
   addedByUserId: string | null
 }
 
@@ -27,7 +29,16 @@ type JoinWorkspace = {
  */
 const joinWorkspace = async (
   trx: Transaction<Database>,
-  { organisationId, workspaceId, userId, role, expiresAt, roomIds, addedByUserId }: JoinWorkspace,
+  {
+    organisationId,
+    workspaceId,
+    userId,
+    role,
+    expiresAt,
+    roomIds,
+    roomHistory = RoomHistory.full,
+    addedByUserId,
+  }: JoinWorkspace,
 ) => {
   await trx
     .insertInto('sync.organisation_member')
@@ -79,7 +90,7 @@ const joinWorkspace = async (
   // One pass in order of room id, so this never waits in a circle with another transaction locking the same rooms
   const grants = rooms.flatMap((room) => [
     ...(room.audience === RoomAudience.workspace ? [{ roomId: room.id, source: RoomMemberSource.workspace }] : []),
-    ...(givenRoomIds.has(room.id) ? [{ roomId: room.id, source: RoomMemberSource.direct }] : []),
+    ...(givenRoomIds.has(room.id) ? [{ roomId: room.id, source: RoomMemberSource.direct, history: roomHistory }] : []),
   ])
 
   for (const grant of grants.toSorted((a, b) => a.roomId.localeCompare(b.roomId))) {

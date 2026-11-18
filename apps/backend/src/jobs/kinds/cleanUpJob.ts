@@ -1,4 +1,3 @@
-import { sql } from 'kysely'
 import { z } from 'zod'
 
 import getStorageKey from '../../domains/files/getStorageKey.ts'
@@ -41,23 +40,23 @@ const cleanUpJob = defineJobKind({
       .execute()
     // An invite the app can no longer accept leaves the person's device
     await db.deleteFrom('sync.pending_invite').where('expires_at', '<', new Date()).execute()
-    await db
-      .deleteFrom('app.invite')
-      .where((eb) =>
-        eb.or([eb('accepted_at', 'is not', null), eb('revoked_at', 'is not', null), eb('expires_at', '<', new Date())]),
-      )
-      .where('created_at', '<', new Date(now - FINISHED_INVITE_KEEP_MS))
-      .where((eb) =>
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom('app.invite_room')
-              .select(sql`1`.as('one'))
-              .whereRef('app.invite_room.invite_id', '=', 'app.invite.id'),
-          ),
-        ),
-      )
-      .execute()
+    // A finished invite goes with the rooms and labels it named
+    await db.transaction().execute(async (trx) => {
+      const finished = trx
+        .selectFrom('app.invite')
+        .select('id')
+        .where((eb) =>
+          eb.or([
+            eb('accepted_at', 'is not', null),
+            eb('revoked_at', 'is not', null),
+            eb('expires_at', '<', new Date()),
+          ]),
+        )
+        .where('created_at', '<', new Date(now - FINISHED_INVITE_KEEP_MS))
+      await trx.deleteFrom('app.invite_room').where('invite_id', 'in', finished).execute()
+      await trx.deleteFrom('app.invite_label').where('invite_id', 'in', finished).execute()
+      await trx.deleteFrom('app.invite').where('id', 'in', finished).execute()
+    })
 
     const unattached = await db
       .selectFrom('app.file_upload')

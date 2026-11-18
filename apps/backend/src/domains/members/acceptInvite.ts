@@ -1,9 +1,13 @@
+import { RoomHistory } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import InviteUnavailableError from '../../errors/InviteUnavailableError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import projectAdminPersonLabels from '../labels/projectAdminPersonLabels.ts'
+import projectMemberLabelIds from '../labels/projectMemberLabelIds.ts'
+import syncPersonLabelRooms from '../labels/syncPersonLabelRooms.ts'
 import joinWorkspace from './joinWorkspace.ts'
 import projectPendingInvites from './projectPendingInvites.ts'
 
@@ -13,7 +17,8 @@ type AcceptInvite = {
 }
 
 /**
- * Accepts an invite sent to the signed-in person's email address. The invite works once. An invite to another
+ * Accepts an invite sent to the signed-in person's email address, with its rooms and labels. A label archived since
+ * the invite was sent is left out. The invite works once. An invite to another
  * address is answered as if it did not exist.
  */
 const acceptInvite = async (trx: Transaction<Database>, { userId, inviteId }: AcceptInvite) => {
@@ -54,6 +59,23 @@ const acceptInvite = async (trx: Transaction<Database>, { userId, inviteId }: Ac
     .where('app.room.deleted_at', 'is', null)
     .execute()
 
+  // Labels go on first, so the member rows joining makes carry them and the rooms they fill here come with it
+  const labels = await trx
+    .insertInto('app.person_label')
+    .columns(['organisation_id', 'user_id', 'label_id'])
+    .expression((eb) =>
+      eb
+        .selectFrom('app.invite_label')
+        .innerJoin('sync.label', 'sync.label.id', 'app.invite_label.label_id')
+        .select((eb) => [eb.val(invite.organisation_id).as('organisation_id'), eb.val(userId).as('user_id')])
+        .select('app.invite_label.label_id')
+        .where('app.invite_label.invite_id', '=', inviteId)
+        .where('sync.label.archived_at', 'is', null),
+    )
+    .onConflict((conflict) => conflict.columns(['label_id', 'user_id']).doNothing())
+    .returning('label_id')
+    .execute()
+
   await joinWorkspace(trx, {
     organisationId: invite.organisation_id,
     workspaceId: invite.workspace_id,
@@ -61,8 +83,16 @@ const acceptInvite = async (trx: Transaction<Database>, { userId, inviteId }: Ac
     role: invite.role,
     expiresAt: invite.member_expires_at,
     roomIds: roomRows.map((row) => row.room_id),
+    roomHistory: invite.rooms_from_joining ? RoomHistory.fromJoining : RoomHistory.full,
     addedByUserId: invite.invited_by_user_id,
   })
+
+  // An organisation's label also shows, and fills rooms, in the other workspaces they are in
+  if (labels.length > 0) {
+    await projectMemberLabelIds(trx, { organisationId: invite.organisation_id, userIds: [userId] })
+    await projectAdminPersonLabels(trx, { organisationId: invite.organisation_id, userIds: [userId] })
+    await syncPersonLabelRooms(trx, { organisationId: invite.organisation_id, userId })
+  }
 
   await trx
     .updateTable('app.invite')

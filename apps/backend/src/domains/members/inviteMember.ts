@@ -1,5 +1,7 @@
+import { LabelAppliesTo } from '@jalwa/shared/labels'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { WorkspaceRole } from '@jalwa/shared/roles'
+import { RoomHistory } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
@@ -13,6 +15,7 @@ import sendEmailJob from '../../jobs/kinds/sendEmailJob.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import normaliseEmail from '../accounts/normaliseEmail.ts'
+import findApplicableLabelsOrFail from '../labels/findApplicableLabelsOrFail.ts'
 import projectPendingInvites from './projectPendingInvites.ts'
 
 type InviteMember = {
@@ -21,17 +24,29 @@ type InviteMember = {
   role: WorkspaceRole
   memberExpiresAt?: Date | null
   roomIds?: string[]
+  // Of the rooms above. In full by default.
+  roomHistory?: RoomHistory
+  // Labels for people they get when they accept, which may fill more rooms
+  labelIds?: string[]
 }
 
 /**
- * Invites an email address to a workspace, optionally to some of its rooms and until an end date. The person accepts
+ * Invites an email address to a workspace, optionally to some of its rooms, with labels and until an end date. The person accepts
  * by signing in with that address, which proves it is theirs. A new invite to the same address replaces the earlier
  * one. The email goes through a job added in the same transaction, so it is sent if and only if the invite exists.
  */
 const inviteMember = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { workspaceId, email, role, memberExpiresAt = null, roomIds = [] }: InviteMember,
+  {
+    workspaceId,
+    email,
+    role,
+    memberExpiresAt = null,
+    roomIds = [],
+    roomHistory = RoomHistory.full,
+    labelIds = [],
+  }: InviteMember,
 ) => {
   const workspace = await trx
     .selectFrom('app.workspace')
@@ -41,7 +56,10 @@ const inviteMember = async (
     .executeTakeFirst()
   if (!workspace) throw new NotFoundError('workspace')
 
-  assertCan(actor, 'member.invite', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+  const target = { type: 'workspace', organisationId: workspace.organisation_id, workspaceId } as const
+  assertCan(actor, 'member.invite', target)
+  // Labelling a person is a change of access, so it takes the right to label too
+  if (labelIds.length > 0) assertCan(actor, 'label.manage', target)
   const normalisedEmail = normaliseEmail(email)
   await consumeRateLimit(trx, `invite:workspace:${workspaceId}`, INVITES_PER_WORKSPACE)
   await consumeRateLimit(trx, `invite:inviter:${actor.userId}`, INVITES_PER_INVITER)
@@ -62,6 +80,13 @@ const inviteMember = async (
       .execute()
     if (rooms.length !== uniqueRoomIds.length) throw new NotFoundError('room')
   }
+
+  const labels = await findApplicableLabelsOrFail(trx, {
+    organisationId: workspace.organisation_id,
+    workspaceId,
+    appliesTo: LabelAppliesTo.people,
+    labelIds,
+  })
 
   const existingMember = await trx
     .selectFrom('sync.workspace_member')
@@ -92,6 +117,7 @@ const inviteMember = async (
       role,
       member_expires_at: memberExpiresAt,
       invited_by_user_id: actor.userId,
+      rooms_from_joining: roomHistory === RoomHistory.fromJoining,
       expires_at: new Date(now.getTime() + INVITE_LIFETIME_MS),
     })
     .returningAll()
@@ -104,6 +130,13 @@ const inviteMember = async (
       .execute()
   }
 
+  if (labels.length > 0) {
+    await trx
+      .insertInto('app.invite_label')
+      .values(labels.map((label) => ({ invite_id: invite.id, label_id: label.id })))
+      .execute()
+  }
+
   await recordAuditEvent(trx, {
     organisationId: workspace.organisation_id,
     workspaceId,
@@ -111,7 +144,13 @@ const inviteMember = async (
     action: 'member.invite',
     subjectType: 'invite',
     subjectId: invite.id,
-    details: { role, roomCount: uniqueRoomIds.length, guest: memberExpiresAt !== null },
+    details: {
+      role,
+      roomCount: uniqueRoomIds.length,
+      roomHistory,
+      labelIds: labels.map((label) => label.id),
+      guest: memberExpiresAt !== null,
+    },
   })
 
   await enqueue(trx, sendEmailJob, {
