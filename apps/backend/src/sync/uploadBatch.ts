@@ -143,6 +143,14 @@ const uploadBatch = async (
   const entries = translateEntries(batch.crud, batch.schema_version)
   const result: UploadResult = { applied: 0, rejected: 0, parked: 0 }
   const transactions = groupTransactions(entries)
+  // Read once, so a transaction that never failed before costs no delete when it is done with
+  const failedBefore = await db
+    .selectFrom('app.upload_failure')
+    .select('transaction_id')
+    .where('user_id', '=', actor.userId)
+    .where('client_id', '=', batch.client_id)
+    .execute()
+  const failedTransactionIds = new Set(failedBefore.map((failure) => failure.transaction_id))
 
   for (const [index, transaction] of transactions.entries()) {
     const failureKey = { actor, clientId: batch.client_id, transactionId: transaction.id }
@@ -181,7 +189,7 @@ const uploadBatch = async (
           reasonCode: error.code,
           reason: error.message,
         })
-        await clearFailures(db, failureKey)
+        if (failedTransactionIds.has(transaction.id)) await clearFailures(db, failureKey)
         result.rejected += 1
         continue
       }
@@ -206,7 +214,7 @@ const uploadBatch = async (
       continue
     }
 
-    await clearFailures(db, failureKey)
+    if (failedTransactionIds.has(transaction.id)) await clearFailures(db, failureKey)
     result.applied += 1
   }
 
