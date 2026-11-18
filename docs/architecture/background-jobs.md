@@ -19,7 +19,8 @@ await enqueue(trx, projectRoomReceiptsJob, { roomId }, { key: `project_room_rece
 `enqueue` checks the payload against the kind's schema and adds the row in the caller's transaction.
 
 - `dueAt` delays the job.
-- `key` makes the job exist once. Adding a second job with the same key changes nothing while the first waits, which is how many cursor moves in a room cost one receipts update.
+- `key` makes the job exist once. Adding it again while it waits keeps one row, due at the earlier of the two times. That is how many cursor moves in a room cost one receipts update.
+- Adding a keyed job again while it runs sets it to run again once it finishes. The run may have read the database before the new change, so it would otherwise miss that change. Adding it again after it failed clears the failure and starts its attempts again.
 
 ## The worker
 

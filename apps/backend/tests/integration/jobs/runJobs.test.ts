@@ -39,8 +39,22 @@ const testJob = defineJobKind({
 
 const bulkJob = defineJobKind({ ...testJob, name: 'test_bulk_job', lane: 'bulk' })
 
+// Adds itself again on its first run, as a read cursor moving during a receipts update does
+let addedAgainDuringRun = false
+const addsItselfAgainJob = defineJobKind({
+  ...testJob,
+  name: 'test_adds_itself_again_job',
+  run: async ({ db }, { label }) => {
+    ran.push(label)
+    if (addedAgainDuringRun) return
+    addedAgainDuringRun = true
+    await db.transaction().execute((trx) => enqueue(trx, addsItselfAgainJob, { label }, { key: 'test:again' }))
+  },
+})
+
 JOB_KINDS.set(testJob.name, testJob)
 JOB_KINDS.set(bulkJob.name, bulkJob)
+JOB_KINDS.set(addsItselfAgainJob.name, addsItselfAgainJob)
 
 const context = () => ({ db: testDatabase.db, mailer: createRecordingMailer(), storage: createTestStorage() })
 
@@ -88,6 +102,51 @@ describe('runJobs', () => {
 
     expect(await readJobs()).toHaveLength(1)
     await testDatabase.db.deleteFrom('app.job').where('kind', '=', 'test_job').execute()
+  })
+
+  it('should keep the earlier due time when a keyed job is added again while it waits', async () => {
+    const soon = new Date(Date.now() + 60_000)
+    await testDatabase.db.transaction().execute(async (trx) => {
+      await enqueue(trx, testJob, { label: 'waiting' }, { key: 'test:waiting', dueAt: new Date(Date.now() + 120_000) })
+      await enqueue(trx, testJob, { label: 'waiting' }, { key: 'test:waiting', dueAt: soon })
+      await enqueue(trx, testJob, { label: 'waiting' }, { key: 'test:waiting', dueAt: new Date(Date.now() + 180_000) })
+    })
+
+    const jobs = await readJobs()
+    expect(jobs).toHaveLength(1)
+    expect(jobs[0]?.due_at.getTime()).toBe(soon.getTime())
+    await testDatabase.db.deleteFrom('app.job').where('kind', '=', 'test_job').execute()
+  })
+
+  it('should run a keyed job again when it is added again during its run', async () => {
+    await testDatabase.db
+      .transaction()
+      .execute((trx) => enqueue(trx, addsItselfAgainJob, { label: 'again' }, { key: 'test:again' }))
+
+    await runJobs(context(), { lane: 'urgent', limit: 10 })
+    expect(await readJobs()).toEqual([expect.objectContaining({ attempts: 0, locked_until: null })])
+
+    await runJobs(context(), { lane: 'urgent', limit: 10 })
+    expect(ran.filter((label) => label === 'again')).toHaveLength(2)
+    expect(await readJobs()).toEqual([])
+  })
+
+  it('should run a failed keyed job again when it is added again', async () => {
+    failuresLeft = 2
+    await testDatabase.db
+      .transaction()
+      .execute((trx) => enqueue(trx, testJob, { label: 'failed then added' }, { key: 'test:failed' }))
+    await runJobs(context(), { lane: 'urgent', limit: 10 })
+    await runJobs(context(), { lane: 'urgent', limit: 10 })
+    expect((await readJobs())[0]?.failed_at).toBeInstanceOf(Date)
+
+    await testDatabase.db
+      .transaction()
+      .execute((trx) => enqueue(trx, testJob, { label: 'failed then added' }, { key: 'test:failed' }))
+    await runJobs(context(), { lane: 'urgent', limit: 10 })
+
+    expect(ran).toContain('failed then added')
+    expect(await readJobs()).toEqual([])
   })
 
   it('should try a failing job again, then mark it failed once out of attempts', async () => {

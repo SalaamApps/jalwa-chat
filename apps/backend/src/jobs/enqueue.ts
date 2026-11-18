@@ -1,4 +1,4 @@
-import type { Transaction } from 'kysely'
+import { sql, type Transaction } from 'kysely'
 import type { z } from 'zod'
 
 import type { Database } from '../database/types.ts'
@@ -6,7 +6,8 @@ import type { JobKind } from './JobKind.ts'
 
 type EnqueueOptions = {
   dueAt?: Date
-  // A job with a key exists once. Adding another with the same key changes nothing.
+  // A job with a key exists once. Adding it again while it waits keeps the earlier due time. Adding it again while it
+  // runs, or after it failed, sets it to run again, so a change made during a run is not missed.
   key?: string
 }
 
@@ -34,7 +35,18 @@ const enqueue = async <Schema extends z.ZodType>(
       max_attempts: kind.maxAttempts,
       ...(dueAt ? { due_at: dueAt } : {}),
     })
-    .onConflict((conflict) => conflict.column('key').doNothing())
+    .onConflict((conflict) =>
+      conflict.column('key').doUpdateSet({
+        due_at: sql<Date>`
+          CASE WHEN app.job.failed_at IS NULL AND (app.job.locked_until IS NULL OR app.job.locked_until < ${new Date()})
+          THEN LEAST(app.job.due_at, excluded.due_at)
+          ELSE excluded.due_at END
+        `,
+        // Back to 0 tells a run in progress that the job was added again, so it keeps the row rather than deleting it
+        attempts: 0,
+        failed_at: null,
+      }),
+    )
     .execute()
 }
 

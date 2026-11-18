@@ -12,8 +12,8 @@ type RunJobs = {
 /**
  * Takes the due jobs of one lane and runs them. Taking them is one statement with FOR UPDATE SKIP LOCKED, so several
  * instances share the table and each job runs once. A job that succeeds is deleted. One that fails runs again after
- * its kind's backoff, until it runs out of attempts and is kept, marked failed, for someone to look at. Returns how
- * many jobs ran.
+ * its kind's backoff, until it runs out of attempts and is kept, marked failed, for someone to look at. A keyed job
+ * added again while it ran stays, and runs again. Returns how many jobs ran.
  */
 const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<number> => {
   const now = new Date()
@@ -58,7 +58,12 @@ const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<n
           .where('id', '=', job.id)
           .execute()
       } else {
-        await context.db.deleteFrom('app.job').where('id', '=', job.id).execute()
+        const deleted = await context.db
+          .deleteFrom('app.job')
+          .where('id', '=', job.id)
+          .where('attempts', '=', job.attempts)
+          .executeTakeFirst()
+        if (deleted.numDeletedRows === 0n) await releaseAddedAgain(context, job.id)
       }
     } catch (error) {
       const message = (error instanceof Error ? (error.stack ?? error.message) : String(error)).slice(
@@ -69,7 +74,7 @@ const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<n
       const outOfAttempts = !kind?.everyMs && job.attempts >= job.max_attempts
       console.error(`[JOBS] ${job.kind} failed on attempt ${job.attempts}`, error)
 
-      await context.db
+      const updated = await context.db
         .updateTable('app.job')
         .set({
           locked_until: null,
@@ -79,7 +84,9 @@ const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<n
             : { due_at: new Date(Date.now() + (kind?.backoffMs(job.attempts) ?? 60 * 1000)) }),
         })
         .where('id', '=', job.id)
-        .execute()
+        .where('attempts', '=', job.attempts)
+        .executeTakeFirst()
+      if (updated.numUpdatedRows === 0n) await releaseAddedAgain(context, job.id)
     }
   }
 
@@ -87,3 +94,8 @@ const runJobs = async (context: JobContext, { lane, limit }: RunJobs): Promise<n
 }
 
 export default runJobs
+
+// A keyed job added again during its run has its attempts back at 0. It stays, and runs again once due.
+const releaseAddedAgain = async (context: JobContext, jobId: string) => {
+  await context.db.updateTable('app.job').set({ locked_until: null }).where('id', '=', jobId).execute()
+}
