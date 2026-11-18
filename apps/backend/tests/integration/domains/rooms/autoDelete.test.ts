@@ -184,6 +184,28 @@ describe('rooms that delete themselves', () => {
     await run((trx) => updateRoom(trx, roomAdmin, { roomId: room.id, name: 'Year 7A' }))
   })
 
+  it('should leave a room whose day was moved later while the job was checking it', async () => {
+    const { ownerActor, room } = await setUpRoomWithMembers(testDatabase.db)
+    await sql`UPDATE app.room SET delete_at = now() - interval '1 minute' WHERE id = ${room.id}`.execute(
+      testDatabase.db,
+    )
+    const postponing = await testDatabase.db.startTransaction().execute()
+    await updateRoom(postponing, ownerActor, { roomId: room.id, deleteAt: new Date(Date.now() + 60 * 60 * 1000) })
+
+    // The job reads the room as due, then waits for the postponing admin's lock
+    const deleting = deleteDueRoomsJob.run(jobContext(), {})
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await postponing.commit().execute()
+    await deleting
+
+    const stored = await testDatabase.db
+      .selectFrom('app.room')
+      .select('deleted_at')
+      .where('id', '=', room.id)
+      .executeTakeFirstOrThrow()
+    expect(stored.deleted_at).toBeNull()
+  })
+
   it('should leave a room whose day was moved later', async () => {
     const { ownerActor, room } = await setUpRoomWithMembers(testDatabase.db)
     await run((trx) =>

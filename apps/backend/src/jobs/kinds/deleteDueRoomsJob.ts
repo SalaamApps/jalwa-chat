@@ -37,6 +37,7 @@ const deleteDueRoomsJob = defineJobKind({
             .where('id', '=', room.id)
             .where('delete_at', '<=', new Date())
             .where('deleted_at', 'is', null)
+            .forUpdate()
             .executeTakeFirst()
           if (stillDue) await deleteRoom(trx, { roomId: room.id, deletedByUserId: null })
         })
