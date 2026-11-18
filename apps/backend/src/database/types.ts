@@ -632,6 +632,45 @@ export type ContentReportTable = {
   created_at: CreatedAt
 }
 
+// A person's own account details, projected to them alone
+export type UserProfileTable = {
+  id: string
+  user_id: string
+
+  name: string | null
+  preferred_name: string | null
+  title: string | null
+  email: string | null
+}
+
+// An invite someone can accept, projected to them once they have an account
+export type PendingInviteTable = {
+  id: string
+  user_id: string
+  organisation_id: string
+  workspace_id: string
+
+  organisation_name: string
+  workspace_name: string
+  role: WorkspaceRole
+  member_expires_at: Date | null
+
+  expires_at: Date
+}
+
+// A room's newest message, for an admin's room list once a workspace limits what admins hold. Not filled yet.
+export type RoomSummaryTable = {
+  id: Generated<string>
+  room_id: string
+  workspace_id: string
+
+  last_message_id: string | null
+  last_seq: Generated<number>
+  last_author_user_id: string | null
+  last_content: string | null
+  last_message_at: Date | null
+}
+
 export type PollTable = {
   id: string
   message_id: string
@@ -853,6 +892,9 @@ export type Database = {
   'app.stored_file': StoredFileTable
   'sync.attachment': AttachmentTable
   'sync.poll': PollTable
+  'sync.user_profile': UserProfileTable
+  'sync.pending_invite': PendingInviteTable
+  'sync.room_summary': RoomSummaryTable
   'sync.support_conversation': SupportConversationTable
   'app.content_report': ContentReportTable
   'sync.scheduled_message': ScheduledMessageTable
