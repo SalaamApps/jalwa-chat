@@ -17,7 +17,8 @@ const MAX_BATCHES_PER_RUN = 20
  */
 const endGuestsJob = defineJobKind({
   name: 'end_guests',
-  lane: 'bulk',
+  // Urgent, since it takes away access, and a long import in the bulk lane would hold it back
+  lane: 'urgent',
   schema: z.object({}),
   maxAttempts: 3,
   leaseMs: 5 * 60 * 1000, // 5 mins

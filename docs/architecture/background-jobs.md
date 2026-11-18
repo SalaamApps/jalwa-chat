@@ -26,10 +26,11 @@ await enqueue(trx, projectRoomReceiptsJob, { roomId }, { key: `project_room_rece
 
 The worker starts inside the backend process. Every second, each lane takes up to 20 due jobs with `FOR UPDATE SKIP LOCKED`, sets their lease and runs them. Several backend instances can share the table, and each job runs once.
 
-| Lane     | For                                                       |
-| -------- | --------------------------------------------------------- |
-| `urgent` | Anything a person waits for, such as emails and receipts. |
-| `bulk`   | Imports, reconciles, repairs and clean-ups.               |
+| Lane          | For                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| `urgent`      | Anything a person waits for, such as emails and receipts, and ending guests, which takes away access. |
+| `bulk`        | Imports, reconciles and clean-ups.                                                                    |
+| `maintenance` | Long work, such as the daily repair.                                                                  |
 
 The lanes take jobs separately: `urgent` for what a person waits for, `bulk` for imports, reconciles and clean-ups, and `maintenance` for long work such as the daily repair. A large import never holds back an email, and the repair never holds back an import.
 
@@ -47,7 +48,7 @@ Each kind is a file in `apps/backend/src/jobs/kinds` and is listed in `jobKinds.
 | `send_email`              | Sends an email, such as an invite.                                                                                                                                       |
 | `project_room_receipts`   | Brings a room's receipts in step with its read cursors, a few seconds after the first change.                                                                            |
 | `clean_up`                | Every hour, removes ended rate-limit windows, old sign-in codes, old finished invites, rejected writes older than 30 days, and uploads never attached, with their bytes. |
-| `end_guests`              | Every minute, takes guests whose end date has passed out of their workspace. See [Guests](./people.md#guests).                                                           |
+| `end_guests`              | Every 10 seconds, takes guests whose end date has passed out of their workspace. See [Guests](./people.md#guests).                                                       |
 | `move_members_to_period`  | Moves a room's member rows into its current history period after it changes.                                                                                             |
 | `refresh_label_copies`    | Rewrites the label ids copied onto member rows and room list entries after a label changes.                                                                              |
 | `send_scheduled_message`  | Posts a scheduled message when it falls due.                                                                                                                             |
