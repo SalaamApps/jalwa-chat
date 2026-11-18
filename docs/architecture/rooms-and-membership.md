@@ -5,7 +5,7 @@ sidebar_position: 5
 
 # Rooms and membership
 
-A room belongs to one workspace. Nobody joins a room by themselves: there are no open rooms, join links or join codes. Every way in goes through an admin or an invite.
+A room belongs to one workspace. Nobody joins a room by themselves. There are no open rooms, join links or join codes. Every way in goes through an admin or an invite.
 
 ## Kinds of room
 
@@ -42,7 +42,7 @@ Both lock the room's row first, so changes to one room happen one at a time.
 
 Before the room's lock, `grantRoomAccess` holds the organisation and workspace memberships of the people it adds with `FOR SHARE`. Removing someone, suspending them or changing their role updates those rows first. So a grant and a removal of the same person run one after the other, and the second sees what the first did. A transaction that locks several rooms locks them in order of id, so two transactions never wait on each other in a circle.
 
-## A group is a unit
+## People who came with a group
 
 Nobody who is in a room through a label, a linked account or the whole workspace can be taken out of it alone. Removing them, or leaving, answers `409` with the code `room_membership_locked`. Change the label or the room's audience instead.
 
@@ -50,11 +50,11 @@ Nobody who is in a room through a label, a linked account or the whole workspace
 
 Each reconcile also brings these tables in step for the people it touched:
 
-| Table              | One row per                                                   | Used for                                     |
-| ------------------ | ------------------------------------------------------------- | -------------------------------------------- |
-| `sync.room_member` | Person in a room, including people who left                   | The member list, names beside messages.      |
-| `sync.room_reader` | Member of a room who does not run its workspace               | What a member's device downloads for a room. |
-| `sync.user_room`   | Room on a person's list, with its name and settings copied on | The room list.                               |
+| Table              | One row per                                                   | Used for                                                                    |
+| ------------------ | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `sync.room_member` | Person in a room, including people who left                   | The member list, names beside messages.                                     |
+| `sync.room_reader` | Member of a room who does not run its workspace               | What a member's device downloads for a room, and whether they see receipts. |
+| `sync.user_room`   | Room on a person's list, with its name and settings copied on | The room list.                                                              |
 
 A person who runs the workspace has no `room_reader` rows. Their device gets every room of the workspace through one bucket for the workspace, so a reader row would send each room twice. Their room list has every room in the workspace, with `joined` set where they are a member. Support conversations they are not in stay off it.
 

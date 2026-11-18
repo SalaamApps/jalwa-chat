@@ -19,7 +19,7 @@ The backend's tests live in `apps/backend/tests`, apart from the code they test.
 ```sh
 npm test                                         # everything
 npm run test:unit -w @jalwa/backend              # one project
-cd apps/backend && npx vitest run tests/integration/rooms   # one folder
+cd apps/backend && npx vitest run tests/integration/domains/rooms   # one folder
 ```
 
 Integration and e2e tests need Docker. Before they run, the tests start a disposable Postgres container and a disposable RustFS container for file storage, migrate a template database, and stop both at the end. To use servers you already run, as CI does, set `TEST_DATABASE_URL` to an admin connection string and `TEST_S3_ENDPOINT` to an S3-compatible endpoint whose access key is `jalwa-test` and secret is `jalwa-test-secret`.

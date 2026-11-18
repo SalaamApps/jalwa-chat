@@ -9,7 +9,7 @@ Jalwa needs Postgres 18 or later, since its tables use `uuidv7()`.
 
 ## The app database
 
-In Coolify, add a PostgreSQL database with the image `postgres:18-alpine`, and a database named `jalwa`. Leave it off the public internet: the backend and PowerSync reach it on Coolify's internal network.
+In Coolify, add a PostgreSQL database with the image `postgres:18-alpine`, and a database named `jalwa`. Leave it off the public internet. The backend and PowerSync reach it on Coolify's internal network.
 
 PowerSync reads changes through logical replication, so add these lines to the database's custom PostgreSQL configuration and restart it:
 
@@ -43,7 +43,7 @@ Replace `postgres` in the last line with the owner role if yours is different. T
 
 ## PowerSync's storage database
 
-PowerSync keeps its buckets in a Postgres database of its own. Add a second PostgreSQL database in Coolify for it, named `powersync`. It needs no special configuration, and no backups: PowerSync rebuilds it from the app database.
+PowerSync keeps its buckets in a Postgres database of its own. Add a second PostgreSQL database in Coolify for it, named `powersync`. It needs no special configuration and no backups, since PowerSync rebuilds it from the app database.
 
 ## Backups
 

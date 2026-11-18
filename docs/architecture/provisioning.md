@@ -32,9 +32,9 @@ Billing is flat, per organisation. A subscribed organisation has no limit on wor
 
 - Everything can still be read, and nobody is signed out. Nothing new can be written, and nothing is deleted. Clearing it puts everything back as it was.
 - HTTP requests that write are refused at once with `403`.
-- Uploads from devices are accepted for seven days after `read_only_at`. A phone that was offline when the organisation became read-only may hold messages its owner wrote without knowing. After seven days an upload comes back as a rejected write, so the device's queue never wedges. The grace is a courtesy, not a lock: a modified app could keep writing for those seven days.
+- Uploads from devices are accepted for seven days after `read_only_at`. A phone that was offline when the organisation became read-only may hold messages its owner wrote without knowing. After seven days an upload comes back as a rejected write, so the device's queue never gets stuck. Nothing stops a modified app writing during those seven days.
 - Making it read-only again while it already is keeps the first time, since the grace counts from it.
 - The time is copied onto each member's own `sync.organisation_member` row, so the app can say why and grey out the composer.
 - Scheduled messages, reminders and digests carry on, since their authors wrote them while they could.
 
-The check costs nothing extra: every write already passes through `can`, which refuses writes in a read-only organisation.
+The check costs nothing extra, since every write already passes through `can`, which refuses writes in a read-only organisation.

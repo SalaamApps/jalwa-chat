@@ -46,7 +46,7 @@ npx powersync@0.10.3 validate --validate-only=sync-config
 
 ## Run the backend on your machine
 
-To restart the backend on every change, run only Postgres in Docker:
+To restart the backend on every change, run the other services in Docker and the backend on your machine:
 
 ```sh
 docker compose up -d postgres mailpit storage

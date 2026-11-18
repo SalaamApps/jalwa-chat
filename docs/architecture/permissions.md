@@ -26,7 +26,7 @@ The app imports the same `can`, so what it shows and what the server allows cann
 2. **A read-only organisation** refuses every write. HTTP requests are refused at once. Uploads from devices are accepted for seven days after the organisation became read-only, since a phone may have queued them while offline.
 3. **The scope of the role.** An organisation role covers the organisation. A workspace role covers the workspace and every room in it. A room role covers that room.
 
-A room action also needs the person to be able to read the room: as a member of it, or through a workspace role that includes `room.read_all`.
+A room action also needs the person to be able to read the room, as a member of it or through a workspace role that includes `room.read_all`.
 
 ## Adding an action
 

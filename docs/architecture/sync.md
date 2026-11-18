@@ -5,7 +5,7 @@ sidebar_position: 15
 
 # Syncing with PowerSync
 
-PowerSync copies rows from the database's `sync` schema to each device and keeps them up to date. Devices read from their local copy. They write locally too, and the upload endpoint applies those writes on the server (see [The upload endpoint](./uploads.md)).
+PowerSync copies rows from the database's `sync` schema to each device and keeps them up to date. Devices read from their local copy. They write locally too, and the upload endpoint applies those writes on the server. See [The upload endpoint](./uploads.md).
 
 ## The config
 
@@ -48,7 +48,7 @@ It sends a room's receipts to a reader whose `room_reader` row has `sees_receipt
 
 Deploying a changed `sync-config.yaml` makes every device download everything again, so add a table to the config in the same release as the table, and do not add streams in case they are needed later.
 
-A new nullable column on a synced table needs no config change, since the streams select `*`. PowerSync does not replicate the table again: rows written after the migration carry the column, and older rows show it empty on devices until they are next written. So a new column must mean the same thing empty as it does for existing rows, or the release must touch the config to make devices download everything again.
+A new nullable column on a synced table needs no config change, since the streams select `*`. PowerSync does not replicate the table again. Rows written after the migration carry the column, and older rows show it empty on devices until they are next written. So a new column must mean the same thing empty as it does for existing rows, or the release must touch the config to make devices download everything again.
 
 The integration test `tests/integration/sync/syncConfig.test.ts` checks that every table and column the config names exists, that every table in the `sync` schema is read by some stream, and that each has an `id` column. `npx powersync@0.10.3 validate --validate-only=sync-config` checks the config against a running instance.
 
@@ -69,7 +69,7 @@ A device needs a token to connect to PowerSync. The backend signs it, and PowerS
 
 3. The app connects to PowerSync with the token. PowerSync reads the public key from `GET /sync/jwks.json` and checks the signature, the audience and the expiry.
 
-The token is an EdDSA (Ed25519) JWT. Its `sub` is the user id, which the sync streams use to pick the user's rows. `aud` is `POWERSYNC_AUDIENCE`, `powersync` by default.
+The token is a JWT signed with EdDSA, using an Ed25519 key. Its `sub` is the user id, which the sync streams use to pick the user's rows. `aud` is `POWERSYNC_AUDIENCE`, `powersync` by default.
 
 A token lasts five minutes. The PowerSync SDK asks the app for a new one before the old one runs out, so a session that is signed out stops syncing within five minutes. Removing someone from a room takes effect at once, because the streams decide access from rows in the database, not from the token.
 
@@ -79,7 +79,7 @@ A token lasts five minutes. The PowerSync SDK asks the app for a new one before 
 npm run generate-powersync-key -w @jalwa/backend
 ```
 
-This prints a private key as a JWK with a `kid` that includes the date. Set it as `POWERSYNC_PRIVATE_KEY`. Keep it secret: anyone with it can sign tokens for any user.
+This prints a private key as a JWK with a `kid` that includes the date. Set it as `POWERSYNC_PRIVATE_KEY`. Keep it secret. Anyone with it can sign tokens for any user.
 
 Without the key, the backend still starts but logs a warning, and `/sync/token` and `/sync/jwks.json` return 404.
 

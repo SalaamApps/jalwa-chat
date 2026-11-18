@@ -31,7 +31,7 @@ The backend also sets:
 
 The permission check runs again after the room's lock is taken, on what is true then. A post that waited for the lock while its author was taken out of the room is refused.
 
-A workspace admin who posts in a room they have not joined is added to it with the source `posted`, so their name rides on a member row like anyone's. That writes no "joined" line.
+A workspace admin who posts in a room they have not joined is added to it with the source `posted`, so a member row carries their name like anyone's. That writes no "joined" line.
 
 ## Editing
 
@@ -43,7 +43,7 @@ Only the author may edit, while they may still post in the room. The edit carrie
 
 ## Deleting
 
-Deleting keeps the row and blanks its text, so what it said leaves every device, and its replies keep something to hang from. The archive keeps what it said.
+Deleting keeps the row and blanks its text, so what it said leaves every device, and its replies still point at a row. The archive keeps what it said.
 
 - The author may delete their own message, even after leaving the room.
 - The room's admins and the workspace's admins may delete anyone's. The audit log records it.

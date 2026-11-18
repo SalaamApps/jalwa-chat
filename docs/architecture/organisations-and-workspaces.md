@@ -22,7 +22,7 @@ The rows are real, so PowerSync's streams can find what to send an owner from th
 
 Tables in the `sync` schema reach devices. Some of them only the backend writes, worked out from other tables. These are projected tables.
 
-`sync.admin_workspace` has one row for each person who reads every room of a workspace. The admin streams are keyed by it. `projectAdminWorkspaces` recomputes the rows for one workspace and writes only the difference, so running it twice changes nothing. It leaves out suspended members.
+`sync.admin_workspace` has one row for each person who reads every room of a workspace. The admin streams are keyed by it. `projectAdminWorkspaces` recomputes the rows for one workspace and writes only the difference, so running it twice changes nothing. It leaves out suspended members and guests past their end date.
 
 ## Creating an organisation
 

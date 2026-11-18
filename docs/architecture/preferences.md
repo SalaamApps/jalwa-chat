@@ -43,7 +43,7 @@ Each row's id comes from `makeKeyedId(table, userId, ...)`, so two devices writi
 
 ## Hidden people
 
-Anyone can hide another person, as Slack lets them. That person's name and messages show as "Hidden person" with a Show button, and nothing they post notifies or counts as unread for the person who hid them. They are not told, and admins cannot see it.
+Anyone can hide another person. That person's name and messages show as "Hidden person" with a Show button, and nothing they post notifies or counts as unread for the person who hid them. They are not told, and admins cannot see it.
 
 - `PUT /people/:userId/hidden` hides someone, and `DELETE` shows them again.
 - Nobody can hide an admin of a workspace or a room they are in, so tasks and announcements still reach everyone. That answers `403` with the code `cannot_hide_admin`.

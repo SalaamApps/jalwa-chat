@@ -5,7 +5,7 @@ sidebar_position: 4
 
 # PowerSync
 
-PowerSync runs from `powersync/Dockerfile`: the official image with `powersync/service.yaml` and `powersync/sync-config.yaml` copied in. Settings that differ between servers come from the environment.
+PowerSync runs from `powersync/Dockerfile`, which copies `powersync/service.yaml` and `powersync/sync-config.yaml` into the official image. Settings that differ between servers come from the environment.
 
 ## Deploy in Coolify
 
@@ -48,7 +48,7 @@ The backend's migrations create the tables and the publication PowerSync reads, 
 
 Coolify runs the command inside the new backend container. It waits until the backend answers `/health`, which happens only after the migrations have run, then asks Coolify to deploy PowerSync.
 
-The token lets anyone who reads the backend's environment deploy your Coolify applications. If you would rather keep it off the server, deploy from CI instead: call the backend's deploy webhook, wait for that deploy to finish, then call PowerSync's.
+The token lets anyone who reads the backend's environment deploy your Coolify applications. If you would rather keep it off the server, deploy from CI instead. Call the backend's deploy webhook, wait for that deploy to finish, then call PowerSync's.
 
 Each deploy restarts PowerSync, and devices reconnect within seconds. When the sync config has not changed, nothing is downloaded again.
 
@@ -56,7 +56,7 @@ Each deploy restarts PowerSync, and devices reconnect within seconds. When the s
 
 PowerSync keeps every operation on a bucket until it is compacted. Compacting removes operations that later ones replaced, so a device syncing from scratch downloads less, and the text of a deleted message leaves PowerSync's storage.
 
-Add a scheduled task to the PowerSync application in Coolify that runs every hour (`0 * * * *`):
+Add a scheduled task to the PowerSync application in Coolify, with the schedule `0 * * * *` to run it every hour:
 
 ```sh
 node service/lib/entry.js compact

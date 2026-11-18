@@ -33,7 +33,7 @@ If the attachment row arrives before the file has finished uploading, it fails w
 
 ## Deleting
 
-Deleting a message deletes its attachment rows, so its files leave every device. The files stay in storage, and the archived revision lists their ids in `stored_file_ids`, so admins can still see them. A file leaves storage only when nothing points at it any more. That clean-up runs as a background job, as does removing files that were uploaded and never attached.
+Deleting a message deletes its attachment rows, so its files leave every device. The files stay in storage, and the archived revision lists their ids in `stored_file_ids`, so admins can still see them. A background job removes files that were uploaded and never attached. Removing an attached file once nothing points at it is not built yet, so for now attached files stay in storage.
 
 ## Storage usage
 

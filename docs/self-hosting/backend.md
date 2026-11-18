@@ -14,7 +14,7 @@ npm install
 npm run generate-powersync-key -w @jalwa/backend
 ```
 
-It prints the private key as one line of JSON. Keep it secret: anyone with it can sign in to PowerSync as any user.
+It prints the private key as one line of JSON. Keep it secret. Anyone with it can sign in to PowerSync as any user.
 
 ## Deploy in Coolify
 

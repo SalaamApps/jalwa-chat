@@ -7,7 +7,7 @@ sidebar_position: 12
 
 Everything the backend does in the background is a row in `app.job`, run by one worker loop. There is no queue library and no Redis. Hosting Jalwa needs only Postgres, PowerSync and file storage.
 
-The reason for Postgres is one property: an action adds a job inside the transaction that makes the change, so the job exists if and only if the change happened. A queue outside the database always has a gap. Adding the job before the commit can run it for a change that rolled back. Adding it after, a crash in between loses it.
+Jobs live in Postgres so that an action can add a job inside the transaction that makes the change. The job then exists if and only if the change happened. A queue outside the database always has a gap. A job added before the commit can run for a change that rolled back. A job added after the commit is lost if the backend crashes in between.
 
 ## Adding a job
 
@@ -41,11 +41,12 @@ The lanes take jobs separately, so a large import never holds back an email.
 
 Each kind is a file in `apps/backend/src/jobs/kinds` and is listed in `jobKinds.ts`. A kind has a name, a lane, a payload schema, a number of attempts, a lease, a backoff and a run function.
 
-| Kind                    | What it does                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `send_email`            | Sends an email, such as an invite.                                                                                                   |
-| `project_room_receipts` | Brings a room's receipts in step with its read cursors, a few seconds after the first change.                                        |
-| `clean_up`              | Every hour: removes ended rate-limit windows, old sign-in codes, old finished invites, and uploads never attached, with their bytes. |
+| Kind                    | What it does                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `send_email`            | Sends an email, such as an invite.                                                                                                                                       |
+| `project_room_receipts` | Brings a room's receipts in step with its read cursors, a few seconds after the first change.                                                                            |
+| `clean_up`              | Every hour, removes ended rate-limit windows, old sign-in codes, old finished invites, rejected writes older than 30 days, and uploads never attached, with their bytes. |
+| `end_guests`            | Every minute, takes guests whose end date has passed out of their workspace. See [Guests](./people.md#guests).                                                           |
 
 Never remove a kind while jobs of it may be waiting. A job whose kind is missing fails.
 

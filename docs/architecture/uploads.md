@@ -5,7 +5,7 @@ sidebar_position: 14
 
 # The upload endpoint
 
-The app writes to the database on the phone. PowerSync queues each local write and hands the queue to the app's `uploadData`, which sends it to the backend. The backend applies each write through the same action an HTTP route would call, so the two paths cannot drift.
+The app writes to the database on the phone. PowerSync queues each local write and hands the queue to the app's `uploadData`, which sends it to the backend. The backend applies each write through the same action an HTTP route would call, so both paths apply the same rules.
 
 ## The request
 
@@ -41,17 +41,17 @@ The response says what happened:
 
 What happens when a local transaction fails depends on why:
 
-| Failure                                                          | What happens                                                                                                                                                  |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| It breaks a rule: a permission, a schema check, a missing parent | It rolls back alone. Each of its writes becomes a rejected write. The rest of the batch carries on, and the request succeeds.                                 |
-| The file it attaches has not finished uploading                  | The request fails, and the device sends the batch again later. This is never parked: a file that never arrives is cleaned up, and the write is then rejected. |
-| Anything unexpected, such as a bug                               | The request fails after the transactions before it committed. The device sends the batch again.                                                               |
-| It failed unexpectedly 5 times over at least 10 minutes          | It is parked: each write becomes a rejected write saying "Couldn't send", and the rest goes through.                                                          |
-| The backend could not reach the database or storage              | The request fails, and the failure is not counted towards parking.                                                                                            |
+| Failure                                                          | What happens                                                                                                                                                |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| It breaks a rule: a permission, a schema check, a missing parent | It rolls back alone. Each of its writes becomes a rejected write. The rest of the batch carries on, and the request succeeds.                               |
+| The file it attaches has not finished uploading                  | The request fails, and the device sends the batch again later. It is never parked. A file that never arrives is cleaned up, and the write is then rejected. |
+| Anything unexpected, such as a bug                               | The request fails after the transactions before it committed. The device sends the batch again.                                                             |
+| It failed unexpectedly 5 times over at least 10 minutes          | It is parked. Each write becomes a rejected write saying "Couldn't send", and the rest goes through.                                                        |
+| The backend could not reach the database or storage              | The request fails, and the failure is not counted towards parking.                                                                                          |
 
 Failures are counted per person, device and local transaction. The device id comes from the device, so counting it per person stops one person's failures from parking another's writes.
 
-An upload never wedges the device's queue. A write that will never apply is always answered with success sooner or later, so one bad write cannot stop a device receiving messages.
+An upload never leaves the device's queue stuck. A write that will never apply is always answered with success sooner or later, so one bad write cannot stop a device receiving messages.
 
 ## Rejected writes
 

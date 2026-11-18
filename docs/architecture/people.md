@@ -65,7 +65,7 @@ The backend returns the password only this once. It stores an argon2id hash of i
 
 A linked account is linked to one main account, such as a pupil's account to a parent's. The main account is in every room the linked account is in, so a parent can always see what their child sees.
 
-This is a safeguarding rule: a linked account is never in a room without its main account. Code keeps it true, and two database triggers refuse any commit where it is not.
+This is a safeguarding rule. A linked account is never in a room without its main account. Code keeps it true, and two database triggers refuse any commit where it is not.
 
 ```http
 POST /workspaces/:workspaceId/links
@@ -111,7 +111,7 @@ A suspended person keeps their messages and their sources, but every projected r
 
 ## Admin screens
 
-Admin screens read over HTTP when they open. They are rarely needed offline, and keeping them out of sync means giving a role one of these permissions changes no stream.
+Admin screens read over HTTP when they open. They are rarely needed offline. Since they are not synced, giving a role one of these permissions changes no stream.
 
 | Route                           | Who may call it                                         | What it returns                                                                                          |
 | ------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |

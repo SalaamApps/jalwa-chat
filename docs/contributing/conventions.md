@@ -12,7 +12,7 @@ The code is checked with TypeScript 7. ESLint's TypeScript plugin does not suppo
 - `@typescript/native` is TypeScript 7. Its `tsc` command type-checks the code.
 - `typescript` is an alias for TypeScript 6. ESLint and other tools that load the TypeScript API import it under that name.
 
-When typescript-eslint supports TypeScript 7, the alias can go.
+Remove the alias once typescript-eslint supports TypeScript 7.
 
 ## Formatting
 
