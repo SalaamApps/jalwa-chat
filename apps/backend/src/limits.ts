@@ -51,3 +51,4 @@ export const ARCHIVE_RETENTION_DAYS_MAX = 3650
 
 // The most people one CSV import brings in
 export const MEMBER_IMPORT_ROWS_MAX = 1000
+export const MEMBER_IMPORTS_PER_WORKSPACE = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } // 5 a day

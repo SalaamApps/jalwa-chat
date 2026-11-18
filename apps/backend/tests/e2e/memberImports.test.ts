@@ -1,4 +1,10 @@
+import { sql } from 'kysely'
 import { describe, expect, it } from 'vitest'
+
+import cleanUpJob from '../../src/jobs/kinds/cleanUpJob.ts'
+import createRecordingMailer from '../harness/createRecordingMailer.ts'
+import createRecordingPushSender from '../harness/createRecordingPushSender.ts'
+import createTestStorage from '../harness/createTestStorage.ts'
 
 import createTestApp from '../harness/createTestApp.ts'
 import setupTestDatabase from '../harness/setupTestDatabase.ts'
@@ -103,5 +109,35 @@ describe('member CSV over HTTP', () => {
       { path: 'line 4', message: 'Give a name.' },
       { path: 'line 4', message: 'A label is not one for people here.' },
     ])
+  })
+
+  it('should wipe sign-in slips nobody read within a week of the import', async () => {
+    const { ownerToken, workspacePath, request, runDueJobs } = await setUp('csv-slips')
+    const csv = ['name,username', 'Kid One,kid.one'].join('\n')
+    const { import: memberImport } = (await (
+      await request('POST', `${workspacePath}/imports`, { token: ownerToken, body: { csv } })
+    ).json()) as { import: { id: string } }
+    await runDueJobs()
+    await sql`UPDATE app.member_import SET finished_at = now() - interval '8 days' WHERE id = ${memberImport.id}`.execute(
+      testDatabase.db,
+    )
+
+    await cleanUpJob.run(
+      {
+        db: testDatabase.db,
+        mailer: createRecordingMailer(),
+        storage: createTestStorage(),
+        push: createRecordingPushSender().push,
+      },
+      {},
+    )
+
+    const stored = await testDatabase.db
+      .selectFrom('app.member_import')
+      .select(['results', 'slips_read_at'])
+      .where('id', '=', memberImport.id)
+      .executeTakeFirstOrThrow()
+    expect(stored.results).toEqual([expect.objectContaining({ ok: true, slip: null })])
+    expect(stored.slips_read_at).not.toBeNull()
   })
 })

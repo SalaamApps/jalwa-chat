@@ -4,6 +4,8 @@ import type { Transaction } from 'kysely'
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database, MemberImportRow } from '../../database/types.ts'
 import ValidationError from '../../errors/ValidationError.ts'
+import { MEMBER_IMPORTS_PER_WORKSPACE } from '../../limits.ts'
+import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import enqueue from '../../jobs/enqueue.ts'
 import importMembersJob from '../../jobs/kinds/importMembersJob.ts'
 import prepareMemberImport from './prepareMemberImport.ts'
@@ -21,6 +23,9 @@ const startMemberImport = async (
 
   const problems = rows.flatMap((row) => row.problems.map((message) => ({ path: `line ${String(row.line)}`, message })))
   if (problems.length > 0) throw new ValidationError(problems)
+
+  // In place of the daily invite limits, which an import does not count towards
+  await consumeRateLimit(trx, `member_import:workspace:${workspaceId}`, MEMBER_IMPORTS_PER_WORKSPACE)
 
   const saved: MemberImportRow[] = rows.map(({ roomCount: _roomCount, problems: _problems, ...row }) => row)
   const memberImport = await trx

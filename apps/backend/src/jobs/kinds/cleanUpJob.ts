@@ -1,3 +1,4 @@
+import { sql } from 'kysely'
 import { z } from 'zod'
 
 import getStorageKey from '../../domains/files/getStorageKey.ts'
@@ -9,6 +10,7 @@ const UNATTACHED_UPLOAD_LIFETIME_MS = DAY_MS
 const SIGN_IN_CODE_KEEP_MS = DAY_MS
 const FINISHED_INVITE_KEEP_MS = 90 * DAY_MS
 const DEVICE_UNSEEN_LIFETIME_MS = 90 * DAY_MS
+const SLIP_KEEP_MS = 7 * DAY_MS
 const BATCH_SIZE = 500
 
 /**
@@ -74,6 +76,20 @@ const cleanUpJob = defineJobKind({
           ),
         ]),
       )
+      .execute()
+
+    // Sign-in slips nobody read within a week of an import are wiped, so no password stays stored
+    await db
+      .updateTable('app.member_import')
+      .set({
+        slips_read_at: new Date(),
+        results: sql<string>`(
+          SELECT coalesce(jsonb_agg(CASE WHEN result ? 'slip' THEN result || '{"slip": null}' ELSE result END), '[]'::jsonb)
+          FROM jsonb_array_elements(results) AS result
+        )`,
+      })
+      .where('finished_at', '<', new Date(now - SLIP_KEEP_MS))
+      .where('slips_read_at', 'is', null)
       .execute()
 
     const unattached = await db

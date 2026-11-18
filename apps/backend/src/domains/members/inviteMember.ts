@@ -28,6 +28,8 @@ type InviteMember = {
   roomHistory?: RoomHistory
   // Labels for people they get when they accept, which may fill more rooms
   labelIds?: string[]
+  // Off for an import, which has its own daily limit. The limit per address always applies.
+  countTowardsDailyLimits?: boolean
 }
 
 /**
@@ -46,6 +48,7 @@ const inviteMember = async (
     roomIds = [],
     roomHistory = RoomHistory.full,
     labelIds = [],
+    countTowardsDailyLimits = true,
   }: InviteMember,
 ) => {
   const workspace = await trx
@@ -61,8 +64,10 @@ const inviteMember = async (
   // Labelling a person is a change of access, so it takes the right to label too
   if (labelIds.length > 0) assertCan(actor, 'label.manage', target)
   const normalisedEmail = normaliseEmail(email)
-  await consumeRateLimit(trx, `invite:workspace:${workspaceId}`, INVITES_PER_WORKSPACE)
-  await consumeRateLimit(trx, `invite:inviter:${actor.userId}`, INVITES_PER_INVITER)
+  if (countTowardsDailyLimits) {
+    await consumeRateLimit(trx, `invite:workspace:${workspaceId}`, INVITES_PER_WORKSPACE)
+    await consumeRateLimit(trx, `invite:inviter:${actor.userId}`, INVITES_PER_INVITER)
+  }
   await consumeRateLimit(trx, `invite:address:${normalisedEmail}`, INVITES_PER_ADDRESS)
   const uniqueRoomIds = [...new Set(roomIds)]
 

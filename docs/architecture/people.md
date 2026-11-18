@@ -150,8 +150,9 @@ An import takes the same columns, in any order, with `name` required, and up to 
 
 - A row with an email sends an invite. A row with a username makes a managed account. Labels and rooms are found by name, `;` between them.
 - The `import_members` job does one row per transaction, saving each result with it, so a run that stops picks up at the next row and nothing holds the workspace.
-- A row refused while importing, such as a username taken since the preview or the daily invite limit, is recorded with why, and the rest carry on. Each row acts as the admin who started it, as they can act then.
-- The sign-in slips of the managed accounts go to the admin who ran the import, once it has finished, the first time they read it. Then they are wiped.
+- Invites from an import do not count towards the daily invite limits of the workspace and the inviter. Instead a workspace can start 5 imports a day. The limit of 5 invites a day to one address still applies.
+- A row refused while importing, such as a username taken since the preview, is recorded with why, and the rest carry on. Each row acts as the admin who started it, as they can act then.
+- The sign-in slips of the managed accounts go to the admin who ran the import, once it has finished, the first time they read it. Then they are wiped, and so are slips nobody read within a week.
 
 ## Bulk changes
 

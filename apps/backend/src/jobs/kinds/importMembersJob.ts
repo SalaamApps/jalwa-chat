@@ -50,6 +50,7 @@ const importMembersJob = defineJobKind({
               memberExpiresAt: row.memberExpiresAt ? new Date(row.memberExpiresAt) : null,
               roomIds: row.roomIds,
               labelIds: row.labelIds,
+              countTowardsDailyLimits: false,
             })
             await recordResult(trx, { line: row.line, ok: true, inviteId: invite.id })
           } else {
