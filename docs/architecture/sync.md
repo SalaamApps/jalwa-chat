@@ -47,7 +47,7 @@ const subscription = await db.syncStream('room_receipts', { room_id: roomId }).s
 subscription.unsubscribe()
 ```
 
-It sends a room's receipts to a reader whose `room_reader` or `member_period` row has `sees_receipts`, and to anyone who runs the room's workspace. Every reader has `sees_receipts` except members of a broadcast room who cannot post in it. Anyone else gets nothing, whatever room id they pass.
+It sends a room's receipts to a reader whose `room_reader` or `member_period` row has `sees_receipts`, and to anyone who runs the room's workspace. Every reader has `sees_receipts` except members of a broadcast room who cannot post in it. Anyone else gets nothing, whatever room id they pass. Each of its lookups names the subscribed room, so it returns at most one row. PowerSync counts the rows lookups return towards a limit of 1,000 per person, for every subscription and for a day after the app lets go, so a lookup returning all of someone's rooms would stop their sync after a few dozen rooms opened.
 
 ### Changing the streams
 

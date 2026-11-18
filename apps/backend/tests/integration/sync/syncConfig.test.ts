@@ -25,15 +25,46 @@ const readFilterWords = (filter: string, cteNames: readonly string[]) =>
       .match(/\b[a-z_][a-z0-9_.]*\b/gi) ?? []
   ).filter((word) => !SQL_WORDS.has(word.toLowerCase()) && !cteNames.includes(word))
 
+// Stands in for a subquery in the query around it, so its words are not read as columns there
+const SUBQUERY = 'subquery'
+
+// Takes out each `(SELECT ...)`, so it is read as a query of its own
+const takeSubqueries = (text: string) => {
+  const subqueries: string[] = []
+  let outer = ''
+  let index = 0
+  while (index < text.length) {
+    const start = text.slice(index).search(/\(\s*SELECT\b/i)
+    if (start === -1) break
+
+    outer += text.slice(index, index + start)
+    let depth = 0
+    let end = index + start
+    for (; end < text.length; end++) {
+      if (text[end] === '(') depth++
+      if (text[end] === ')') depth--
+      if (depth === 0) break
+    }
+    subqueries.push(text.slice(index + start + 1, end))
+    outer += SUBQUERY
+    index = end + 1
+  }
+
+  return { outer: outer + text.slice(index), subqueries }
+}
+
 /**
  * Reads a query of the forms the config uses, giving the columns it names in each table:
  *
  * - SELECT <* or columns> FROM "sync"."table" WHERE <filter>
  * - SELECT a.* FROM "sync"."a" a, "sync"."b" b WHERE a.x = b.x AND ..., where every column is named with its table
+ * - either, with `IN (SELECT ...)` subqueries of the first form in its filter
  */
 const parseQuery = (text: string, { stream, cteNames }: { stream: string; cteNames: string[] }): ParsedQuery[] => {
+  const { outer, subqueries } = takeSubqueries(text)
+  const subqueryColumns = subqueries.flatMap((subquery) => parseQuery(subquery, { stream, cteNames }))
   const match = /^SELECT\s+(?<selected>.+?)\s+FROM\s+(?<from>.+?)(?:\s+WHERE\s+(?<filter>.+))?$/is.exec(
-    text.trim().replace(/\s+/g, ' '),
+    outer.trim().replace(/\s+/g, ' '),
   )
   if (!match?.groups) throw new Error(`Cannot read the query in ${stream}: ${text}`)
 
@@ -47,15 +78,15 @@ const parseQuery = (text: string, { stream, cteNames }: { stream: string; cteNam
     return { name: table.name, alias: table.alias ?? table.name }
   })
 
-  const words = readFilterWords(filter, cteNames)
+  const words = readFilterWords(filter, [...cteNames, SUBQUERY])
   const [onlyTable] = tables
   if (tables.length === 1 && onlyTable) {
     const selectedColumns = selected === '*' ? [] : selected.split(',').map((column) => column.trim())
-    return [{ stream, table: onlyTable.name, columns: [...selectedColumns, ...words] }]
+    return [{ stream, table: onlyTable.name, columns: [...selectedColumns, ...words] }, ...subqueryColumns]
   }
 
   // In a join, every column is named with its table's alias
-  return tables.map((table) => ({
+  const joined = tables.map((table) => ({
     stream,
     table: table.name,
     columns: words.flatMap((word) => {
@@ -63,6 +94,7 @@ const parseQuery = (text: string, { stream, cteNames }: { stream: string; cteNam
       return alias === table.alias && column ? [column] : []
     }),
   }))
+  return [...joined, ...subqueryColumns]
 }
 
 const readSyncConfigQueries = async (): Promise<ParsedQuery[]> => {

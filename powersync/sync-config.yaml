@@ -208,12 +208,21 @@ streams:
     query: SELECT * FROM "sync"."room_summary" WHERE workspace_id IN summary_workspaces
 
   # How far each member has read, while a room is open. The app subscribes with { room_id } and lets go when the room
-  # closes. Readers who may see receipts get them, and so does anyone who runs the room's workspace.
+  # closes. Readers who may see receipts get them, and so does anyone who runs the room's workspace, whether or not
+  # their devices hold every room. Each lookup is narrowed to the subscribed room, since PowerSync counts the rows a
+  # lookup returns towards a limit of 1,000, for every subscription, for a day after the app lets go.
   room_receipts:
-    with:
-      receipt_rooms: SELECT room_id FROM "sync"."room_reader" WHERE user_id = auth.user_id() AND sees_receipts
-      receipt_period_rooms: SELECT room_id FROM "sync"."member_period" WHERE user_id = auth.user_id() AND sees_receipts
     query: >-
       SELECT * FROM "sync"."room_receipt"
       WHERE room_id = subscription.parameter('room_id')
-      AND (room_id IN receipt_rooms OR room_id IN receipt_period_rooms OR workspace_id IN admin_workspaces)
+      AND (
+        room_id IN (
+          SELECT room_id FROM "sync"."room_reader"
+          WHERE user_id = auth.user_id() AND room_id = subscription.parameter('room_id') AND sees_receipts
+        )
+        OR room_id IN (
+          SELECT room_id FROM "sync"."member_period"
+          WHERE user_id = auth.user_id() AND room_id = subscription.parameter('room_id') AND sees_receipts
+        )
+        OR workspace_id IN (SELECT workspace_id FROM "sync"."admin_workspace" WHERE user_id = auth.user_id())
+      )
