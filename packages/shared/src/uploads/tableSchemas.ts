@@ -18,6 +18,8 @@ import { TodoReviewVerdict } from '../todos.ts'
 // workspace_id, are left out and ignored if a device sends them.
 
 const Id = z.uuid()
+// A time of day as HH:MM, 00:00 to 23:59
+export const LocalTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const Time = z.coerce.date()
 
 export const MessagePutSchema = z.object({
@@ -99,8 +101,8 @@ export const RoomPreferencePutSchema = z.object({
 export const UserPreferencePutSchema = z.object({
   default_notification_level: z.enum(NotificationLevel).optional(),
   digest: z.enum(DigestFrequency).optional(),
-  quiet_hours_start: z.string().nullable().optional(),
-  quiet_hours_end: z.string().nullable().optional(),
+  quiet_hours_start: LocalTimeSchema.nullable().optional(),
+  quiet_hours_end: LocalTimeSchema.nullable().optional(),
   language: z.string().min(2).max(35).nullable().optional(),
   quick_reactions: z.array(z.string().min(1).max(32)).max(QUICK_REACTIONS_MAX).nullable().optional(),
   grouping_group_ids: z.array(Id).max(GROUPING_GROUPS_MAX).nullable().optional(),

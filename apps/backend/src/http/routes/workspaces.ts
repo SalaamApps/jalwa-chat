@@ -1,4 +1,5 @@
 import { WorkspaceRole } from '@jalwa/shared/roles'
+import { LocalTimeSchema } from '@jalwa/shared/uploads/tableSchemas'
 import { RoomAudience, RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
 import { GROUPING_GROUPS_MAX } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
@@ -17,6 +18,7 @@ import openSupportConversation from '../../domains/support/openSupportConversati
 import removeWorkspaceMember from '../../domains/members/removeWorkspaceMember.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
+import setWorkspaceQuietHours from '../../domains/workspaces/setWorkspaceQuietHours.ts'
 import ValidationError from '../../errors/ValidationError.ts'
 import { EMAIL_MAX_LENGTH, ROOM_AUTO_DELETE_HOURS_MAX } from '../../limits.ts'
 import parseIdParam from '../parseIdParam.ts'
@@ -62,6 +64,10 @@ const ArchiveQuerySchema = z.object({
   roomId: IdSchema.optional(),
   beforeId: IdSchema.optional(),
 })
+
+const QuietHoursSchema = z
+  .object({ start: LocalTimeSchema.nullable(), end: LocalTimeSchema.nullable() })
+  .refine(({ start, end }) => (start === null) === (end === null), { message: 'Set both times, or neither.' })
 
 const LinkAccountSchema = z.object({
   linkedUserId: IdSchema,
@@ -170,6 +176,14 @@ const workspaces = new Hono<ActorEnv>()
 
     const url = await getArchivedFileDownloadUrl(c.var.db, c.var.actor, c.var.storage, { workspaceId, fileId })
     return c.json({ url })
+  })
+  .put('/:workspaceId/quiet-hours', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const { start, end } = await parseJson(c, QuietHoursSchema)
+
+    await c.var.db.transaction().execute((trx) => setWorkspaceQuietHours(trx, c.var.actor, { workspaceId, start, end }))
+
+    return c.body(null, 204)
   })
   .get('/:workspaceId/invites', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

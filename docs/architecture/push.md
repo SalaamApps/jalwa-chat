@@ -29,12 +29,32 @@ Posting a message adds a `push_message` job in the same transaction. The job wor
 1. People who have joined the room and can read the message, and in a support conversation every admin of the workspace, who answer it without joining. For a private reply in a task's thread, that is the person it is about, their main account, the task's sender and the room's reviewers. Otherwise it is whoever reads the room in full or reads the message's history period.
 2. Not the author, anyone who has already read the message, or anyone who [hid](./safety.md) the author.
 3. Each person's notification level for the room, or their default: `none` gets nothing, and `mentions` gets only messages that mention them, `@all` or `@important`.
-4. A muted room, and the person's quiet hours kept in each device's own time zone, hold a push back. `@important` comes through both, and on iPhone it is time-sensitive, so it breaks through focus modes.
+4. A muted room, the person's quiet hours kept in each device's own time zone, and the workspace's quiet hours kept in the workspace's, hold a push back. `@important` comes through both, and on iPhone it is time-sensitive, so it breaks through focus modes.
 5. Only devices of live sessions that allow notifications and have a token.
 
 The push shows the room's name as its title and "Sender: text" as its body, with mentions shown as names, cut short at 180 characters. It carries the room and message ids.
 
 Pushes go out in batches of 500. A request to Apple that hangs is closed after 10 seconds. A token Apple or Google says is no longer valid is cleared from its device.
+
+## Quiet hours
+
+Each person sets their own quiet hours in `user_preference`, as `HH:MM` in their device's time zone. A workspace's admins can also set the workspace's, in the workspace's time zone, with `PUT /workspaces/:id/quiet-hours` and `{ "start": "21:00", "end": "07:00" }`, or both `null` to turn them off. Hours that cross midnight wrap. Both apply: a push goes out only when neither holds it back, unless the message is `@important`.
+
+## Reminders
+
+Reminders are jobs, never columns on a synced row. Each goes to the devices of the people it is for, by the rules above, and none breaks through quiet hours except a reminder someone set for themselves.
+
+| Reminder               | When                                                    | To whom                                  |
+| ---------------------- | ------------------------------------------------------- | ---------------------------------------- |
+| `remind_important`     | 2 hours, then a day, after an `@important` message      | Whoever has not read it yet              |
+| `remind_todo_due`      | A day before a task is due, or now when that has passed | The people it asks who have not answered |
+| `remind_saved_message` | The time someone chose when saving a message            | Them, quiet hours or not                 |
+
+A reminder whose time moved later adds itself again for the new time. One whose message, task or save is gone, closed or no longer `@important` does nothing. Someone in quiet hours when a round goes out misses that round.
+
+## The email digest
+
+Someone whose `digest` preference is `daily` gets an email at 08:00 in their time zone, from their most recently used device or else their first workspace: how many messages they have not read in each room, up to 10 rooms, most first. It counts only messages they can read, and leaves out their own, deleted ones, thread replies, those of people they hid, and rooms whose notification level is `none`. Nothing unread means no email. The hourly `send_digests` job sends it, once a day.
 
 ## On the phone
 

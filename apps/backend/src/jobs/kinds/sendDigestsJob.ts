@@ -1,0 +1,94 @@
+import { DigestFrequency } from '@jalwa/shared/preferences'
+import { sql } from 'kysely'
+import { z } from 'zod'
+
+import findUnreadByRoom from '../../domains/digest/findUnreadByRoom.ts'
+import enqueue from '../enqueue.ts'
+import defineJobKind from '../JobKind.ts'
+import sendEmailJob from './sendEmailJob.ts'
+
+// The local hour the digest goes out, in the person's time zone
+const DIGEST_HOUR = '08'
+// Less than a day, so a digest that went out a little late does not push the next one to the day after
+const RESEND_AFTER_HOURS = 20
+
+/**
+ * Every hour: emails a daily digest of unread messages to everyone who asked for one, where it is now 08:00 in their
+ * time zone: their most recently used device's, else their first workspace's. Someone with nothing unread gets no
+ * email. Each email is its own job, added with the record that it went out, so it goes once.
+ */
+const sendDigestsJob = defineJobKind({
+  name: 'send_digests',
+  lane: 'bulk',
+  schema: z.object({}),
+  maxAttempts: 3,
+  leaseMs: 30 * 60 * 1000, // 30 mins
+  backoffMs: () => 5 * 60 * 1000, // 5 mins
+  everyMs: 60 * 60 * 1000, // 1 hour
+  run: async ({ db }) => {
+    const people = await db
+      .selectFrom('sync.user_preference')
+      .innerJoin('app.user', 'app.user.id', 'sync.user_preference.user_id')
+      .select(['app.user.id', 'app.user.email'])
+      .select((eb) => [
+        eb
+          .selectFrom('app.device')
+          .select('time_zone')
+          .whereRef('app.device.user_id', '=', 'app.user.id')
+          .orderBy('last_seen_at', 'desc')
+          .limit(1)
+          .as('device_time_zone'),
+        eb
+          .selectFrom('sync.workspace_member')
+          .innerJoin('app.workspace', 'app.workspace.id', 'sync.workspace_member.workspace_id')
+          .select('app.workspace.time_zone')
+          .whereRef('sync.workspace_member.user_id', '=', 'app.user.id')
+          .orderBy('sync.workspace_member.created_at')
+          .limit(1)
+          .as('workspace_time_zone'),
+      ])
+      .where('sync.user_preference.digest', '=', DigestFrequency.daily)
+      .where('app.user.email', 'is not', null)
+      .where('app.user.deleted_at', 'is', null)
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('app.digest_sent')
+              .select('app.digest_sent.user_id')
+              .whereRef('app.digest_sent.user_id', '=', 'app.user.id')
+              .where('app.digest_sent.sent_at', '>', sql<Date>`now() - make_interval(hours => ${RESEND_AFTER_HOURS})`),
+          ),
+        ),
+      )
+      .execute()
+
+    const now = new Date()
+    for (const person of people) {
+      const timeZone = person.device_time_zone ?? person.workspace_time_zone ?? 'UTC'
+      const hour = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now)
+      if (hour !== DIGEST_HOUR || !person.email) continue
+
+      const rooms = await findUnreadByRoom(db, person.id)
+      if (rooms.length === 0) continue
+      const total = rooms.reduce((sum, room) => sum + Number(room.unread), 0)
+      const lines = rooms.map((room) => `- ${room.name}: ${room.unread} unread`)
+      const email = person.email
+
+      await db.transaction().execute(async (trx) => {
+        await trx
+          .insertInto('app.digest_sent')
+          .values({ user_id: person.id })
+          .onConflict((conflict) => conflict.column('user_id').doUpdateSet({ sent_at: sql<Date>`now()` }))
+          .execute()
+        await enqueue(trx, sendEmailJob, {
+          to: email,
+          subject: `You have ${total} unread ${total === 1 ? 'message' : 'messages'} on Jalwa`,
+          text: `Here is what you have not read yet:\n\n${lines.join('\n')}\n\nOpen Jalwa to catch up. You can turn this email off in your settings.`,
+        })
+      })
+    }
+  },
+})
+
+export default sendDigestsJob

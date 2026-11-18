@@ -6,6 +6,7 @@ import type { Database } from '../../database/types.ts'
 import TodoClosedError from '../../errors/TodoClosedError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import findTodoOrFail from './findTodoOrFail.ts'
+import { enqueueTodoDueReminder } from '../../jobs/kinds/remindTodoDueJob.ts'
 
 export type UpdateTodoPayload = {
   todoId: string
@@ -32,7 +33,7 @@ const updateTodo = async (
   }
   if (dueAt === undefined && !close) return todo
 
-  return trx
+  const updated = await trx
     .updateTable('sync.todo')
     .set({
       ...(dueAt !== undefined ? { due_at: dueAt } : {}),
@@ -41,6 +42,9 @@ const updateTodo = async (
     .where('id', '=', todoId)
     .returningAll()
     .executeTakeFirstOrThrow()
+
+  if (dueAt !== undefined && !close) await enqueueTodoDueReminder(trx, { todoId, dueAt })
+  return updated
 }
 
 export default updateTodo

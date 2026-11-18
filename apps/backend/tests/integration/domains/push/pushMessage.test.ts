@@ -4,13 +4,13 @@ import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
-import registerDevice from '../../../../src/domains/devices/registerDevice.ts'
 import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
 import pushMessageJob from '../../../../src/jobs/kinds/pushMessageJob.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
 import createRecordingPushSender from '../../../harness/createRecordingPushSender.ts'
 import createTestStorage from '../../../harness/createTestStorage.ts'
+import addTestDevice from '../../../harness/factories/addTestDevice.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
 import setUpRoomWithMembers from '../../../harness/factories/setUpRoomWithMembers.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
@@ -20,27 +20,8 @@ const testDatabase = setupTestDatabase()
 const run = <Result>(action: (trx: Transaction<Database>) => Promise<Result>) =>
   testDatabase.db.transaction().execute(action)
 
-const addDevice = async (userId: string, platform = DevicePlatform.ios) => {
-  const session = await testDatabase.db
-    .insertInto('app.session')
-    .values({ user_id: userId, token_hash: crypto.randomUUID() })
-    .returning('id')
-    .executeTakeFirstOrThrow()
-  const token = `token-${crypto.randomUUID()}`
-  await run((trx) =>
-    registerDevice(trx, {
-      deviceId: crypto.randomUUID(),
-      userId,
-      sessionId: session.id,
-      platform,
-      appVersion: '1.0.0',
-      timeZone: 'Europe/London',
-      notificationsAllowed: true,
-      pushToken: token,
-    }),
-  )
-  return { token, sessionId: session.id }
-}
+const addDevice = (userId: string, platform = DevicePlatform.ios) =>
+  addTestDevice(testDatabase.db, userId, { platform })
 
 const setPreference = (table: 'sync.room_preference' | 'sync.user_preference', values: Record<string, unknown>) =>
   testDatabase.db

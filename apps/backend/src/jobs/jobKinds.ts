@@ -6,9 +6,13 @@ import expireArchiveJob from './kinds/expireArchiveJob.ts'
 import moveMembersToPeriodJob from './kinds/moveMembersToPeriodJob.ts'
 import projectRoomReceiptsJob from './kinds/projectRoomReceiptsJob.ts'
 import pushMessageJob from './kinds/pushMessageJob.ts'
+import remindImportantJob from './kinds/remindImportantJob.ts'
+import remindSavedMessageJob from './kinds/remindSavedMessageJob.ts'
+import remindTodoDueJob from './kinds/remindTodoDueJob.ts'
 import refreshLabelCopiesJob from './kinds/refreshLabelCopiesJob.ts'
 import removeExpiredMessagesJob from './kinds/removeExpiredMessagesJob.ts'
 import removeRoomContentJob from './kinds/removeRoomContentJob.ts'
+import sendDigestsJob from './kinds/sendDigestsJob.ts'
 import sendEmailJob from './kinds/sendEmailJob.ts'
 import sendScheduledMessageJob from './kinds/sendScheduledMessageJob.ts'
 
@@ -28,6 +32,10 @@ const JOB_KINDS = new Map<string, JobKind>(
     removeRoomContentJob,
     expireArchiveJob,
     pushMessageJob,
+    remindImportantJob,
+    remindTodoDueJob,
+    remindSavedMessageJob,
+    sendDigestsJob,
   ].map((kind) => [kind.name, kind]),
 )
 

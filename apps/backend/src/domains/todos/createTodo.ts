@@ -12,6 +12,7 @@ import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.t
 import projectTaskAccess from '../projections/projectTaskAccess.ts'
 import lockRoom from '../rooms/lockRoom.ts'
 import projectTodoRecipients from './projectTodoRecipients.ts'
+import { enqueueTodoDueReminder } from '../../jobs/kinds/remindTodoDueJob.ts'
 
 export type CreateTodo = {
   id: string
@@ -74,6 +75,7 @@ const createTodo = async (
 
   await projectTodoRecipients(trx, { roomId: message.room_id, todoIds: [id] })
   await projectTaskAccess(trx, { roomId: message.room_id, userIds: [actor.userId] })
+  await enqueueTodoDueReminder(trx, { todoId: id, dueAt: todo.due_at })
 
   return todo
 }

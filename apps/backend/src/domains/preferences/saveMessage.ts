@@ -5,6 +5,7 @@ import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import InvalidIdError from '../../errors/InvalidIdError.ts'
+import { enqueueSavedReminder } from '../../jobs/kinds/remindSavedMessageJob.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import capClientTime from '../messages/capClientTime.ts'
 import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
@@ -47,6 +48,8 @@ const saveMessage = async (
         : conflict.column('id').doUpdateSet({ remind_at: remindAt }),
     )
     .execute()
+
+  if (remindAt) await enqueueSavedReminder(trx, { savedMessageId: id, remindAt })
 }
 
 export default saveMessage

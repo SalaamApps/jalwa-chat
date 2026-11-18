@@ -11,6 +11,7 @@ import InvalidThreadError from '../../errors/InvalidThreadError.ts'
 import ParentMissingError from '../../errors/ParentMissingError.ts'
 import enqueue from '../../jobs/enqueue.ts'
 import pushMessageJob from '../../jobs/kinds/pushMessageJob.ts'
+import remindImportantJob, { IMPORTANT_REMINDER_AFTER_MS } from '../../jobs/kinds/remindImportantJob.ts'
 import loadActor from '../../permissions/loadActor.ts'
 import recordMentions from '../mentions/recordMentions.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
@@ -192,8 +193,18 @@ const postMessage = async (
     .returningAll()
     .executeTakeFirstOrThrow()
 
-  if (mentions) await recordMentions(trx, message, findMentions(finalContent))
+  const found = findMentions(finalContent)
+  if (mentions) await recordMentions(trx, message, found)
   await enqueue(trx, pushMessageJob, { messageId: message.id })
+  if (mentions && found.important) {
+    const [firstAfterMs = 0] = IMPORTANT_REMINDER_AFTER_MS
+    await enqueue(
+      trx,
+      remindImportantJob,
+      { messageId: message.id, round: 0 },
+      { dueAt: new Date(receivedAt.getTime() + firstAfterMs) },
+    )
+  }
   if (room.kind === RoomKind.support) await projectSupportConversation(trx, room)
 
   return message
