@@ -147,6 +147,8 @@ export type RoomTable = {
   allow_forwarding: Generated<boolean>
   // The seq of the newest message or room event. Posting takes the next one under a lock on this row.
   last_seq: Generated<number>
+  // The history period new messages go in. Empty until someone is first added from when they join.
+  current_period_id: string | null
   created_by_user_id: string | null
 
   created_at: CreatedAt
@@ -164,6 +166,8 @@ export type RoomMemberSourceTable = {
   role: Generated<RoomRole>
   // For a linked source, the linked account that brings this main account into the room
   linked_user_id: string | null
+  // The period this source gives the room from. Empty for a source that gives it in full.
+  from_period_id: string | null
   created_by_user_id: string | null
 
   created_at: CreatedAt
@@ -174,6 +178,7 @@ export type RoomMemberTable = {
   id: Generated<string>
   room_id: string
   workspace_id: string
+  room_period_id: string | null
   user_id: string
 
   role: RoomRole
@@ -196,6 +201,26 @@ export type RoomReaderTable = {
 }
 
 // A person's own room list entry, with the room's details copied on
+export type RoomPeriodTable = {
+  id: Generated<string>
+  room_id: string
+
+  // The seq the room had reached when the period started, plus one
+  start_seq: number
+
+  started_at: Generated<Date>
+}
+
+// One row per person per period they can read, for someone who reads a room from when they joined
+export type MemberPeriodTable = {
+  id: Generated<string>
+  room_id: string
+  room_period_id: string
+  user_id: string
+
+  sees_receipts: Generated<boolean>
+}
+
 export type UserRoomTable = {
   id: Generated<string>
   user_id: string
@@ -249,6 +274,8 @@ export type MessageTable = {
   id: string
   room_id: string
   workspace_id: string
+  // The history period it belongs to, set by the backend. Empty until the room has periods.
+  room_period_id: string | null
 
   seq: number
   week: string
@@ -268,6 +295,7 @@ export type RoomEventTable = {
   id: Generated<string>
   room_id: string
   workspace_id: string
+  room_period_id: string | null
 
   seq: number
   week: string
@@ -306,6 +334,7 @@ export type MessageReactionTable = {
   message_id: string
   room_id: string
   workspace_id: string
+  room_period_id: string | null
 
   week: string
   user_id: string
@@ -346,6 +375,7 @@ export type AttachmentTable = {
   message_id: string
   room_id: string
   workspace_id: string
+  room_period_id: string | null
 
   week: string
   stored_file_id: string
@@ -371,6 +401,7 @@ export type PollTable = {
   message_id: string
   room_id: string
   workspace_id: string
+  room_period_id: string | null
 
   week: string
   question: string
@@ -390,6 +421,7 @@ export type PollVoteTable = {
   poll_id: string
   room_id: string
   workspace_id: string
+  room_period_id: string | null
 
   week: string
   user_id: string
@@ -403,6 +435,7 @@ export type MessagePinTable = {
   message_id: string
   room_id: string
   workspace_id: string
+  room_period_id: string | null
 
   week: string
   pinned_by_user_id: string
@@ -489,6 +522,7 @@ export type MessageForwardTable = {
   message_id: string
   room_id: string
   workspace_id: string
+  room_period_id: string | null
 
   week: string
   original_message_id: string
@@ -565,6 +599,8 @@ export type Database = {
   'app.room_member_source': RoomMemberSourceTable
   'sync.room_member': RoomMemberTable
   'sync.room_reader': RoomReaderTable
+  'app.room_period': RoomPeriodTable
+  'sync.member_period': MemberPeriodTable
   'sync.user_room': UserRoomTable
   'app.invite': InviteTable
   'app.invite_room': InviteRoomTable
@@ -600,5 +636,6 @@ export type OrganisationMember = Selectable<OrganisationMemberTable>
 export type Workspace = Selectable<WorkspaceTable>
 export type WorkspaceMember = Selectable<WorkspaceMemberTable>
 export type Room = Selectable<RoomTable>
+export type RoomPeriod = Selectable<RoomPeriodTable>
 export type Invite = Selectable<InviteTable>
 export type Message = Selectable<MessageTable>
