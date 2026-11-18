@@ -31,6 +31,9 @@ export const ACTION_TARGETS = {
   'message.react': 'room',
   'message.pin': 'room',
   'poll.close_any': 'room',
+  'todo.create': 'room',
+  'todo.respond': 'room',
+  'todo.review_any': 'room',
 } as const
 
 export type Action = keyof typeof ACTION_TARGETS

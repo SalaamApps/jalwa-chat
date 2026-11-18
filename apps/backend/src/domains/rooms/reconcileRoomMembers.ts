@@ -6,8 +6,10 @@ import type { Transaction } from 'kysely'
 
 import type { Database, Room } from '../../database/types.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
+import projectTaskAccess from '../projections/projectTaskAccess.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
 import { makeReadCursorId } from '../reading/setReadCursor.ts'
+import projectTodoRecipients from '../todos/projectTodoRecipients.ts'
 import decideRoomMembers from './decideRoomMembers.ts'
 import recordRoomEvents from './recordRoomEvents.ts'
 import syncLinkedSources from './syncLinkedSources.ts'
@@ -213,6 +215,8 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
   )
 
   await projectRoomReaders(trx, { roomId: room.id, userIds: peopleIds })
+  await projectTaskAccess(trx, { roomId: room.id, userIds: peopleIds })
+  await projectTodoRecipients(trx, { roomId: room.id, userIds: peopleIds })
   await projectUserRooms(trx, { roomId: room.id, userIds: peopleIds })
 
   return changes

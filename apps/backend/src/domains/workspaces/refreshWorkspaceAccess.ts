@@ -3,7 +3,10 @@ import type { Transaction } from 'kysely'
 import type { Database } from '../../database/types.ts'
 import projectAdminWorkspaces from '../projections/projectAdminWorkspaces.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
+import projectTaskAccess from '../projections/projectTaskAccess.ts'
+import projectThreadReaders from '../projections/projectThreadReaders.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
+import projectTodoRecipients from '../todos/projectTodoRecipients.ts'
 
 type RefreshWorkspaceAccess = {
   workspaceId: string
@@ -11,7 +14,8 @@ type RefreshWorkspaceAccess = {
 }
 
 /**
- * Brings what people can read in a workspace in step after their workspace role changes. Someone who starts running
+ * Brings what people can read in a workspace in step after they join or leave it, are suspended, or their workspace
+ * role changes. Someone who starts running
  * the workspace gets every room on their list and loses their reader rows, since the workspace's bucket carries every
  * room. Someone who stops gets them back for the rooms they are in.
  */
@@ -38,6 +42,9 @@ const refreshWorkspaceAccess = async (trx: Transaction<Database>, { workspaceId,
     .execute()
 
   await projectRoomReaders(trx, { workspaceId, userIds })
+  await projectTaskAccess(trx, { workspaceId, userIds })
+  await projectTodoRecipients(trx, { workspaceId, userIds })
+  await projectThreadReaders(trx, { workspaceId, userIds })
   await projectUserRooms(trx, { workspaceId, userIds })
 }
 

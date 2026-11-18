@@ -5,6 +5,7 @@ import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import InvalidIdError from '../../errors/InvalidIdError.ts'
+import PrivateThreadError from '../../errors/PrivateThreadError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
 
@@ -21,6 +22,7 @@ const pinMessage = async (
   if (id !== makeKeyedId('message_pin', messageId)) throw new InvalidIdError()
 
   const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
+  if (message.thread_user_id) throw new PrivateThreadError()
   assertCan(actor, 'message.pin', target, options)
 
   await trx

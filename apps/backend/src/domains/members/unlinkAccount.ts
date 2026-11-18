@@ -5,6 +5,7 @@ import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import projectThreadReaders from '../projections/projectThreadReaders.ts'
 import reconcileRoomsOf from './reconcileRoomsOf.ts'
 
 type UnlinkAccount = {
@@ -42,6 +43,7 @@ const unlinkAccount = async (
     .execute()
 
   await reconcileRoomsOf(trx, { workspaceId, userIds: [linkedUserId, mainUserId] })
+  await projectThreadReaders(trx, { workspaceId, userIds: [mainUserId] })
 
   await recordAuditEvent(trx, {
     organisationId: member.organisation_id,

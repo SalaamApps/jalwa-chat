@@ -16,6 +16,7 @@ import TooManyAttachmentsError from '../../errors/TooManyAttachmentsError.ts'
 import type { FileStorage } from '../../infra/storage/FileStorage.ts'
 import assertCanPost from '../messages/assertCanPost.ts'
 import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
+import assertCanReplyInThread from '../todos/assertCanReplyInThread.ts'
 import { FILE_UPLOAD_WAIT_MS } from '../../limits.ts'
 import getStorageKey from './getStorageKey.ts'
 
@@ -57,7 +58,12 @@ const addAttachment = async (
     trx.selectFrom('sync.message').select('author_user_id').where('id', '=', messageId).executeTakeFirstOrThrow(),
   ])
   if (author.author_user_id !== actor.userId) throw new ForbiddenError()
-  assertCanPost(actor, room, target, options)
+  if (message.thread_user_id) {
+    const thread = { threadUserId: message.thread_user_id, todoSenderId: message.todo_sender_id }
+    await assertCanReplyInThread(trx, actor, target, thread, options)
+  } else {
+    assertCanPost(actor, room, target, options)
+  }
 
   const existing = await trx
     .selectFrom('sync.attachment')
@@ -124,6 +130,8 @@ const addAttachment = async (
       room_id: message.room_id,
       workspace_id: message.workspace_id,
       room_period_id: message.room_period_id,
+      thread_user_id: message.thread_user_id,
+      todo_sender_id: message.todo_sender_id,
       week: message.week,
       stored_file_id: storedFileId,
       position,

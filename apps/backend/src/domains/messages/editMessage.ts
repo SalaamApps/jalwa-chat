@@ -11,6 +11,7 @@ import assertCanPost from './assertCanPost.ts'
 import censorText from '../safety/censorText.ts'
 import loadBlockedWords from '../safety/loadBlockedWords.ts'
 import findMessageOrFail from './findMessageOrFail.ts'
+import assertCanReplyInThread from '../todos/assertCanReplyInThread.ts'
 
 export type EditMessagePayload = {
   messageId: string
@@ -40,7 +41,12 @@ const editMessage = async (
 ) => {
   const { message, room, target } = await findMessageOrFail(trx, messageId)
   if (message.author_user_id !== actor.userId) throw new ForbiddenError()
-  assertCanPost(actor, room, target, options)
+  if (message.thread_user_id) {
+    const thread = { threadUserId: message.thread_user_id, todoSenderId: message.todo_sender_id }
+    await assertCanReplyInThread(trx, actor, target, thread, options)
+  } else {
+    assertCanPost(actor, room, target, options)
+  }
   if (message.deleted_at) throw new MessageDeletedError()
 
   // The original text is never stored, so the censored text is what the archive and every device get

@@ -8,6 +8,7 @@ import InvalidLinkError from '../../errors/InvalidLinkError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import NotInWorkspaceError from '../../errors/NotInWorkspaceError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import projectThreadReaders from '../projections/projectThreadReaders.ts'
 import reconcileRoomsOf from './reconcileRoomsOf.ts'
 
 type LinkAccount = {
@@ -69,6 +70,7 @@ const linkAccount = async (
     .execute()
 
   await reconcileRoomsOf(trx, { workspaceId, userIds: [linkedUserId, mainUserId] })
+  await projectThreadReaders(trx, { workspaceId, userIds: [mainUserId] })
 
   await recordAuditEvent(trx, {
     organisationId: workspace.organisation_id,

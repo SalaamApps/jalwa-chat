@@ -8,6 +8,7 @@ import AlreadyExistsError from '../../errors/AlreadyExistsError.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import IdConflictError from '../../errors/IdConflictError.ts'
 import InvalidPollError from '../../errors/InvalidPollError.ts'
+import PrivateThreadError from '../../errors/PrivateThreadError.ts'
 import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
 import assertCanPost from '../messages/assertCanPost.ts'
 import censorText from '../safety/censorText.ts'
@@ -50,6 +51,7 @@ const createPoll = async (
   if (!isValid) throw new InvalidPollError()
 
   const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
+  if (message.thread_user_id) throw new PrivateThreadError()
   const room = await trx.selectFrom('app.room').selectAll().where('id', '=', message.room_id).executeTakeFirstOrThrow()
   const author = await trx
     .selectFrom('sync.message')

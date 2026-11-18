@@ -48,7 +48,8 @@ const forwardMessage = async (
     throw new IdConflictError()
   }
 
-  const { target: sourceTarget } = await findReactableMessageOrFail(trx, actor, sourceMessageId)
+  const { message: sourceRow, target: sourceTarget } = await findReactableMessageOrFail(trx, actor, sourceMessageId)
+  if (sourceRow.thread_user_id) throw new ForwardNotAllowedError()
   assertCan(actor, 'room.read', sourceTarget, options)
 
   const [source, sourceRoom, targetRoom, sourceForward, sourcePoll] = await Promise.all([

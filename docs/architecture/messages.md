@@ -109,7 +109,7 @@ A pin is a row of its own, so pinning never writes to the message. The room's ad
 | `PUT /messages/:id/pin`    | Pins         |
 | `DELETE /messages/:id/pin` | Unpins       |
 
-Deleting a message removes its poll, the poll's votes and its pin.
+Deleting a message removes its poll, the poll's votes and its pin, and its task with everything about it. See [Tasks](./tasks.md).
 
 ## Reading
 

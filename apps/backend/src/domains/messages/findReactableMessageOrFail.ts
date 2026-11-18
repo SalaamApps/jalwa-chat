@@ -5,6 +5,7 @@ import type { Transaction } from 'kysely'
 import type { Database } from '../../database/types.ts'
 import MessageDeletedError from '../../errors/MessageDeletedError.ts'
 import ParentMissingError from '../../errors/ParentMissingError.ts'
+import canReadThread from '../todos/canReadThread.ts'
 
 /**
  * Reads the message that a reaction, vote or pin hangs from, with its room's ids. A message that is gone means the
@@ -12,12 +13,22 @@ import ParentMissingError from '../../errors/ParentMissingError.ts'
  * transaction ends, so a delete running at the same time either waits and removes the new row, or goes first and
  * this sees it.
  *
- * A message from a history period the actor cannot read is missing too, as far as they are concerned.
+ * A message from a history period the actor cannot read is missing too, as far as they are concerned, and so is a
+ * private reply in a task's thread they cannot read.
  */
 const findReactableMessageOrFail = async (trx: Transaction<Database>, actor: Actor, messageId: string) => {
   const row = await trx
     .selectFrom('sync.message')
-    .select(['id', 'room_id', 'workspace_id', 'room_period_id', 'week', 'deleted_at'])
+    .select([
+      'id',
+      'room_id',
+      'workspace_id',
+      'room_period_id',
+      'week',
+      'thread_user_id',
+      'todo_sender_id',
+      'deleted_at',
+    ])
     .where('id', '=', messageId)
     .forShare()
     .executeTakeFirst()
@@ -34,16 +45,19 @@ const findReactableMessageOrFail = async (trx: Transaction<Database>, actor: Act
   if (row.deleted_at) throw new MessageDeletedError()
 
   const message = { ...row, organisation_id: room.organisation_id }
-
-  return {
-    message,
-    target: {
-      type: 'room' as const,
-      organisationId: message.organisation_id,
-      workspaceId: message.workspace_id,
-      roomId: message.room_id,
-    },
+  const target = {
+    type: 'room' as const,
+    organisationId: message.organisation_id,
+    workspaceId: message.workspace_id,
+    roomId: message.room_id,
   }
+
+  if (message.thread_user_id) {
+    const thread = { threadUserId: message.thread_user_id, todoSenderId: message.todo_sender_id }
+    if (!(await canReadThread(trx, actor, target, thread))) throw new ParentMissingError()
+  }
+
+  return { message, target }
 }
 
 export default findReactableMessageOrFail

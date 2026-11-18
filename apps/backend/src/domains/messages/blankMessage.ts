@@ -37,6 +37,15 @@ const blankMessage = async (
   await trx.deleteFrom('sync.poll').where('message_id', '=', message.id).execute()
   await trx.deleteFrom('sync.message_pin').where('message_id', '=', message.id).execute()
 
+  // A task goes with everything about it. Its private replies stay, like any thread's.
+  const todo = await trx.selectFrom('sync.todo').select('id').where('message_id', '=', message.id).executeTakeFirst()
+  if (todo) {
+    await trx.deleteFrom('sync.todo_review').where('todo_id', '=', todo.id).execute()
+    await trx.deleteFrom('sync.todo_response').where('todo_id', '=', todo.id).execute()
+    await trx.deleteFrom('sync.todo_recipient').where('todo_id', '=', todo.id).execute()
+    await trx.deleteFrom('sync.todo').where('id', '=', todo.id).execute()
+  }
+
   return trx
     .updateTable('sync.message')
     .set({ content: '', deleted_at: new Date() })

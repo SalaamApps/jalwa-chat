@@ -4,8 +4,9 @@ import canReadPeriod from '@jalwa/shared/permissions/canReadPeriod'
 import { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
-import type { Database, Message } from '../../database/types.ts'
+import type { Database, Message, Room } from '../../database/types.ts'
 import IdConflictError from '../../errors/IdConflictError.ts'
+import InvalidThreadError from '../../errors/InvalidThreadError.ts'
 import ParentMissingError from '../../errors/ParentMissingError.ts'
 import loadActor from '../../permissions/loadActor.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
@@ -14,6 +15,7 @@ import lockRoom from '../rooms/lockRoom.ts'
 import assertCanPost from './assertCanPost.ts'
 import censorText from '../safety/censorText.ts'
 import loadBlockedWords from '../safety/loadBlockedWords.ts'
+import assertCanReplyInThread from '../todos/assertCanReplyInThread.ts'
 import capClientTime from './capClientTime.ts'
 import findMessagePeriodId from './findMessagePeriodId.ts'
 import getWeek from './getWeek.ts'
@@ -25,6 +27,8 @@ export type PostMessage = {
   content: string
   replyToMessageId?: string | null
   threadId?: string | null
+  // In a task's thread, whose private thread the reply is in
+  threadUserId?: string | null
   clientCreatedAt: Date
 }
 
@@ -37,11 +41,14 @@ export type PostMessage = {
  *
  * A message lands in the history period current when it was written. A thread reply lands in its root's, so it never
  * reaches someone who cannot see the root.
+ *
+ * Every reply in a task's thread is private to one person the task asks, and must name them. It may be written by that
+ * person, their main account, the sender or an admin. Any other message names nobody.
  */
 const postMessage = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { id, roomId, content, replyToMessageId = null, threadId = null, clientCreatedAt }: PostMessage,
+  { id, roomId, content, replyToMessageId = null, threadId = null, threadUserId = null, clientCreatedAt }: PostMessage,
   options: CanOptions = {},
 ): Promise<Message> => {
   const findReplay = async () => {
@@ -55,7 +62,33 @@ const postMessage = async (
   if (replay) return replay
 
   const { room: unlockedRoom, target } = await findRoomTargetOrFail(trx, roomId)
-  assertCanPost(actor, unlockedRoom, target, options)
+  const todo = threadId
+    ? await trx
+        .selectFrom('sync.todo')
+        .select(['id', 'sender_user_id'])
+        .where('message_id', '=', threadId)
+        .executeTakeFirst()
+    : undefined
+  if (todo ? !threadUserId : threadUserId) throw new InvalidThreadError()
+  const thread = todo && threadUserId ? { threadUserId, todoSenderId: todo.sender_user_id } : null
+
+  const assertCanWrite = async (currentActor: Actor, currentRoom: Room) => {
+    if (!thread || !todo) {
+      assertCanPost(currentActor, currentRoom, target, options)
+      return
+    }
+
+    const recipient = await trx
+      .selectFrom('sync.todo_recipient')
+      .select('id')
+      .where('todo_id', '=', todo.id)
+      .where('user_id', '=', thread.threadUserId)
+      .executeTakeFirst()
+    if (!recipient) throw new InvalidThreadError()
+
+    await assertCanReplyInThread(trx, currentActor, target, thread, options)
+  }
+  await assertCanWrite(actor, unlockedRoom)
 
   // Granting takes the members' locks before the room's, so it comes before this transaction locks the room itself
   if (!actor.rooms.has(roomId)) {
@@ -75,7 +108,7 @@ const postMessage = async (
 
   // Who is in the room may have changed while this waited for the lock, so the check runs again on what is true now
   const currentActor = await loadActor(trx, actor.userId)
-  assertCanPost(currentActor, room, target, options)
+  await assertCanWrite(currentActor, room)
 
   if (replyToMessageId) {
     const parent = await trx
@@ -116,6 +149,8 @@ const postMessage = async (
       room_id: roomId,
       workspace_id: room.workspace_id,
       room_period_id: roomPeriodId,
+      thread_user_id: thread?.threadUserId ?? null,
+      todo_sender_id: thread?.todoSenderId ?? null,
       seq,
       week: getWeek(receivedAt),
       author_user_id: actor.userId,

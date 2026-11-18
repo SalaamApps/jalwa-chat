@@ -10,6 +10,7 @@ import InvalidIdError from '../../errors/InvalidIdError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import capClientTime from '../messages/capClientTime.ts'
 import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
+import assertThreadOpen from '../todos/assertThreadOpen.ts'
 
 type SetReaction = {
   id: string
@@ -34,6 +35,9 @@ const setReaction = async (
 
   const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
   assertCan(actor, 'message.react', target, options)
+  if (message.thread_user_id) {
+    await assertThreadOpen(trx, { roomId: message.room_id, threadUserId: message.thread_user_id })
+  }
 
   await trx
     .insertInto('sync.message_reaction')
@@ -43,6 +47,8 @@ const setReaction = async (
       room_id: message.room_id,
       workspace_id: message.workspace_id,
       room_period_id: message.room_period_id,
+      thread_user_id: message.thread_user_id,
+      todo_sender_id: message.todo_sender_id,
       week: message.week,
       user_id: actor.userId,
       emoji,

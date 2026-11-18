@@ -31,6 +31,10 @@ import TooManyRequestsError from '../errors/TooManyRequestsError.ts'
 import UnauthenticatedError from '../errors/UnauthenticatedError.ts'
 import UpgradeRequiredError from '../errors/UpgradeRequiredError.ts'
 import UsernameTakenError from '../errors/UsernameTakenError.ts'
+import InvalidThreadError from '../errors/InvalidThreadError.ts'
+import PrivateThreadError from '../errors/PrivateThreadError.ts'
+import ThreadClosedError from '../errors/ThreadClosedError.ts'
+import TodoClosedError from '../errors/TodoClosedError.ts'
 import ValidationError from '../errors/ValidationError.ts'
 
 // A named exception missing here is answered with 400, since it is still a rule the request broke.
@@ -54,6 +58,10 @@ const getStatus = (error: AppError): ContentfulStatusCode => {
   if (error instanceof RequestTooLargeError) return 413
   if (error instanceof TooManyAttachmentsError) return 422
   if (error instanceof PollClosedError) return 409
+  if (error instanceof TodoClosedError) return 409
+  if (error instanceof ThreadClosedError) return 409
+  if (error instanceof InvalidThreadError) return 422
+  if (error instanceof PrivateThreadError) return 422
   if (error instanceof AlreadyExistsError) return 409
   if (error instanceof CannotHideAdminError) return 403
   if (error instanceof ForwardNotAllowedError) return 403
