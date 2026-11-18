@@ -353,6 +353,18 @@ export type MessageRevisionTable = {
   created_at: CreatedAt
 }
 
+// Who each message mentions, for pushes and reminders. Never synced.
+export type MentionTable = {
+  id: Generated<string>
+  message_id: string
+  room_id: string
+  // Empty for everyone who can read the message
+  user_id: string | null
+  important: Generated<boolean>
+
+  created_at: CreatedAt
+}
+
 export type BlockedWordListTable = {
   organisation_id: string
 
@@ -903,6 +915,7 @@ export type Database = {
   'sync.message': MessageTable
   'sync.room_event': RoomEventTable
   'app.message_revision': MessageRevisionTable
+  'app.mention': MentionTable
   'app.blocked_word_list': BlockedWordListTable
   'sync.message_reaction': MessageReactionTable
   'app.file_upload': FileUploadTable
