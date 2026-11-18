@@ -3,15 +3,15 @@ import cleanUpJob from './kinds/cleanUpJob.ts'
 import endGuestsJob from './kinds/endGuestsJob.ts'
 import moveMembersToPeriodJob from './kinds/moveMembersToPeriodJob.ts'
 import projectRoomReceiptsJob from './kinds/projectRoomReceiptsJob.ts'
+import refreshLabelCopiesJob from './kinds/refreshLabelCopiesJob.ts'
 import sendEmailJob from './kinds/sendEmailJob.ts'
 
 // Every kind of job, by name. A job whose kind is missing here fails, so a kind is never removed while jobs of it
 // may still be waiting.
 const JOB_KINDS = new Map<string, JobKind>(
-  [sendEmailJob, projectRoomReceiptsJob, cleanUpJob, endGuestsJob, moveMembersToPeriodJob].map((kind) => [
-    kind.name,
-    kind,
-  ]),
+  [sendEmailJob, projectRoomReceiptsJob, cleanUpJob, endGuestsJob, moveMembersToPeriodJob, refreshLabelCopiesJob].map(
+    (kind) => [kind.name, kind],
+  ),
 )
 
 export default JOB_KINDS

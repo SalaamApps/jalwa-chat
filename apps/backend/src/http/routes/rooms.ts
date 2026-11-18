@@ -5,6 +5,9 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import listRoomMemberSources from '../../domains/admin/listRoomMemberSources.ts'
+import addRoomPersonLabel from '../../domains/labels/addRoomPersonLabel.ts'
+import removeRoomPersonLabel from '../../domains/labels/removeRoomPersonLabel.ts'
+import setRoomLabels from '../../domains/labels/setRoomLabels.ts'
 import addAttachment from '../../domains/files/addAttachment.ts'
 import listMessages from '../../domains/messages/listMessages.ts'
 import setRoomPreference from '../../domains/preferences/setRoomPreference.ts'
@@ -29,6 +32,15 @@ const UpdateRoomSchema = z.object({
   description: z.string().trim().max(1000).nullable().optional(),
   postPermission: z.enum(RoomPostPermission).optional(),
   allowForwarding: z.boolean().optional(),
+})
+
+const SetRoomLabelsSchema = z.object({
+  labelIds: z.array(IdSchema).max(100),
+})
+
+const AddRoomPersonLabelSchema = z.object({
+  labelId: IdSchema,
+  history: z.enum(RoomHistory).default(RoomHistory.full),
 })
 
 const AddRoomMembersSchema = z.object({
@@ -93,6 +105,30 @@ const rooms = new Hono<ActorEnv>()
     const userId = parseIdParam(c, 'userId', 'member')
 
     await c.var.db.transaction().execute((trx) => removeRoomMember(trx, c.var.actor, { roomId, userId }))
+
+    return c.body(null, 204)
+  })
+  .put('/:roomId/labels', async (c) => {
+    const roomId = parseIdParam(c, 'roomId', 'room')
+    const { labelIds } = await parseJson(c, SetRoomLabelsSchema)
+
+    await c.var.db.transaction().execute((trx) => setRoomLabels(trx, c.var.actor, { roomId, labelIds }))
+
+    return c.body(null, 204)
+  })
+  .post('/:roomId/person-labels', async (c) => {
+    const roomId = parseIdParam(c, 'roomId', 'room')
+    const { labelId, history } = await parseJson(c, AddRoomPersonLabelSchema)
+
+    await c.var.db.transaction().execute((trx) => addRoomPersonLabel(trx, c.var.actor, { roomId, labelId, history }))
+
+    return c.body(null, 204)
+  })
+  .delete('/:roomId/person-labels/:labelId', async (c) => {
+    const roomId = parseIdParam(c, 'roomId', 'room')
+    const labelId = parseIdParam(c, 'labelId', 'label')
+
+    await c.var.db.transaction().execute((trx) => removeRoomPersonLabel(trx, c.var.actor, { roomId, labelId }))
 
     return c.body(null, 204)
   })

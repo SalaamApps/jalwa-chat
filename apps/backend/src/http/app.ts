@@ -15,6 +15,7 @@ import auth from './routes/auth.ts'
 import files from './routes/files.ts'
 import health from './routes/health.ts'
 import invites from './routes/invites.ts'
+import labels from './routes/labels.ts'
 import me from './routes/me.ts'
 import messages from './routes/messages.ts'
 import createOrganisationRoutes from './routes/organisations.ts'
@@ -70,6 +71,7 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens }: AppDependen
   app.route('/organisations', createOrganisationRoutes({ signup: config.SIGNUP }))
   app.route('/workspaces', workspaces)
   app.route('/rooms', rooms)
+  app.route('/labels', labels)
   app.route('/invites', invites)
   app.route('/messages', messages)
   app.route('/files', files)

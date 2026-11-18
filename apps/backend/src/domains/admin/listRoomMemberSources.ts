@@ -15,7 +15,16 @@ const listRoomMemberSources = async (db: DatabaseExecutor, actor: Actor, { roomI
 
   return db
     .selectFrom('app.room_member_source')
-    .select(['user_id', 'source', 'role', 'linked_user_id', 'created_by_user_id', 'created_at'])
+    .select([
+      'user_id',
+      'source',
+      'role',
+      'linked_user_id',
+      'label_id',
+      'from_period_id',
+      'created_by_user_id',
+      'created_at',
+    ])
     .where('room_id', '=', roomId)
     .orderBy('user_id')
     .orderBy('source')

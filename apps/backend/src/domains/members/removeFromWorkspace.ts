@@ -38,6 +38,13 @@ const removeFromWorkspace = async (
     .where('room_id', 'in', (eb) => eb.selectFrom('app.room').select('id').where('workspace_id', '=', workspaceId))
     .execute()
 
+  // The workspace's own labels on them go too. The organisation's stay while they are in another of its workspaces.
+  await trx
+    .deleteFrom('app.person_label')
+    .where('user_id', '=', userId)
+    .where('label_id', 'in', (eb) => eb.selectFrom('sync.label').select('id').where('workspace_id', '=', workspaceId))
+    .execute()
+
   await trx
     .deleteFrom('sync.workspace_member')
     .where('workspace_id', '=', workspaceId)

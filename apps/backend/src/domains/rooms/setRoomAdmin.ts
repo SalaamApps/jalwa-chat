@@ -50,7 +50,7 @@ const setRoomAdmin = async (trx: Transaction<Database>, actor: Actor, { roomId, 
     // A room admin reads the room in full, so the private threads they get never belong to a task they cannot see
     .onConflict((conflict) =>
       conflict
-        .columns(['room_id', 'user_id', 'source', 'linked_user_id'])
+        .columns(['room_id', 'user_id', 'source', 'linked_user_id', 'label_id'])
         .doUpdateSet(admin ? { role, from_period_id: null } : { role }),
     )
     .execute()

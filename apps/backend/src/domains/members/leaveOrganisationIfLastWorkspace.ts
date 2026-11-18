@@ -25,6 +25,13 @@ const leaveOrganisationIfLastWorkspace = async (
     .executeTakeFirst()
   if (remaining) return
 
+  // Labels are part of what someone had, so coming back gives them only what they are given again
+  await trx
+    .deleteFrom('app.person_label')
+    .where('organisation_id', '=', organisationId)
+    .where('user_id', '=', userId)
+    .execute()
+
   await trx
     .deleteFrom('sync.organisation_member')
     .where('organisation_id', '=', organisationId)

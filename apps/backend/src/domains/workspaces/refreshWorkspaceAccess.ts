@@ -1,6 +1,7 @@
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import projectAdminPersonLabels from '../labels/projectAdminPersonLabels.ts'
 import projectAdminWorkspaces from '../projections/projectAdminWorkspaces.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectTaskAccess from '../projections/projectTaskAccess.ts'
@@ -45,6 +46,13 @@ const refreshWorkspaceAccess = async (trx: Transaction<Database>, { workspaceId,
   await projectTaskAccess(trx, { workspaceId, userIds })
   await projectTodoRecipients(trx, { workspaceId, userIds })
   await projectThreadReaders(trx, { workspaceId, userIds })
+
+  const workspace = await trx
+    .selectFrom('app.workspace')
+    .select('organisation_id')
+    .where('id', '=', workspaceId)
+    .executeTakeFirstOrThrow()
+  await projectAdminPersonLabels(trx, { organisationId: workspace.organisation_id, userIds })
   await projectUserRooms(trx, { workspaceId, userIds })
 }
 

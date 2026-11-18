@@ -1,3 +1,4 @@
+import { LabelAudience } from '@jalwa/shared/labels'
 import { RoomKind } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
@@ -16,6 +17,7 @@ type DesiredUserRoom = {
   audience: Database['app.room']['audience']
   allow_forwarding: boolean
   joined: boolean
+  label_ids: string[]
 }
 
 const COPIED_COLUMNS = [
@@ -32,6 +34,9 @@ const COPIED_COLUMNS = [
  * Recomputes people's room list entries within the scope. A person gets an entry for every room they are a member
  * of, joined, and for every room of a workspace they run, not joined unless they are a member. Support conversations
  * stay off the list of admins who are not in them, since the admins' inbox shows those. Writes only the difference.
+ *
+ * Each entry carries the room's labels the person may see: labels for everyone, and for people who run the workspace,
+ * labels for admins only too.
  */
 const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionScope) => {
   const roomsQuery = trx
@@ -58,7 +63,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
   const workspaceIds = [...new Set(rooms.map((room) => room.workspace_id))]
   const userIds = scope.userIds
 
-  const [members, admins, existing] = await Promise.all([
+  const [members, admins, existing, roomLabels] = await Promise.all([
     roomIds.length === 0
       ? []
       : trx
@@ -89,12 +94,28 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
           .where('workspace_id', '=', scope.workspaceId)
           .where('user_id', 'in', scope.userIds)
           .execute(),
+    roomIds.length === 0
+      ? []
+      : trx
+          .selectFrom('app.room_label')
+          .innerJoin('sync.label', 'sync.label.id', 'app.room_label.label_id')
+          .leftJoin('sync.label_group', 'sync.label_group.id', 'sync.label.group_id')
+          .select(['app.room_label.room_id', 'sync.label.id', 'sync.label.audience'])
+          .where('app.room_label.room_id', 'in', roomIds)
+          .where('sync.label.archived_at', 'is', null)
+          .orderBy((eb) => eb.fn.coalesce('sync.label_group.position', eb.lit(2147483647)))
+          .orderBy('sync.label_group.id')
+          .orderBy('sync.label.position')
+          .orderBy('sync.label.id')
+          .execute(),
   ])
 
   if (userIds?.length === 0) return
 
   const roomsById = new Map(rooms.map((room) => [room.id, room]))
   const memberKeys = new Set(members.map((member) => `${member.user_id}:${member.room_id}`))
+  const adminKeys = new Set(admins.map((admin) => `${admin.user_id}:${admin.workspace_id}`))
+  const labelsByRoomId = Map.groupBy(roomLabels, (label) => label.room_id)
   const desiredByKey = new Map<string, DesiredUserRoom>()
 
   const addDesired = (userId: string, roomId: string) => {
@@ -115,6 +136,9 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       audience: room.audience,
       allow_forwarding: room.allow_forwarding,
       joined,
+      label_ids: (labelsByRoomId.get(room.id) ?? [])
+        .filter((label) => label.audience === LabelAudience.everyone || adminKeys.has(`${userId}:${room.workspace_id}`))
+        .map((label) => label.id),
     })
   }
 
@@ -132,7 +156,10 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
   const changed = [...desiredByKey.values()].flatMap((row) => {
     const current = existingByKey.get(`${row.user_id}:${row.room_id}`)
     if (!current) return []
-    return COPIED_COLUMNS.some((column) => current[column] !== row[column]) ? [{ id: current.id, row }] : []
+    const differs =
+      COPIED_COLUMNS.some((column) => current[column] !== row[column]) ||
+      JSON.stringify(current.label_ids) !== JSON.stringify(row.label_ids)
+    return differs ? [{ id: current.id, row }] : []
   })
 
   if (staleIds.length > 0) await trx.deleteFrom('sync.user_room').where('id', 'in', staleIds).execute()
@@ -140,7 +167,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
   if (missing.length > 0) {
     await trx
       .insertInto('sync.user_room')
-      .values(missing)
+      .values(missing.map((row) => ({ ...row, label_ids: JSON.stringify(row.label_ids) })))
       .onConflict((conflict) => conflict.columns(['user_id', 'room_id']).doNothing())
       .execute()
   }
@@ -156,6 +183,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
         audience: row.audience,
         allow_forwarding: row.allow_forwarding,
         joined: row.joined,
+        label_ids: JSON.stringify(row.label_ids),
       })
       .where('id', '=', id)
       .execute()

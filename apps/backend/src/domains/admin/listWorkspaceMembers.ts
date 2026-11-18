@@ -1,5 +1,6 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import can from '@jalwa/shared/permissions/can'
+import { sql } from 'kysely'
 
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
@@ -44,6 +45,21 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
       'sync.organisation_member.managed',
       'sync.organisation_member.username',
       'sync.organisation_member.status',
+      // Their labels for people of this workspace and the organisation, for admins in this workspace
+      (eb) =>
+        eb
+          .selectFrom('app.person_label')
+          .innerJoin('sync.label', 'sync.label.id', 'app.person_label.label_id')
+          .select(sql<string[]>`coalesce(json_agg(sync.label.id), '[]'::json)`.as('ids'))
+          .whereRef('app.person_label.user_id', '=', 'sync.workspace_member.user_id')
+          .whereRef('app.person_label.organisation_id', '=', 'sync.workspace_member.organisation_id')
+          .where((inner) =>
+            inner.or([
+              inner('sync.label.workspace_id', 'is', null),
+              inner('sync.label.workspace_id', '=', workspaceId),
+            ]),
+          )
+          .as('label_ids'),
     ])
     .where('sync.workspace_member.workspace_id', '=', workspaceId)
     .orderBy('app.user.name')

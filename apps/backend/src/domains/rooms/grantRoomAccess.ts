@@ -13,6 +13,8 @@ type GrantRoomAccess = {
   userIds: string[]
   source: RoomMemberSource
   role?: RoomRole
+  // For a label source, the label that brings them in
+  labelId?: string | null
   // In full by default. From joining gives only what is posted from now on.
   history?: RoomHistory
   grantedByUserId: string | null
@@ -27,7 +29,7 @@ type GrantRoomAccess = {
  */
 const grantRoomAccess = async (
   trx: Transaction<Database>,
-  { roomId, userIds, source, role, history = RoomHistory.full, grantedByUserId }: GrantRoomAccess,
+  { roomId, userIds, source, role, labelId = null, history = RoomHistory.full, grantedByUserId }: GrantRoomAccess,
 ) => {
   const target = await trx
     .selectFrom('app.room')
@@ -53,11 +55,12 @@ const grantRoomAccess = async (
         source,
         ...(role ? { role } : {}),
         from_period_id: fromPeriodId,
+        label_id: labelId,
         created_by_user_id: grantedByUserId,
       })),
     )
     .onConflict((conflict) => {
-      const columns = conflict.columns(['room_id', 'user_id', 'source', 'linked_user_id'])
+      const columns = conflict.columns(['room_id', 'user_id', 'source', 'linked_user_id', 'label_id'])
       return fromPeriodId ? columns.doNothing() : columns.doUpdateSet({ from_period_id: null })
     })
     .execute()

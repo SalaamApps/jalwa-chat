@@ -7,6 +7,7 @@ export const ACTION_TARGETS = {
   'blocked_word.manage': 'organisation',
   'file.upload': 'organisation',
   'member.suspend': 'organisation',
+  'label.manage_organisation': 'organisation',
 
   'workspace.edit': 'workspace',
   'room.create': 'workspace',

@@ -19,13 +19,13 @@ A room belongs to one workspace. Nobody joins a room by themselves. There are no
 
 Membership is worked out, never written by hand. `app.room_member_source` records each reason a person is in a room:
 
-| Source      | The person is in the room because                   |
-| ----------- | --------------------------------------------------- |
-| `direct`    | Someone added them, or they made the room.          |
-| `label`     | A person label they have was added to the room.     |
-| `workspace` | The room is for the whole workspace.                |
-| `linked`    | An account linked to theirs is in the room.         |
-| `posted`    | They are an admin who posted without having joined. |
+| Source      | The person is in the room because                                                                                                 |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `direct`    | Someone added them, or they made the room.                                                                                        |
+| `label`     | A label for people they have was added to the room. The source names the label. See [Labels](./labels.md#labels-that-fill-rooms). |
+| `workspace` | The room is for the whole workspace.                                                                                              |
+| `linked`    | An account linked to theirs is in the room.                                                                                       |
+| `posted`    | They are an admin who posted without having joined.                                                                               |
 
 A person can have several sources at once. `reconcileRoomMembers` reads them and writes `sync.room_member`:
 

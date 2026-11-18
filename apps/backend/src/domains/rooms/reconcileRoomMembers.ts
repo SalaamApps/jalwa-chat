@@ -10,6 +10,7 @@ import projectTaskAccess from '../projections/projectTaskAccess.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
 import { makeReadCursorId } from '../reading/setReadCursor.ts'
 import projectTodoRecipients from '../todos/projectTodoRecipients.ts'
+import findShownLabelIds from '../labels/findShownLabelIds.ts'
 import decideRoomMembers from './decideRoomMembers.ts'
 import recordRoomEvents from './recordRoomEvents.ts'
 import syncLinkedSources from './syncLinkedSources.ts'
@@ -53,7 +54,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
       .execute(),
     trx
       .selectFrom('sync.room_member')
-      .select(['id', 'user_id', 'role', 'runs_workspace', 'name', 'title', 'left_at'])
+      .select(['id', 'user_id', 'role', 'runs_workspace', 'name', 'title', 'label_ids', 'left_at'])
       .where('room_id', '=', room.id)
       .where('user_id', 'in', affectedIds)
       .execute(),
@@ -90,6 +91,8 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
     .where('app.user.id', 'in', peopleIds)
     .execute()
 
+  const getShownLabelIds = await findShownLabelIds(trx, { organisationId: room.organisation_id, userIds: peopleIds })
+
   const now = Date.now()
   const workspaceRolesThatRun = new Set(getWorkspaceRolesAllowing('room.read_all'))
 
@@ -119,6 +122,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
       runsWorkspace: person.workspace_role !== null && workspaceRolesThatRun.has(person.workspace_role),
       name: person.preferred_name ?? person.name,
       title: person.title,
+      labelIds: getShownLabelIds(person.id, room.workspace_id),
     })),
   )
 
@@ -152,6 +156,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
           runs_workspace: change.runsWorkspace,
           name: change.name,
           title: change.title,
+          label_ids: JSON.stringify(change.labelIds),
         })),
       )
       .execute()
@@ -167,6 +172,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
           runs_workspace: change.runsWorkspace,
           name: change.name,
           title: change.title,
+          label_ids: JSON.stringify(change.labelIds),
           room_period_id: room.current_period_id,
           left_at: null,
           ...(change.rejoined ? { joined_at: new Date() } : {}),
@@ -186,7 +192,12 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
     if (change.type === 'copy') {
       await trx
         .updateTable('sync.room_member')
-        .set({ room_period_id: room.current_period_id, name: change.name, title: change.title })
+        .set({
+          room_period_id: room.current_period_id,
+          name: change.name,
+          title: change.title,
+          label_ids: JSON.stringify(change.labelIds),
+        })
         .where('id', '=', change.id)
         .execute()
     }

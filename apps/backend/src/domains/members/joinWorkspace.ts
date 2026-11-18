@@ -1,11 +1,12 @@
 import { MemberStatus, OrganisationRole, type WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomMemberSource } from '@jalwa/shared/rooms'
-import type { Transaction } from 'kysely'
+import { sql, type Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import AlreadyMemberError from '../../errors/AlreadyMemberError.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import syncPersonLabelRooms from '../labels/syncPersonLabelRooms.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
 import refreshWorkspaceAccess from '../workspaces/refreshWorkspaceAccess.ts'
 
@@ -50,6 +51,7 @@ const joinWorkspace = async (
       user_id: userId,
       role,
       expires_at: expiresAt,
+      default_grouping: sql<string>`(SELECT default_grouping FROM app.workspace WHERE id = ${workspaceId})`,
     })
     .onConflict((conflict) => conflict.columns(['workspace_id', 'user_id']).doNothing())
     .executeTakeFirst()
@@ -83,6 +85,9 @@ const joinWorkspace = async (
   for (const grant of grants.toSorted((a, b) => a.roomId.localeCompare(b.roomId))) {
     await grantRoomAccess(trx, { ...grant, userIds: [userId], grantedByUserId: addedByUserId })
   }
+
+  // Rooms the person's labels fill in this workspace
+  await syncPersonLabelRooms(trx, { organisationId, userId, workspaceIds: [workspaceId] })
 }
 
 export default joinWorkspace

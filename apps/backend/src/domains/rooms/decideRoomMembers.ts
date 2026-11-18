@@ -13,6 +13,7 @@ type ExistingMember = {
   runs_workspace: boolean
   name: string | null
   title: string | null
+  label_ids: string[]
   left_at: Date | null
 }
 
@@ -22,6 +23,7 @@ type Person = {
   runsWorkspace: boolean
   name: string | null
   title: string | null
+  labelIds: string[]
 }
 
 export type MemberChange =
@@ -32,6 +34,7 @@ export type MemberChange =
       runsWorkspace: boolean
       name: string | null
       title: string | null
+      labelIds: string[]
     }
   | {
       type: 'update'
@@ -40,10 +43,11 @@ export type MemberChange =
       runsWorkspace: boolean
       name: string | null
       title: string | null
+      labelIds: string[]
       rejoined: boolean
     }
   | { type: 'leave'; id: string }
-  | { type: 'copy'; id: string; name: string | null; title: string | null }
+  | { type: 'copy'; id: string; name: string | null; title: string | null; labelIds: string[] }
 
 /**
  * Decides how a room's member rows should change, given why each person is in it. Pure, so the rules are tested
@@ -51,8 +55,8 @@ export type MemberChange =
  *
  * - A person is a member while they have at least one source and may still be in the workspace.
  * - Their room role is admin if any source makes them one.
- * - Someone who stops being a member keeps their row, marked as left, so their old messages keep a name. The name on
- *   it is still kept in step.
+ * - Someone who stops being a member keeps their row, marked as left, so their old messages keep a name. The name and
+ *   labels on it are still kept in step.
  * - Someone who comes back gets their old row again.
  */
 const decideRoomMembers = (
@@ -71,14 +75,24 @@ const decideRoomMembers = (
     if (!shouldBeMember) {
       if (!current) return []
       if (!current.left_at) return [{ type: 'leave', id: current.id }]
-      if (current.name !== person.name || current.title !== person.title) {
-        return [{ type: 'copy', id: current.id, name: person.name, title: person.title }]
+      if (
+        current.name !== person.name ||
+        current.title !== person.title ||
+        !isSameList(current.label_ids, person.labelIds)
+      ) {
+        return [{ type: 'copy', id: current.id, name: person.name, title: person.title, labelIds: person.labelIds }]
       }
       return []
     }
 
     const role = combineRoomRoles(personSources.map((source) => source.role))
-    const desired = { role, runsWorkspace: person.runsWorkspace, name: person.name, title: person.title }
+    const desired = {
+      role,
+      runsWorkspace: person.runsWorkspace,
+      name: person.name,
+      title: person.title,
+      labelIds: person.labelIds,
+    }
 
     if (!current) return [{ type: 'insert', userId: person.userId, ...desired }]
 
@@ -90,9 +104,13 @@ const decideRoomMembers = (
       current.role !== role ||
       current.runs_workspace !== person.runsWorkspace ||
       current.name !== person.name ||
-      current.title !== person.title
+      current.title !== person.title ||
+      !isSameList(current.label_ids, person.labelIds)
     return differs ? [{ type: 'update', id: current.id, ...desired, rejoined }] : []
   })
 }
 
 export default decideRoomMembers
+
+const isSameList = (first: readonly string[], second: readonly string[]): boolean =>
+  first.length === second.length && first.every((value, index) => value === second[index])

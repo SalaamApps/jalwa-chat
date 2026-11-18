@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+
+import createTestApp from '../harness/createTestApp.ts'
+import setupTestDatabase from '../harness/setupTestDatabase.ts'
+
+const testDatabase = setupTestDatabase()
+
+describe('labels over HTTP', () => {
+  it('should make a group and labels, and put them on a room and a person', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('labels@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token,
+        body: { name: 'School', handle: 'labels-school', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const organisationId = created.organisation.id
+    const workspaceId = created.workspace.id
+    const { room } = (await (
+      await request('POST', `/workspaces/${workspaceId}/rooms`, { token, body: { name: 'Year 7' } })
+    ).json()) as { room: { id: string } }
+    const { user } = (await (await request('GET', '/me', { token })).json()) as { user: { id: string } }
+
+    const groupResponse = await request('POST', '/labels/groups', {
+      token,
+      body: { organisationId, workspaceId, appliesTo: 'rooms', name: 'Branch', selection: 'one' },
+    })
+    expect(groupResponse.status).toBe(201)
+    const { group } = (await groupResponse.json()) as { group: { id: string } }
+
+    const north = (await (
+      await request('POST', '/labels', {
+        token,
+        body: { organisationId, groupId: group.id, appliesTo: 'rooms', name: 'North', color: '#2266aa' },
+      })
+    ).json()) as { label: { id: string } }
+    const teacher = (await (
+      await request('POST', '/labels', {
+        token,
+        body: { organisationId, appliesTo: 'people', name: 'Teacher', shownBesideName: true },
+      })
+    ).json()) as { label: { id: string } }
+
+    expect(
+      (await request('PUT', `/rooms/${room.id}/labels`, { token, body: { labelIds: [north.label.id] } })).status,
+    ).toBe(204)
+    expect(
+      (
+        await request('PUT', `/workspaces/${workspaceId}/members/${user.id}/labels`, {
+          token,
+          body: { labelIds: [teacher.label.id] },
+        })
+      ).status,
+    ).toBe(204)
+    expect(
+      (await request('PUT', `/workspaces/${workspaceId}/default-grouping`, { token, body: { groupIds: [group.id] } }))
+        .status,
+    ).toBe(204)
+    expect((await request('PATCH', `/labels/${north.label.id}`, { token, body: { name: 'North site' } })).status).toBe(
+      200,
+    )
+
+    const { members } = (await (await request('GET', `/workspaces/${workspaceId}/members`, { token })).json()) as {
+      members: { id: string; label_ids: string[] }[]
+    }
+    expect(members.find((member) => member.id === user.id)?.label_ids).toEqual([teacher.label.id])
+  })
+})

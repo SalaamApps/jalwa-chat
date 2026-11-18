@@ -1,7 +1,7 @@
 import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomMemberSource } from '@jalwa/shared/rooms'
-import type { Transaction } from 'kysely'
+import { sql, type Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
@@ -39,6 +39,7 @@ const addOwnersToWorkspace = async (
           user_id: owner.user_id,
           role: WorkspaceRole.admin,
           via_ownership: true,
+          default_grouping: sql<string>`(SELECT default_grouping FROM app.workspace WHERE id = ${workspaceId})`,
         })),
       )
       .onConflict((conflict) =>

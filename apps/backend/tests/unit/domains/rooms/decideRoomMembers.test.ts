@@ -9,6 +9,7 @@ const person = (userId: string, overrides: Partial<Parameters<typeof decideRoomM
   runsWorkspace: false,
   name: 'Jane',
   title: null,
+  labelIds: [],
   ...overrides,
 })
 
@@ -19,6 +20,7 @@ const member = (userId: string, overrides: Partial<Parameters<typeof decideRoomM
   runs_workspace: false,
   name: 'Jane',
   title: null,
+  label_ids: [],
   left_at: null,
   ...overrides,
 })
@@ -28,7 +30,15 @@ describe('decideRoomMembers', () => {
     const changes = decideRoomMembers([{ user_id: 'a', role: RoomRole.member }], [], [person('a')])
 
     expect(changes).toEqual([
-      { type: 'insert', userId: 'a', role: RoomRole.member, runsWorkspace: false, name: 'Jane', title: null },
+      {
+        type: 'insert',
+        userId: 'a',
+        role: RoomRole.member,
+        runsWorkspace: false,
+        name: 'Jane',
+        title: null,
+        labelIds: [],
+      },
     ])
   })
 
@@ -93,9 +103,19 @@ describe('decideRoomMembers', () => {
     expect(changes).toMatchObject([{ type: 'update', name: 'Janet', rejoined: false }])
   })
 
+  it('should rewrite a member row when the labels beside their name change', () => {
+    const changes = decideRoomMembers(
+      [{ user_id: 'a', role: RoomRole.member }],
+      [member('a', { label_ids: ['teacher'] })],
+      [person('a', { labelIds: ['teacher', 'first-aider'] })],
+    )
+
+    expect(changes).toMatchObject([{ type: 'update', labelIds: ['teacher', 'first-aider'] }])
+  })
+
   it('should keep the name on a left member row in step', () => {
     const changes = decideRoomMembers([], [member('a', { left_at: new Date(), name: 'Old' })], [person('a')])
 
-    expect(changes).toEqual([{ type: 'copy', id: 'member-a', name: 'Jane', title: null }])
+    expect(changes).toEqual([{ type: 'copy', id: 'member-a', name: 'Jane', title: null, labelIds: [] }])
   })
 })

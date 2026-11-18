@@ -1,5 +1,6 @@
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
+import { GROUPING_GROUPS_MAX } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -7,6 +8,8 @@ import listWorkspaceInvites from '../../domains/admin/listWorkspaceInvites.ts'
 import listWorkspaceMembers from '../../domains/admin/listWorkspaceMembers.ts'
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
+import setDefaultGrouping from '../../domains/labels/setDefaultGrouping.ts'
+import setPersonLabels from '../../domains/labels/setPersonLabels.ts'
 import linkAccount from '../../domains/members/linkAccount.ts'
 import removeWorkspaceMember from '../../domains/members/removeWorkspaceMember.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
@@ -37,6 +40,14 @@ const CreateManagedAccountSchema = z.object({
   name: NameSchema,
   username: UsernameSchema,
   roomIds: z.array(IdSchema).max(500).default([]),
+})
+
+const SetLabelsSchema = z.object({
+  labelIds: z.array(IdSchema).max(100),
+})
+
+const SetDefaultGroupingSchema = z.object({
+  groupIds: z.array(IdSchema).max(GROUPING_GROUPS_MAX),
 })
 
 const LinkAccountSchema = z.object({
@@ -98,6 +109,23 @@ const workspaces = new Hono<ActorEnv>()
     const userId = parseIdParam(c, 'userId', 'member')
 
     await c.var.db.transaction().execute((trx) => removeWorkspaceMember(trx, c.var.actor, { workspaceId, userId }))
+
+    return c.body(null, 204)
+  })
+  .put('/:workspaceId/members/:userId/labels', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const userId = parseIdParam(c, 'userId', 'member')
+    const { labelIds } = await parseJson(c, SetLabelsSchema)
+
+    await c.var.db.transaction().execute((trx) => setPersonLabels(trx, c.var.actor, { workspaceId, userId, labelIds }))
+
+    return c.body(null, 204)
+  })
+  .put('/:workspaceId/default-grouping', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const { groupIds } = await parseJson(c, SetDefaultGroupingSchema)
+
+    await c.var.db.transaction().execute((trx) => setDefaultGrouping(trx, c.var.actor, { workspaceId, groupIds }))
 
     return c.body(null, 204)
   })
