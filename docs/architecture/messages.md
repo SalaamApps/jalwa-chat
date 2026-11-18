@@ -55,11 +55,11 @@ A message in a room with auto-delete is removed outright once its time passes, a
 
 `app.message_revision` keeps what edited, deleted and removed messages said, and which files they had, for the people who run the workspace. It never syncs.
 
-| Route                                         | Who                                         | What it returns                                                                                                           |
-| --------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `GET /workspaces/:id/archive?roomId=&before=` | `archive.read`: workspace admins and owners | 100 entries, newest first, deleted rooms included. Each has the reason: `edited`, `deleted`, `expired` or `room_deleted`. |
-| `GET /workspaces/:id/archive/files/:fileId`   | `archive.read`                              | A short-lived download URL for a file an archive entry of the workspace points at.                                        |
-| `PATCH /organisations/:id`                    | `organisation.edit`: owners                 | Sets `archiveRetentionDays`, from 30 to 3650. 365 by default.                                                             |
+| Route                                           | Who                                         | What it returns                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `GET /workspaces/:id/archive?roomId=&beforeId=` | `archive.read`: workspace admins and owners | 100 entries, newest first, deleted rooms included. Each has the reason: `edited`, `deleted`, `expired` or `room_deleted`. |
+| `GET /workspaces/:id/archive/files/:fileId`     | `archive.read`                              | A short-lived download URL for a file an archive entry of the workspace points at.                                        |
+| `PATCH /organisations/:id`                      | `organisation.edit`: owners                 | Sets `archiveRetentionDays`, from 30 to 3650. 365 by default.                                                             |
 
 Every hour, the `expire_archive` job removes entries older than their organisation's retention, and the files only they pointed at. See [Files](./files.md#deleting).
 

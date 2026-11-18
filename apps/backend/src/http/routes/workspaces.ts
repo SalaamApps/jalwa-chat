@@ -60,7 +60,7 @@ const SetDefaultGroupingSchema = z.object({
 
 const ArchiveQuerySchema = z.object({
   roomId: IdSchema.optional(),
-  before: z.coerce.date().optional(),
+  beforeId: IdSchema.optional(),
 })
 
 const LinkAccountSchema = z.object({
@@ -160,9 +160,9 @@ const workspaces = new Hono<ActorEnv>()
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
     const query = ArchiveQuerySchema.safeParse(c.req.query())
     if (!query.success) throw ValidationError.fromZodError(query.error)
-    const { roomId, before } = query.data
+    const { roomId, beforeId } = query.data
 
-    return c.json({ entries: await listArchive(c.var.db, c.var.actor, { workspaceId, roomId, before }) })
+    return c.json({ entries: await listArchive(c.var.db, c.var.actor, { workspaceId, roomId, beforeId }) })
   })
   .get('/:workspaceId/archive/files/:fileId', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

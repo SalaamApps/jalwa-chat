@@ -10,15 +10,16 @@ type ListArchive = {
   workspaceId: string
   // One room's, deleted rooms included. Leave out for every room of the workspace.
   roomId?: string
-  // The page before this time, newest first
-  before?: Date
+  // The page after this entry, newest first. Ids are uuidv7, so they sort by when they were made, and entries made in
+  // one transaction, such as a deleted room's, never share a place.
+  beforeId?: string
 }
 
 /**
  * What edited, deleted and removed messages said, for the people who run the workspace. Read over HTTP, never synced.
  * Kept for the organisation's retention.
  */
-const listArchive = async (db: DatabaseExecutor, actor: Actor, { workspaceId, roomId, before }: ListArchive) => {
+const listArchive = async (db: DatabaseExecutor, actor: Actor, { workspaceId, roomId, beforeId }: ListArchive) => {
   const workspace = await db
     .selectFrom('app.workspace')
     .select('organisation_id')
@@ -45,8 +46,8 @@ const listArchive = async (db: DatabaseExecutor, actor: Actor, { workspaceId, ro
     ])
     .where('app.room.workspace_id', '=', workspaceId)
     .$if(roomId !== undefined, (query) => query.where('app.message_revision.room_id', '=', roomId ?? ''))
-    .$if(before !== undefined, (query) => query.where('app.message_revision.created_at', '<', before ?? new Date()))
-    .orderBy('app.message_revision.created_at', 'desc')
+    .$if(beforeId !== undefined, (query) => query.where('app.message_revision.id', '<', beforeId ?? ''))
+    .orderBy('app.message_revision.id', 'desc')
     .limit(PAGE_SIZE)
     .execute()
 }

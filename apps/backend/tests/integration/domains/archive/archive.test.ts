@@ -146,4 +146,30 @@ describe('the archive', () => {
     expect(file.deleted_at).toBeNull()
     expect(await storage.findObjectSize(getStorageKey(organisation.id, fileId))).toBe(5)
   })
+
+  it('should page through entries made in one transaction, as a deleted room makes, without skipping any', async () => {
+    const { workspace, room, ownerActor, jane } = await setUp()
+    await testDatabase.db
+      .insertInto('app.message_revision')
+      .values(
+        Array.from({ length: 150 }, (_, index) => ({
+          message_id: crypto.randomUUID(),
+          room_id: room.id,
+          author_user_id: jane.userId,
+          content: `Message ${index}`,
+          reason: MessageRevisionReason.roomDeleted,
+          revised_by_user_id: null,
+        })),
+      )
+      .execute()
+
+    const first = await listArchive(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+    const second = await listArchive(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      beforeId: first.at(-1)?.id,
+    })
+
+    expect(first).toHaveLength(100)
+    expect(second).toHaveLength(51)
+  })
 })
