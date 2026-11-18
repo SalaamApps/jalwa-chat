@@ -1,10 +1,12 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
+import { WorkspaceRole, RoomRole } from '@jalwa/shared/roles'
 import { RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
-import type { Transaction } from 'kysely'
+import type { Kysely, Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
+import { up as dropTaskSenderRowsOfRoomAdmins } from '../../../../src/database/migrations/20261121090000_dropTaskSenderRowsOfRoomAdmins.ts'
 import type { Database } from '../../../../src/database/types.ts'
 import forwardMessage from '../../../../src/domains/forwarding/forwardMessage.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
@@ -13,12 +15,14 @@ import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
 import pinMessage from '../../../../src/domains/pins/pinMessage.ts'
 import setReaction from '../../../../src/domains/reactions/setReaction.ts'
 import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
+import openRoom from '../../../../src/domains/rooms/openRoom.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
 import createTodo from '../../../../src/domains/todos/createTodo.ts'
 import setTodoResponse from '../../../../src/domains/todos/setTodoResponse.ts'
 import setTodoReview from '../../../../src/domains/todos/setTodoReview.ts'
 import updateTodo from '../../../../src/domains/todos/updateTodo.ts'
+import setAdminsHoldAll from '../../../../src/domains/workspaces/setAdminsHoldAll.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import ForwardNotAllowedError from '../../../../src/errors/ForwardNotAllowedError.ts'
 import InvalidThreadError from '../../../../src/errors/InvalidThreadError.ts'
@@ -400,6 +404,55 @@ describe('who reads task threads', () => {
     ])
     expect(adminRooms).toEqual([{ user_id: tess.userId }])
     expect(senderRooms).toEqual([])
+  })
+
+  it('should give no sender row to an admin who opened the room and then sent a task in it as a member', async () => {
+    const { organisation, workspace, ownerActor, room, sendTask } = await setUp()
+    const { userId: adaId } = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+    await run((trx) => setAdminsHoldAll(trx, ownerActor, { workspaceId: workspace.id, holdAll: false }))
+    await run(async (trx) => openRoom(trx, await loadActor(trx, adaId), { roomId: room.id }))
+    await run((trx) => addRoomMembers(trx, ownerActor, { roomId: room.id, userIds: [adaId] }))
+
+    await sendTask(await loadActor(testDatabase.db, adaId))
+
+    const [adaRole, adminRooms, senderRooms] = await Promise.all([
+      testDatabase.db
+        .selectFrom('sync.room_member')
+        .select('role')
+        .where('room_id', '=', room.id)
+        .where('user_id', '=', adaId)
+        .executeTakeFirstOrThrow(),
+      testDatabase.db.selectFrom('sync.admin_room').select('user_id').where('room_id', '=', room.id).execute(),
+      testDatabase.db.selectFrom('sync.task_sender_room').select('user_id').where('room_id', '=', room.id).execute(),
+    ])
+    expect(adaRole.role).toBe(RoomRole.member)
+    expect(adminRooms).toContainEqual({ user_id: adaId })
+    expect(senderRooms).toEqual([])
+  })
+
+  it('should drop, in the migration, the sender rows of people who have an admin row for the room', async () => {
+    const { room, tess, sam, sendTask } = await setUp()
+    await sendTask(tess)
+    // Rows the projection wrote before it left out room admins, and one it still writes
+    await testDatabase.db
+      .insertInto('sync.task_sender_room')
+      .values(
+        [tess, sam].map((actor) => ({ user_id: actor.userId, room_id: room.id, workspace_id: room.workspace_id })),
+      )
+      .execute()
+
+    await dropTaskSenderRowsOfRoomAdmins(testDatabase.db as unknown as Kysely<unknown>)
+
+    const senderRooms = await testDatabase.db
+      .selectFrom('sync.task_sender_room')
+      .select('user_id')
+      .where('room_id', '=', room.id)
+      .execute()
+    expect(senderRooms).toEqual([{ user_id: sam.userId }])
   })
 
   it('should give a sender who is no longer a room admin a sender row, ended when they leave the room', async () => {

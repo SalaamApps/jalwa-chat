@@ -12,8 +12,8 @@ type AccessTable = 'sync.admin_room' | 'sync.task_sender_room'
  * Recomputes the rows that send task threads by room, within the scope:
  *
  * - admin_room, for each member whose room role reviews tasks, so they read every thread of the room
- * - task_sender_room, for each member who has sent a task in the room and is not one of those, such as a room admin
- *   since made a member, so they read their tasks' threads while there
+ * - task_sender_room, for each member who has sent a task in the room and has no admin_room row for it, such as a room
+ *   admin since made a member, so they read their tasks' threads while there
  *
  * People who run the workspace get neither while their devices hold every room, since the workspace's bucket carries
  * every thread. Where it limits that, an admin who opened a room gets its admin_room row. Writes only the difference.
@@ -60,14 +60,17 @@ const projectTaskAccess = async (trx: Transaction<Database>, scope: ProjectionSc
 
   const reviewerRoles = getRoomRolesAllowing('todo.review_any')
 
-  await writeDifference(trx, 'sync.admin_room', scope, {
-    // An admin who opened a room they have not joined reads its task replies too
-    desired: [...members.filter((member) => reviewerRoles.includes(member.role)), ...openers],
-  })
+  // An admin who opened a room they have not joined reads its task replies too
+  const adminRooms = [...members.filter((member) => reviewerRoles.includes(member.role)), ...openers]
+  const adminRoomKeys = new Set(adminRooms.map((row) => `${row.user_id}:${row.room_id}`))
+
+  await writeDifference(trx, 'sync.admin_room', scope, { desired: adminRooms })
   await writeDifference(trx, 'sync.task_sender_room', scope, {
-    // A room admin already reads every thread of the room, so a second bucket with the same rows would only use up
-    // the device's bucket limit
-    desired: members.filter((member) => member.has_sent_task && !reviewerRoles.includes(member.role)),
+    // Someone with the room's admin_room row already reads every thread of it, so a second bucket with the same rows
+    // would only use up the device's bucket limit
+    desired: members.filter(
+      (member) => member.has_sent_task && !adminRoomKeys.has(`${member.user_id}:${member.room_id}`),
+    ),
   })
 }
 

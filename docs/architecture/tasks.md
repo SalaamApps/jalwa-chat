@@ -59,11 +59,11 @@ Deleting a task's message deletes the task, who it asked, the responses and the 
 
 Room content leaves private replies out. Three streams send them, each keyed by a projected row:
 
-| Stream              | Keyed by                     | Projected row                                                                                             |
-| ------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `task_threads`      | The person and the workspace | `thread_reader`: one per workspace member, and one per linked account for its main account                |
-| `task_threads_sent` | The sender and the room      | `task_sender_room`: one per room someone has sent a task in, while they are a member and not a room admin |
-| `task_threads_run`  | The room                     | `admin_room`: one per room admin per room                                                                 |
+| Stream              | Keyed by                     | Projected row                                                                                                            |
+| ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `task_threads`      | The person and the workspace | `thread_reader`: one per workspace member, and one per linked account for its main account                               |
+| `task_threads_sent` | The sender and the room      | `task_sender_room`: one per room someone has sent a task in, while they are a member and have no `admin_room` row for it |
+| `task_threads_run`  | The room                     | `admin_room`: one per room admin per room                                                                                |
 
 People who run the workspace get every thread through `admin_content`, and have no `task_sender_room` or `admin_room` rows.
 
