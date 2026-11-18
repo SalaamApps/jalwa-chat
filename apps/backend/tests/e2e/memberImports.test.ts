@@ -111,6 +111,20 @@ describe('member CSV over HTTP', () => {
     ])
   })
 
+  it('should refuse a room name two rooms share, rather than pick one', async () => {
+    const { request, ownerToken, workspacePath } = await setUp('csv-twins')
+    await request('POST', `${workspacePath}/rooms`, { token: ownerToken, body: { name: 'year 7' } })
+    const csv = ['name,email,rooms', 'Jane,jane.twins@example.com,Year 7'].join('\n')
+
+    const response = await request('POST', `${workspacePath}/imports`, { token: ownerToken, body: { csv } })
+    const body = (await response.json()) as { error: { issues: { path: string; message: string }[] } }
+
+    expect(response.status).toBe(422)
+    expect(body.error.issues).toEqual([
+      { path: 'line 2', message: 'More than one room is called Year 7. Rename one first.' },
+    ])
+  })
+
   it('should wipe sign-in slips nobody read within a week of the import', async () => {
     const { ownerToken, workspacePath, request, runDueJobs } = await setUp('csv-slips')
     const csv = ['name,username', 'Kid One,kid.one'].join('\n')

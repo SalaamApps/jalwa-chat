@@ -148,7 +148,7 @@ An import takes the same columns, in any order, with `name` required, and up to 
 | `POST /workspaces/:id/imports`          | Starts the import and answers `202` with its id. A file with any problem is refused whole, naming each line. |
 | `GET /workspaces/:id/imports/:importId` | How far it has got, with each row's result.                                                                  |
 
-- A row with an email sends an invite. A row with a username makes a managed account. Labels and rooms are found by name, `;` between them.
+- A row with an email sends an invite. A row with a username makes a managed account. Labels and rooms are found by name, ignoring case, `;` between them. Names need not be unique, so a name two rooms or two labels share is a problem on that line, never a guess.
 - The `import_members` job does one row per transaction, saving each result with it, so a run that stops picks up at the next row and nothing holds the workspace.
 - Invites from an import do not count towards the daily invite limits of the workspace and the inviter. Instead a workspace can start 5 imports a day. The limit of 5 invites a day to one address still applies.
 - A row refused while importing, such as a username taken since the preview, is recorded with why, and the rest carry on. Each row acts as the admin who started it, as they can act then.

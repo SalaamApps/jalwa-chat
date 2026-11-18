@@ -102,10 +102,11 @@ const prepareMemberImport = async (
       .execute(),
   ])
 
-  const byName = (items: { id: string; name: string }[]) =>
-    new Map(items.map((item) => [item.name.trim().toLowerCase(), item.id]))
-  const labelIdByName = byName(labels)
-  const roomIdByName = byName(rooms)
+  // Names are not unique, so every match is kept and a name that matches two is a problem rather than a guess
+  const groupByName = (items: { id: string; name: string }[]) =>
+    Map.groupBy(items, (item) => item.name.trim().toLowerCase())
+  const labelsByName = groupByName(labels)
+  const roomsByName = groupByName(rooms)
   const takenUsernames = new Set(existing.flatMap((row) => (row.username ? [row.username] : [])))
   const memberEmails = new Set(existing.flatMap((row) => (row.email && row.workspace_member_id ? [row.email] : [])))
   const seen = new Set<string>()
@@ -157,13 +158,21 @@ const prepareMemberImport = async (
     }
 
     const labelNames = list('labels')
-    const labelIds = labelNames.flatMap((labelName) => labelIdByName.get(labelName.toLowerCase()) ?? [])
-    if (labelIds.length !== labelNames.length) problems.push('A label is not one for people here.')
+    const labelMatches = labelNames.map((labelName) => labelsByName.get(labelName.toLowerCase()) ?? [])
+    const labelIds = labelMatches.flatMap((matches) => (matches.length === 1 ? matches.map((label) => label.id) : []))
+    if (labelMatches.some((matches) => matches.length === 0)) problems.push('A label is not one for people here.')
+    for (const [index, matches] of labelMatches.entries()) {
+      if (matches.length > 1) problems.push(`More than one label is called ${labelNames[index]}. Rename one first.`)
+    }
     if (labelIds.length > 0 && !can(actor, 'label.manage', target)) problems.push('You cannot label people here.')
 
     const roomNames = list('rooms')
-    const roomIds = roomNames.flatMap((roomName) => roomIdByName.get(roomName.toLowerCase()) ?? [])
-    if (roomIds.length !== roomNames.length) problems.push('A room is not in this workspace.')
+    const roomMatches = roomNames.map((roomName) => roomsByName.get(roomName.toLowerCase()) ?? [])
+    const roomIds = roomMatches.flatMap((matches) => (matches.length === 1 ? matches.map((room) => room.id) : []))
+    if (roomMatches.some((matches) => matches.length === 0)) problems.push('A room is not in this workspace.')
+    for (const [index, matches] of roomMatches.entries()) {
+      if (matches.length > 1) problems.push(`More than one room is called ${roomNames[index]}. Rename one first.`)
+    }
     const roomsJoined = new Set([
       ...roomIds,
       ...labelRooms.filter((row) => labelIds.includes(row.label_id)).map((row) => row.room_id),
