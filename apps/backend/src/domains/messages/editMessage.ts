@@ -9,7 +9,7 @@ import EditedElsewhereError from '../../errors/EditedElsewhereError.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import MessageDeletedError from '../../errors/MessageDeletedError.ts'
 import recordMentions from '../mentions/recordMentions.ts'
-import projectRoomSummary from '../projections/projectRoomSummary.ts'
+import refreshSummaryText from '../projections/refreshSummaryText.ts'
 import assertCanPost from './assertCanPost.ts'
 import censorText from '../safety/censorText.ts'
 import loadBlockedWords from '../safety/loadBlockedWords.ts'
@@ -87,7 +87,7 @@ const editMessage = async (
     .where('message_id', '=', messageId)
     .executeTakeFirst()
   if (!isCopy) await recordMentions(trx, edited, findMentions(finalContent))
-  if (!edited.thread_id) await projectRoomSummary(trx, edited.room_id)
+  await refreshSummaryText(trx, edited)
 
   return edited
 }

@@ -49,7 +49,13 @@ const removeMessages = async (
   await trx.deleteFrom('sync.saved_message').where('message_id', 'in', messageIds).execute()
   await trx.deleteFrom('sync.message_forward').where('message_id', 'in', messageIds).execute()
   await trx.deleteFrom('sync.message').where('id', 'in', messageIds).execute()
-  for (const roomId of new Set(messages.map((message) => message.room_id))) await projectRoomSummary(trx, roomId)
+  // Only a room whose summary named a removed message needs it worked out again
+  const summarised = await trx
+    .selectFrom('sync.room_summary')
+    .select('room_id')
+    .where('last_message_id', 'in', messageIds)
+    .execute()
+  for (const { room_id: roomId } of summarised) await projectRoomSummary(trx, roomId)
 }
 
 export default removeMessages

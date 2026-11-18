@@ -3,6 +3,8 @@ import { sql, type Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
+import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
+import editMessage from '../../../../src/domains/messages/editMessage.ts'
 import openRoom from '../../../../src/domains/rooms/openRoom.ts'
 import setAdminsHoldAll from '../../../../src/domains/workspaces/setAdminsHoldAll.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
@@ -55,6 +57,12 @@ describe('limiting what admins hold', () => {
     expect(await summary()).toEqual({ last_message_id: message.id, last_content: 'Before' })
     const later = await postTestMessage(testDatabase.db, jane, { roomId: room.id, content: 'After' })
     expect(await summary()).toEqual({ last_message_id: later.id, last_content: 'After' })
+    await run((trx) =>
+      editMessage(trx, jane, { messageId: message.id, content: 'Old, edited', editedAt: new Date(), editBaseAt: null }),
+    )
+    expect(await summary()).toEqual({ last_message_id: later.id, last_content: 'After' })
+    await run((trx) => deleteMessage(trx, jane, { messageId: later.id }))
+    expect(await summary()).toEqual({ last_message_id: later.id, last_content: '' })
 
     await run((trx) => openRoom(trx, ada, { roomId: room.id }))
     expect((await readerRoomIds(ada.userId)).toSorted()).toEqual([joined.id, room.id].toSorted())

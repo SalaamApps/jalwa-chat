@@ -2,7 +2,7 @@ import { MessageRevisionReason } from '@jalwa/shared/messages'
 import type { Transaction } from 'kysely'
 
 import type { Database, Message } from '../../database/types.ts'
-import projectRoomSummary from '../projections/projectRoomSummary.ts'
+import refreshSummaryText from '../projections/refreshSummaryText.ts'
 import deleteMessageParts from './deleteMessageParts.ts'
 
 /**
@@ -41,7 +41,7 @@ const blankMessage = async (
     .where('id', '=', message.id)
     .returningAll()
     .executeTakeFirstOrThrow()
-  if (!message.thread_id) await projectRoomSummary(trx, message.room_id)
+  await refreshSummaryText(trx, blanked)
   return blanked
 }
 
