@@ -126,6 +126,29 @@ describe('projectRoomReceipts', () => {
     )
   })
 
+  it('should move every receipt whose cursor moved since', async () => {
+    const { room, jane, ownerActor, lastSeq, setCursor } = await setUp()
+    await setCursor(jane, 1)
+    await setCursor(ownerActor, 1)
+    await run((trx) => projectRoomReceipts(trx, { roomId: room.id }))
+    await setCursor(jane, lastSeq - 1, lastSeq)
+    await setCursor(ownerActor, lastSeq)
+
+    await run((trx) => projectRoomReceipts(trx, { roomId: room.id }))
+
+    const receipts = await testDatabase.db
+      .selectFrom('sync.room_receipt')
+      .select(['user_id', 'read_seq', 'received_seq'])
+      .where('room_id', '=', room.id)
+      .execute()
+    expect(receipts).toEqual(
+      expect.arrayContaining([
+        { user_id: jane.userId, read_seq: lastSeq - 1, received_seq: lastSeq },
+        { user_id: ownerActor.userId, read_seq: lastSeq, received_seq: lastSeq },
+      ]),
+    )
+  })
+
   it('should drop the receipt of someone who left', async () => {
     const { room, jane } = await setUp()
     await run((trx) => projectRoomReceipts(trx, { roomId: room.id }))
