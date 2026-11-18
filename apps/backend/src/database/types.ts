@@ -586,6 +586,22 @@ export type ViewTable = {
   updated_at: UpdatedAt
 }
 
+// A message its author wrote to go out later, with its text already censored. Posted with the same id at send_at.
+export type ScheduledMessageTable = {
+  id: string
+  room_id: string
+  workspace_id: string
+  user_id: string
+
+  content: string
+  reply_to_message_id: string | null
+  thread_id: string | null
+  send_at: Date
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+}
+
 export type PollTable = {
   id: string
   message_id: string
@@ -807,6 +823,7 @@ export type Database = {
   'app.stored_file': StoredFileTable
   'sync.attachment': AttachmentTable
   'sync.poll': PollTable
+  'sync.scheduled_message': ScheduledMessageTable
   'sync.label_group': LabelGroupTable
   'sync.label': LabelTable
   'app.person_label_setting': PersonLabelSettingTable

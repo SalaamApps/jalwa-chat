@@ -8,8 +8,9 @@ export const READ_ONLY_UPLOAD_GRACE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 export type CanOptions = {
   now?: Date
   // Uploads from devices get a grace period after an organisation becomes read-only, since they may have been
-  // written offline before it did. HTTP requests are only made online, so they get none.
-  via?: 'http' | 'upload'
+  // written offline before it did. HTTP requests are only made online, so they get none. A scheduled message still
+  // goes out, since its author wrote it while they could.
+  via?: 'http' | 'upload' | 'scheduled'
 }
 
 const roleAllows = (actions: readonly Action[], action: Action): boolean => actions.includes(action)
@@ -17,6 +18,7 @@ const roleAllows = (actions: readonly Action[], action: Action): boolean => acti
 const isOrganisationWritable = (organisation: ActorOrganisation, { now, via }: Required<CanOptions>): boolean => {
   if (!organisation.readOnlyAt) return true
   if (via === 'http') return false
+  if (via === 'scheduled') return true
   return now.getTime() < organisation.readOnlyAt.getTime() + READ_ONLY_UPLOAD_GRACE_MS
 }
 

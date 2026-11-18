@@ -202,6 +202,12 @@ describe('can', () => {
       expect(can(actor, 'room.create', WORKSPACE, { now: later, via: 'upload' })).toBe(false)
     })
 
+    it('should still send a scheduled message, whenever it falls due', () => {
+      const later = new Date(readOnlyAt.getTime() + 30 * ONE_DAY_MS)
+
+      expect(can(actor, 'message.post', ROOM, { now: later, via: 'scheduled' })).toBe(true)
+    })
+
     it('should still allow reading', () => {
       expect(can(actor, 'member.list', WORKSPACE, { now: NOW, via: 'http' })).toBe(true)
     })
