@@ -2,6 +2,7 @@ import type { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferenc
 import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import type { AttachmentKind, MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
 import type { RoomAudience, RoomKind, RoomMemberSource, RoomPostPermission } from '@jalwa/shared/rooms'
+import type { LabelAppliesTo, LabelAudience, LabelSelection, ViewSharedWith } from '@jalwa/shared/labels'
 import type { TodoReviewVerdict } from '@jalwa/shared/todos'
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely'
 
@@ -87,6 +88,8 @@ export type WorkspaceTable = {
 
   name: string
   time_zone: string
+  // Up to three label group ids the room list is grouped by, in order
+  default_grouping: ColumnType<string[], string | undefined, string>
 
   created_at: CreatedAt
   updated_at: UpdatedAt
@@ -105,6 +108,8 @@ export type WorkspaceMemberTable = {
   linked_to_user_id: string | null
   // Set for a guest
   expires_at: Date | null
+  // The workspace's default grouping, copied on so it reaches the person
+  default_grouping: ColumnType<string[], string | undefined, string>
 
   created_at: CreatedAt
   updated_at: UpdatedAt
@@ -169,6 +174,8 @@ export type RoomMemberSourceTable = {
   linked_user_id: string | null
   // The period this source gives the room from. Empty for a source that gives it in full.
   from_period_id: string | null
+  // For a label source, the label that brings the person into the room
+  label_id: string | null
   created_by_user_id: string | null
 
   created_at: CreatedAt
@@ -187,6 +194,8 @@ export type RoomMemberTable = {
   runs_workspace: Generated<boolean>
   name: string | null
   title: string | null
+  // Labels for everyone that show beside the person's name, in order
+  label_ids: ColumnType<string[], string | undefined, string>
 
   joined_at: Generated<Date>
   left_at: Date | null
@@ -236,6 +245,8 @@ export type UserRoomTable = {
   audience: RoomAudience
   allow_forwarding: Generated<boolean>
   joined: boolean
+  // The room's labels this person may see: labels for everyone, and for admins those for admins only too
+  label_ids: ColumnType<string[], string | undefined, string>
 }
 
 export type InviteTable = {
@@ -489,6 +500,92 @@ export type AdminRoomTable = {
   workspace_id: string
 }
 
+export type LabelGroupTable = {
+  id: Generated<string>
+  organisation_id: string
+  // Empty for a group of the whole organisation
+  workspace_id: string | null
+
+  applies_to: LabelAppliesTo
+  name: string
+  selection: LabelSelection
+  position: Generated<number>
+
+  created_at: CreatedAt
+  archived_at: Date | null
+}
+
+export type LabelTable = {
+  id: Generated<string>
+  organisation_id: string
+  // Empty for a label of the whole organisation
+  workspace_id: string | null
+  // Empty for a label that stands alone
+  group_id: string | null
+
+  applies_to: LabelAppliesTo
+  name: string
+  color: string | null
+  audience: LabelAudience
+  position: Generated<number>
+
+  created_at: CreatedAt
+  archived_at: Date | null
+}
+
+export type PersonLabelSettingTable = {
+  label_id: string
+
+  shown_beside_name: Generated<boolean>
+}
+
+export type RoomLabelTable = {
+  room_id: string
+  label_id: string
+}
+
+export type PersonLabelTable = {
+  organisation_id: string
+  user_id: string
+  label_id: string
+
+  created_at: CreatedAt
+}
+
+export type RoomPersonLabelTable = {
+  room_id: string
+  label_id: string
+
+  // Whether people who get the label read the room from when they get it, or in full
+  from_joining: Generated<boolean>
+  created_by_user_id: string | null
+
+  created_at: CreatedAt
+}
+
+export type AdminPersonLabelTable = {
+  id: Generated<string>
+  workspace_id: string
+  user_id: string
+  label_id: string
+}
+
+export type ViewTable = {
+  id: string
+  organisation_id: string
+  workspace_id: string | null
+  owner_user_id: string
+
+  shared_with: ViewSharedWith
+  name: string
+  filter: ColumnType<unknown, string, string>
+  group_by: ColumnType<unknown, string, string>
+  sort: ColumnType<unknown, string, string>
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+}
+
 export type PollTable = {
   id: string
   message_id: string
@@ -587,6 +684,9 @@ export type UserPreferenceTable = {
   language: string | null
   // Null uses the default quick row from the backend's config
   quick_reactions: ColumnType<string[] | null, string | null, string | null>
+  // The person's own room list grouping and the labels they keep as chips. Null uses the workspace's.
+  grouping_group_ids: ColumnType<string[] | null, string | null, string | null>
+  chip_label_ids: ColumnType<string[] | null, string | null, string | null>
 
   updated_at: Date
 }
@@ -707,6 +807,14 @@ export type Database = {
   'app.stored_file': StoredFileTable
   'sync.attachment': AttachmentTable
   'sync.poll': PollTable
+  'sync.label_group': LabelGroupTable
+  'sync.label': LabelTable
+  'app.person_label_setting': PersonLabelSettingTable
+  'app.room_label': RoomLabelTable
+  'app.person_label': PersonLabelTable
+  'app.room_person_label': RoomPersonLabelTable
+  'sync.admin_person_label': AdminPersonLabelTable
+  'sync.view': ViewTable
   'sync.todo': TodoTable
   'sync.todo_recipient': TodoRecipientTable
   'sync.todo_response': TodoResponseTable
@@ -740,3 +848,4 @@ export type RoomPeriod = Selectable<RoomPeriodTable>
 export type Invite = Selectable<InviteTable>
 export type Message = Selectable<MessageTable>
 export type Todo = Selectable<TodoTable>
+export type Label = Selectable<LabelTable>
