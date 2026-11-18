@@ -41,3 +41,6 @@ export const UPLOAD_PARK_AFTER_FAILURES = 5
 export const UPLOAD_PARK_AFTER_MS = 10 * 60 * 1000 // 10 mins
 export const WRITE_REJECTION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
 export const UPLOAD_ENTRIES_PER_USER = { limit: 5000, windowMs: 60 * 1000 } // 5,000 a minute
+
+// The longest a room's auto-delete can keep a message: a year
+export const ROOM_AUTO_DELETE_HOURS_MAX = 24 * 365

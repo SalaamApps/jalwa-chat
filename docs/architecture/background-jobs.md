@@ -42,12 +42,18 @@ The lanes take jobs separately, so a large import never holds back an email.
 
 Each kind is a file in `apps/backend/src/jobs/kinds` and is listed in `jobKinds.ts`. A kind has a name, a lane, a payload schema, a number of attempts, a lease, a backoff and a run function.
 
-| Kind                    | What it does                                                                                                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `send_email`            | Sends an email, such as an invite.                                                                                                                                       |
-| `project_room_receipts` | Brings a room's receipts in step with its read cursors, a few seconds after the first change.                                                                            |
-| `clean_up`              | Every hour, removes ended rate-limit windows, old sign-in codes, old finished invites, rejected writes older than 30 days, and uploads never attached, with their bytes. |
-| `end_guests`            | Every minute, takes guests whose end date has passed out of their workspace. See [Guests](./people.md#guests).                                                           |
+| Kind                      | What it does                                                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `send_email`              | Sends an email, such as an invite.                                                                                                                                       |
+| `project_room_receipts`   | Brings a room's receipts in step with its read cursors, a few seconds after the first change.                                                                            |
+| `clean_up`                | Every hour, removes ended rate-limit windows, old sign-in codes, old finished invites, rejected writes older than 30 days, and uploads never attached, with their bytes. |
+| `end_guests`              | Every minute, takes guests whose end date has passed out of their workspace. See [Guests](./people.md#guests).                                                           |
+| `move_members_to_period`  | Moves a room's member rows into its current history period after it changes.                                                                                             |
+| `refresh_label_copies`    | Rewrites the label ids copied onto member rows and room list entries after a label changes.                                                                              |
+| `send_scheduled_message`  | Posts a scheduled message when it falls due.                                                                                                                             |
+| `remove_expired_messages` | Every minute, archives and removes messages past their room's auto-delete time.                                                                                          |
+| `delete_due_rooms`        | Every minute, deletes rooms whose chosen day has come.                                                                                                                   |
+| `remove_room_content`     | Archives and removes a deleted room's messages in batches, then the rest of what it kept.                                                                                |
 
 Never remove a kind while jobs of it may be waiting. A job whose kind is missing fails.
 

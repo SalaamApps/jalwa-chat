@@ -19,6 +19,7 @@ import removeRoomMember from '../../domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../domains/rooms/setRoomAdmin.ts'
 import updateRoom from '../../domains/rooms/updateRoom.ts'
 import ValidationError from '../../errors/ValidationError.ts'
+import { ROOM_AUTO_DELETE_HOURS_MAX } from '../../limits.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
@@ -32,6 +33,8 @@ const UpdateRoomSchema = z.object({
   description: z.string().trim().max(1000).nullable().optional(),
   postPermission: z.enum(RoomPostPermission).optional(),
   allowForwarding: z.boolean().optional(),
+  autoDeleteHours: z.int().min(1).max(ROOM_AUTO_DELETE_HOURS_MAX).nullable().optional(),
+  deleteAt: z.coerce.date().nullable().optional(),
 })
 
 const SetRoomLabelsSchema = z.object({

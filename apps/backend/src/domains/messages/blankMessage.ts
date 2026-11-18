@@ -2,6 +2,7 @@ import { MessageRevisionReason } from '@jalwa/shared/messages'
 import type { Transaction } from 'kysely'
 
 import type { Database, Message } from '../../database/types.ts'
+import deleteMessageParts from './deleteMessageParts.ts'
 
 /**
  * Deletes a message the soft way: archives what it said and which files it had, removes everything that hangs from
@@ -31,20 +32,7 @@ const blankMessage = async (
     })
     .execute()
 
-  // Its files stay in storage while the archive points at them
-  await trx.deleteFrom('sync.message_reaction').where('message_id', '=', message.id).execute()
-  await trx.deleteFrom('sync.attachment').where('message_id', '=', message.id).execute()
-  await trx.deleteFrom('sync.poll').where('message_id', '=', message.id).execute()
-  await trx.deleteFrom('sync.message_pin').where('message_id', '=', message.id).execute()
-
-  // A task goes with everything about it. Its private replies stay, like any thread's.
-  const todo = await trx.selectFrom('sync.todo').select('id').where('message_id', '=', message.id).executeTakeFirst()
-  if (todo) {
-    await trx.deleteFrom('sync.todo_review').where('todo_id', '=', todo.id).execute()
-    await trx.deleteFrom('sync.todo_response').where('todo_id', '=', todo.id).execute()
-    await trx.deleteFrom('sync.todo_recipient').where('todo_id', '=', todo.id).execute()
-    await trx.deleteFrom('sync.todo').where('id', '=', todo.id).execute()
-  }
+  await deleteMessageParts(trx, [message.id])
 
   return trx
     .updateTable('sync.message')

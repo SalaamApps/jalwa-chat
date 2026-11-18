@@ -8,6 +8,7 @@ import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import assertCanAddPeople from './assertCanAddPeople.ts'
+import assertValidRoomDeletion from './assertValidRoomDeletion.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
 import grantRoomAccess from './grantRoomAccess.ts'
 
@@ -18,6 +19,8 @@ type CreateRoom = {
   postPermission: RoomPostPermission
   audience: RoomAudience
   memberUserIds?: string[]
+  autoDeleteHours?: number | null
+  deleteAt?: Date | null
 }
 
 /**
@@ -27,7 +30,16 @@ type CreateRoom = {
 const createRoom = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { workspaceId, name, description = null, postPermission, audience, memberUserIds = [] }: CreateRoom,
+  {
+    workspaceId,
+    name,
+    description = null,
+    postPermission,
+    audience,
+    memberUserIds = [],
+    autoDeleteHours = null,
+    deleteAt = null,
+  }: CreateRoom,
 ) => {
   const workspace = await trx
     .selectFrom('app.workspace')
@@ -40,6 +52,7 @@ const createRoom = async (
   const organisationId = workspace.organisation_id
   assertCan(actor, 'room.create', { type: 'workspace', organisationId, workspaceId })
   await assertCanAddPeople(trx, actor, { organisationId, workspaceId, userIds: memberUserIds })
+  assertValidRoomDeletion(RoomKind.room, { deleteAt })
 
   const room = await trx
     .insertInto('app.room')
@@ -51,6 +64,10 @@ const createRoom = async (
       description,
       post_permission: postPermission,
       audience,
+      auto_delete_hours: autoDeleteHours,
+      delete_at: deleteAt,
+      // Forwarding out of a room with auto-delete starts off
+      allow_forwarding: autoDeleteHours === null,
       created_by_user_id: actor.userId,
     })
     .returningAll()

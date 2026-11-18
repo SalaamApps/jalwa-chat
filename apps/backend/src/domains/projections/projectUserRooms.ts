@@ -16,6 +16,8 @@ type DesiredUserRoom = {
   post_permission: Database['app.room']['post_permission']
   audience: Database['app.room']['audience']
   allow_forwarding: boolean
+  auto_delete_hours: number | null
+  delete_at: Date | null
   joined: boolean
   label_ids: string[]
 }
@@ -27,6 +29,7 @@ const COPIED_COLUMNS = [
   'post_permission',
   'audience',
   'allow_forwarding',
+  'auto_delete_hours',
   'joined',
 ] as const
 
@@ -51,6 +54,8 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       'app.room.post_permission',
       'app.room.audience',
       'app.room.allow_forwarding',
+      'app.room.auto_delete_hours',
+      'app.room.delete_at',
       'app.room.support_user_id',
     ])
     .where('app.room.deleted_at', 'is', null)
@@ -139,6 +144,8 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       post_permission: room.post_permission,
       audience: room.audience,
       allow_forwarding: room.allow_forwarding,
+      auto_delete_hours: room.auto_delete_hours,
+      delete_at: room.delete_at,
       joined,
       label_ids: (labelsByRoomId.get(room.id) ?? [])
         .filter((label) => label.audience === LabelAudience.everyone || adminKeys.has(`${userId}:${room.workspace_id}`))
@@ -162,6 +169,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
     if (!current) return []
     const differs =
       COPIED_COLUMNS.some((column) => current[column] !== row[column]) ||
+      current.delete_at?.getTime() !== row.delete_at?.getTime() ||
       JSON.stringify(current.label_ids) !== JSON.stringify(row.label_ids)
     return differs ? [{ id: current.id, row }] : []
   })
@@ -186,6 +194,8 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
         post_permission: row.post_permission,
         audience: row.audience,
         allow_forwarding: row.allow_forwarding,
+        auto_delete_hours: row.auto_delete_hours,
+        delete_at: row.delete_at,
         joined: row.joined,
         label_ids: JSON.stringify(row.label_ids),
       })

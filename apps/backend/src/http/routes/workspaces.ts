@@ -15,7 +15,7 @@ import openSupportConversation from '../../domains/support/openSupportConversati
 import removeWorkspaceMember from '../../domains/members/removeWorkspaceMember.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
-import { EMAIL_MAX_LENGTH } from '../../limits.ts'
+import { EMAIL_MAX_LENGTH, ROOM_AUTO_DELETE_HOURS_MAX } from '../../limits.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
@@ -28,6 +28,8 @@ const CreateRoomSchema = z.object({
   postPermission: z.enum(RoomPostPermission).default(RoomPostPermission.everyone),
   audience: z.enum(RoomAudience).default(RoomAudience.selected),
   memberUserIds: z.array(IdSchema).max(500).default([]),
+  autoDeleteHours: z.int().min(1).max(ROOM_AUTO_DELETE_HOURS_MAX).nullable().optional(),
+  deleteAt: z.coerce.date().nullable().optional(),
 })
 
 const InviteMemberSchema = z.object({

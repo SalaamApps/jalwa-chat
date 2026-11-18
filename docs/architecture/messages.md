@@ -49,6 +49,8 @@ Deleting keeps the row and blanks its text, so what it said leaves every device,
 - The room's admins and the workspace's admins may delete anyone's. The audit log records it.
 - Deleting twice changes nothing.
 
+A message in a room with auto-delete is removed outright once its time passes, after it is archived. See [Auto-delete](./rooms-and-membership.md#auto-delete-and-rooms-that-delete-themselves).
+
 ## Room events
 
 `sync.room_event` holds lines such as "Jane joined" and "Jane left". The reconcile writes them when membership changes, in the same transaction and with the next seq. An admin added only because they posted gets no "joined" line. An app that meets an event type it does not know shows nothing for it.

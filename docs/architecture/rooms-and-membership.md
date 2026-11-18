@@ -71,6 +71,14 @@ Each row a room's streams send carries `room_period_id`: messages, room events, 
 - A thread reply lands in its root's period. Reactions, votes, pins, files and forwards take their message's period.
 - Someone who reads by period cannot react to, reply to, vote in or download a file from anything outside their periods. The backend answers as if the message were not there.
 
+## Auto-delete and rooms that delete themselves
+
+A room can keep each message for a set time, `autoDeleteHours`, from 1 hour to a year. A message posted while the setting is on gets an `expires_at`, so changing the setting applies to messages posted from then on. Every minute, the `remove_expired_messages` job archives each message past its time and removes its row outright, with its reactions, files, poll, pin, task and people's saves. Replies, threads and forwarded copies stay, and must allow for the message being gone. Turning auto-delete on also turns forwarding out of the room off, unless the same change turns it on.
+
+A room can also delete itself on a chosen day, `deleteAt`. Every minute, the `delete_due_rooms` job deletes each room whose day has come. Deleting a room takes it off every room list and device in one transaction: its sources, member rows, reader rows and room list entries all go. Then the `remove_room_content` job archives and removes its messages in batches of 500, and the rest of what is kept by room. Admins can still read what it said in the archive.
+
+A support conversation can have neither, since reports are copied into it. Both settings are copied onto each person's room list entry, so the app can say when messages and the room go.
+
 ## Projected tables
 
 Each reconcile also brings these tables in step for the people it touched:

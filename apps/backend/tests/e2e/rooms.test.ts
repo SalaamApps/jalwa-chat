@@ -107,4 +107,20 @@ describe('rooms over HTTP', () => {
 
     expect(response.status).toBe(404)
   })
+
+  it('should make a room with auto-delete and forwarding off, and set the day it deletes itself', async () => {
+    const { request, ownerToken, createRoom } = await setUp()
+    const { response, room } = await createRoom({ name: 'Trip', autoDeleteHours: 24 })
+    const deleteAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+
+    const updated = await request('PATCH', `/rooms/${room.id}`, { token: ownerToken, body: { deleteAt } })
+    const tooLong = await request('PATCH', `/rooms/${room.id}`, { token: ownerToken, body: { autoDeleteHours: 9000 } })
+
+    expect(response.status).toBe(201)
+    expect(updated.status).toBe(200)
+    expect(await updated.json()).toMatchObject({
+      room: { auto_delete_hours: 24, allow_forwarding: false, delete_at: deleteAt },
+    })
+    expect(tooLong.status).toBe(422)
+  })
 })

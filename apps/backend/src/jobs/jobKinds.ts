@@ -1,9 +1,12 @@
 import type { JobKind } from './JobKind.ts'
 import cleanUpJob from './kinds/cleanUpJob.ts'
+import deleteDueRoomsJob from './kinds/deleteDueRoomsJob.ts'
 import endGuestsJob from './kinds/endGuestsJob.ts'
 import moveMembersToPeriodJob from './kinds/moveMembersToPeriodJob.ts'
 import projectRoomReceiptsJob from './kinds/projectRoomReceiptsJob.ts'
 import refreshLabelCopiesJob from './kinds/refreshLabelCopiesJob.ts'
+import removeExpiredMessagesJob from './kinds/removeExpiredMessagesJob.ts'
+import removeRoomContentJob from './kinds/removeRoomContentJob.ts'
 import sendEmailJob from './kinds/sendEmailJob.ts'
 import sendScheduledMessageJob from './kinds/sendScheduledMessageJob.ts'
 
@@ -18,6 +21,9 @@ const JOB_KINDS = new Map<string, JobKind>(
     moveMembersToPeriodJob,
     refreshLabelCopiesJob,
     sendScheduledMessageJob,
+    removeExpiredMessagesJob,
+    deleteDueRoomsJob,
+    removeRoomContentJob,
   ].map((kind) => [kind.name, kind]),
 )
 

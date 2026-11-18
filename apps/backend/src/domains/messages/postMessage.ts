@@ -48,6 +48,8 @@ export type PostMessage = {
  * Every reply in a task's thread is private to one person the task asks, and must name them. It may be written by that
  * person, their main account, the sender or an admin. Any other message names nobody.
  */
+const HOUR_MS = 60 * 60 * 1000
+
 const postMessage = async (
   trx: Transaction<Database>,
   actor: Actor,
@@ -171,6 +173,7 @@ const postMessage = async (
       thread_id: threadId,
       client_created_at: writtenAt,
       created_at: receivedAt,
+      expires_at: room.auto_delete_hours ? new Date(receivedAt.getTime() + room.auto_delete_hours * HOUR_MS) : null,
     })
     .returningAll()
     .executeTakeFirstOrThrow()
