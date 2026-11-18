@@ -113,6 +113,8 @@ export type WorkspaceTable = {
   // As HH:MM in the workspace's time zone. Nothing but @important pushes to its members then.
   quiet_hours_start: string | null
   quiet_hours_end: string | null
+  // Off when admins' devices hold only the rooms they joined and opened, with a summary of the rest
+  admins_hold_all: Generated<boolean>
 
   created_at: CreatedAt
   updated_at: UpdatedAt
@@ -407,6 +409,13 @@ export type MemberImportTable = {
   created_at: CreatedAt
   finished_at: Date | null
   slips_read_at: Date | null
+}
+
+// An admin opening a room they have not joined, in a workspace that limits what admins hold
+export type RoomOpenedTable = {
+  user_id: string
+  room_id: string
+  last_opened_at: Generated<Date>
 }
 
 // When each person's last daily digest went out
@@ -981,6 +990,7 @@ export type Database = {
   'app.device': DeviceTable
   'app.digest_sent': DigestSentTable
   'app.member_import': MemberImportTable
+  'app.room_opened': RoomOpenedTable
   'app.blocked_word_list': BlockedWordListTable
   'sync.message_reaction': MessageReactionTable
   'app.file_upload': FileUploadTable
