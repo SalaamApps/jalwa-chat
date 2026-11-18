@@ -33,6 +33,9 @@ const COPIED_COLUMNS = [
   'joined',
 ] as const
 
+// Postgres takes at most 65,535 parameters in a statement
+const UPDATE_BATCH_SIZE = 1000
+
 /**
  * Recomputes people's room list entries within the scope. A person gets an entry for every room they are a member
  * of, joined, and for every room of a workspace they run, not joined unless they are a member. Support conversations
@@ -184,23 +187,34 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       .execute()
   }
 
+  // Rows that change together mostly get the same values, as when a room is renamed, so each set is one statement
+  const changesBySet = new Map<string, { row: DesiredUserRoom; ids: string[] }>()
   for (const { id, row } of changed) {
-    await trx
-      .updateTable('sync.user_room')
-      .set({
-        kind: row.kind,
-        name: row.name,
-        description: row.description,
-        post_permission: row.post_permission,
-        audience: row.audience,
-        allow_forwarding: row.allow_forwarding,
-        auto_delete_hours: row.auto_delete_hours,
-        delete_at: row.delete_at,
-        joined: row.joined,
-        label_ids: JSON.stringify(row.label_ids),
-      })
-      .where('id', '=', id)
-      .execute()
+    const key = JSON.stringify([...COPIED_COLUMNS.map((column) => row[column]), row.delete_at, row.label_ids])
+    const change = changesBySet.get(key) ?? { row, ids: [] }
+    change.ids.push(id)
+    changesBySet.set(key, change)
+  }
+
+  for (const { row, ids } of changesBySet.values()) {
+    for (let start = 0; start < ids.length; start += UPDATE_BATCH_SIZE) {
+      await trx
+        .updateTable('sync.user_room')
+        .set({
+          kind: row.kind,
+          name: row.name,
+          description: row.description,
+          post_permission: row.post_permission,
+          audience: row.audience,
+          allow_forwarding: row.allow_forwarding,
+          auto_delete_hours: row.auto_delete_hours,
+          delete_at: row.delete_at,
+          joined: row.joined,
+          label_ids: JSON.stringify(row.label_ids),
+        })
+        .where('id', 'in', ids.slice(start, start + UPDATE_BATCH_SIZE))
+        .execute()
+    }
   }
 }
 
