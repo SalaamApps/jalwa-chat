@@ -169,4 +169,45 @@ describe('the streams against PowerSync', () => {
     expect(ownerDevice.buckets).toBeLessThan(withThree.buckets + 5)
     console.log(`[BUCKETS] member of 3 rooms: ${String(withThree.buckets)}, owner: ${String(ownerDevice.buckets)}`)
   })
+
+  it("should send a room's receipts to its readers and to admins whose devices do not hold every room", async () => {
+    const { owner, workspace, join, createRoom, post } = await setUpWorkspace()
+    const [jane, sam, ada] = await Promise.all([join('jane'), join('sam'), join('ada', 'admin')])
+    await api('PUT', `/workspaces/${workspace.id}/admin-devices`, owner.token, { holdAll: false })
+    const roomId = await createRoom('Year 7', [jane.userId])
+    const news = (
+      await api<{ room: { id: string } }>('POST', `/workspaces/${workspace.id}/rooms`, owner.token, {
+        name: 'News',
+        postPermission: 'admins',
+        memberUserIds: [jane.userId, ada.userId],
+      })
+    ).room.id
+    await post(owner, roomId, 'Hello')
+    await post(owner, news, 'Term starts Monday')
+    await api('PUT', `/rooms/${roomId}/read-cursor`, jane.token, { readSeq: 1 })
+    await api('PUT', `/rooms/${news}/read-cursor`, jane.token, { readSeq: 1 })
+
+    const receiptsOf = async (person: Person, room: string) =>
+      (
+        await download(person.token, { subscriptions: [{ stream: 'room_receipts', parameters: { room_id: room } }] })
+      ).rows.get('room_receipt') ?? new Set<string>()
+    // The receipts job runs a few seconds after a cursor moves
+    let janeReceipts = new Set<string>()
+    for (let attempt = 0; attempt < 40 && janeReceipts.size === 0; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 250))
+      janeReceipts = await receiptsOf(jane, roomId)
+    }
+    const adaReader = await db
+      .selectFrom('sync.room_reader')
+      .select('sees_receipts')
+      .where('room_id', '=', news)
+      .where('user_id', '=', ada.userId)
+      .executeTakeFirstOrThrow()
+
+    expect(janeReceipts.size).toBeGreaterThan(0)
+    expect((await receiptsOf(sam, roomId)).size).toBe(0)
+    // Ada joined the broadcast as a member, so only running the workspace lets her see its receipts
+    expect(adaReader.sees_receipts).toBe(false)
+    expect((await receiptsOf(ada, news)).size).toBeGreaterThan(0)
+  })
 })

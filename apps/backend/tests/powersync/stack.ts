@@ -46,10 +46,13 @@ export const signIn = async (name: string) => {
 }
 
 /**
- * Connects to PowerSync as a device does and reads up to the first complete checkpoint: the ids of the rows it was
- * sent, by table, and how many buckets it holds.
+ * Connects to PowerSync as a device does, with any streams it subscribes to as well as the default ones, and reads up
+ * to the first complete checkpoint: the ids of the rows it was sent, by table, and how many buckets it holds.
  */
-export const download = async (sessionToken: string) => {
+export const download = async (
+  sessionToken: string,
+  { subscriptions = [] }: { subscriptions?: { stream: string; parameters: Record<string, string> }[] } = {},
+) => {
   const { token } = await api<{ token: string }>('GET', '/sync/token', sessionToken)
   const response = await fetch(`${POWERSYNC_URL}/sync/stream`, {
     method: 'POST',
@@ -61,7 +64,10 @@ export const download = async (sessionToken: string) => {
       binary_data: false,
       client_id: crypto.randomUUID(),
       parameters: {},
-      streams: { include_defaults: true, subscriptions: [] },
+      streams: {
+        include_defaults: true,
+        subscriptions: subscriptions.map((subscription) => ({ ...subscription, override_priority: null })),
+      },
     }),
   })
   if (!response.body) throw new Error('PowerSync sent no stream')
