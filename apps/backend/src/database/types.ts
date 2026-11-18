@@ -2,6 +2,7 @@ import type { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferenc
 import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import type { AttachmentKind, MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
 import type { RoomAudience, RoomKind, RoomMemberSource, RoomPostPermission } from '@jalwa/shared/rooms'
+import type { TodoReviewVerdict } from '@jalwa/shared/todos'
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely'
 
 // Table types for both schemas. `app` holds what never reaches a device, and `sync` holds what PowerSync replicates.
@@ -276,6 +277,9 @@ export type MessageTable = {
   workspace_id: string
   // The history period it belongs to, set by the backend. Empty until the room has periods.
   room_period_id: string | null
+  // In a task's private thread: whose thread it is, and who sent the task. Empty everywhere else.
+  thread_user_id: string | null
+  todo_sender_id: string | null
 
   seq: number
   week: string
@@ -335,6 +339,8 @@ export type MessageReactionTable = {
   room_id: string
   workspace_id: string
   room_period_id: string | null
+  thread_user_id: string | null
+  todo_sender_id: string | null
 
   week: string
   user_id: string
@@ -376,6 +382,8 @@ export type AttachmentTable = {
   room_id: string
   workspace_id: string
   room_period_id: string | null
+  thread_user_id: string | null
+  todo_sender_id: string | null
 
   week: string
   stored_file_id: string
@@ -394,6 +402,91 @@ export type AttachmentTable = {
 export type PollOption = {
   id: string
   text: string
+}
+
+export type TodoTable = {
+  id: string
+  message_id: string
+  room_id: string
+  workspace_id: string
+  room_period_id: string | null
+
+  week: string
+  sender_user_id: string
+  // The people it asks by name, or empty to ask everyone in the room
+  chosen_user_ids: ColumnType<string[] | null, string | null, string | null>
+  due_at: Date | null
+  closed_at: Date | null
+  closed_by_user_id: string | null
+
+  created_at: CreatedAt
+}
+
+// Who an open task asks: only people who can read its message. Written by projectTodoRecipients.
+export type TodoRecipientTable = {
+  id: Generated<string>
+  todo_id: string
+  room_id: string
+  workspace_id: string
+  room_period_id: string | null
+
+  week: string
+  user_id: string
+}
+
+// Someone saying they have done a task, private to their thread
+export type TodoResponseTable = {
+  id: string
+  todo_id: string
+  room_id: string
+  workspace_id: string
+
+  week: string
+  thread_user_id: string
+  todo_sender_id: string
+  responded_by_user_id: string
+
+  submitted_at: Date
+}
+
+// What the sender or an admin made of a response, private to the thread it is about
+export type TodoReviewTable = {
+  id: string
+  todo_id: string
+  room_id: string
+  workspace_id: string
+
+  week: string
+  thread_user_id: string
+  todo_sender_id: string
+  reviewed_by_user_id: string
+  verdict: TodoReviewVerdict
+
+  reviewed_at: Date
+}
+
+// One per person per workspace for their own task threads, and one per linked account for its main account
+export type ThreadReaderTable = {
+  id: Generated<string>
+  user_id: string
+  thread_user_id: string
+  workspace_id: string
+}
+
+// One per person per room they have sent a task in, while they are a member and do not run the workspace
+export type TaskSenderRoomTable = {
+  id: Generated<string>
+  user_id: string
+  room_id: string
+  workspace_id: string
+}
+
+// One per room admin per room, for room admins who do not run the workspace
+export type AdminRoomTable = {
+  id: Generated<string>
+  user_id: string
+  room_id: string
+  workspace_id: string
 }
 
 export type PollTable = {
@@ -614,6 +707,13 @@ export type Database = {
   'app.stored_file': StoredFileTable
   'sync.attachment': AttachmentTable
   'sync.poll': PollTable
+  'sync.todo': TodoTable
+  'sync.todo_recipient': TodoRecipientTable
+  'sync.todo_response': TodoResponseTable
+  'sync.todo_review': TodoReviewTable
+  'sync.thread_reader': ThreadReaderTable
+  'sync.task_sender_room': TaskSenderRoomTable
+  'sync.admin_room': AdminRoomTable
   'sync.poll_vote': PollVoteTable
   'sync.message_pin': MessagePinTable
   'sync.read_cursor': ReadCursorTable
@@ -639,3 +739,4 @@ export type Room = Selectable<RoomTable>
 export type RoomPeriod = Selectable<RoomPeriodTable>
 export type Invite = Selectable<InviteTable>
 export type Message = Selectable<MessageTable>
+export type Todo = Selectable<TodoTable>
