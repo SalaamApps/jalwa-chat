@@ -7,7 +7,8 @@ import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 
 /**
- * The People screen: everyone in a workspace, with what an admin needs to manage them. Read over HTTP when the screen
+ * The People screen: everyone in a workspace, with what an admin needs to manage them, and whether each will actually
+ * get messages. Read over HTTP when the screen
  * opens, never synced, so giving a role `member.list` changes no stream.
  */
 const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { workspaceId }: { workspaceId: string }) => {
@@ -22,7 +23,7 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
     throw new ForbiddenError()
   }
 
-  return db
+  const members = await db
     .selectFrom('sync.workspace_member')
     .innerJoin('app.user', 'app.user.id', 'sync.workspace_member.user_id')
     .innerJoin('sync.organisation_member', (join) =>
@@ -60,10 +61,46 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
             ]),
           )
           .as('label_ids'),
+      // Their installs of the app, from live sessions, for member health
+      (eb) =>
+        eb
+          .selectFrom('app.device')
+          .innerJoin('app.session', 'app.session.id', 'app.device.session_id')
+          .select(
+            sql<DeviceSummary>`json_build_object(
+              'devices', count(*),
+              'reachable', count(*) FILTER (WHERE app.device.push_token IS NOT NULL AND app.device.notifications_allowed),
+              'last_seen_at', max(app.device.last_seen_at),
+              'app_versions', coalesce(json_agg(DISTINCT app.device.app_version), '[]'::json)
+            )`.as('summary'),
+          )
+          .whereRef('app.device.user_id', '=', 'sync.workspace_member.user_id')
+          .where('app.session.revoked_at', 'is', null)
+          .as('devices'),
     ])
     .where('sync.workspace_member.workspace_id', '=', workspaceId)
     .orderBy('app.user.name')
     .execute()
+
+  return members.map(({ devices, ...member }) => ({ ...member, health: getMemberHealth(devices) }))
 }
 
 export default listWorkspaceMembers
+
+type DeviceSummary = { devices: number; reachable: number; last_seen_at: string | null; app_versions: string[] }
+
+const INACTIVE_AFTER_MS = 14 * 24 * 60 * 60 * 1000
+
+/**
+ * Whether a person will actually get messages: they have the app, a device that can be pushed to, and they have used
+ * it lately. The first that fails is the status, so the screen can say what to fix.
+ */
+const getMemberHealth = (summary: DeviceSummary | null) => {
+  const lastSeenAt = summary?.last_seen_at ? new Date(summary.last_seen_at) : null
+  const health = { lastSeenAt, appVersions: summary?.app_versions ?? [] }
+
+  if (!summary?.devices) return { status: 'no_app', ...health }
+  if (!summary.reachable) return { status: 'notifications_off', ...health }
+  if (!lastSeenAt || Date.now() - lastSeenAt.getTime() > INACTIVE_AFTER_MS) return { status: 'inactive', ...health }
+  return { status: 'ok', ...health }
+}

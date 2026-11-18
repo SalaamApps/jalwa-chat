@@ -120,3 +120,18 @@ Admin screens read over HTTP when they open. They are rarely needed offline. Sin
 | `GET /workspaces/:id/members`   | Roles with `member.list`: workspace admins              | Everyone in the workspace: name, email, role, guest end date, linked account, managed, username, status. |
 | `GET /workspaces/:id/invites`   | Roles with `member.invite`: workspace admins            | Pending invites.                                                                                         |
 | `GET /rooms/:id/member-sources` | Roles with `room.add_member`: workspace and room admins | Why each person is in the room: every source, who added it and when.                                     |
+
+## Member health
+
+The People screen shows whether each person will actually get messages, as `health` on each member from `GET /workspaces/:id/members`. It is read from their [devices](./push.md#devices) on live sessions:
+
+| `status`            | Means                                                        |
+| ------------------- | ------------------------------------------------------------ |
+| `no_app`            | No device has signed in                                      |
+| `notifications_off` | No device can be pushed to: permission off, or no push token |
+| `inactive`          | No device has opened the app in 14 days                      |
+| `ok`                | At least one device can be pushed to and was used lately     |
+
+It also carries `lastSeenAt` and the `appVersions` their devices run, so an admin can spot someone on an old version.
+
+Delivery receipts come from the same devices: the notification service extension on iPhone, and the app woken by a data message on Android, move the room's received cursor. See [Reading](./messages.md#reading).

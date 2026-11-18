@@ -98,4 +98,42 @@ describe('admin screens over HTTP', () => {
     expect(await ownerArchive.json()).toEqual({ entries: [] })
     expect(janeArchive.status).toBe(403)
   })
+
+  it('should show whether each member will get messages', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('health-owner@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token: ownerToken,
+        body: { name: 'School', handle: 'health-school', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const add = () =>
+      addTestMemberOverHttp({
+        signIn,
+        testDatabase,
+        organisationId: created.organisation.id,
+        workspaceId: created.workspace.id,
+      })
+    const jane = await add()
+    const sam = await add()
+    const device = { platform: 'android', appVersion: '1.0.0', timeZone: 'UTC', notificationsAllowed: true }
+    await request('PUT', `/devices/${crypto.randomUUID()}`, {
+      token: jane.token,
+      body: { ...device, pushToken: 'jane-token' },
+    })
+    await request('PUT', `/devices/${crypto.randomUUID()}`, {
+      token: sam.token,
+      body: { ...device, notificationsAllowed: false, pushToken: null },
+    })
+
+    const { members } = (await (
+      await request('GET', `/workspaces/${created.workspace.id}/members`, { token: ownerToken })
+    ).json()) as { members: { id: string; health: { status: string; appVersions: string[] } }[] }
+
+    const statusOf = (userId: string) => members.find((member) => member.id === userId)?.health
+    expect(statusOf(jane.userId)).toMatchObject({ status: 'ok', appVersions: ['1.0.0'] })
+    expect(statusOf(sam.userId)?.status).toBe('notifications_off')
+    expect(members.filter((member) => member.health.status === 'no_app')).toHaveLength(1)
+  })
 })
