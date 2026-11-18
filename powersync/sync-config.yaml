@@ -200,7 +200,7 @@ streams:
       - SELECT * FROM "sync"."todo_review" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
 
   # One row per room with its newest message, for an admin's room list once a workspace limits what admins hold. Empty
-  # until that is built, and here from the start so switching it on needs no config change.
+  # in workspaces that do not.
   admin_summary:
     auto_subscribe: true
     with:
