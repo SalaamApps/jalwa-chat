@@ -17,26 +17,52 @@ type ParsedQuery = { stream: string; table: string; columns: string[] }
 
 const SQL_WORDS = new Set(['and', 'or', 'in', 'is', 'not', 'null', 'true', 'false'])
 
-// Reads a query of the form the config uses: SELECT <* or columns> FROM "sync"."table" WHERE <filter>
-const parseQuery = (text: string, { stream, cteNames }: { stream: string; cteNames: string[] }): ParsedQuery => {
-  const match =
-    /^SELECT\s+(?<selected>.+?)\s+FROM\s+"(?<schema>\w+)"\."(?<table>\w+)"(?:\s+WHERE\s+(?<filter>.+))?$/is.exec(
-      text.trim(),
-    )
-  if (!match?.groups) throw new Error(`Cannot read the query in ${stream}: ${text}`)
-
-  const { selected = '', schema, table = '', filter = '' } = match.groups
-  if (schema !== 'sync') throw new Error(`${stream} reads ${schema}.${table}, outside the sync schema`)
-
-  const selectedColumns = selected === '*' ? [] : selected.split(',').map((column) => column.trim())
-  const filterColumns = (
+const readFilterWords = (filter: string, cteNames: readonly string[]) =>
+  (
     filter
       .replace(/'[^']*'/g, '')
       .replace(/\b(auth|subscription|connection)\.\w+\([^)]*\)/g, '')
-      .match(/\b[a-z_][a-z0-9_]*\b/gi) ?? []
+      .match(/\b[a-z_][a-z0-9_.]*\b/gi) ?? []
   ).filter((word) => !SQL_WORDS.has(word.toLowerCase()) && !cteNames.includes(word))
 
-  return { stream, table, columns: [...selectedColumns, ...filterColumns] }
+/**
+ * Reads a query of the forms the config uses, giving the columns it names in each table:
+ *
+ * - SELECT <* or columns> FROM "sync"."table" WHERE <filter>
+ * - SELECT a.* FROM "sync"."a" a, "sync"."b" b WHERE a.x = b.x AND ..., where every column is named with its table
+ */
+const parseQuery = (text: string, { stream, cteNames }: { stream: string; cteNames: string[] }): ParsedQuery[] => {
+  const match = /^SELECT\s+(?<selected>.+?)\s+FROM\s+(?<from>.+?)(?:\s+WHERE\s+(?<filter>.+))?$/is.exec(
+    text.trim().replace(/\s+/g, ' '),
+  )
+  if (!match?.groups) throw new Error(`Cannot read the query in ${stream}: ${text}`)
+
+  const { selected = '', from = '', filter = '' } = match.groups
+  const tables = from.split(',').map((part) => {
+    const table = /^\s*"(?<schema>\w+)"\."(?<name>\w+)"(?:\s+(?<alias>\w+))?\s*$/.exec(part)?.groups
+    if (!table?.name) throw new Error(`Cannot read the tables in ${stream}: ${from}`)
+    if (table.schema !== 'sync') {
+      throw new Error(`${stream} reads ${table.schema}.${table.name}, outside the sync schema`)
+    }
+    return { name: table.name, alias: table.alias ?? table.name }
+  })
+
+  const words = readFilterWords(filter, cteNames)
+  const [onlyTable] = tables
+  if (tables.length === 1 && onlyTable) {
+    const selectedColumns = selected === '*' ? [] : selected.split(',').map((column) => column.trim())
+    return [{ stream, table: onlyTable.name, columns: [...selectedColumns, ...words] }]
+  }
+
+  // In a join, every column is named with its table's alias
+  return tables.map((table) => ({
+    stream,
+    table: table.name,
+    columns: words.flatMap((word) => {
+      const [alias, column] = word.split('.')
+      return alias === table.alias && column ? [column] : []
+    }),
+  }))
 }
 
 const readSyncConfigQueries = async (): Promise<ParsedQuery[]> => {
@@ -48,10 +74,7 @@ const readSyncConfigQueries = async (): Promise<ParsedQuery[]> => {
     const cteNames = Object.keys(ctes)
     const queries = definition.queries ?? (definition.query ? [definition.query] : [])
 
-    return [
-      ...Object.values(ctes).map((text) => parseQuery(text, { stream, cteNames })),
-      ...queries.map((text) => parseQuery(text, { stream, cteNames })),
-    ]
+    return [...Object.values(ctes), ...queries].flatMap((text) => parseQuery(text, { stream, cteNames }))
   })
 }
 

@@ -36,7 +36,8 @@ streams:
       - SELECT * FROM "sync"."hidden_person" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."write_rejection" WHERE user_id = auth.user_id()
 
-  # Everything in each room the person reads, for members and room admins. Someone who reads a room in full gets one
+  # Everything in each room the person reads, for members and room admins. Private replies in a task's thread, with
+  # their files and reactions, are left out and come through the task thread streams. Someone who reads a room in full gets one
   # bucket for the room. Someone added from when they joined gets one bucket per history period they may read, and
   # the room's member rows ride its current period. People who run the workspace have neither and get the same rows
   # from admin_content.
@@ -47,27 +48,32 @@ streams:
       my_periods: SELECT room_period_id FROM "sync"."member_period" WHERE user_id = auth.user_id()
     queries:
       # In full: one bucket per room
-      - SELECT * FROM "sync"."message" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."message" WHERE room_id IN my_rooms AND thread_user_id IS NULL
       - SELECT * FROM "sync"."room_event" WHERE room_id IN my_rooms
-      - SELECT * FROM "sync"."attachment" WHERE room_id IN my_rooms
-      - SELECT * FROM "sync"."message_reaction" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."attachment" WHERE room_id IN my_rooms AND thread_user_id IS NULL
+      - SELECT * FROM "sync"."message_reaction" WHERE room_id IN my_rooms AND thread_user_id IS NULL
       - SELECT * FROM "sync"."poll" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."poll_vote" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."message_pin" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."message_forward" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."room_member" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."todo" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."todo_recipient" WHERE room_id IN my_rooms
       # From when they joined: one bucket per period
-      - SELECT * FROM "sync"."message" WHERE room_period_id IN my_periods
+      - SELECT * FROM "sync"."message" WHERE room_period_id IN my_periods AND thread_user_id IS NULL
       - SELECT * FROM "sync"."room_event" WHERE room_period_id IN my_periods
-      - SELECT * FROM "sync"."attachment" WHERE room_period_id IN my_periods
-      - SELECT * FROM "sync"."message_reaction" WHERE room_period_id IN my_periods
+      - SELECT * FROM "sync"."attachment" WHERE room_period_id IN my_periods AND thread_user_id IS NULL
+      - SELECT * FROM "sync"."message_reaction" WHERE room_period_id IN my_periods AND thread_user_id IS NULL
       - SELECT * FROM "sync"."poll" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."poll_vote" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."message_pin" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."message_forward" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."room_member" WHERE room_period_id IN my_periods
+      - SELECT * FROM "sync"."todo" WHERE room_period_id IN my_periods
+      - SELECT * FROM "sync"."todo_recipient" WHERE room_period_id IN my_periods
 
-  # Every room of each workspace the person runs, in one bucket per workspace, so nothing has to be opened first
+  # Every room of each workspace the person runs, in one bucket per workspace, so nothing has to be opened first. Task
+  # threads included.
   admin_content:
     auto_subscribe: true
     queries:
@@ -80,6 +86,64 @@ streams:
       - SELECT * FROM "sync"."message_pin" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."message_forward" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."room_member" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."todo" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."todo_recipient" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."todo_response" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."todo_review" WHERE workspace_id IN admin_workspaces
+
+  # Private replies in tasks' threads, with their files and reactions, and every response and review. A thread is
+  # private to the person it is about, their main account, the task's sender and admins. People who run the workspace
+  # get every thread through admin_content.
+
+  # The person's own threads, and a linked account's for its main account: one bucket per person per workspace, so
+  # they keep their own thread after leaving the room while they stay in the workspace
+  task_threads:
+    auto_subscribe: true
+    queries:
+      - >-
+        SELECT message.* FROM "sync"."message" message, "sync"."thread_reader" thread_reader
+        WHERE message.thread_user_id = thread_reader.thread_user_id AND message.workspace_id = thread_reader.workspace_id
+        AND thread_reader.user_id = auth.user_id()
+      - >-
+        SELECT attachment.* FROM "sync"."attachment" attachment, "sync"."thread_reader" thread_reader
+        WHERE attachment.thread_user_id = thread_reader.thread_user_id AND attachment.workspace_id = thread_reader.workspace_id
+        AND thread_reader.user_id = auth.user_id()
+      - >-
+        SELECT message_reaction.* FROM "sync"."message_reaction" message_reaction, "sync"."thread_reader" thread_reader
+        WHERE message_reaction.thread_user_id = thread_reader.thread_user_id AND message_reaction.workspace_id = thread_reader.workspace_id
+        AND thread_reader.user_id = auth.user_id()
+      - >-
+        SELECT todo_response.* FROM "sync"."todo_response" todo_response, "sync"."thread_reader" thread_reader
+        WHERE todo_response.thread_user_id = thread_reader.thread_user_id AND todo_response.workspace_id = thread_reader.workspace_id
+        AND thread_reader.user_id = auth.user_id()
+      - >-
+        SELECT todo_review.* FROM "sync"."todo_review" todo_review, "sync"."thread_reader" thread_reader
+        WHERE todo_review.thread_user_id = thread_reader.thread_user_id AND todo_review.workspace_id = thread_reader.workspace_id
+        AND thread_reader.user_id = auth.user_id()
+
+  # The threads of the tasks the person sent: one bucket per room they sent one in, while they are in it
+  task_threads_sent:
+    auto_subscribe: true
+    with:
+      sent_rooms: SELECT room_id FROM "sync"."task_sender_room" WHERE user_id = auth.user_id()
+    queries:
+      - SELECT * FROM "sync"."message" WHERE todo_sender_id = auth.user_id() AND room_id IN sent_rooms
+      - SELECT * FROM "sync"."attachment" WHERE todo_sender_id = auth.user_id() AND room_id IN sent_rooms
+      - SELECT * FROM "sync"."message_reaction" WHERE todo_sender_id = auth.user_id() AND room_id IN sent_rooms
+      - SELECT * FROM "sync"."todo_response" WHERE todo_sender_id = auth.user_id() AND room_id IN sent_rooms
+      - SELECT * FROM "sync"."todo_review" WHERE todo_sender_id = auth.user_id() AND room_id IN sent_rooms
+
+  # Every thread of each room the person is a room admin of: one bucket per room
+  task_threads_run:
+    auto_subscribe: true
+    with:
+      run_rooms: SELECT room_id FROM "sync"."admin_room" WHERE user_id = auth.user_id()
+    queries:
+      - SELECT * FROM "sync"."message" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
+      - SELECT * FROM "sync"."attachment" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
+      - SELECT * FROM "sync"."message_reaction" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
+      - SELECT * FROM "sync"."todo_response" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
+      - SELECT * FROM "sync"."todo_review" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
 
   # How far each member has read, while a room is open. The app subscribes with { room_id } and lets go when the room
   # closes. Readers who may see receipts get them, and so does anyone who runs the room's workspace.
