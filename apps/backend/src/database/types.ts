@@ -60,6 +60,8 @@ export type OrganisationTable = {
   handle: string
 
   read_only_at: Date | null
+  // How long the archive keeps what edited, deleted and removed messages said, and their files
+  archive_retention_days: Generated<number>
 
   created_at: CreatedAt
   updated_at: UpdatedAt
