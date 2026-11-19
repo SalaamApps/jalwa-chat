@@ -1,3 +1,4 @@
+import { useQuery } from '@powersync/react'
 import { useForm } from 'react-hook-form'
 
 import request from '../../api/request.ts'
@@ -17,6 +18,11 @@ const ProfileForm = () => {
     values: { name: me?.user.name ?? '', preferredName: me?.user.preferred_name ?? '', title: me?.user.title ?? '' },
   })
   const { run, busy, error } = useAction()
+  // A managed account's organisation sets its name, and the backend refuses a change from the account itself
+  const { data: managedRows } = useQuery<{ id: string }>(
+    'SELECT id FROM organisation_member WHERE user_id = ? AND managed = 1',
+    [me?.user.id ?? ''],
+  )
 
   const handleSave = handleSubmit(({ name, preferredName, title }) =>
     run(async () => {
@@ -27,6 +33,19 @@ const ProfileForm = () => {
       await reloadMe()
     }),
   )
+
+  if (managedRows.length > 0) {
+    return (
+      <div className='flex max-w-md flex-col gap-1'>
+        <p>
+          {me?.user.name}
+          {me?.user.preferred_name && <span className='text-zinc-600'>, goes by {me.user.preferred_name}</span>}
+          {me?.user.title && <span className='text-zinc-600'>, {me.user.title}</span>}
+        </p>
+        <p className='text-xs text-zinc-600'>Your organisation manages this account, so it sets your name and title.</p>
+      </div>
+    )
+  }
 
   return (
     <form className='flex max-w-md flex-col gap-3' onSubmit={handleSave}>
