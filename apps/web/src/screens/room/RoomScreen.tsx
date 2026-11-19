@@ -1,6 +1,7 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import can from '@jalwa/shared/permissions/can'
 import { RoomEventType } from '@jalwa/shared/messages'
+import { RoomAudience, RoomKind, RoomPostPermission } from '@jalwa/shared/rooms'
 import { usePowerSync, useQuery } from '@powersync/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -132,6 +133,14 @@ const RoomScreen = ({ roomId }: Props) => {
   const extras = useRoomExtras(roomId)
 
   const { data: rooms } = useQuery<RoomRow>('SELECT * FROM user_room WHERE room_id = ?', [roomId])
+  // An admin's room list never holds a support conversation, so they open it from the inbox's row
+  const { data: supportRooms } = useQuery<Omit<RoomRow, 'name'> & { support_user_id: string }>(
+    `SELECT room_id, workspace_id, ? AS organisation_id, '${RoomKind.support}' AS kind, user_id AS support_user_id,
+       NULL AS description, '${RoomPostPermission.everyone}' AS post_permission, '${RoomAudience.selected}' AS audience,
+       0 AS allow_forwarding, NULL AS auto_delete_hours, NULL AS delete_at, 1 AS joined, NULL AS label_ids
+     FROM support_conversation WHERE room_id = ?`,
+    [workspace.organisation_id, roomId],
+  )
   const { data: members } = useQuery<MemberRow>(
     'SELECT user_id, name, title, role, runs_workspace, label_ids FROM room_member WHERE room_id = ? AND left_at IS NULL ORDER BY name',
     [roomId],
@@ -149,7 +158,13 @@ const RoomScreen = ({ roomId }: Props) => {
   )
   useMarkRead(roomId, null, messages)
 
-  const room = rooms[0]
+  const supportRoom = supportRooms[0]
+  const room = useMemo(
+    () =>
+      rooms[0] ??
+      (supportRoom && { ...supportRoom, name: `${nameOf(supportRoom.support_user_id)} messaged the admins` }),
+    [rooms, supportRoom, nameOf],
+  )
   const isJoined = room ? Boolean(room.joined) : undefined
 
   // An admin whose devices do not hold every room brings this one onto them while they read it. Elsewhere it changes
