@@ -135,6 +135,7 @@ const LabelItem = ({
   onRename,
   onMove,
   onArchive,
+  onDelete,
 }: {
   label: LabelOption
   groups: GroupRow[]
@@ -142,6 +143,7 @@ const LabelItem = ({
   onRename: (name: string) => void
   onMove: (groupId: string | null) => void
   onArchive: () => void
+  onDelete: () => void
 }) => {
   // A label moves only to a group for the same kind of thing that belongs where it does
   const destinations = groups.filter(
@@ -189,6 +191,15 @@ const LabelItem = ({
           </Button>
           <Button variant='ghost' onClick={onArchive}>
             {label.archived_at ? 'Restore' : 'Archive'}
+          </Button>
+          {/* The backend refuses a label still in use, and says why */}
+          <Button
+            variant='ghost'
+            onClick={() => {
+              if (window.confirm(`Delete ${label.name}?`)) onDelete()
+            }}
+          >
+            Delete
           </Button>
         </>
       )}
@@ -241,6 +252,8 @@ const LabelsTab = () => {
   ) => run(() => request(`/labels/${labelId}`, { method: 'PATCH', body: changes }))
   const handleUpdateGroup = (groupId: string, changes: { name?: string; archived?: boolean }) =>
     run(() => request(`/labels/groups/${groupId}`, { method: 'PATCH', body: changes }))
+  const handleDeleteLabel = (labelId: string) => run(() => request(`/labels/${labelId}`, { method: 'DELETE' }))
+  const handleDeleteGroup = (groupId: string) => run(() => request(`/labels/groups/${groupId}`, { method: 'DELETE' }))
   const handleDefaultGrouping = (groupId: string) =>
     run(() =>
       request(`/workspaces/${workspace.id}/default-grouping`, {
@@ -259,6 +272,7 @@ const LabelsTab = () => {
         onRename={(name) => void handleUpdateLabel(label.id, { name })}
         onMove={(groupId) => void handleUpdateLabel(label.id, { groupId })}
         onArchive={() => void handleUpdateLabel(label.id, { archived: !label.archived_at })}
+        onDelete={() => void handleDeleteLabel(label.id)}
       />
     ))
 
@@ -319,6 +333,16 @@ const LabelsTab = () => {
                   >
                     {group.archived_at ? 'Restore' : 'Archive'}
                   </Button>
+                  {groupLabels.length === 0 && (
+                    <Button
+                      variant='ghost'
+                      onClick={() => {
+                        if (window.confirm(`Delete ${group.name}?`)) void handleDeleteGroup(group.id)
+                      }}
+                    >
+                      Delete
+                    </Button>
+                  )}
                 </div>
               )
             }
