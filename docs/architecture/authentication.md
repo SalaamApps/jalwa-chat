@@ -77,6 +77,12 @@ Two cases are refused:
 - A managed account belongs to its organisation. It gets `403` with the code `managed_account`: "Your organisation manages this account. Ask an admin to delete it."
 - The last owner of an organisation gets `409` with the code `last_owner`: "Make someone else an owner first." Owners are admins of every workspace, so this also keeps every workspace with an admin.
 
+## Changing a name
+
+`PUT /me/profile` with `{ "name": "Samira Khan", "preferredName": "Sam", "title": "Nurse" }` changes what the signed-in account goes by. Each field is optional, and `preferredName` or `title` set to `null` clears it. The person's profile row and their member rows in every room change at once, so others see the new name. Forwarded copies keep the name they were sent with.
+
+A managed account gets `403` with the code `managed_account`, since its organisation sets its name.
+
 ## Changing an email address
 
 Someone signed in with email moves their account to a new address in two steps, with the same kind of code that signs people in:

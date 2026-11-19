@@ -7,6 +7,7 @@ import { z } from 'zod'
 import changeEmail from '../../domains/accounts/changeEmail.ts'
 import deleteAccount from '../../domains/accounts/deleteAccount.ts'
 import requestSignInCode from '../../domains/accounts/requestSignInCode.ts'
+import updateProfile from '../../domains/accounts/updateProfile.ts'
 import findPendingInvites from '../../domains/members/findPendingInvites.ts'
 import setUserPreference from '../../domains/preferences/setUserPreference.ts'
 import parseJson from '../parseJson.ts'
@@ -15,9 +16,15 @@ import NotFoundError from '../../errors/NotFoundError.ts'
 import { EMAIL_MAX_LENGTH, SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import requireSession, { type SessionEnv } from '../requireSession.ts'
+import { NameSchema } from '../validators.ts'
 
 const EmailSchema = z.object({ email: z.email().max(EMAIL_MAX_LENGTH) })
 const ChangeEmailSchema = EmailSchema.extend({ code: z.string().trim().min(1).max(20) })
+const UpdateProfileSchema = z.object({
+  name: NameSchema.optional(),
+  preferredName: NameSchema.nullable().optional(),
+  title: NameSchema.nullable().optional(),
+})
 
 const me = new Hono<SessionEnv>().use(requireSession)
 
@@ -90,6 +97,14 @@ me.put('/preference', requireActor, async (c) => {
   const id = makeKeyedId('user_preference', c.var.actor.userId)
 
   await c.var.db.transaction().execute((trx) => setUserPreference(trx, c.var.actor, { id, changes, updatedAt }))
+
+  return c.body(null, 204)
+})
+
+me.put('/profile', async (c) => {
+  const changes = await parseJson(c, UpdateProfileSchema)
+
+  await c.var.db.transaction().execute((trx) => updateProfile(trx, c.var.session.userId, changes))
 
   return c.body(null, 204)
 })
