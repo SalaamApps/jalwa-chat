@@ -4,6 +4,8 @@ import { z } from 'zod'
 
 import createLabel from '../../domains/labels/createLabel.ts'
 import createLabelGroup from '../../domains/labels/createLabelGroup.ts'
+import deleteLabel from '../../domains/labels/deleteLabel.ts'
+import deleteLabelGroup from '../../domains/labels/deleteLabelGroup.ts'
 import updateLabel from '../../domains/labels/updateLabel.ts'
 import updateLabelGroup from '../../domains/labels/updateLabelGroup.ts'
 import parseIdParam from '../parseIdParam.ts'
@@ -73,6 +75,13 @@ const labels = new Hono<ActorEnv>()
 
     return c.json({ group })
   })
+  .delete('/groups/:groupId', async (c) => {
+    const groupId = parseIdParam(c, 'groupId', 'label_group')
+
+    await c.var.db.transaction().execute((trx) => deleteLabelGroup(trx, c.var.actor, { groupId }))
+
+    return c.body(null, 204)
+  })
   .post('/', async (c) => {
     const input = await parseJson(c, CreateLabelSchema)
 
@@ -87,6 +96,13 @@ const labels = new Hono<ActorEnv>()
     const label = await c.var.db.transaction().execute((trx) => updateLabel(trx, c.var.actor, { labelId, ...changes }))
 
     return c.json({ label })
+  })
+  .delete('/:labelId', async (c) => {
+    const labelId = parseIdParam(c, 'labelId', 'label')
+
+    await c.var.db.transaction().execute((trx) => deleteLabel(trx, c.var.actor, { labelId }))
+
+    return c.body(null, 204)
   })
 
 export default labels

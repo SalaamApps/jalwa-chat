@@ -66,4 +66,44 @@ describe('labels over HTTP', () => {
     }
     expect(members.find((member) => member.id === user.id)?.label_ids).toEqual([teacher.label.id])
   })
+
+  it('should delete an unused label and an empty group, and answer 409 for ones in use', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('label-deletes@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token,
+        body: { name: 'School', handle: 'label-deletes', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const organisationId = created.organisation.id
+    const { room } = (await (
+      await request('POST', `/workspaces/${created.workspace.id}/rooms`, { token, body: { name: 'Year 7' } })
+    ).json()) as { room: { id: string } }
+    const { group } = (await (
+      await request('POST', '/labels/groups', {
+        token,
+        body: { organisationId, appliesTo: 'rooms', name: 'Branch', selection: 'many' },
+      })
+    ).json()) as { group: { id: string } }
+    const makeLabel = async (name: string) =>
+      (
+        (await (
+          await request('POST', '/labels', {
+            token,
+            body: { organisationId, groupId: group.id, appliesTo: 'rooms', name },
+          })
+        ).json()) as { label: { id: string } }
+      ).label
+    const used = await makeLabel('North')
+    const unused = await makeLabel('Nrth')
+    await request('PUT', `/rooms/${room.id}/labels`, { token, body: { labelIds: [used.id] } })
+
+    expect((await request('DELETE', `/labels/${used.id}`, { token })).status).toBe(409)
+    expect((await request('DELETE', `/labels/${unused.id}`, { token })).status).toBe(204)
+    expect((await request('DELETE', `/labels/groups/${group.id}`, { token })).status).toBe(409)
+    await request('PUT', `/rooms/${room.id}/labels`, { token, body: { labelIds: [] } })
+    expect((await request('DELETE', `/labels/${used.id}`, { token })).status).toBe(204)
+    expect((await request('DELETE', `/labels/groups/${group.id}`, { token })).status).toBe(204)
+  })
 })

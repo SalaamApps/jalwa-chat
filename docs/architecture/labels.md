@@ -21,6 +21,8 @@ A label for admins only never reaches a member's device, so it can hold somethin
 
 Archiving a label takes it off lists and pickers and keeps everything it fills.
 
+`DELETE /labels/:id` deletes a label nothing uses, such as one made by mistake: on nobody, on no room, filling no room, and given by no pending invite. Anything else is refused with `409 label_in_use`, since deleting it would change who is in which room, and archiving is the way to retire it. `DELETE /labels/groups/:id` deletes a group that holds no labels, archived ones included, and that no workspace groups its room list by, or answers `409 label_group_in_use`. People's own groupings and chips may still name a deleted label or group, and apps leave out ids they do not hold.
+
 ## Labels on rooms
 
 `PUT /rooms/:id/labels` sets a room's labels, in `app.room_label`. Workspace admins may use any label, and a room's own admins those for everyone (`room.label`). A room admin's change keeps the labels for admins only that the room already has, since they cannot see them.

@@ -9,6 +9,8 @@ import type { Database } from '../../../../src/database/types.ts'
 import addRoomPersonLabel from '../../../../src/domains/labels/addRoomPersonLabel.ts'
 import createLabel, { type CreateLabel } from '../../../../src/domains/labels/createLabel.ts'
 import createLabelGroup from '../../../../src/domains/labels/createLabelGroup.ts'
+import deleteLabel from '../../../../src/domains/labels/deleteLabel.ts'
+import deleteLabelGroup from '../../../../src/domains/labels/deleteLabelGroup.ts'
 import refreshLabelCopies from '../../../../src/domains/labels/refreshLabelCopies.ts'
 import removeRoomPersonLabel from '../../../../src/domains/labels/removeRoomPersonLabel.ts'
 import setDefaultGrouping from '../../../../src/domains/labels/setDefaultGrouping.ts'
@@ -16,11 +18,15 @@ import setPersonLabels from '../../../../src/domains/labels/setPersonLabels.ts'
 import setRoomLabels from '../../../../src/domains/labels/setRoomLabels.ts'
 import updateLabel from '../../../../src/domains/labels/updateLabel.ts'
 import updateLabelGroup from '../../../../src/domains/labels/updateLabelGroup.ts'
+import inviteMember from '../../../../src/domains/members/inviteMember.ts'
 import joinWorkspace from '../../../../src/domains/members/joinWorkspace.ts'
+import revokeInvite from '../../../../src/domains/members/revokeInvite.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
 import createWorkspace from '../../../../src/domains/workspaces/createWorkspace.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
+import LabelGroupInUseError from '../../../../src/errors/LabelGroupInUseError.ts'
+import LabelInUseError from '../../../../src/errors/LabelInUseError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import RoomMembershipLockedError from '../../../../src/errors/RoomMembershipLockedError.ts'
 import ValidationError from '../../../../src/errors/ValidationError.ts'
@@ -179,6 +185,86 @@ describe('moving labels', () => {
     await expect(run((trx) => updateLabel(trx, ada, { labelId: teacher.id, groupId: archived.id }))).rejects.toThrow(
       NotFoundError,
     )
+  })
+})
+
+describe('deleting labels and groups', () => {
+  it('should delete a label nothing uses', async () => {
+    const { ada, makeLabel } = await setUp()
+    const typo = await makeLabel(ada, { name: 'Teahcer', appliesTo: LabelAppliesTo.people, shownBesideName: true })
+
+    await run((trx) => deleteLabel(trx, ada, { labelId: typo.id }))
+
+    const row = await testDatabase.db.selectFrom('sync.label').select('id').where('id', '=', typo.id).executeTakeFirst()
+    expect(row).toBeUndefined()
+  })
+
+  it('should refuse a label on a person, on a room, or filling a room', async () => {
+    const { workspace, room, ada, jane, makeLabel } = await setUp()
+    const onPerson = await makeLabel(ada, { name: 'Teacher', appliesTo: LabelAppliesTo.people })
+    const onRoom = await makeLabel(ada, { name: 'North', appliesTo: LabelAppliesTo.rooms })
+    const filling = await makeLabel(ada, { name: 'Choir', appliesTo: LabelAppliesTo.people })
+    await run((trx) =>
+      setPersonLabels(trx, ada, { workspaceId: workspace.id, userId: jane.userId, labelIds: [onPerson.id] }),
+    )
+    await run((trx) => setRoomLabels(trx, ada, { roomId: room.id, labelIds: [onRoom.id] }))
+    await run((trx) => addRoomPersonLabel(trx, ada, { roomId: room.id, labelId: filling.id }))
+
+    for (const label of [onPerson, onRoom, filling]) {
+      await expect(run((trx) => deleteLabel(trx, ada, { labelId: label.id }))).rejects.toThrow(LabelInUseError)
+    }
+  })
+
+  it('should refuse a label a pending invite gives, and delete it once the invite is withdrawn', async () => {
+    const { workspace, ada, makeLabel } = await setUp()
+    const label = await makeLabel(ada, { name: 'Year 7', appliesTo: LabelAppliesTo.people })
+    const invite = await run((trx) =>
+      inviteMember(trx, ada, {
+        workspaceId: workspace.id,
+        email: 'newcomer@example.com',
+        role: WorkspaceRole.member,
+        labelIds: [label.id],
+      }),
+    )
+
+    await expect(run((trx) => deleteLabel(trx, ada, { labelId: label.id }))).rejects.toThrow(LabelInUseError)
+    await run((trx) => revokeInvite(trx, ada, { inviteId: invite.id }))
+    await run((trx) => deleteLabel(trx, ada, { labelId: label.id }))
+  })
+
+  it('should delete only an empty group that no room list is grouped by', async () => {
+    const { organisation, workspace, ada, makeLabel } = await setUp()
+    const makeGroup = (name: string) =>
+      run((trx) =>
+        createLabelGroup(trx, ada, {
+          organisationId: organisation.id,
+          workspaceId: workspace.id,
+          appliesTo: LabelAppliesTo.rooms,
+          name,
+          selection: LabelSelection.many,
+        }),
+      )
+    const holding = await makeGroup('Branch')
+    const grouping = await makeGroup('Phase')
+    const empty = await makeGroup('Spare')
+    const archived = await makeLabel(ada, { name: 'North', appliesTo: LabelAppliesTo.rooms, groupId: holding.id })
+    await run((trx) => updateLabel(trx, ada, { labelId: archived.id, archived: true }))
+    await run((trx) => setDefaultGrouping(trx, ada, { workspaceId: workspace.id, groupIds: [grouping.id] }))
+
+    await expect(run((trx) => deleteLabelGroup(trx, ada, { groupId: holding.id }))).rejects.toThrow(
+      LabelGroupInUseError,
+    )
+    await expect(run((trx) => deleteLabelGroup(trx, ada, { groupId: grouping.id }))).rejects.toThrow(
+      LabelGroupInUseError,
+    )
+    await run((trx) => deleteLabelGroup(trx, ada, { groupId: empty.id }))
+  })
+
+  it('should refuse someone who cannot manage the labels', async () => {
+    const { ada, jane, makeLabel } = await setUp()
+    const label = await makeLabel(ada, { name: 'Teacher', appliesTo: LabelAppliesTo.people })
+
+    await expect(run((trx) => deleteLabel(trx, jane, { labelId: label.id }))).rejects.toThrow(ForbiddenError)
   })
 })
 
