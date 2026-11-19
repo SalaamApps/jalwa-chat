@@ -44,6 +44,7 @@ const CreateLabelSchema = z.object({
 })
 
 const UpdateLabelSchema = z.object({
+  groupId: IdSchema.nullable().optional(),
   name: NameSchema.optional(),
   color: ColorSchema.nullable().optional(),
   audience: z.enum(LabelAudience).optional(),

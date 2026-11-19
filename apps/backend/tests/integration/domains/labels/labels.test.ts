@@ -15,11 +15,13 @@ import setDefaultGrouping from '../../../../src/domains/labels/setDefaultGroupin
 import setPersonLabels from '../../../../src/domains/labels/setPersonLabels.ts'
 import setRoomLabels from '../../../../src/domains/labels/setRoomLabels.ts'
 import updateLabel from '../../../../src/domains/labels/updateLabel.ts'
+import updateLabelGroup from '../../../../src/domains/labels/updateLabelGroup.ts'
 import joinWorkspace from '../../../../src/domains/members/joinWorkspace.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
 import createWorkspace from '../../../../src/domains/workspaces/createWorkspace.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
+import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import RoomMembershipLockedError from '../../../../src/errors/RoomMembershipLockedError.ts'
 import ValidationError from '../../../../src/errors/ValidationError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
@@ -119,6 +121,64 @@ describe('making labels', () => {
     await expect(
       makeLabel(ada, { name: 'North', appliesTo: LabelAppliesTo.people, groupId: group.id }),
     ).rejects.toThrow(ValidationError)
+  })
+})
+
+describe('moving labels', () => {
+  it('should move a label into a group and out, bringing the order of its copies in step', async () => {
+    const { organisation, workspace, room, ada, jane, makeLabel } = await setUp()
+    const teacher = await makeLabel(ada, { name: 'Teacher', appliesTo: LabelAppliesTo.people, shownBesideName: true })
+    const prefect = await makeLabel(ada, { name: 'Prefect', appliesTo: LabelAppliesTo.people, shownBesideName: true })
+    const role = await run((trx) =>
+      createLabelGroup(trx, ada, {
+        organisationId: organisation.id,
+        workspaceId: workspace.id,
+        appliesTo: LabelAppliesTo.people,
+        name: 'Role',
+        selection: LabelSelection.many,
+      }),
+    )
+    await run((trx) =>
+      setPersonLabels(trx, ada, { workspaceId: workspace.id, userId: jane.userId, labelIds: [teacher.id, prefect.id] }),
+    )
+    expect((await readMember(room.id, jane.userId))?.label_ids).toEqual([teacher.id, prefect.id])
+
+    const moved = await run((trx) => updateLabel(trx, ada, { labelId: prefect.id, groupId: role.id }))
+    await refreshLabelCopies(testDatabase.db, prefect.id)
+
+    expect(moved.group_id).toBe(role.id)
+    expect((await readMember(room.id, jane.userId))?.label_ids).toEqual([prefect.id, teacher.id])
+
+    const movedOut = await run((trx) => updateLabel(trx, ada, { labelId: prefect.id, groupId: null }))
+    expect(movedOut.group_id).toBeNull()
+  })
+
+  it('should refuse a group for the other kind, of another scope, or archived', async () => {
+    const { organisation, workspace, ownerActor, ada, makeLabel } = await setUp()
+    const teacher = await makeLabel(ada, { name: 'Teacher', appliesTo: LabelAppliesTo.people })
+    const makeGroup = (input: { appliesTo: LabelAppliesTo; workspaceId: string | null }) =>
+      run((trx) =>
+        createLabelGroup(trx, ownerActor, {
+          organisationId: organisation.id,
+          name: 'Group',
+          selection: LabelSelection.many,
+          ...input,
+        }),
+      )
+    const forRooms = await makeGroup({ appliesTo: LabelAppliesTo.rooms, workspaceId: workspace.id })
+    const organisationWide = await makeGroup({ appliesTo: LabelAppliesTo.people, workspaceId: null })
+    const archived = await makeGroup({ appliesTo: LabelAppliesTo.people, workspaceId: workspace.id })
+    await run((trx) => updateLabelGroup(trx, ownerActor, { groupId: archived.id, archived: true }))
+
+    await expect(run((trx) => updateLabel(trx, ada, { labelId: teacher.id, groupId: forRooms.id }))).rejects.toThrow(
+      ValidationError,
+    )
+    await expect(
+      run((trx) => updateLabel(trx, ada, { labelId: teacher.id, groupId: organisationWide.id })),
+    ).rejects.toThrow(ValidationError)
+    await expect(run((trx) => updateLabel(trx, ada, { labelId: teacher.id, groupId: archived.id }))).rejects.toThrow(
+      NotFoundError,
+    )
   })
 })
 

@@ -53,7 +53,9 @@ When someone leaves a workspace, its own labels on them go. When they leave the 
 
 ## Changing a label
 
-Renaming a label rewrites one row. A change to who sees it, whether it shows beside names, its order, or whether it is archived changes its copies too. The `refresh_label_copies` job brings them in step, a batch of people or one room at a time.
+Renaming a label rewrites one row. A change to who sees it, whether it shows beside names, its order, its group, or whether it is archived changes its copies too. The `refresh_label_copies` job brings them in step, a batch of people or one room at a time.
+
+`PATCH /labels/:id` with `groupId` moves a label into a group, or out of one with `null`. The group must be for the same kind of thing and of the same workspace, or of the whole organisation when the label is, so a move never changes who may see or apply the label. A move into a group that takes one label keeps what rooms and people already have, and the rule applies to their next change.
 
 ## How labels reach devices
 
