@@ -63,6 +63,8 @@ The backend returns the password only this once. It stores an argon2id hash of i
 
 `POST /organisations/:id/members/:userId/password-reset` gives the account a new password and signs it out on every device. An admin of any workspace the account is in may reset it.
 
+`PUT /organisations/:id/members/:userId/profile` with `{ "name", "preferredName", "title" }` changes the name the account goes by, the same way [changing a name](authentication.md#changing-a-name) does for anyone else. The same admins may do it. The account cannot change its own name.
+
 ## Linked accounts
 
 A linked account is linked to one main account, such as a pupil's account to a parent's. The main account is in every room the linked account is in, so a parent can always see what their child sees.

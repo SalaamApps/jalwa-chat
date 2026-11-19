@@ -16,15 +16,10 @@ import NotFoundError from '../../errors/NotFoundError.ts'
 import { EMAIL_MAX_LENGTH, SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import requireSession, { type SessionEnv } from '../requireSession.ts'
-import { NameSchema } from '../validators.ts'
+import { ProfileSchema } from '../validators.ts'
 
 const EmailSchema = z.object({ email: z.email().max(EMAIL_MAX_LENGTH) })
 const ChangeEmailSchema = EmailSchema.extend({ code: z.string().trim().min(1).max(20) })
-const UpdateProfileSchema = z.object({
-  name: NameSchema.optional(),
-  preferredName: NameSchema.nullable().optional(),
-  title: NameSchema.nullable().optional(),
-})
 
 const me = new Hono<SessionEnv>().use(requireSession)
 
@@ -102,7 +97,7 @@ me.put('/preference', requireActor, async (c) => {
 })
 
 me.put('/profile', async (c) => {
-  const changes = await parseJson(c, UpdateProfileSchema)
+  const changes = await parseJson(c, ProfileSchema)
 
   await c.var.db.transaction().execute((trx) => updateProfile(trx, c.var.session.userId, changes))
 

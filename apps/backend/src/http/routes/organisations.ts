@@ -5,6 +5,7 @@ import { z } from 'zod'
 import listContentReports from '../../domains/support/listContentReports.ts'
 import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
 import setMemberSuspended from '../../domains/members/setMemberSuspended.ts'
+import updateManagedProfile from '../../domains/members/updateManagedProfile.ts'
 import addOwner from '../../domains/organisations/addOwner.ts'
 import setBlockedWords from '../../domains/safety/setBlockedWords.ts'
 import setArchiveRetention from '../../domains/archive/setArchiveRetention.ts'
@@ -23,7 +24,7 @@ import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
 import requireSession from '../requireSession.ts'
-import { HandleSchema, IdSchema, NameSchema, TimeZoneSchema } from '../validators.ts'
+import { HandleSchema, IdSchema, NameSchema, ProfileSchema, TimeZoneSchema } from '../validators.ts'
 
 const WorkspaceSchema = z.object({
   name: NameSchema,
@@ -106,6 +107,18 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
       .execute((trx) => resetManagedPassword(trx, c.var.actor, { organisationId, userId }))
 
     return c.json(result)
+  })
+
+  organisations.put('/:organisationId/members/:userId/profile', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    const userId = parseIdParam(c, 'userId', 'account')
+    const changes = await parseJson(c, ProfileSchema)
+
+    await c.var.db
+      .transaction()
+      .execute((trx) => updateManagedProfile(trx, c.var.actor, { organisationId, userId, ...changes }))
+
+    return c.body(null, 204)
   })
 
   for (const [method, suspended] of [

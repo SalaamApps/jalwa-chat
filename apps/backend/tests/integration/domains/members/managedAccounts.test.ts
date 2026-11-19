@@ -7,6 +7,7 @@ import hashSecret from '../../../../src/domains/accounts/hashSecret.ts'
 import signInWithPassword from '../../../../src/domains/accounts/signInWithPassword.ts'
 import createManagedAccount from '../../../../src/domains/members/createManagedAccount.ts'
 import resetManagedPassword from '../../../../src/domains/members/resetManagedPassword.ts'
+import updateManagedProfile from '../../../../src/domains/members/updateManagedProfile.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import InvalidCredentialsError from '../../../../src/errors/InvalidCredentialsError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
@@ -245,5 +246,72 @@ describe('resetManagedPassword', () => {
     await expect(
       run((trx) => resetManagedPassword(trx, otherAdmin.actor, { organisationId: organisation.id, userId })),
     ).rejects.toThrow(ForbiddenError)
+  })
+})
+
+describe('updateManagedProfile', () => {
+  it('should change the name others see in every room, and record who changed it', async () => {
+    const { organisation, workspace, ownerActor, createAccount } = await setUp()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+    const { userId } = await createAccount('renamed', [room.id])
+
+    await run((trx) =>
+      updateManagedProfile(trx, ownerActor, {
+        organisationId: organisation.id,
+        userId,
+        name: 'Ali Raza',
+        title: 'Year 5',
+      }),
+    )
+
+    const memberRow = await testDatabase.db
+      .selectFrom('sync.room_member')
+      .select(['name', 'title'])
+      .where('room_id', '=', room.id)
+      .where('user_id', '=', userId)
+      .executeTakeFirstOrThrow()
+    const audit = await testDatabase.db
+      .selectFrom('app.audit_event')
+      .select('actor_user_id')
+      .where('action', '=', 'member.update_profile')
+      .where('subject_id', '=', userId)
+      .executeTakeFirstOrThrow()
+    expect(memberRow).toEqual({ name: 'Ali Raza', title: 'Year 5' })
+    expect(audit.actor_user_id).toBe(ownerActor.userId)
+  })
+
+  it('should refuse an admin of a workspace the account is not in', async () => {
+    const { organisation, createAccount } = await setUp()
+    const { userId } = await createAccount('elsewhere-name')
+    const otherWorkspace = await testDatabase.db
+      .insertInto('app.workspace')
+      .values({ organisation_id: organisation.id, name: 'Other', time_zone: 'UTC' })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+    const otherAdmin = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: otherWorkspace.id,
+      role: WorkspaceRole.admin,
+    })
+
+    await expect(
+      run((trx) =>
+        updateManagedProfile(trx, otherAdmin.actor, { organisationId: organisation.id, userId, name: 'Someone' }),
+      ),
+    ).rejects.toThrow(ForbiddenError)
+  })
+
+  it('should not rename an account the organisation does not manage', async () => {
+    const { organisation, workspace, ownerActor } = await setUp()
+    const member = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+
+    await expect(
+      run((trx) =>
+        updateManagedProfile(trx, ownerActor, { organisationId: organisation.id, userId: member.userId, name: 'X' }),
+      ),
+    ).rejects.toThrow(NotFoundError)
   })
 })

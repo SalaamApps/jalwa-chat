@@ -63,4 +63,38 @@ describe('managed accounts over HTTP', () => {
 
     expect(response.status).toBe(422)
   })
+
+  it('should let an admin rename the account, and refuse the account renaming itself', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('admin3@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token: ownerToken,
+        body: { name: 'School', handle: 'managed-school-3', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const { userId, slip } = (await (
+      await request('POST', `/workspaces/${created.workspace.id}/managed-accounts`, {
+        token: ownerToken,
+        body: { name: 'Ali Khan', username: 'ali' },
+      })
+    ).json()) as { userId: string; slip: Slip }
+    const { token } = (await (
+      await request('POST', '/auth/sign-in-with-password', {
+        body: { organisation: slip.organisation, username: slip.username, password: slip.password },
+      })
+    ).json()) as { token: string }
+
+    const ownResponse = await request('PUT', '/me/profile', { token, body: { name: 'Not Ali' } })
+    const adminResponse = await request('PUT', `/organisations/${created.organisation.id}/members/${userId}/profile`, {
+      token: ownerToken,
+      body: { name: 'Ali Raza' },
+    })
+    const me = (await (await request('GET', '/me', { token })).json()) as { user: { name: string } }
+
+    expect(ownResponse.status).toBe(403)
+    expect(await ownResponse.json()).toMatchObject({ error: { code: 'managed_account' } })
+    expect(adminResponse.status).toBe(204)
+    expect(me.user.name).toBe('Ali Raza')
+  })
 })

@@ -2,6 +2,12 @@ import { z } from 'zod'
 
 export const NameSchema = z.string().trim().min(1).max(100)
 
+export const ProfileSchema = z.object({
+  name: NameSchema.optional(),
+  preferredName: NameSchema.nullable().optional(),
+  title: NameSchema.nullable().optional(),
+})
+
 export const TimeZoneSchema = z.string().refine(
   (timeZone) => {
     try {

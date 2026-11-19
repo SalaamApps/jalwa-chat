@@ -81,7 +81,7 @@ Two cases are refused:
 
 `PUT /me/profile` with `{ "name": "Samira Khan", "preferredName": "Sam", "title": "Nurse" }` changes what the signed-in account goes by. Each field is optional, and `preferredName` or `title` set to `null` clears it. The person's profile row and their member rows in every room change at once, so others see the new name. Forwarded copies keep the name they were sent with.
 
-A managed account gets `403` with the code `managed_account`, since its organisation sets its name.
+A managed account gets `403` with the code `managed_account`, since its organisation sets its name. Its admins change it with [`PUT /organisations/:id/members/:userId/profile`](people.md#managed-accounts).
 
 ## Changing an email address
 

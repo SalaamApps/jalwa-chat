@@ -1,13 +1,11 @@
 import { hash } from '@node-rs/argon2'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import can from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
-import ForbiddenError from '../../errors/ForbiddenError.ts'
-import NotFoundError from '../../errors/NotFoundError.ts'
 import generateManagedPassword from '../accounts/generateManagedPassword.ts'
+import findManagedAccountOrFail from './findManagedAccountOrFail.ts'
 
 type ResetManagedPassword = {
   organisationId: string
@@ -23,26 +21,7 @@ const resetManagedPassword = async (
   actor: Actor,
   { organisationId, userId }: ResetManagedPassword,
 ) => {
-  const account = await trx
-    .selectFrom('sync.organisation_member')
-    .innerJoin('app.organisation', 'app.organisation.id', 'sync.organisation_member.organisation_id')
-    .select(['sync.organisation_member.username', 'app.organisation.handle'])
-    .where('sync.organisation_member.organisation_id', '=', organisationId)
-    .where('sync.organisation_member.user_id', '=', userId)
-    .where('sync.organisation_member.managed', '=', true)
-    .executeTakeFirst()
-  if (!account?.username) throw new NotFoundError('account')
-
-  const workspaces = await trx
-    .selectFrom('sync.workspace_member')
-    .select('workspace_id')
-    .where('organisation_id', '=', organisationId)
-    .where('user_id', '=', userId)
-    .execute()
-  const mayManage = workspaces.some((workspace) =>
-    can(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId: workspace.workspace_id }),
-  )
-  if (!mayManage) throw new ForbiddenError()
+  const account = await findManagedAccountOrFail(trx, actor, { organisationId, userId })
 
   const password = generateManagedPassword()
   await trx
