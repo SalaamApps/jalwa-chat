@@ -161,6 +161,7 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false }: Props) =>
   const saved = extras.savedByMessage.get(message.id)
   const isPinned = extras.pinnedIds.has(message.id)
   const threads = extras.threadCountsByRoot.get(message.id) ?? []
+  const replyCount = threads.reduce((total, thread) => total + thread.replies, 0)
   const isMine = message.author_user_id === userId
   const author = members.find((member) => member.user_id === message.author_user_id)
   // The backend refuses hiding an admin of a room or workspace the person is in
@@ -312,7 +313,7 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false }: Props) =>
             setPanel({ kind: 'thread', rootId: message.id, threadUserId: null })
           }}
         >
-          {threads.reduce((total, thread) => total + thread.replies, 0)} replies
+          {replyCount === 1 ? '1 reply' : `${replyCount} replies`}
         </button>
       )}
 
