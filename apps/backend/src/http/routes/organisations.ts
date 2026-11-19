@@ -7,6 +7,7 @@ import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
 import setMemberSuspended from '../../domains/members/setMemberSuspended.ts'
 import updateManagedProfile from '../../domains/members/updateManagedProfile.ts'
 import addOwner from '../../domains/organisations/addOwner.ts'
+import updateOrganisation from '../../domains/organisations/updateOrganisation.ts'
 import setBlockedWords from '../../domains/safety/setBlockedWords.ts'
 import setArchiveRetention from '../../domains/archive/setArchiveRetention.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
@@ -42,7 +43,9 @@ const AddOwnerSchema = z.object({
 })
 
 const UpdateOrganisationSchema = z.object({
-  archiveRetentionDays: z.int().min(ARCHIVE_RETENTION_DAYS_MIN).max(ARCHIVE_RETENTION_DAYS_MAX),
+  name: NameSchema.optional(),
+  handle: HandleSchema.optional(),
+  archiveRetentionDays: z.int().min(ARCHIVE_RETENTION_DAYS_MIN).max(ARCHIVE_RETENTION_DAYS_MAX).optional(),
 })
 
 const SetBlockedWordsSchema = z.object({
@@ -139,13 +142,22 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
 
   organisations.patch('/:organisationId', async (c) => {
     const organisationId = parseIdParam(c, 'organisationId', 'organisation')
-    const { archiveRetentionDays } = await parseJson(c, UpdateOrganisationSchema)
+    const { name, handle, archiveRetentionDays } = await parseJson(c, UpdateOrganisationSchema)
 
-    const organisation = await c.var.db
-      .transaction()
-      .execute((trx) => setArchiveRetention(trx, c.var.actor, { organisationId, days: archiveRetentionDays }))
+    const organisation = await c.var.db.transaction().execute(async (trx) => {
+      if (archiveRetentionDays !== undefined) {
+        await setArchiveRetention(trx, c.var.actor, { organisationId, days: archiveRetentionDays })
+      }
+      return updateOrganisation(trx, c.var.actor, { organisationId, name, handle })
+    })
 
-    return c.json({ organisation: { archiveRetentionDays: organisation.archive_retention_days } })
+    return c.json({
+      organisation: {
+        name: organisation.name,
+        handle: organisation.handle,
+        archiveRetentionDays: organisation.archive_retention_days,
+      },
+    })
   })
 
   organisations.get('/:organisationId/reports', async (c) => {

@@ -119,6 +119,36 @@ describe('organisations over HTTP', () => {
     expect(after.workspaces[0]?.name).toBe('South')
   })
 
+  it('should let the owner rename the organisation and change its handle, refusing a bad or taken handle', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('org-rename-owner@example.com')
+    const created = (await (
+      await request('POST', '/organisations', { token: ownerToken, body: createBody('org-renames') })
+    ).json()) as { organisation: { id: string } }
+    await request('POST', '/organisations', { token: ownerToken, body: createBody('org-taken') })
+    const path = `/organisations/${created.organisation.id}`
+
+    const renamed = await request('PATCH', path, {
+      token: ownerToken,
+      body: { name: 'Greenfield Academy', handle: ' Greenfield-Academy ' },
+    })
+    const badHandle = await request('PATCH', path, { token: ownerToken, body: { handle: 'no spaces' } })
+    const takenHandle = await request('PATCH', path, { token: ownerToken, body: { handle: 'org-taken' } })
+    const me = (await (await request('GET', '/me', { token: ownerToken })).json()) as {
+      organisations: { id: string; name: string; handle: string }[]
+    }
+
+    expect(await renamed.json()).toEqual({
+      organisation: { name: 'Greenfield Academy', handle: 'greenfield-academy', archiveRetentionDays: 365 },
+    })
+    expect(badHandle.status).toBe(422)
+    expect(takenHandle.status).toBe(409)
+    expect(me.organisations.find((organisation) => organisation.id === created.organisation.id)).toMatchObject({
+      name: 'Greenfield Academy',
+      handle: 'greenfield-academy',
+    })
+  })
+
   it('should answer 404 for an organisation id that is not a UUID', async () => {
     const { request, signIn } = createTestApp(testDatabase)
     const token = await signIn('bad-id@example.com')

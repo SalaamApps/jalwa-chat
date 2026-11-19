@@ -38,17 +38,17 @@ Every owner is also an admin of every workspace in the organisation, so owners h
 
 Checked against the person's role in the organisation.
 
-| Action                       | What it allows                                                              | Owner | Organisation member |
-| ---------------------------- | --------------------------------------------------------------------------- | ----- | ------------------- |
-| `organisation.edit`          | Change the archive's retention, and whether admins' devices hold every room | ✓     |                     |
-| `organisation.manage_owners` | Make someone an owner, and read reports about admins' messages              | ✓     |                     |
-| `workspace.create`           | Add a workspace                                                             | ✓     |                     |
-| `workspace.manage`           | Change a workspace itself, such as its name                                 | ✓     |                     |
-| `member.suspend`             | Suspend someone in the organisation, or lift it                             | ✓     |                     |
-| `label.manage_organisation`  | Make and change the organisation's labels and groups                        | ✓     |                     |
-| `blocked_word.manage`        | Set the words starred out of every message                                  | ✓     |                     |
-| `message.delete_own`         | Delete your own messages                                                    | ✓     | ✓                   |
-| `file.upload`                | Upload files                                                                | ✓     | ✓                   |
+| Action                       | What it allows                                                                                            | Owner | Organisation member |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- | ----- | ------------------- |
+| `organisation.edit`          | Change the organisation's name, handle and archive retention, and whether admins' devices hold every room | ✓     |                     |
+| `organisation.manage_owners` | Make someone an owner, and read reports about admins' messages                                            | ✓     |                     |
+| `workspace.create`           | Add a workspace                                                                                           | ✓     |                     |
+| `workspace.manage`           | Change a workspace itself, such as its name                                                               | ✓     |                     |
+| `member.suspend`             | Suspend someone in the organisation, or lift it                                                           | ✓     |                     |
+| `label.manage_organisation`  | Make and change the organisation's labels and groups                                                      | ✓     |                     |
+| `blocked_word.manage`        | Set the words starred out of every message                                                                | ✓     |                     |
+| `message.delete_own`         | Delete your own messages                                                                                  | ✓     | ✓                   |
+| `file.upload`                | Upload files                                                                                              | ✓     | ✓                   |
 
 ### A workspace
 

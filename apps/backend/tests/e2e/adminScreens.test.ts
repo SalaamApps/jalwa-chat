@@ -93,7 +93,7 @@ describe('admin screens over HTTP', () => {
     const ownerArchive = await request('GET', `/workspaces/${created.workspace.id}/archive`, { token: ownerToken })
     const janeArchive = await request('GET', `/workspaces/${created.workspace.id}/archive`, { token: jane.token })
 
-    expect(await retention.json()).toEqual({ organisation: { archiveRetentionDays: 90 } })
+    expect(await retention.json()).toMatchObject({ organisation: { archiveRetentionDays: 90 } })
     expect(tooShort.status).toBe(422)
     expect(await ownerArchive.json()).toEqual({ entries: [] })
     expect(janeArchive.status).toBe(403)

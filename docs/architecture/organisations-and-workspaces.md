@@ -36,15 +36,16 @@ Tables in the `sync` schema reach devices. Some of them only the backend writes,
 }
 ```
 
-The handle is unique across the server. People with managed accounts type it with their username when they sign in. It is 3 to 40 lowercase letters, numbers and dashes.
+The handle is unique across the server. People with managed accounts type it with their username when they sign in. It is 3 to 40 lowercase letters, numbers and dashes. Owners can change it later, which changes what managed accounts type from then on, so their printed slips need the new one.
 
 The route exists only when `SIGNUP=open`, the default. The hosted service sets `SIGNUP=closed` and creates organisations through the provisioning API.
 
 ## Other routes
 
-| Route                                | Who may call it  | What it does                                                                                          |
-| ------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------- |
-| `POST /organisations/:id/workspaces` | Owners           | Creates a workspace. Every owner is its admin.                                                        |
-| `POST /organisations/:id/owners`     | Owners           | Makes a member of the organisation an owner.                                                          |
-| `PATCH /workspaces/:id`              | Owners           | Renames a workspace, with `{ "name": "South" }`. Apps see the new name the next time they load `/me`. |
-| `GET /me`                            | Anyone signed in | Returns the account, its organisations and its workspaces.                                            |
+| Route                                | Who may call it  | What it does                                                                                                                                                                                      |
+| ------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /organisations/:id/workspaces` | Owners           | Creates a workspace. Every owner is its admin.                                                                                                                                                    |
+| `POST /organisations/:id/owners`     | Owners           | Makes a member of the organisation an owner.                                                                                                                                                      |
+| `PATCH /organisations/:id`           | Owners           | Renames the organisation or changes its handle, with `name` or `handle`, and sets `archiveRetentionDays`. Managed accounts sign in with a new handle at once, and the old one is free for others. |
+| `PATCH /workspaces/:id`              | Owners           | Renames a workspace, with `{ "name": "South" }`. Apps see the new name the next time they load `/me`.                                                                                             |
+| `GET /me`                            | Anyone signed in | Returns the account, its organisations and its workspaces.                                                                                                                                        |
