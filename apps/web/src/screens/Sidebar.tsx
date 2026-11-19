@@ -8,6 +8,7 @@ import request from '../api/request.ts'
 import ErrorText from '../components/ErrorText.tsx'
 import useAction from '../components/useAction.ts'
 import parseJsonColumn from '../data/parseJsonColumn.ts'
+import usePeopleNames from '../data/usePeopleNames.ts'
 import CreateRoomForm from './room/CreateRoomForm.tsx'
 
 export type RoomListRow = {
@@ -25,6 +26,7 @@ export type RoomListRow = {
 
 type LabelRow = { id: string; name: string; group_id: string | null }
 
+// Keep the unread count in step with SUPPORT_INBOX_QUERY
 const ROOMS_QUERY = `
   SELECT user_room.room_id, user_room.kind, user_room.name, user_room.joined, user_room.label_ids,
     room_preference.pinned, room_preference.hidden, room_preference.marked_unread, room_preference.muted_until,
@@ -39,6 +41,20 @@ const ROOMS_QUERY = `
   LEFT JOIN room_preference ON room_preference.room_id = user_room.room_id
   WHERE user_room.workspace_id = ?2
   ORDER BY room_preference.pinned DESC, user_room.name COLLATE NOCASE`
+
+// Keep the unread count in step with ROOMS_QUERY
+const SUPPORT_INBOX_QUERY = `
+  SELECT support_conversation.room_id, support_conversation.user_id, support_conversation.waiting,
+    (SELECT count(*) FROM message
+      WHERE message.room_id = support_conversation.room_id AND message.thread_id IS NULL AND message.deleted_at IS NULL
+      AND message.author_user_id != ?1
+      AND message.seq > coalesce(
+        (SELECT read_seq FROM read_cursor
+          WHERE read_cursor.room_id = support_conversation.room_id AND read_cursor.thread_id IS NULL), 0)
+    ) AS unread
+  FROM support_conversation
+  WHERE support_conversation.workspace_id = ?2
+  ORDER BY support_conversation.waiting DESC, support_conversation.last_message_at DESC`
 
 const NavItem = ({ place, label, badge }: { place: Place; label: string; badge?: number }) => {
   const { place: current, go } = useNavigation()
@@ -89,7 +105,12 @@ const Sidebar = () => {
   } as const
   const organisation = me.organisations.find(($organisation) => $organisation.id === workspace.organisation_id)
 
+  const { nameOf } = usePeopleNames(workspace.id)
   const { data: rooms } = useQuery<RoomListRow>(ROOMS_QUERY, [me.user.id, workspace.id])
+  const { data: supportInbox } = useQuery<{ room_id: string; user_id: string; waiting: number; unread: number }>(
+    SUPPORT_INBOX_QUERY,
+    [me.user.id, workspace.id],
+  )
   const { data: preference } = useQuery<{ grouping: string | null }>(
     `SELECT coalesce(user_preference.grouping_group_ids, workspace_member.default_grouping) AS grouping
      FROM workspace_member LEFT JOIN user_preference ON 1 WHERE workspace_member.workspace_id = ?`,
@@ -149,6 +170,19 @@ const Sidebar = () => {
       ))}
       <RoomGroup title={groups.length > 0 ? 'Other rooms' : 'Rooms'} rooms={ungrouped} />
       <RoomGroup title='Support' rooms={supportRooms} />
+      {supportInbox.length > 0 && (
+        <div className='flex flex-col'>
+          <h3 className='px-2 pt-3 pb-1 text-xs font-semibold text-zinc-600'>Support inbox</h3>
+          {supportInbox.map((conversation) => (
+            <NavItem
+              key={conversation.room_id}
+              place={{ kind: 'room', roomId: conversation.room_id }}
+              label={`${nameOf(conversation.user_id)}${conversation.waiting ? ' (waiting)' : ''}`}
+              badge={conversation.unread}
+            />
+          ))}
+        </div>
+      )}
       <RoomGroup title='Rooms you have not joined' rooms={notJoined} />
 
       <div className='flex flex-col gap-1 px-2 pt-3'>
