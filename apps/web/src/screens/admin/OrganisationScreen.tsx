@@ -30,6 +30,46 @@ type Report = {
   created_at: string
 }
 
+const NameAndHandle = () => {
+  const { me, workspace } = useNavigation()
+  const { reloadMe } = useSession()
+  const organisation = me.organisations.find(($organisation) => $organisation.id === workspace.organisation_id)
+  const { register, handleSubmit } = useForm<{ name: string; handle: string }>({
+    values: { name: organisation?.name ?? '', handle: organisation?.handle ?? '' },
+  })
+  const { run, busy, error } = useAction()
+
+  // Names and handles come from /me, so it loads again to show the new ones
+  const handleSave = handleSubmit(({ name, handle }) =>
+    run(async () => {
+      await request(`/organisations/${workspace.organisation_id}`, { method: 'PATCH', body: { name, handle } })
+      await reloadMe()
+    }),
+  )
+
+  return (
+    <Section title='Name and handle'>
+      <form className='flex max-w-md flex-col gap-3' onSubmit={handleSave}>
+        <Field label='Organisation name'>
+          <Input required {...register('name')} />
+        </Field>
+        <Field
+          label='Handle'
+          hint='Managed accounts type it to sign in. Changing it means they type the new one from then on, so hand out new slips.'
+        >
+          <Input required {...register('handle')} />
+        </Field>
+        <ErrorText error={error} />
+        <div>
+          <Button type='submit' busy={busy}>
+            Save name and handle
+          </Button>
+        </div>
+      </form>
+    </Section>
+  )
+}
+
 const NewWorkspace = () => {
   const { workspace } = useNavigation()
   const { reloadMe } = useSession()
@@ -185,6 +225,7 @@ const OrganisationScreen = () => {
         description={organisation ? `${organisation.name}, handle ${organisation.handle}` : undefined}
       />
       <div className='flex-1 overflow-y-auto px-6'>
+        <NameAndHandle />
         <NewWorkspace />
         <ArchiveRetention />
         <BlockedWords />
