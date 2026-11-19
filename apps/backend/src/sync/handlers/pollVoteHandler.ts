@@ -6,15 +6,14 @@ import isStaleDelete from '../isStaleDelete.ts'
 import parseData from '../parseData.ts'
 import type { TableHandler, UploadContext } from '../UploadContext.ts'
 
-const findPollId = async ({ trx, actor }: UploadContext, id: string) => {
-  const row = await trx
+// A change names only the columns that changed, so the rest come from the row
+const findRow = ({ trx, actor }: UploadContext, id: string) =>
+  trx
     .selectFrom('sync.poll_vote')
-    .select('poll_id')
+    .select(['poll_id', 'option_ids'])
     .where('id', '=', id)
     .where('user_id', '=', actor.userId)
     .executeTakeFirst()
-  return row?.poll_id
-}
 
 const vote = async (context: UploadContext, id: string, data: Record<string, unknown>) => {
   const parsed = parseData(PollVotePutSchema, data)
@@ -32,8 +31,7 @@ const pollVoteHandler: TableHandler = {
   },
 
   patch: async (context, entry) => {
-    const pollId = (entry.data?.poll_id as string | undefined) ?? (await findPollId(context, entry.id))
-    await vote(context, entry.id, { ...entry.data, poll_id: pollId })
+    await vote(context, entry.id, { ...(await findRow(context, entry.id)), ...entry.data })
   },
 
   delete: async (context, entry) => {

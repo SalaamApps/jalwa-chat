@@ -97,6 +97,40 @@ describe('task uploads', () => {
     expect(todo.closed_at).not.toBeNull()
   })
 
+  it('should take a review again with the same verdict, as a PATCH naming only the time', async () => {
+    const { ownerDevice, janeDevice, jane, task } = await setUp()
+    const messageId = crypto.randomUUID()
+    const todoId = crypto.randomUUID()
+    await ownerDevice.send(task(messageId, todoId))
+    const reviewId = makeKeyedId('todo_review', todoId, jane.userId)
+    await janeDevice.send([
+      put('todo_response', makeKeyedId('todo_response', todoId, jane.userId), {
+        todo_id: todoId,
+        thread_user_id: jane.userId,
+        submitted_at: new Date(Date.now() - 60 * 1000).toISOString(),
+      }),
+    ])
+    await ownerDevice.send([
+      put('todo_review', reviewId, {
+        todo_id: todoId,
+        thread_user_id: jane.userId,
+        verdict: 'approved',
+        reviewed_at: new Date(Date.now() - 30 * 1000).toISOString(),
+      }),
+    ])
+    const reviewedAt = new Date()
+
+    const result = await ownerDevice.send([patch('todo_review', reviewId, { reviewed_at: reviewedAt.toISOString() })])
+
+    expect(result).toEqual({ applied: 1, rejected: 0, parked: 0 })
+    const review = await testDatabase.db
+      .selectFrom('sync.todo_review')
+      .select(['verdict', 'reviewed_at'])
+      .where('id', '=', reviewId)
+      .executeTakeFirstOrThrow()
+    expect(review).toEqual({ verdict: 'approved', reviewed_at: reviewedAt })
+  })
+
   it('should take back a response, and refuse a reply in a task thread that names nobody', async () => {
     const { ownerDevice, janeDevice, jane, room, task } = await setUp()
     const messageId = crypto.randomUUID()

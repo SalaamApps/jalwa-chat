@@ -9,7 +9,7 @@ import type { TableHandler, UploadContext } from '../UploadContext.ts'
 const findRow = ({ trx, actor }: UploadContext, id: string) =>
   trx
     .selectFrom('sync.message_reaction')
-    .select(['message_id', 'reacted_at'])
+    .select(['message_id', 'emoji', 'reacted_at'])
     .where('id', '=', id)
     .where('user_id', '=', actor.userId)
     .executeTakeFirst()
@@ -25,10 +25,10 @@ const messageReactionHandler: TableHandler = {
     )
   },
 
-  // A change names only the columns that changed, so the message comes from the row
+  // A change names only the columns that changed, so the rest come from the row
   patch: async (context, entry) => {
-    const messageId = (entry.data?.message_id as string | undefined) ?? (await findRow(context, entry.id))?.message_id
-    const data = parseData(MessageReactionPutSchema, { ...entry.data, message_id: messageId })
+    const row = await findRow(context, entry.id)
+    const data = parseData(MessageReactionPutSchema, { message_id: row?.message_id, emoji: row?.emoji, ...entry.data })
     await setReaction(
       context.trx,
       context.actor,

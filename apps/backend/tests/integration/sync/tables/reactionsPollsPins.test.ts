@@ -53,6 +53,14 @@ describe('reaction uploads', () => {
     await samDevice.send([patch('message_reaction', id, { emoji: '🎉', reacted_at: ago(20) })])
     expect((await read())?.emoji).toBe('🎉')
 
+    // The same emoji again changes only the time
+    expect(await samDevice.send([patch('message_reaction', id, { reacted_at: ago(10) })])).toEqual({
+      applied: 1,
+      rejected: 0,
+      parked: 0,
+    })
+    expect((await read())?.emoji).toBe('🎉')
+
     await samDevice.send([remove('message_reaction', id)])
     expect(await read()).toBeUndefined()
   })
@@ -123,6 +131,14 @@ describe('poll and vote uploads', () => {
     expect((await readVote())?.option_ids).toEqual(['pizza'])
 
     await samDevice.send([patch('poll_vote', voteId, { option_ids: ['salad'], voted_at: ago(20) })])
+    expect((await readVote())?.option_ids).toEqual(['salad'])
+
+    // The same choice again changes only the time, so the PATCH names nothing else
+    expect(await samDevice.send([patch('poll_vote', voteId, { voted_at: ago(10) })])).toEqual({
+      applied: 1,
+      rejected: 0,
+      parked: 0,
+    })
     expect((await readVote())?.option_ids).toEqual(['salad'])
 
     await samDevice.send([remove('poll_vote', voteId)])
