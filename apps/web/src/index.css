@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+/* One accent for the next step, zinc greys for structure, red for what destroys. Three text sizes: lg titles, sm body,
+   xs metadata. */
+@theme {
+  --color-accent-50: var(--color-indigo-50);
+  --color-accent-100: var(--color-indigo-100);
+  --color-accent-600: var(--color-indigo-600);
+  --color-accent-700: var(--color-indigo-700);
+}
+
+body {
+  @apply bg-white text-sm text-zinc-900 antialiased;
+}

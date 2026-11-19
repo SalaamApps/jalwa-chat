@@ -41,6 +41,14 @@ export default tseslint.config(
     },
   },
   {
+    // React's event props take a function returning a promise, as react-hook-form's handleSubmit does
+    files: ['apps/web/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { attributes: false } }],
+    },
+  },
+  {
     files: ['**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },
