@@ -19,6 +19,8 @@ import { useNavigation } from '../NavigationContext.tsx'
 export type WorkspaceMember = {
   id: string
   name: string | null
+  preferred_name: string | null
+  title: string | null
   email: string | null
   role: string
   via_ownership: boolean
@@ -85,8 +87,12 @@ const MemberRow = ({
   const { me, actor, workspace } = useNavigation()
   const { peopleLabels } = useWorkspaceOptions(workspace)
   const [editingLabels, setEditingLabels] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   const [slip, setSlip] = useState<Slip | null>(null)
   const { register, handleSubmit } = useForm<{ labelIds: string[] }>({ values: { labelIds: member.label_ids } })
+  const renameForm = useForm<{ name: string; preferredName: string; title: string }>({
+    values: { name: member.name ?? '', preferredName: member.preferred_name ?? '', title: member.title ?? '' },
+  })
   const { run, busy, error } = useAction()
   const organisationTarget = { type: 'organisation', organisationId: workspace.organisation_id } as const
   const isMe = member.id === me.user.id
@@ -102,6 +108,16 @@ const MemberRow = ({
     act(async () => {
       await request(`/workspaces/${workspace.id}/members/${member.id}/labels`, { method: 'PUT', body: { labelIds } })
       setEditingLabels(false)
+    }),
+  )
+
+  const handleRename = renameForm.handleSubmit(({ name, preferredName, title }) =>
+    act(async () => {
+      await request(`/organisations/${workspace.organisation_id}/members/${member.id}/profile`, {
+        method: 'PUT',
+        body: { name, preferredName: preferredName.trim() || null, title: title.trim() || null },
+      })
+      setRenaming(false)
     }),
   )
 
@@ -164,9 +180,19 @@ const MemberRow = ({
             Labels
           </Button>
           {member.managed && (
-            <Button variant='ghost' busy={busy} onClick={() => void handleResetPassword()}>
-              Reset password
-            </Button>
+            <>
+              <Button
+                variant='ghost'
+                onClick={() => {
+                  setRenaming(!renaming)
+                }}
+              >
+                Rename
+              </Button>
+              <Button variant='ghost' busy={busy} onClick={() => void handleResetPassword()}>
+                Reset password
+              </Button>
+            </>
           )}
           {!isMe &&
             member.organisation_role !== 'owner' &&
@@ -236,6 +262,26 @@ const MemberRow = ({
           <div>
             <Button type='submit' variant='primary' busy={busy}>
               Save labels
+            </Button>
+          </div>
+        </form>
+      )}
+      {renaming && (
+        <form className='ml-7 flex max-w-md flex-col gap-3' onSubmit={handleRename}>
+          <Field label='Full name'>
+            <Input required {...renameForm.register('name')} />
+          </Field>
+          <div className='grid grid-cols-2 gap-3'>
+            <Field label='Preferred name' hint='Shown instead of their full name.'>
+              <Input {...renameForm.register('preferredName')} />
+            </Field>
+            <Field label='Title'>
+              <Input {...renameForm.register('title')} />
+            </Field>
+          </div>
+          <div>
+            <Button type='submit' variant='primary' busy={busy}>
+              Save name
             </Button>
           </div>
         </form>
