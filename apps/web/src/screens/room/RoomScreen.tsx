@@ -150,12 +150,13 @@ const RoomScreen = ({ roomId }: Props) => {
   useMarkRead(roomId, null, messages)
 
   const room = rooms[0]
+  const isJoined = room ? Boolean(room.joined) : undefined
 
   // An admin whose devices do not hold every room brings this one onto them while they read it. Elsewhere it changes
   // nothing.
   useEffect(() => {
-    if (room && !room.joined) void request(`/rooms/${roomId}/open`, { method: 'POST' }).catch(() => undefined)
-  }, [room, roomId])
+    if (isJoined === false) void request(`/rooms/${roomId}/open`, { method: 'POST' }).catch(() => undefined)
+  }, [isJoined, roomId])
 
   useEffect(() => {
     listEnd.current?.scrollIntoView({ block: 'end' })

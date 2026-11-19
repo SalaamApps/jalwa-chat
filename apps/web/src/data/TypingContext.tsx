@@ -23,7 +23,6 @@ export const TypingProvider = ({ children }: { children: ReactNode }) => {
   const socketRef = useRef<WebSocket | null>(null)
   const lastSentAtByRoom = useRef(new Map<string, number>())
   const [typingUntil, setTypingUntil] = useState(new Map<string, number>())
-  const [now, setNow] = useState(Date.now)
 
   useEffect(() => {
     let closedByApp = false
@@ -37,9 +36,17 @@ export const TypingProvider = ({ children }: { children: ReactNode }) => {
       socket.onmessage = (event: MessageEvent<string>) => {
         const message = JSON.parse(event.data) as TypingEvent | { type: 'ready' }
         if (message.type !== 'typing') return
-        setTypingUntil((current) =>
-          new Map(current).set(`${message.roomId}:${message.userId}`, Date.now() + TYPING_SHOWN_MS),
-        )
+        const key = `${message.roomId}:${message.userId}`
+        setTypingUntil((current) => new Map(current).set(key, Date.now() + TYPING_SHOWN_MS))
+        // Drops the entry once it runs out, unless a newer event moved it on
+        setTimeout(() => {
+          setTypingUntil((current) => {
+            if ((current.get(key) ?? 0) > Date.now()) return current
+            const next = new Map(current)
+            next.delete(key)
+            return next
+          })
+        }, TYPING_SHOWN_MS)
       }
       socket.onclose = (event) => {
         // An older socket can close after a newer one opened, so only forget this one
@@ -52,24 +59,17 @@ export const TypingProvider = ({ children }: { children: ReactNode }) => {
     }
     connect()
 
-    const ticker = setInterval(() => {
-      setNow(Date.now())
-    }, 1000)
-
     return () => {
       closedByApp = true
       clearTimeout(reconnectTimer)
-      clearInterval(ticker)
       socketRef.current?.close()
     }
   }, [])
 
   const typingUserIds = useCallback(
     (roomId: string) =>
-      [...typingUntil]
-        .filter(([key, until]) => key.startsWith(`${roomId}:`) && until > now)
-        .map(([key]) => key.slice(roomId.length + 1)),
-    [typingUntil, now],
+      [...typingUntil].filter(([key]) => key.startsWith(`${roomId}:`)).map(([key]) => key.slice(roomId.length + 1)),
+    [typingUntil],
   )
 
   const sendTyping = useCallback((roomId: string) => {

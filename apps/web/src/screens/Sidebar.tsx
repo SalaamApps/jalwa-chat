@@ -31,6 +31,7 @@ const ROOMS_QUERY = `
     (SELECT count(*) FROM message
       WHERE message.room_id = user_room.room_id AND message.thread_id IS NULL AND message.deleted_at IS NULL
       AND message.author_user_id != ?1
+      AND message.author_user_id NOT IN (SELECT hidden_user_id FROM hidden_person)
       AND message.seq > coalesce(
         (SELECT read_seq FROM read_cursor WHERE read_cursor.room_id = user_room.room_id AND read_cursor.thread_id IS NULL), 0)
     ) AS unread

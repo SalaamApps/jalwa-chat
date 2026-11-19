@@ -17,7 +17,6 @@ import ErrorText from '../../components/ErrorText.tsx'
 import { Checkbox, Input, Textarea } from '../../components/inputs.tsx'
 import useAction from '../../components/useAction.ts'
 import formatTime from '../../data/formatTime.ts'
-import parseJsonColumn from '../../data/parseJsonColumn.ts'
 import upsert from '../../data/upsert.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
@@ -29,8 +28,6 @@ type Props = {
 }
 
 type Mode = 'edit' | 'forward' | 'report' | 'save' | null
-
-const DEFAULT_QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '👀']
 
 const EditForm = ({ message, onDone }: { message: MessageRow; onDone: () => void }) => {
   const db = usePowerSync()
@@ -155,9 +152,6 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false }: Props) =>
   const { room, members, userId, nameOf, canInRoom, setPanel } = useRoom()
   const [mode, setMode] = useState<Mode>(null)
   const [showHidden, setShowHidden] = useState(false)
-  const { data: preference } = useQuery<{ quick_reactions: string | null }>(
-    'SELECT quick_reactions FROM user_preference',
-  )
 
   const reactions = extras.reactionsByMessage.get(message.id) ?? []
   const attachments = extras.attachmentsByMessage.get(message.id) ?? []
@@ -174,8 +168,6 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false }: Props) =>
   const isDeleted = Boolean(message.deleted_at)
   const isHiddenAuthor = extras.hiddenUserIds.has(message.author_user_id) && !showHidden
   const myReaction = reactions.find((reaction) => reaction.user_id === userId)
-  const quickReactions =
-    parseJsonColumn<string[] | null>(preference[0]?.quick_reactions ?? null, null) ?? DEFAULT_QUICK_REACTIONS
 
   const emojiCounts = new Map<string, number>()
   for (const reaction of reactions) emojiCounts.set(reaction.emoji, (emojiCounts.get(reaction.emoji) ?? 0) + 1)
@@ -352,7 +344,7 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false }: Props) =>
       {!isDeleted && mode === null && (
         <div className='absolute top-1 right-4 hidden items-center gap-0.5 rounded-md border border-zinc-200 bg-white p-0.5 shadow-sm group-focus-within:flex group-hover:flex'>
           {canInRoom('message.react') &&
-            quickReactions.map((emoji) => (
+            extras.quickReactions.map((emoji) => (
               <button
                 key={emoji}
                 className='rounded px-1 hover:bg-zinc-100'

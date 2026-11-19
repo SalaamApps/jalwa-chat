@@ -48,6 +48,8 @@ export type TodoPersonRow = { todo_id: string; user_id: string }
 export type ResponseRow = { todo_id: string; thread_user_id: string; submitted_at: string }
 export type ReviewRow = { todo_id: string; thread_user_id: string; verdict: TodoReviewVerdict; reviewed_at: string }
 
+const DEFAULT_QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '👀']
+
 const groupBy = <Row, Key>(rows: Row[], keyOf: (row: Row) => Key) => {
   const grouped = new Map<Key, Row[]>()
   for (const row of rows) {
@@ -104,6 +106,9 @@ const useRoomExtras = (roomId: string) => {
     [roomId],
   )
   const { data: hidden } = useQuery<{ hidden_user_id: string }>('SELECT hidden_user_id FROM hidden_person')
+  const { data: preference } = useQuery<{ quick_reactions: string | null }>(
+    'SELECT quick_reactions FROM user_preference',
+  )
 
   return useMemo(
     () => ({
@@ -120,9 +125,12 @@ const useRoomExtras = (roomId: string) => {
       reviewsByTodo: groupBy(reviews, (row) => row.todo_id),
       threadCountsByRoot: groupBy(threadCounts, (row) => row.thread_id),
       hiddenUserIds: new Set(hidden.map((row) => row.hidden_user_id)),
+      quickReactions:
+        parseJsonColumn<string[] | null>(preference[0]?.quick_reactions ?? null, null) ?? DEFAULT_QUICK_REACTIONS,
       parseOptions: (poll: PollRow) => parseJsonColumn<{ id: string; text: string }[]>(poll.options, []),
     }),
     [
+      preference,
       reactions,
       attachments,
       polls,
