@@ -26,6 +26,7 @@ import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
 import setAdminsHoldAll from '../../domains/workspaces/setAdminsHoldAll.ts'
 import setWorkspaceQuietHours from '../../domains/workspaces/setWorkspaceQuietHours.ts'
+import updateWorkspace from '../../domains/workspaces/updateWorkspace.ts'
 import ValidationError from '../../errors/ValidationError.ts'
 import { EMAIL_MAX_LENGTH, REQUEST_BODY_MAX_BYTES, ROOM_AUTO_DELETE_HOURS_MAX } from '../../limits.ts'
 import parseIdParam from '../parseIdParam.ts'
@@ -33,6 +34,10 @@ import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
 import requireSession from '../requireSession.ts'
 import { IdSchema, NameSchema, UsernameSchema } from '../validators.ts'
+
+const UpdateWorkspaceSchema = z.object({
+  name: NameSchema.optional(),
+})
 
 const CreateRoomSchema = z.object({
   name: NameSchema,
@@ -97,6 +102,16 @@ const LinkAccountSchema = z.object({
 
 const workspaces = new Hono<ActorEnv>()
   .use(requireSession, requireActor)
+  .patch('/:workspaceId', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const changes = await parseJson(c, UpdateWorkspaceSchema)
+
+    const workspace = await c.var.db
+      .transaction()
+      .execute((trx) => updateWorkspace(trx, c.var.actor, { workspaceId, ...changes }))
+
+    return c.json({ workspace: { id: workspace.id, name: workspace.name } })
+  })
   .post('/:workspaceId/rooms', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
     const input = await parseJson(c, CreateRoomSchema)

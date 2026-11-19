@@ -3,6 +3,8 @@ export const ACTION_TARGETS = {
   'organisation.edit': 'organisation',
   'organisation.manage_owners': 'organisation',
   'workspace.create': 'organisation',
+  // Changing a workspace itself, such as its name. Owners only, so it targets the organisation.
+  'workspace.manage': 'organisation',
   'message.delete_own': 'organisation',
   'blocked_word.manage': 'organisation',
   'file.upload': 'organisation',

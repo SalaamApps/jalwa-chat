@@ -74,6 +74,7 @@ const EXPECTED: Record<
   },
   'member.suspend': { owner: true, workspaceAdmin: false, roomAdmin: false, roomMember: false, outsider: false },
   'workspace.create': { owner: true, workspaceAdmin: false, roomAdmin: false, roomMember: false, outsider: false },
+  'workspace.manage': { owner: true, workspaceAdmin: false, roomAdmin: false, roomMember: false, outsider: false },
   'workspace.edit': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'room.create': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'member.list': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },

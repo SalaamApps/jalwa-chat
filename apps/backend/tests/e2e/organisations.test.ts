@@ -98,6 +98,27 @@ describe('organisations over HTTP', () => {
     expect(strangerResponse.status).toBe(403)
   })
 
+  it('should let the owner rename a workspace, show it on /me, and refuse anyone else with 403', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('rename-owner@example.com')
+    const strangerToken = await signIn('rename-stranger@example.com')
+    await request('POST', '/organisations', { token: ownerToken, body: createBody('renames') })
+    const me = (await (await request('GET', '/me', { token: ownerToken })).json()) as MeResponse
+    const path = `/workspaces/${me.workspaces[0]?.id}`
+
+    const ownerResponse = await request('PATCH', path, { token: ownerToken, body: { name: 'South' } })
+    const emptyResponse = await request('PATCH', path, { token: ownerToken, body: { name: '' } })
+    const strangerResponse = await request('PATCH', path, { token: strangerToken, body: { name: 'East' } })
+    const after = (await (await request('GET', '/me', { token: ownerToken })).json()) as {
+      workspaces: { name: string }[]
+    }
+
+    expect(ownerResponse.status).toBe(200)
+    expect(emptyResponse.status).toBe(422)
+    expect(strangerResponse.status).toBe(403)
+    expect(after.workspaces[0]?.name).toBe('South')
+  })
+
   it('should answer 404 for an organisation id that is not a UUID', async () => {
     const { request, signIn } = createTestApp(testDatabase)
     const token = await signIn('bad-id@example.com')

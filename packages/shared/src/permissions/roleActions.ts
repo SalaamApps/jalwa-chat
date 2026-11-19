@@ -8,6 +8,7 @@ export const ORGANISATION_ROLE_ACTIONS = {
     'organisation.edit',
     'organisation.manage_owners',
     'workspace.create',
+    'workspace.manage',
     'member.suspend',
     'label.manage_organisation',
     'message.delete_own',

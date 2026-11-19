@@ -42,8 +42,9 @@ The route exists only when `SIGNUP=open`, the default. The hosted service sets `
 
 ## Other routes
 
-| Route                                | Who may call it  | What it does                                               |
-| ------------------------------------ | ---------------- | ---------------------------------------------------------- |
-| `POST /organisations/:id/workspaces` | Owners           | Creates a workspace. Every owner is its admin.             |
-| `POST /organisations/:id/owners`     | Owners           | Makes a member of the organisation an owner.               |
-| `GET /me`                            | Anyone signed in | Returns the account, its organisations and its workspaces. |
+| Route                                | Who may call it  | What it does                                                                                          |
+| ------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------- |
+| `POST /organisations/:id/workspaces` | Owners           | Creates a workspace. Every owner is its admin.                                                        |
+| `POST /organisations/:id/owners`     | Owners           | Makes a member of the organisation an owner.                                                          |
+| `PATCH /workspaces/:id`              | Owners           | Renames a workspace, with `{ "name": "South" }`. Apps see the new name the next time they load `/me`. |
+| `GET /me`                            | Anyone signed in | Returns the account, its organisations and its workspaces.                                            |
