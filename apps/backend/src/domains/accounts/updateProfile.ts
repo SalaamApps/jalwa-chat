@@ -42,6 +42,8 @@ const updateProfile = async (
     .selectFrom('sync.workspace_member')
     .select('workspace_id')
     .where('user_id', '=', userId)
+    // In a fixed order, so two of these at once lock rooms in the same order
+    .orderBy('workspace_id')
     .execute()
   for (const { workspace_id } of workspaces) {
     await reconcileRoomsOf(trx, { workspaceId: workspace_id, userIds: [userId] })
