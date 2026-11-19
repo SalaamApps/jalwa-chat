@@ -41,6 +41,15 @@ const isOnList = async (roomId: string, userId: string) =>
       .executeTakeFirst(),
   )
 
+const readUserName = async (userId: string) => {
+  const user = await testDatabase.db
+    .selectFrom('app.user')
+    .select('name')
+    .where('id', '=', userId)
+    .executeTakeFirstOrThrow()
+  return user.name
+}
+
 describe('support conversations', () => {
   it('should open one conversation per person, on their list and in the admins inbox only', async () => {
     const { workspace, ownerActor, jane } = await setUpRoomWithMembers(testDatabase.db)
@@ -158,7 +167,7 @@ describe('reportMessage', () => {
   })
 
   it('should send a report about an admin to the owners, never into a conversation the admins read', async () => {
-    const { organisation, ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const { organisation, workspace, ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
     const message = await postTestMessage(testDatabase.db, ownerActor, {
       roomId: room.id,
       content: 'Detention for all',
@@ -167,7 +176,16 @@ describe('reportMessage', () => {
     await run((trx) => reportMessage(trx, jane, { messageId: message.id, supportEmail: 'help@example.com' }))
 
     const reports = await listContentReports(testDatabase.db, ownerActor, { organisationId: organisation.id })
-    expect(reports).toMatchObject([{ message_id: message.id, reporter_user_id: jane.userId }])
+    expect(reports).toMatchObject([
+      {
+        message_id: message.id,
+        reporter_user_id: jane.userId,
+        room_name: room.name,
+        workspace_name: workspace.name,
+        reporter_name: await readUserName(jane.userId),
+        reported_name: await readUserName(ownerActor.userId),
+      },
+    ])
     const support = await testDatabase.db
       .selectFrom('app.room')
       .select('id')

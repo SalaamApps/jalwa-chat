@@ -31,4 +31,4 @@ A report about someone who runs the workspace goes to the organisation's owners 
 - It is stored in `app.content_report`, with what the message said.
 - Each owner other than the person reported gets an email saying there is a report, without what it is about.
 - With no other owner, the email goes to `SUPPORT_EMAIL`.
-- Owners read reports with `GET /organisations/:id/reports`.
+- Owners read reports with `GET /organisations/:id/reports`, each with the names of the people, room and workspace.
