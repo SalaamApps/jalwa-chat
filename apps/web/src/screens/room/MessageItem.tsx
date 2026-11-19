@@ -25,6 +25,7 @@ type Props = {
   extras: RoomExtras
   repliedTo?: MessageRow
   inThread?: boolean
+  isHighlighted?: boolean
 }
 
 type Mode = 'edit' | 'forward' | 'report' | 'save' | null
@@ -147,7 +148,7 @@ const SaveForm = ({ onSave, onDone }: { onSave: (remindAt: string | null) => Pro
   )
 }
 
-const MessageItem = ({ message, extras, repliedTo, inThread = false }: Props) => {
+const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlighted = false }: Props) => {
   const db = usePowerSync()
   const { room, members, userId, nameOf, canInRoom, setPanel } = useRoom()
   const [mode, setMode] = useState<Mode>(null)
@@ -248,7 +249,10 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false }: Props) =>
   }
 
   return (
-    <article className='group relative flex flex-col px-4 py-1.5 hover:bg-zinc-50'>
+    <article
+      id={inThread ? undefined : `message-${message.id}`}
+      className={`group relative flex flex-col px-4 py-1.5 ${isHighlighted ? 'bg-amber-50' : 'hover:bg-zinc-50'}`}
+    >
       {repliedTo && (
         <p className='truncate border-l-2 border-zinc-300 pl-2 text-xs text-zinc-600'>
           Replying to {nameOf(repliedTo.author_user_id)}:{' '}

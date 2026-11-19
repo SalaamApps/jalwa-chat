@@ -20,6 +20,8 @@ import { useNavigation } from '../NavigationContext.tsx'
 
 type Props = {
   roomId: string
+  // A message to show, from a link to it
+  messageId?: string
 }
 
 type EventRow = { id: string; seq: number; type: RoomEventType; user_id: string; created_at: string }
@@ -124,7 +126,7 @@ const PinsPanel = ({ extras }: { extras: ReturnType<typeof useRoomExtras> }) => 
   )
 }
 
-const RoomScreen = ({ roomId }: Props) => {
+const RoomScreen = ({ roomId, messageId }: Props) => {
   const { me, actor, workspace } = useNavigation()
   const { typingUserIds } = useTyping()
   const [panel, setPanel] = useState<Panel>(null)
@@ -176,6 +178,12 @@ const RoomScreen = ({ roomId }: Props) => {
   useEffect(() => {
     listEnd.current?.scrollIntoView({ block: 'end' })
   }, [messages.length])
+
+  // After the scroll to the end, so a linked message stays in view once the room loads
+  const hasLinkedMessage = Boolean(room) && messages.some((message) => message.id === messageId)
+  useEffect(() => {
+    if (hasLinkedMessage) document.getElementById(`message-${messageId}`)?.scrollIntoView({ block: 'center' })
+  }, [hasLinkedMessage, messageId])
 
   const canInRoom = useCallback(
     (action: Parameters<typeof can>[1]) =>
@@ -257,6 +265,7 @@ const RoomScreen = ({ roomId }: Props) => {
                   message={message}
                   extras={extras}
                   repliedTo={message.reply_to_message_id ? messagesById.get(message.reply_to_message_id) : undefined}
+                  isHighlighted={message.id === messageId}
                 />
               ) : (
                 <p key={event.id} className='px-4 py-1 text-xs text-zinc-600'>

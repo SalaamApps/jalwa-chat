@@ -4,7 +4,8 @@ import { createContext, useContext } from 'react'
 import type { Me } from '../auth/SessionContext.tsx'
 
 export type Place =
-  | { kind: 'room'; roomId: string }
+  // A room in another workspace names it, and a link to one message names that too
+  | { kind: 'room'; roomId: string; workspaceId?: string; messageId?: string }
   | { kind: 'saved' }
   | { kind: 'tasks' }
   | { kind: 'scheduled' }

@@ -22,7 +22,7 @@ type Props = {
 const PlaceScreen = ({ place }: { place: Place }) => {
   switch (place.kind) {
     case 'room':
-      return <RoomScreen key={place.roomId} roomId={place.roomId} />
+      return <RoomScreen key={place.roomId} roomId={place.roomId} messageId={place.messageId} />
     case 'saved':
       return <SavedScreen />
     case 'tasks':
@@ -65,6 +65,7 @@ const Shell = ({ me }: Props) => {
         workspace,
         place,
         go: (next: Place) => {
+          if (next.kind === 'room' && next.workspaceId) setWorkspaceId(next.workspaceId)
           setPlace(next)
         },
       },

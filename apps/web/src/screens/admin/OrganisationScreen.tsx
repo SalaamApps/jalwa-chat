@@ -12,12 +12,17 @@ import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import useRequest from '../../components/useRequest.ts'
 import formatTime from '../../data/formatTime.ts'
-import usePeopleNames from '../../data/usePeopleNames.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
 type Report = {
   id: string
+  workspace_id: string
   room_id: string
+  message_id: string
+  room_name: string
+  workspace_name: string
+  reporter_name: string | null
+  reported_name: string | null
   reported_user_id: string
   reporter_user_id: string
   content: string
@@ -128,8 +133,7 @@ const BlockedWords = () => {
 }
 
 const Reports = () => {
-  const { workspace } = useNavigation()
-  const { nameOf } = usePeopleNames(workspace.id)
+  const { workspace, go } = useNavigation()
   const { data, error, reload } = useRequest<{ reports: Report[] }>(
     `/organisations/${workspace.organisation_id}/reports`,
   )
@@ -145,11 +149,25 @@ const Reports = () => {
       {data?.reports.map((report) => (
         <article key={report.id} className='border-b border-zinc-200 pb-2'>
           <p className='text-xs text-zinc-600'>
-            {nameOf(report.reporter_user_id)} reported {nameOf(report.reported_user_id)},{' '}
-            {formatTime(report.created_at)}
+            {report.reporter_name ?? 'Someone'} reported {report.reported_name ?? 'someone'} in {report.room_name}
+            {report.workspace_id !== workspace.id && ` (${report.workspace_name})`}, {formatTime(report.created_at)}
           </p>
           <p className='whitespace-pre-wrap'>{report.content}</p>
           {report.note && <p className='text-zinc-600'>Note: {report.note}</p>}
+          <button
+            className='text-accent-700 hover:underline'
+            type='button'
+            onClick={() => {
+              go({
+                kind: 'room',
+                roomId: report.room_id,
+                workspaceId: report.workspace_id,
+                messageId: report.message_id,
+              })
+            }}
+          >
+            Open message
+          </button>
         </article>
       ))}
     </Section>
