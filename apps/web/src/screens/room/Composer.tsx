@@ -1,7 +1,7 @@
 import { AttachmentKind } from '@jalwa/shared/messages'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { usePowerSync } from '@powersync/react'
-import { type KeyboardEvent, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { toMessageContent } from './mentionText.ts'
@@ -48,14 +48,21 @@ const toIsoOrNull = (value: string) => (value ? new Date(value).toISOString() : 
  */
 const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) => {
   const db = usePowerSync()
-  const { room, members, userId, canInRoom } = useRoom()
+  const { room, members, userId, nameOf, canInRoom, quoting: roomQuoting, setQuoting } = useRoom()
   const { sendTyping } = useTyping()
   const [extra, setExtra] = useState<Extra>(null)
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
-  const { register, handleSubmit, reset, setValue, getValues } = useForm<ComposerForm>({
+  const { register, handleSubmit, reset, setValue, getValues, setFocus } = useForm<ComposerForm>({
     defaultValues: { taskUserIds: [], pollAllowsMultiple: false },
   })
+  // Quoting is for the room's own composer, never a thread's
+  const quoting = threadId ? null : roomQuoting
+  const replyToMessageId = quoting?.id ?? null
+
+  useEffect(() => {
+    if (quoting) setFocus('text')
+  }, [quoting, setFocus])
   const { run, busy, error } = useAction()
   const canPost =
     room.post_permission === RoomPostPermission.admins
@@ -72,13 +79,14 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
 
       if (extra === 'schedule') {
         await db.execute(
-          'INSERT INTO scheduled_message (id, room_id, workspace_id, user_id, content, thread_id, send_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO scheduled_message (id, room_id, workspace_id, user_id, content, reply_to_message_id, thread_id, send_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             crypto.randomUUID(),
             room.room_id,
             room.workspace_id,
             userId,
             content,
+            replyToMessageId,
             threadId,
             toIsoOrNull(values.sendAt),
             now,
@@ -86,6 +94,7 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
         )
         reset()
         setExtra(null)
+        if (quoting) setQuoting(null)
         return
       }
 
@@ -96,9 +105,9 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
 
       await db.writeTransaction(async (tx) => {
         await tx.execute(
-          `INSERT INTO message (id, room_id, workspace_id, author_user_id, content, thread_id, thread_user_id, client_created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [messageId, room.room_id, room.workspace_id, userId, content, threadId, threadUserId, now],
+          `INSERT INTO message (id, room_id, workspace_id, author_user_id, content, reply_to_message_id, thread_id, thread_user_id, client_created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [messageId, room.room_id, room.workspace_id, userId, content, replyToMessageId, threadId, threadUserId, now],
         )
         for (const [position, { file, storedFileId }] of uploaded.entries()) {
           await tx.execute(
@@ -158,6 +167,7 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
       reset()
       setFiles([])
       setExtra(null)
+      if (quoting) setQuoting(null)
     }),
   )
 
@@ -223,6 +233,22 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
             <Input type='datetime-local' className='w-auto' required {...register('sendAt')} />
           </Field>
         </div>
+      )}
+      {quoting && (
+        <p className='flex items-center gap-2 border-l-2 border-accent-600 pl-2 text-xs text-zinc-600'>
+          <span className='flex-1 truncate'>
+            Replying to {nameOf(quoting.author_user_id)}: {quoting.content}
+          </span>
+          <button
+            className='text-accent-700 hover:underline'
+            type='button'
+            onClick={() => {
+              setQuoting(null)
+            }}
+          >
+            Cancel
+          </button>
+        </p>
       )}
       {files.length > 0 && (
         <p className='text-xs text-zinc-600'>

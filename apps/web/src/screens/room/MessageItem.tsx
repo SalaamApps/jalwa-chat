@@ -150,7 +150,7 @@ const SaveForm = ({ onSave, onDone }: { onSave: (remindAt: string | null) => Pro
 
 const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlighted = false }: Props) => {
   const db = usePowerSync()
-  const { room, members, userId, nameOf, canInRoom, setPanel } = useRoom()
+  const { room, members, userId, nameOf, canInRoom, setPanel, setQuoting } = useRoom()
   const [mode, setMode] = useState<Mode>(null)
   const [showHidden, setShowHidden] = useState(false)
 
@@ -254,10 +254,17 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlight
       className={`group relative flex flex-col px-4 py-1.5 ${isHighlighted ? 'bg-amber-50' : 'hover:bg-zinc-50'}`}
     >
       {repliedTo && (
-        <p className='truncate border-l-2 border-zinc-300 pl-2 text-xs text-zinc-600'>
+        <button
+          className='truncate border-l-2 border-zinc-300 pl-2 text-left text-xs text-zinc-600 hover:text-zinc-900'
+          type='button'
+          title='Show the message'
+          onClick={() => {
+            document.getElementById(`message-${repliedTo.id}`)?.scrollIntoView({ block: 'center' })
+          }}
+        >
           Replying to {nameOf(repliedTo.author_user_id)}:{' '}
           {repliedTo.deleted_at ? 'a deleted message' : repliedTo.content}
-        </p>
+        </button>
       )}
       <header className='flex items-baseline gap-2'>
         <span className='font-semibold'>{nameOf(message.author_user_id)}</span>
@@ -368,6 +375,16 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlight
               }}
             >
               Reply
+            </Button>
+          )}
+          {!inThread && (
+            <Button
+              variant='ghost'
+              onClick={() => {
+                setQuoting(message)
+              }}
+            >
+              Quote
             </Button>
           )}
           {isMine && (

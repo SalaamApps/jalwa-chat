@@ -3,6 +3,8 @@ import type { RoomRole } from '@jalwa/shared/roles'
 import type { RoomPostPermission } from '@jalwa/shared/rooms'
 import { createContext, useContext } from 'react'
 
+import type { MessageRow } from './useRoomExtras.ts'
+
 export type RoomRow = {
   room_id: string
   workspace_id: string
@@ -39,6 +41,9 @@ type RoomContextValue = {
   nameOf: (userId: string | null) => string
   canInRoom: (action: Action) => boolean
   setPanel: (panel: Panel) => void
+  // The message the room's composer replies to, quoting it
+  quoting: MessageRow | null
+  setQuoting: (message: MessageRow | null) => void
 }
 
 export const RoomContext = createContext<RoomContextValue | null>(null)

@@ -130,6 +130,7 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
   const { me, actor, workspace } = useNavigation()
   const { typingUserIds } = useTyping()
   const [panel, setPanel] = useState<Panel>(null)
+  const [quoting, setQuoting] = useState<MessageRow | null>(null)
   const listEnd = useRef<HTMLDivElement>(null)
   const { nameOf } = usePeopleNames(workspace.id)
   const extras = useRoomExtras(roomId)
@@ -210,8 +211,8 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
   )
 
   const contextValue = useMemo(
-    () => room && { room, members, userId: me.user.id, nameOf, canInRoom, setPanel },
-    [room, members, me.user.id, nameOf, canInRoom],
+    () => room && { room, members, userId: me.user.id, nameOf, canInRoom, setPanel, quoting, setQuoting },
+    [room, members, me.user.id, nameOf, canInRoom, quoting],
   )
 
   if (!room || !contextValue) {
