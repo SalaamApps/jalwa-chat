@@ -16,15 +16,13 @@ describe('updateWorkspace', () => {
   it('should let an owner rename a workspace, renaming its pending invites too', async () => {
     const { workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
     const invitee = await createTestUser(testDatabase.db)
-    await testDatabase.db
-      .transaction()
-      .execute((trx) =>
-        inviteMember(trx, ownerActor, {
-          workspaceId: workspace.id,
-          email: invitee.email ?? '',
-          role: WorkspaceRole.member,
-        }),
-      )
+    await testDatabase.db.transaction().execute((trx) =>
+      inviteMember(trx, ownerActor, {
+        workspaceId: workspace.id,
+        email: invitee.email ?? '',
+        role: WorkspaceRole.member,
+      }),
+    )
 
     const renamed = await testDatabase.db
       .transaction()
