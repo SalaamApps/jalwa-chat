@@ -1,5 +1,4 @@
 import { type UploadBatch, UPLOAD_BATCH_MAX_BYTES, UPLOAD_BATCH_MAX_ENTRIES } from '@jalwa/shared/uploads/UploadBatch'
-import { CURRENT_UPLOAD_SCHEMA_VERSION } from '@jalwa/shared/uploads/uploadSchemaVersion'
 import type { CommonPowerSyncDatabase, CrudTransaction } from '@powersync/common'
 
 import toUploadBatch from './toUploadBatch.ts'
@@ -46,7 +45,7 @@ const takeUploadBatch = async (db: Queue) => {
   if (!last) return null
   const lastTransaction = last
   return {
-    body: { schema_version: CURRENT_UPLOAD_SCHEMA_VERSION, client_id: clientId, crud: entries } satisfies UploadBatch,
+    body: { ...toUploadBatch([], clientId), crud: entries },
     complete: () => lastTransaction.complete(),
   }
 }

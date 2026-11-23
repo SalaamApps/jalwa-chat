@@ -27,9 +27,8 @@ const useRoomMessages = (roomId: string, { pageSize = 50 }: { pageSize?: number 
   const fromSeq = hasOlder ? (messages[0]?.seq ?? 0) : 0
   const eventQuery = useQuery(selectRoomEvents(db, { roomId, fromSeq }))
   const events = eventQuery.data.filter((event) => event.room_id === roomId)
-  const isSwitching =
-    (messageQuery.fetchReason === 'settings-changed' && messages.length === 0) ||
-    (eventQuery.fetchReason === 'settings-changed' && events.length === 0)
+  // Only the messages say a room is loading. Events follow the window as it moves, and at worst show a moment later.
+  const isSwitching = messageQuery.fetchReason === 'settings-changed' && messages.length === 0
 
   const loadOlder = useCallback(() => {
     if (hasOlder) setPages({ roomId, count: count + 1 })
