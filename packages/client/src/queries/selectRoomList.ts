@@ -43,7 +43,8 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         'last.id as last_message_id',
         'last.author_user_id as last_author_user_id',
         'last.content as last_content',
-        'last.client_created_at as last_created_at',
+        // The backend's time, as the list is sorted by
+        sql<string | null>`coalesce(last.created_at, last.client_created_at)`.as('last_created_at'),
         // Null while the last message is still on its way to the backend
         'last.seq as last_seq',
         sql<

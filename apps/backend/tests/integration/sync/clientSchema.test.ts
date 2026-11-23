@@ -80,9 +80,12 @@ describe('the client schema', () => {
     const types = new Map((await readColumns()).map((row) => [`${row.table_name}.${row.column_name}`, row.data_type]))
     const needed = Object.entries(UPLOAD_SCHEMAS).flatMap(([table, schemas]) =>
       [...new Set(schemas.flatMap((uploadSchema) => Object.keys(uploadSchema.shape)))].flatMap((column) => {
+        // Fields the backend reads that are not columns of their own
+        if (column === 'edit_base_at') return []
         const type = types.get(`${table}.${column}`)
+        if (type === undefined) throw new Error(`${table}.${column} is uploaded but is not a column`)
         if (type === 'boolean') return [`${table}.${column} boolean`]
-        if (type === 'jsonb' || type === 'ARRAY') return [`${table}.${column} json`]
+        if (type === 'json' || type === 'jsonb' || type === 'ARRAY') return [`${table}.${column} json`]
         return []
       }),
     )

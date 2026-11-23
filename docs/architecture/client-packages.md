@@ -19,10 +19,10 @@ The web client and the Expo app read the same device database, so they share the
 
 SQLite has no booleans, arrays or dates, so a device holds booleans as `1` or `0`, arrays and JSON as text, and times as ISO text. `toUploadData` turns them back before upload, since the upload schemas check real types. The same test fails when a boolean or array a device uploads is missing from its lists.
 
-`toUploadBatches` turns a queue of local writes into the bodies of `POST /sync/upload`. A queue over the backend's 8 MB limit, as after a long time offline, goes in several requests in order, and a local transaction is never split.
+`toUploadBatch` turns one local transaction, from PowerSync's `getNextCrudTransaction`, into the body of `POST /sync/upload`. An app sends one transaction a request and completes it once sent, so the backend applies each whole and a failure resends only that one.
 
 ## Queries
 
-Queries are built with Kysely over the schema's types. On a device, PowerSync's Kysely driver runs them, and `useQuery` in `@jalwa/hooks` keeps them live. The schema indexes the columns they look up by: a room's messages by seq, and each message's files, poll and task. The schema's types say every column may be null, so a query narrows the columns the backend always sets.
+Queries are built with Kysely over the schema's types. On a device, PowerSync's Kysely driver runs them, and `useQuery` in `@jalwa/hooks` keeps them live. The schema indexes the columns they look up by: a room's messages and events by seq, and each message's files, poll and task. The schema's types say every column may be null, so a query narrows the columns the backend always sets.
 
 The tests in `packages/client/tests` build each query and run it on Node's own SQLite, against a table for each in the schema, as PowerSync's driver runs it on a device.

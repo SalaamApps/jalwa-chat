@@ -1,5 +1,5 @@
 import schema from '@jalwa/client/schema'
-import toUploadBatches from '@jalwa/client/toUploadBatches'
+import toUploadBatch from '@jalwa/client/toUploadBatch'
 import { PowerSyncDatabase, type PowerSyncBackendConnector } from '@powersync/web'
 
 import request from '../api/request.ts'
@@ -14,20 +14,20 @@ const connector: PowerSyncBackendConnector = {
     return { endpoint: powerSyncUrl, token }
   },
 
-  // Sends the queue in batches. A refused write comes back as a write_rejection row, so the batch completes either way.
-  // A failed request throws, and PowerSync sends the batch again later.
+  // Sends the queue one local transaction a request, so each is applied whole and leaves the queue once it is sent. A
+  // refused write comes back as a write_rejection row, so the request succeeds either way. A failed request throws,
+  // and PowerSync sends that transaction again later.
   uploadData: async (db) => {
-    const batch = await db.getCrudBatch(1000)
-    if (!batch) return
-
-    // In order, since a later write can depend on an earlier one. A retry sends them all again, which the backend
-    // applies once.
-    for (const body of toUploadBatches(batch.crud, await db.getClientId())) {
-      const result = await request<UploadResult>('/sync/upload', { method: 'POST', body })
+    const clientId = await db.getClientId()
+    for (let transaction = await db.getNextCrudTransaction(); transaction; ) {
+      const result = await request<UploadResult>('/sync/upload', {
+        method: 'POST',
+        body: toUploadBatch(transaction.crud, clientId),
+      })
       if (result.rejected > 0) console.warn('[SYNC] Some writes were refused', result)
+      await transaction.complete()
+      transaction = await db.getNextCrudTransaction()
     }
-
-    await batch.complete()
   },
 }
 

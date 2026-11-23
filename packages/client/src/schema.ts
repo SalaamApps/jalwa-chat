@@ -196,7 +196,10 @@ const schema = new Schema({
     },
     { indexes: { room_seq: ['room_id', 'seq'], thread: ['thread_id'] } },
   ),
-  room_event: new Table({ ...ids, seq: integer, type: text, user_id: text, created_at: text }),
+  room_event: new Table(
+    { ...ids, seq: integer, type: text, user_id: text, created_at: text },
+    { indexes: { room_seq: ['room_id', 'seq'] } },
+  ),
   attachment: new Table(
     {
       ...ids,
