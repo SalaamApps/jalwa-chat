@@ -4,6 +4,7 @@ import { usePowerSync } from '@powersync/react'
 
 import { useRoom } from './RoomContext.tsx'
 import type { RoomExtras, TodoRow } from './useRoomExtras.ts'
+import { answerActionOf, taskStateOf } from './taskState.ts'
 import Button from '../../components/Button.tsx'
 import { Input } from '../../components/inputs.tsx'
 import formatTime from '../../data/formatTime.ts'
@@ -34,19 +35,22 @@ const TaskCard = ({ todo, extras }: Props) => {
     recipients.some((recipient) => recipient.user_id === personId),
   )
 
+  const responseOf = (personId: string) => responses.find((response) => response.thread_user_id === personId)
+  const stateOf = (personId: string) =>
+    taskStateOf(
+      responseOf(personId),
+      reviews.find((review) => review.thread_user_id === personId),
+    )
   const statusOf = (personId: string) => {
-    const review = reviews.find(($review) => $review.thread_user_id === personId)
-    const response = responses.find(($response) => $response.thread_user_id === personId)
-    if (review && response && review.reviewed_at >= response.submitted_at) {
-      return VERDICT_LABELS[review.verdict]
-    }
-    if (response) return `${needsHandIn ? 'Handed in' : 'Done'} ${formatTime(response.submitted_at)}`
-    return needsHandIn ? 'Not handed in' : 'Not done'
+    const state = stateOf(personId)
+    if (state === 'not_done') return needsHandIn ? 'Not handed in' : 'Not done'
+    if (state !== 'done') return VERDICT_LABELS[state]
+    return `${needsHandIn ? 'Handed in' : 'Done'} ${formatTime(responseOf(personId)?.submitted_at ?? '')}`
   }
 
-  const handleDone = async (personId: string) => {
+  const handleDone = async (personId: string, isDone: boolean) => {
     const id = makeKeyedId('todo_response', todo.id, personId)
-    if (responses.some((response) => response.thread_user_id === personId)) {
+    if (isDone) {
       await db.execute('DELETE FROM todo_response WHERE id = ?', [id])
       return
     }
@@ -94,31 +98,35 @@ const TaskCard = ({ todo, extras }: Props) => {
           {todo.due_at && <span className='font-normal text-zinc-600'>, due {formatTime(todo.due_at)}</span>}
         </p>
         <span className='text-xs text-zinc-600'>
-          {responses.length} of {recipients.length} done
+          {responses.length} of {recipients.length} {needsHandIn ? 'handed in' : 'done'}
         </span>
       </div>
 
       {actsFor.map((personId) => {
-        const isDone = responses.some((response) => response.thread_user_id === personId)
-        const who = personId === userId ? 'You' : nameOf(personId)
+        const action = answerActionOf(needsHandIn, stateOf(personId))
         const openThread = () => {
           setPanel({ kind: 'thread', rootId: todo.message_id, threadUserId: personId })
         }
         return (
           <div key={personId} className='flex items-center gap-2'>
             <span className='flex-1'>
-              {who}: {statusOf(personId)}
+              {personId === userId ? 'You' : nameOf(personId)}: {statusOf(personId)}
             </span>
-            {/* A hand-in is done by a reply in the thread, which the backend records */}
-            {!isClosed && needsHandIn && !isDone && <Button onClick={openThread}>Hand in</Button>}
-            {!isClosed && (!needsHandIn || isDone) && (
-              <Button variant={isDone ? 'secondary' : 'primary'} onClick={() => void handleDone(personId)}>
-                {isDone ? 'Mark not done' : 'Mark done'}
+            {/* A hand-in is handed in by a reply in the thread, which the backend records */}
+            {!isClosed && action === 'hand_in' && <Button onClick={openThread}>Hand in</Button>}
+            {!isClosed && (action === 'mark_done' || action === 'mark_not_done') && (
+              <Button
+                variant={action === 'mark_done' ? 'primary' : 'secondary'}
+                onClick={() => void handleDone(personId, action === 'mark_not_done')}
+              >
+                {action === 'mark_done' ? 'Mark done' : 'Mark not done'}
               </Button>
             )}
-            <Button variant='ghost' onClick={openThread}>
-              {personId === userId ? 'Your thread' : `${nameOf(personId)}’s thread`}
-            </Button>
+            {(isClosed || action !== 'hand_in') && (
+              <Button variant='ghost' onClick={openThread}>
+                {personId === userId ? 'Your thread' : `${nameOf(personId)}’s thread`}
+              </Button>
+            )}
           </div>
         )
       })}
