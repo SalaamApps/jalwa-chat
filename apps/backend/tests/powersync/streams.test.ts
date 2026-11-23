@@ -152,7 +152,7 @@ describe('the streams against PowerSync', () => {
     expect(samDevice.rows.get('todo_response')).toBeUndefined()
   })
 
-  it('should send a main account the membership of each linked account it looks after, and nobody else', async () => {
+  it('should send a main account the membership of each linked account while it looks after it, and nobody else', async () => {
     const { owner, workspace, join } = await setUpWorkspace()
     const [parent, child, sam] = await Promise.all([join('parent'), join('child'), join('sam')])
     await api('POST', `/workspaces/${workspace.id}/links`, owner.token, {
@@ -169,6 +169,14 @@ describe('the streams against PowerSync', () => {
     const samDevice = await download(sam.token)
 
     expect(samDevice.has('workspace_member', childMembership.id)).toBe(false)
+
+    await api('DELETE', `/workspaces/${workspace.id}/links/${child.userId}`, owner.token)
+    let parentStillHasIt = true
+    for (let attempt = 0; attempt < 40 && parentStillHasIt; attempt++) {
+      parentStillHasIt = (await download(parent.token)).has('workspace_member', childMembership.id)
+      if (parentStillHasIt) await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+    expect(parentStillHasIt).toBe(false)
   })
 
   it('should give a member one more bucket for each room they join', async () => {

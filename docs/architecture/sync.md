@@ -35,6 +35,8 @@ No stream names a role. Each reads rows the backend projects for the person, suc
 
 `me` and `my_state` have priority 1, so the room list arrives before any message.
 
+A device's `workspace_member` holds the person's own rows and those of the linked accounts they look after, so a query for the person's own membership filters by `user_id`.
+
 People who run a workspace have no `room_reader` rows, so their rooms come through `admin_content` alone and nothing reaches their device twice.
 
 Someone added to a room from when they joined has no `room_reader` row for it. They get one bucket per history period they can read, keyed by `room_period_id`, so nothing from before they joined reaches them. The room's member rows always sit in its current period, so they still get the whole member list. See [History from when someone joins](./rooms-and-membership.md#history-from-when-someone-joins).

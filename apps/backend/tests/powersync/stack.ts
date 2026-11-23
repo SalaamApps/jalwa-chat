@@ -72,7 +72,8 @@ export const download = async (
   })
   if (!response.body) throw new Error('PowerSync sent no stream')
 
-  const rows = new Map<string, Set<string>>()
+  // Each bucket's rows, as table:id, since a row can be in several buckets and leave only one of them
+  const rowsByBucket = new Map<string, Set<string>>()
   let buckets = 0
   let buffered = ''
   const decoder = new TextDecoder()
@@ -86,20 +87,28 @@ export const download = async (
     for (const line of lines.filter((text) => text.trim())) {
       const message = JSON.parse(line) as {
         checkpoint?: { buckets: unknown[] }
-        data?: { data: { op: string; object_type: string; object_id: string }[] }
+        data?: { bucket: string; data: { op: string; object_type: string; object_id: string }[] }
         checkpoint_complete?: unknown
         error?: unknown
       }
       if (message.error) throw new Error(`PowerSync refused the connection: ${JSON.stringify(message.error)}`)
       if (message.checkpoint) buckets = message.checkpoint.buckets.length
-      for (const op of message.data?.data ?? []) {
-        if (op.op !== 'PUT') continue
-        const ids = rows.get(op.object_type) ?? new Set()
-        ids.add(op.object_id)
-        rows.set(op.object_type, ids)
+      // A bucket's history comes in order, so a row taken out of it arrives as a PUT and then a REMOVE
+      if (message.data) {
+        const bucketRows = rowsByBucket.get(message.data.bucket) ?? new Set()
+        rowsByBucket.set(message.data.bucket, bucketRows)
+        for (const op of message.data.data) {
+          if (op.op === 'PUT') bucketRows.add(`${op.object_type}:${op.object_id}`)
+          if (op.op === 'REMOVE') bucketRows.delete(`${op.object_type}:${op.object_id}`)
+        }
       }
       if (message.checkpoint_complete) {
         await reader.cancel()
+        const rows = new Map<string, Set<string>>()
+        for (const key of new Set([...rowsByBucket.values()].flatMap((bucketRows) => [...bucketRows]))) {
+          const [table = '', id = ''] = key.split(':')
+          rows.set(table, (rows.get(table) ?? new Set()).add(id))
+        }
         return { rows, buckets, has: (table: string, id: string) => rows.get(table)?.has(id) ?? false }
       }
     }
