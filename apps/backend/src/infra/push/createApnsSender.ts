@@ -68,6 +68,7 @@ const sendOne = (
         sound: 'default',
         ...(notification.important ? { 'interruption-level': 'time-sensitive' } : {}),
       },
+      userId: notification.userId,
       roomId: notification.roomId,
       messageId: notification.messageId,
     }

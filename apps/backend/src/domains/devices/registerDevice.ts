@@ -19,9 +19,9 @@ export type RegisterDevice = {
 
 /**
  * Records an install of the app, or updates it. The app calls this when it opens, when its push token or permission
- * changes, and every day it is used, so the row is also the heartbeat member health reads. A push token belongs to one
- * install, so a token that moved, as after reinstalling, leaves the row it was on. An id another person's device
- * already has is refused.
+ * changes, and every day it is used, so the row is also the heartbeat member health reads. Each account on an install
+ * registers its own row with the install's push token. A token that moved between the same person's rows, as after
+ * reinstalling, leaves the row it was on. An id another person's device already has is refused.
  */
 const registerDevice = async (
   trx: Transaction<Database>,
@@ -49,6 +49,7 @@ const registerDevice = async (
       .updateTable('app.device')
       .set({ push_token: null })
       .where('push_token', '=', pushToken)
+      .where('user_id', '=', userId)
       .where('id', '!=', deviceId)
       .execute()
   }

@@ -60,6 +60,7 @@ const createFcmSender = (serviceAccountJson: string) => {
               message: {
                 token: notification.token,
                 data: {
+                  userId: notification.userId,
                   roomId: notification.roomId,
                   messageId: notification.messageId,
                   title: notification.title,

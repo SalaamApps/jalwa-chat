@@ -9,7 +9,7 @@ The backend sends pushes itself, to Apple's push service (APNs) and to Firebase 
 
 ## Devices
 
-Each install of the app is a row in `app.device`, with the id the app made. It never syncs. The app calls this route when it opens, when its push token or notification permission changes, and every day it is used:
+Each account signed in on an install of the app is a row in `app.device`, with the id the app made for it. It never syncs. The app calls this route when it opens, when its push token or notification permission changes, and every day it is used:
 
 ```http
 PUT /devices/:deviceId
@@ -18,7 +18,7 @@ PUT /devices/:deviceId
 
 - The row is tied to the session that registered it. A device of a signed-out session gets no pushes, and the hourly clean-up removes it, as it does a device unseen for 90 days.
 - A session is one install, so a new device id for the same session replaces its row.
-- A push token belongs to one install. Registering a token another row has moves it, as after a reinstall.
+- A phone can hold several accounts, such as a parent's and their children's, and each registers the install's push token on its own row. Registering a token another row of the same person has moves it, as after a reinstall.
 - An id another person's device already has answers `409`.
 - The row is also the heartbeat member health reads: the app version, the permission and when it was last seen. The app also sends `firstSyncMs`, how long its first sync took, and `databaseBytes`, its database's size, so owners can see when admins' devices hold too much and [limit them](./sync.md#limiting-what-an-admins-device-holds).
 
@@ -32,7 +32,7 @@ Posting a message adds a `push_message` job in the same transaction. The job wor
 4. A muted room, the person's quiet hours kept in each device's own time zone, and the workspace's quiet hours kept in the workspace's, hold a push back. `@important` comes through both, and on iPhone it is time-sensitive, so it breaks through focus modes.
 5. Only devices of live sessions that allow notifications and have a token.
 
-The push shows the room's name as its title and "Sender: text" as its body, with mentions shown as names, cut short at 180 characters. It carries the room and message ids.
+The push shows the room's name as its title and "Sender: text" as its body, with mentions shown as names, cut short at 180 characters. It carries the room and message ids, and the id of the person it is for, so a phone with several accounts opens the right one on a tap and counts each account's badge.
 
 Pushes go out in batches of 500. A request to Apple that hangs is closed after 10 seconds. A token Apple or Google says is no longer valid is cleared from its device.
 

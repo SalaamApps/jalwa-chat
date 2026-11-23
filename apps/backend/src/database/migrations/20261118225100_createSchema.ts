@@ -131,8 +131,9 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('email', 'text')
     .execute()
 
-  // One per install of the app, with the id the device made. Its push token is here too, one per install. A device
-  // of a revoked session gets no pushes and is cleaned up.
+  // One per account signed in on an install of the app, with the id the device made. Its push token is here too, so
+  // an install with several accounts has the same token on each of their rows. A device of a revoked session gets no
+  // pushes and is cleaned up.
   await db.schema
     .createTable('app.device')
     .addColumn('id', 'uuid', (column) => column.primaryKey())
@@ -143,7 +144,7 @@ export const up = async (db: Kysely<unknown>) => {
     // Quiet hours are kept in it
     .addColumn('time_zone', 'text', (column) => column.notNull())
     .addColumn('notifications_allowed', 'boolean', (column) => column.notNull())
-    .addColumn('push_token', 'text', (column) => column.unique())
+    .addColumn('push_token', 'text')
     // What the app reports with its heartbeat, so owners can see when admins' devices hold too much
     .addColumn('first_sync_ms', 'integer')
     .addColumn('database_bytes', 'bigint')
@@ -153,6 +154,12 @@ export const up = async (db: Kysely<unknown>) => {
 
   await db.schema.createIndex('device_user_id').on('app.device').column('user_id').execute()
   await db.schema.createIndex('device_session_id').on('app.device').column('session_id').execute()
+  await db.schema
+    .createIndex('device_push_token_user_unique')
+    .on('app.device')
+    .columns(['push_token', 'user_id'])
+    .unique()
+    .execute()
 
   // Organisations and workspaces
 

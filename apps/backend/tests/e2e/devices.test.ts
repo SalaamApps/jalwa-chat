@@ -44,6 +44,25 @@ describe('devices over HTTP', () => {
     ])
   })
 
+  it('should keep the token of a phone with several accounts on each account row', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const parentToken = await signIn('devices-parent@example.com')
+    const childToken = await signIn('devices-child@example.com')
+    const parentId = crypto.randomUUID()
+    const childId = crypto.randomUUID()
+    const pushToken = 'd'.repeat(64)
+
+    await request('PUT', `/devices/${parentId}`, { token: parentToken, body: { ...device, pushToken } })
+    await request('PUT', `/devices/${childId}`, { token: childToken, body: { ...device, pushToken } })
+
+    const rows = await testDatabase.db
+      .selectFrom('app.device')
+      .select('id')
+      .where('push_token', '=', pushToken)
+      .execute()
+    expect(rows.map((row) => row.id).toSorted()).toEqual([parentId, childId].toSorted())
+  })
+
   it('should keep one device per session, replacing it when the app sends a new id', async () => {
     const { request, signIn } = createTestApp(testDatabase)
     const token = await signIn('devices-one@example.com')

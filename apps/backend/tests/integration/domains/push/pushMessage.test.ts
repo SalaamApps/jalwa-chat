@@ -54,8 +54,11 @@ describe('push', () => {
     })
     const sent = await pushFor(message.id)
 
-    expect(sent.map((notification) => notification.token).toSorted()).toEqual(
-      [janeDevice.token, samDevice.token].toSorted(),
+    expect(sent.map((notification) => [notification.token, notification.userId]).toSorted()).toEqual(
+      [
+        [janeDevice.token, jane.userId],
+        [samDevice.token, sam.userId],
+      ].toSorted(),
     )
     expect(sent[0]).toMatchObject({ title: room.name, roomId: room.id, messageId: message.id, important: false })
     expect(sent[0]?.body).toMatch(/^.+: Hello @.+$/)

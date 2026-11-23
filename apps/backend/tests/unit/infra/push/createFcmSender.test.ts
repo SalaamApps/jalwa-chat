@@ -17,6 +17,7 @@ const notification = (token: string) => ({
   token,
   title: 'Year 7',
   body: 'Bring a form',
+  userId: crypto.randomUUID(),
   roomId: crypto.randomUUID(),
   messageId: crypto.randomUUID(),
   important: false,
