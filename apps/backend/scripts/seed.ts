@@ -9,7 +9,13 @@ import seedE2eData, { E2E_PASSWORD } from './seed/seedE2eData.ts'
 // Wipes the database and seeds the data the app's end-to-end tests expect. See docs/contributing/testing.md. It runs
 // only on a local database, never in production.
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'postgres'])
-if (config.NODE_ENV === 'production' || !LOCAL_HOSTS.has(new URL(config.DATABASE_URL).hostname)) {
+const databaseUrl = new URL(config.DATABASE_URL)
+// The driver lets ?host= stand in for the URL's host
+const isLocal =
+  LOCAL_HOSTS.has(databaseUrl.hostname) &&
+  !databaseUrl.searchParams.has('host') &&
+  !databaseUrl.searchParams.has('hostaddr')
+if (config.NODE_ENV === 'production' || !isLocal) {
   throw new Error('The seeder empties the database, so it runs only on a local database and never in production.')
 }
 

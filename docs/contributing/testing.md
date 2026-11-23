@@ -53,11 +53,11 @@ cp .env.example apps/backend/.env   # once
 npm run seed -w @jalwa/backend
 ```
 
-It empties the database first, so every run starts from the same place, and it runs only on a database at `localhost` or Compose's `postgres`, never with `NODE_ENV=production`. Apart from making the people and their passwords, it writes through the same actions the app's requests use, so everything a device syncs is as real use would leave it. Files from earlier runs stay in storage, unused. Messages are dated over the last three days and due dates are relative to now, so run it before each test run. `tests/integration/scripts/seedE2eData.test.ts` runs it twice, so a change that breaks it fails there first.
+It empties the database first, so every run starts from the same place, and it runs only on a database at `localhost`, `127.0.0.1`, `[::1]` or Compose's `postgres`, never with `NODE_ENV=production`. Apart from making the people and their passwords, it writes through the same actions the app's requests use, so everything a device syncs is as real use would leave it. Files from earlier runs stay in storage, unused. Messages are dated over the last three days and due dates are relative to now, so run it before each test run. `tests/integration/scripts/seedE2eData.test.ts` runs it twice, so a change that breaks it fails there first.
 
 ### Who signs in
 
-Email accounts sign in with a code. Mailpit catches it, and a Maestro flow reads the newest email to that address with `http://localhost:8025/api/v1/search?query=to:member@jalwa.test&limit=1`. Seeding sends emails too, so a flow never reads just the latest message. Managed accounts sign in with the handle `greenfield`, their username and the password `jalwa-e2e-password`. Any other email address signs up as a new person, with no name yet.
+Email accounts sign in with a code. Mailpit catches it, and a Maestro flow reads the newest email to that address with `http://localhost:8025/api/v1/search?query=to:member@jalwa.test&limit=1`. The newest match comes first, with the code in its `Snippet`. Seeding sends emails too, so a flow reads the email to its own address, after asking for the code, never just the latest message. Managed accounts sign in with the handle `greenfield`, their username and the password `jalwa-e2e-password`. Any other email address signs up as a new person, with no name yet.
 
 | Person        | Signs in with                | Who they are                                                                        |
 | ------------- | ---------------------------- | ----------------------------------------------------------------------------------- |

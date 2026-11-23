@@ -26,6 +26,13 @@ describe('seedE2eData', () => {
       roomIdOf('7B Science'),
     ])
 
+    // Messages run up to the last few hours, so the app shows today as well as earlier days
+    const newest = await db
+      .selectFrom('sync.message')
+      .select((eb) => eb.fn.max('client_created_at').as('at'))
+      .executeTakeFirstOrThrow()
+    expect(Date.now() - new Date(newest.at).getTime()).toBeLessThan(6 * 60 * 60 * 1000)
+
     // A managed account signs in with the known password
     await expect(
       signInWithPassword(db, { handle: 'greenfield', username: 'ali', password: E2E_PASSWORD }),

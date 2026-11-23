@@ -235,12 +235,13 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
     }),
   )
 
-  // Messages, written about an hour apart over the last three days, so some are from today and some from before
+  // Messages, written about two hours apart over the last three days, so the newest are from the last few hours. One
+  // that would land in the future is written now instead.
 
   let clock = Date.now() - 3 * DAY_MS
   const tick = () => {
-    clock += HOUR_MS
-    return new Date(clock)
+    clock += 1.9 * HOUR_MS
+    return new Date(Math.min(clock, Date.now()))
   }
   const post = (userId: string, roomId: string, content: string, extra: Partial<PostMessage> = {}) => {
     const clientCreatedAt = tick()
