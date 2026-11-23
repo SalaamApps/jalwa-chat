@@ -24,7 +24,7 @@ import censorText from '../safety/censorText.ts'
 import loadBlockedWords from '../safety/loadBlockedWords.ts'
 import projectSupportConversation from '../support/projectSupportConversation.ts'
 import assertCanReplyInThread from '../todos/assertCanReplyInThread.ts'
-import isMainAccountOf from '../todos/isMainAccountOf.ts'
+import actsForPerson from '../todos/actsForPerson.ts'
 import setTodoResponse from '../todos/setTodoResponse.ts'
 import capClientTime from './capClientTime.ts'
 import findMessagePeriodId from './findMessagePeriodId.ts'
@@ -95,7 +95,7 @@ const postMessage = async (
   const todo = threadId
     ? await trx
         .selectFrom('sync.todo')
-        .select(['id', 'sender_user_id', 'needs_hand_in', 'closed_at'])
+        .select(['id', 'sender_user_id', 'needs_hand_in'])
         .where('message_id', '=', threadId)
         .executeTakeFirst()
     : undefined
@@ -198,10 +198,18 @@ const postMessage = async (
     .returningAll()
     .executeTakeFirstOrThrow()
 
-  if (todo?.needs_hand_in && thread && !todo.closed_at) {
+  if (todo?.needs_hand_in && thread) {
+    // Read under its lock, so a task closed meanwhile lets the reply post without handing it in
+    const isOpen = await trx
+      .selectFrom('sync.todo')
+      .select('id')
+      .where('id', '=', todo.id)
+      .where('closed_at', 'is', null)
+      .forUpdate()
+      .executeTakeFirst()
     const actsForThem =
-      actor.userId === thread.threadUserId ||
-      (await isMainAccountOf(trx, actor.userId, { linkedUserId: thread.threadUserId, workspaceId: room.workspace_id }))
+      isOpen &&
+      (await actsForPerson(trx, actor.userId, { userId: thread.threadUserId, workspaceId: room.workspace_id }))
     if (actsForThem) {
       const response = { todoId: todo.id, threadUserId: thread.threadUserId, submittedAt: writtenAt }
       await setTodoResponse(

@@ -348,6 +348,36 @@ describe('responses and reviews', () => {
     expect(await readDoneIds()).toEqual([sam.userId])
   })
 
+  it('should hand in for a linked account from its main account, and let a closed task take replies', async () => {
+    const { organisation, workspace, ownerActor, tess, sam, tom, sendTask, reply } = await setUp()
+    const parent = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+    await run((trx) =>
+      linkAccount(trx, ownerActor, { workspaceId: workspace.id, linkedUserId: sam.userId, mainUserId: parent.userId }),
+    )
+    const parentActor = await loadActor(testDatabase.db, parent.userId)
+    const { message, todo } = await sendTask(tess, { needsHandIn: true })
+    const readDoneIds = async () =>
+      (
+        await testDatabase.db
+          .selectFrom('sync.todo_response')
+          .select('thread_user_id')
+          .where('todo_id', '=', todo.id)
+          .execute()
+      ).map((row) => row.thread_user_id)
+
+    await reply(parentActor, { threadId: message.id, threadUserId: sam.userId })
+    expect(await readDoneIds()).toEqual([sam.userId])
+    // Sam's tick counts too, since the reply from Sam's main account handed it in
+    await respond(sam, { todoId: todo.id, threadUserId: sam.userId })
+
+    await run((trx) => updateTodo(trx, tess, { todoId: todo.id, close: true }))
+    await reply(tom, { threadId: message.id, threadUserId: tom.userId })
+    expect(await readDoneIds()).toEqual([sam.userId])
+  })
+
   it('should let a main account mark it done for its linked account', async () => {
     const { organisation, workspace, ownerActor, tess, sam, sendTask } = await setUp()
     const parent = await addTestWorkspaceMember(testDatabase.db, {

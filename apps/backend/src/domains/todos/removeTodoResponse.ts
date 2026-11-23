@@ -7,7 +7,7 @@ import ForbiddenError from '../../errors/ForbiddenError.ts'
 import TodoClosedError from '../../errors/TodoClosedError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import findTodoOrFail from './findTodoOrFail.ts'
-import isMainAccountOf from './isMainAccountOf.ts'
+import actsForPerson from './actsForPerson.ts'
 
 /**
  * Takes back marking a task done, while it is open. The person or their main account may. Taking back one that is not there
@@ -24,13 +24,9 @@ const removeTodoResponse = async (
 
   const { todo, target } = await findTodoOrFail(trx, actor, response.todo_id)
   assertCan(actor, 'todo.respond', target, options)
-  const actsForThem =
-    actor.userId === response.thread_user_id ||
-    (await isMainAccountOf(trx, actor.userId, {
-      linkedUserId: response.thread_user_id,
-      workspaceId: todo.workspace_id,
-    }))
-  if (!actsForThem) throw new ForbiddenError()
+  if (!(await actsForPerson(trx, actor.userId, { userId: response.thread_user_id, workspaceId: todo.workspace_id }))) {
+    throw new ForbiddenError()
+  }
   if (todo.closed_at) throw new TodoClosedError()
 
   await trx.deleteFrom('sync.todo_response').where('id', '=', id).execute()

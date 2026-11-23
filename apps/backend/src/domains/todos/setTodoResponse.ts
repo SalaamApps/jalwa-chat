@@ -12,7 +12,7 @@ import assertCan from '../../permissions/assertCan.ts'
 import capClientTime from '../messages/capClientTime.ts'
 import findThreadOfTodo from './findThreadOfTodo.ts'
 import findTodoOrFail from './findTodoOrFail.ts'
-import isMainAccountOf from './isMainAccountOf.ts'
+import actsForPerson from './actsForPerson.ts'
 
 type SetTodoResponse = {
   id: string
@@ -36,10 +36,7 @@ const setTodoResponse = async (
 
   const { todo, target } = await findTodoOrFail(trx, actor, todoId)
   assertCan(actor, 'todo.respond', target, options)
-  const actsForThem =
-    actor.userId === threadUserId ||
-    (await isMainAccountOf(trx, actor.userId, { linkedUserId: threadUserId, workspaceId: todo.workspace_id }))
-  if (!actsForThem) {
+  if (!(await actsForPerson(trx, actor.userId, { userId: threadUserId, workspaceId: todo.workspace_id }))) {
     throw new ForbiddenError()
   }
   if (todo.closed_at) throw new TodoClosedError()
@@ -49,7 +46,20 @@ const setTodoResponse = async (
       .select('id')
       .where('thread_id', '=', todo.message_id)
       .where('thread_user_id', '=', threadUserId)
-      .where('author_user_id', 'in', [threadUserId, actor.userId])
+      .where((eb) =>
+        eb.or([
+          eb('author_user_id', '=', threadUserId),
+          eb(
+            'author_user_id',
+            'in',
+            eb
+              .selectFrom('sync.workspace_member')
+              .select('linked_to_user_id')
+              .where('user_id', '=', threadUserId)
+              .where('workspace_id', '=', todo.workspace_id),
+          ),
+        ]),
+      )
       .where('deleted_at', 'is', null)
       .executeTakeFirst()
     if (!handedIn) throw new NotHandedInError()

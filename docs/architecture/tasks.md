@@ -54,7 +54,7 @@ The backend checks every private reply:
 
 Whatever someone sends with a response, such as a photo of the form, goes in their private thread as a reply with files.
 
-A task that needs handing in is done by replying in your thread. A reply there from the person, or their main account, writes their response, while the task is open. A reply from the sender or an admin does not. Ticking it done without a reply is refused with `not_handed_in`.
+A task that needs handing in is done by replying in your thread. A reply there from the person, or their main account, writes their response, while the task is open. A reply from the sender or an admin does not. Ticking it done without a reply is refused with `not_handed_in`. Deleting the reply leaves the task done, so the sender can send it back.
 
 Deleting a task's message deletes the task, who it asked, the responses and the reviews. The private replies stay, like any thread's.
 
