@@ -188,6 +188,7 @@ const TestDevice = () => {
       await request(`/devices/${deviceId}`, {
         method: 'PUT',
         body: {
+          installId: deviceId,
           platform: 'ios',
           appVersion: 'web-test',
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,

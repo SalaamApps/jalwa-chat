@@ -6,6 +6,7 @@ import setupTestDatabase from '../harness/setupTestDatabase.ts'
 const testDatabase = setupTestDatabase()
 
 const device = {
+  installId: crypto.randomUUID(),
   platform: 'ios',
   appVersion: '1.2.0',
   timeZone: 'Europe/London',
@@ -24,7 +25,10 @@ describe('devices over HTTP', () => {
     const secondId = crypto.randomUUID()
 
     const first = await request('PUT', `/devices/${firstId}`, { token: janeToken, body: device })
-    const reinstalled = await request('PUT', `/devices/${secondId}`, { token: janeAgainToken, body: device })
+    const reinstalled = await request('PUT', `/devices/${secondId}`, {
+      token: janeAgainToken,
+      body: { ...device, installId: crypto.randomUUID() },
+    })
     const taken = await request('PUT', `/devices/${firstId}`, { token: samToken, body: device })
     const badZone = await request('PUT', `/devices/${crypto.randomUUID()}`, {
       token: janeToken,
@@ -44,23 +48,30 @@ describe('devices over HTTP', () => {
     ])
   })
 
-  it('should keep the token of a phone with several accounts on each account row', async () => {
+  it('should share a token between the accounts of one install, and take it from them for another install', async () => {
     const { request, signIn } = createTestApp(testDatabase)
     const parentToken = await signIn('devices-parent@example.com')
     const childToken = await signIn('devices-child@example.com')
+    const nextToken = await signIn('devices-next@example.com')
     const parentId = crypto.randomUUID()
     const childId = crypto.randomUUID()
+    const nextId = crypto.randomUUID()
     const pushToken = 'd'.repeat(64)
+    const readIds = async () =>
+      (await testDatabase.db.selectFrom('app.device').select('id').where('push_token', '=', pushToken).execute())
+        .map((row) => row.id)
+        .toSorted()
 
     await request('PUT', `/devices/${parentId}`, { token: parentToken, body: { ...device, pushToken } })
     await request('PUT', `/devices/${childId}`, { token: childToken, body: { ...device, pushToken } })
+    expect(await readIds()).toEqual([parentId, childId].toSorted())
 
-    const rows = await testDatabase.db
-      .selectFrom('app.device')
-      .select('id')
-      .where('push_token', '=', pushToken)
-      .execute()
-    expect(rows.map((row) => row.id).toSorted()).toEqual([parentId, childId].toSorted())
+    // Reinstalled without signing out, so the phone kept its token, and someone else signed in
+    await request('PUT', `/devices/${nextId}`, {
+      token: nextToken,
+      body: { ...device, installId: crypto.randomUUID(), pushToken },
+    })
+    expect(await readIds()).toEqual([nextId])
   })
 
   it('should keep one device per session, replacing it when the app sends a new id', async () => {

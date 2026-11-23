@@ -117,7 +117,13 @@ describe('admin screens over HTTP', () => {
       })
     const jane = await add()
     const sam = await add()
-    const device = { platform: 'android', appVersion: '1.0.0', timeZone: 'UTC', notificationsAllowed: true }
+    const device = {
+      installId: crypto.randomUUID(),
+      platform: 'android',
+      appVersion: '1.0.0',
+      timeZone: 'UTC',
+      notificationsAllowed: true,
+    }
     await request('PUT', `/devices/${crypto.randomUUID()}`, {
       token: jane.token,
       body: { ...device, pushToken: 'jane-token', firstSyncMs: 4200, databaseBytes: 31_000_000 },

@@ -23,6 +23,7 @@ const addTestDevice = async (
       deviceId: crypto.randomUUID(),
       userId,
       sessionId: session.id,
+      installId: crypto.randomUUID(),
       platform,
       appVersion: '1.0.0',
       timeZone,

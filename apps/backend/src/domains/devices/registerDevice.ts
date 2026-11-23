@@ -8,6 +8,7 @@ export type RegisterDevice = {
   deviceId: string
   userId: string
   sessionId: string
+  installId: string
   platform: DevicePlatform
   appVersion: string
   timeZone: string
@@ -20,8 +21,8 @@ export type RegisterDevice = {
 /**
  * Records an install of the app, or updates it. The app calls this when it opens, when its push token or permission
  * changes, and every day it is used, so the row is also the heartbeat member health reads. Each account on an install
- * registers its own row with the install's push token. A token that moved between the same person's rows, as after
- * reinstalling, leaves the row it was on. An id another person's device already has is refused.
+ * registers its own row with the install's push token. A token another install had, as after reinstalling without
+ * signing out, leaves the rows it was on, so the last person's pushes never reach the next. An id another person's device already has is refused.
  */
 const registerDevice = async (
   trx: Transaction<Database>,
@@ -29,6 +30,7 @@ const registerDevice = async (
     deviceId,
     userId,
     sessionId,
+    installId,
     platform,
     appVersion,
     timeZone,
@@ -49,13 +51,14 @@ const registerDevice = async (
       .updateTable('app.device')
       .set({ push_token: null })
       .where('push_token', '=', pushToken)
-      .where('user_id', '=', userId)
       .where('id', '!=', deviceId)
+      .where((eb) => eb.or([eb('install_id', '!=', installId), eb('user_id', '=', userId)]))
       .execute()
   }
 
   const values = {
     session_id: sessionId,
+    install_id: installId,
     platform,
     app_version: appVersion,
     time_zone: timeZone,

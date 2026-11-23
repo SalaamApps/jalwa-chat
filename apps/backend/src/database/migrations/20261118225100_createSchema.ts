@@ -132,13 +132,15 @@ export const up = async (db: Kysely<unknown>) => {
     .execute()
 
   // One per account signed in on an install of the app, with the id the device made. Its push token is here too, so
-  // an install with several accounts has the same token on each of their rows. A device of a revoked session gets no
-  // pushes and is cleaned up.
+  // an install with several accounts has the same token on each of their rows, with the same install id. A device of
+  // a revoked session gets no pushes and is cleaned up.
   await db.schema
     .createTable('app.device')
     .addColumn('id', 'uuid', (column) => column.primaryKey())
     .addColumn('user_id', 'uuid', (column) => column.notNull().references('app.user.id'))
     .addColumn('session_id', 'uuid', (column) => column.notNull().references('app.session.id'))
+    // Made by the app once per install, and shared by the accounts on it
+    .addColumn('install_id', 'uuid', (column) => column.notNull())
     .addColumn('platform', sql`app.device_platform`, (column) => column.notNull())
     .addColumn('app_version', 'text', (column) => column.notNull())
     // Quiet hours are kept in it

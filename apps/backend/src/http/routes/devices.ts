@@ -9,6 +9,7 @@ import requireSession, { type SessionEnv } from '../requireSession.ts'
 import { TimeZoneSchema } from '../validators.ts'
 
 const RegisterDeviceSchema = z.object({
+  installId: z.uuid(),
   platform: z.enum(DevicePlatform),
   appVersion: z.string().trim().min(1).max(50),
   timeZone: TimeZoneSchema,

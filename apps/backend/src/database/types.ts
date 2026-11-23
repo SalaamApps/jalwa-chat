@@ -30,6 +30,7 @@ export type DeviceTable = {
   id: string
   user_id: string
   session_id: string
+  install_id: string
 
   platform: DevicePlatform
   app_version: string
