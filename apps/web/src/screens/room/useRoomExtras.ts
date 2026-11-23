@@ -43,7 +43,7 @@ const useRoomExtras = (roomId: string, userId: string) => {
     [roomId],
   )
   const { pollsByMessage } = useRoomPolls(roomId, userId)
-  const { pinned, pinnedIds } = usePinnedMessages(roomId)
+  const { pinned, pinnedIds, isLoading: isLoadingPins } = usePinnedMessages(roomId)
   const { savedByMessage } = useSavedMessages()
   const { data: forwards } = useQuery<{ message_id: string; original_author_name: string | null }>(
     'SELECT message_id, original_author_name FROM message_forward WHERE room_id = ?',
@@ -85,6 +85,7 @@ const useRoomExtras = (roomId: string, userId: string) => {
       pollsByMessage,
       pinned,
       pinnedIds,
+      isLoadingPins,
       savedByMessage,
       forwardsByMessage: new Map(forwards.map((row) => [row.message_id, row])),
       todosByMessage: new Map(todos.map((todo) => [todo.message_id, todo])),
@@ -104,6 +105,7 @@ const useRoomExtras = (roomId: string, userId: string) => {
       pollsByMessage,
       pinned,
       pinnedIds,
+      isLoadingPins,
       savedByMessage,
       forwards,
       todos,

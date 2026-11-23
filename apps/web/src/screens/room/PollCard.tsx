@@ -1,4 +1,4 @@
-import { pickPollOption, type PollResults } from '@jalwa/client/pollResults'
+import { isPollClosed, pickPollOption, type PollResults } from '@jalwa/client/pollResults'
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { usePowerSync } from '@powersync/react'
 
@@ -15,7 +15,8 @@ type Props = {
 const PollCard = ({ poll, authorUserId }: Props) => {
   const db = usePowerSync()
   const { room, userId, canInRoom } = useRoom()
-  const { options, myOptionIds, isClosed } = poll
+  const { options, myOptionIds } = poll
+  const isClosed = isPollClosed(poll)
   const voteId = makeKeyedId('poll_vote', poll.id, userId)
 
   const handleVote = async (optionId: string) => {

@@ -237,13 +237,16 @@ const schema = new Schema({
       closed_by_user_id: text,
       created_at: text,
     },
-    { indexes: { message: ['message_id'] } },
+    { indexes: { message: ['message_id'], room: ['room_id'] } },
   ),
   poll_vote: new Table(
     { ...ids, poll_id: text, user_id: text, option_ids: text, voted_at: text },
+    { indexes: { poll: ['poll_id'] } },
+  ),
+  message_pin: new Table(
+    { ...ids, message_id: text, pinned_by_user_id: text, pinned_at: text },
     { indexes: { room: ['room_id'] } },
   ),
-  message_pin: new Table({ ...ids, message_id: text, pinned_by_user_id: text, pinned_at: text }),
   message_forward: new Table({
     ...ids,
     message_id: text,

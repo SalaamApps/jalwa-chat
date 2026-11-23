@@ -94,7 +94,7 @@ const ThreadPanel = ({
 
 const PinsPanel = ({ extras }: { extras: ReturnType<typeof useRoomExtras> }) => {
   const { setPanel } = useRoom()
-  const { pinned } = extras
+  const { pinned, isLoadingPins } = extras
 
   return (
     <>
@@ -110,7 +110,9 @@ const PinsPanel = ({ extras }: { extras: ReturnType<typeof useRoomExtras> }) => 
         </Button>
       </header>
       <div className='flex-1 overflow-y-auto py-2'>
-        {pinned.length === 0 && <p className='px-4 text-zinc-600'>Nothing is pinned. Pin a message from its menu.</p>}
+        {!isLoadingPins && pinned.length === 0 && (
+          <p className='px-4 text-zinc-600'>Nothing is pinned. Pin a message from its menu.</p>
+        )}
         {pinned.map((message) => (
           <MessageItem key={message.id} message={message} extras={extras} inThread />
         ))}

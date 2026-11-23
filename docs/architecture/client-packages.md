@@ -23,6 +23,6 @@ SQLite has no booleans, arrays or dates, so a device holds booleans as `1` or `0
 
 ## Queries
 
-Queries are built with Kysely over the schema's types. On a device, PowerSync's Kysely driver runs them, and `useQuery` in `@jalwa/hooks` keeps them live. The schema indexes the columns they look up by: a room's messages and events by seq, a room's reactions and votes, and each message's files, poll and task. The schema's types say every column may be null, so a query narrows the columns the backend always sets.
+Queries are built with Kysely over the schema's types. On a device, PowerSync's Kysely driver runs them, and `useQuery` in `@jalwa/hooks` keeps them live. The schema indexes the columns they look up by: a room's messages and events by seq, a room's reactions, polls and pins, each poll's votes, and each message's files, poll and task. The schema's types say every column may be null, so a query narrows the columns the backend always sets.
 
 The tests in `packages/client/tests` build each query and run it on Node's own SQLite, against a table for each in the schema, as PowerSync's driver runs it on a device.

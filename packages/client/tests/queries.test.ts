@@ -2,13 +2,13 @@ import { MENTION_ALL } from '@jalwa/shared/mentions'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
-import { pickPollOption, pollResultsOf } from '../src/pollResults.ts'
+import { isPollClosed, pickPollOption, pollResultsOf } from '../src/pollResults.ts'
 import selectMessage from '../src/queries/selectMessage.ts'
 import selectPinnedMessages from '../src/queries/selectPinnedMessages.ts'
 import selectRoomEvents from '../src/queries/selectRoomEvents.ts'
 import selectRoomList from '../src/queries/selectRoomList.ts'
 import selectRoomMessages from '../src/queries/selectRoomMessages.ts'
-import { selectRoomPolls, selectRoomVotes } from '../src/queries/selectRoomPolls.ts'
+import selectRoomPolls from '../src/queries/selectRoomPolls.ts'
 import selectRoomReactions from '../src/queries/selectRoomReactions.ts'
 import selectSavedMessages from '../src/queries/selectSavedMessages.ts'
 import selectSupportInbox from '../src/queries/selectSupportInbox.ts'
@@ -274,8 +274,8 @@ describe('selectRoomReactions, selectPinnedMessages and selectSavedMessages', ()
   })
 })
 
-describe('pollResultsOf and pickPollOption', () => {
-  it("should count each option's votes, give the person's choice, and close a poll past its time", () => {
+describe('pollResultsOf, isPollClosed and pickPollOption', () => {
+  it("should count each option's votes from the poll's own row, give the person's choice, and close a poll past its time", () => {
     const { db, all, insert } = setUp()
     const options = JSON.stringify([
       { id: 'a', text: 'Monday' },
@@ -291,15 +291,15 @@ describe('pollResultsOf and pickPollOption', () => {
     })
     insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: ME, option_ids: '["a","b"]' })
     insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: SAM, option_ids: '["a"]' })
+    insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: 'gina', option_ids: 'not json' })
     const [row] = all(selectRoomPolls(db, { roomId: 'Science' }))
     if (!row) throw new Error('The poll was not read')
-    const votes = all(selectRoomVotes(db, { roomId: 'Science' }))
 
-    const before = pollResultsOf(row, votes, ME, new Date('2026-11-21T08:00:00.000Z'))
-    expect(before.options.map((option) => option.votes)).toEqual([2, 1])
-    expect(before.myOptionIds).toEqual(['a', 'b'])
-    expect(before.isClosed).toBe(false)
-    expect(pollResultsOf(row, votes, ME, new Date('2026-11-21T09:00:00.000Z')).isClosed).toBe(true)
+    const results = pollResultsOf(row, ME)
+    expect(results.options.map((option) => option.votes)).toEqual([2, 1])
+    expect(results.myOptionIds).toEqual(['a', 'b'])
+    expect(isPollClosed(row, new Date('2026-11-21T08:00:00.000Z'))).toBe(false)
+    expect(isPollClosed(row, new Date('2026-11-21T09:00:00.000Z'))).toBe(true)
   })
 
   it('should take back a chosen option, add one where many are allowed, and swap where one is', () => {

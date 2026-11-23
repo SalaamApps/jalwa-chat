@@ -1,26 +1,25 @@
 import parseJsonColumn from './parseJsonColumn.ts'
-import type { PollRow, VoteRow } from './queries/selectRoomPolls.ts'
+import type { PollRow } from './queries/selectRoomPolls.ts'
 
 /**
- * A poll as people see it: its options with their vote counts, which the person chose, and whether it is closed.
- * Pass the poll's votes only.
+ * A poll as people see it: its options with their vote counts, and which the person chose. Whether it is closed
+ * depends on the time, so ask isPollClosed when rendering.
  */
-export const pollResultsOf = (poll: PollRow, votes: VoteRow[], userId: string, now = new Date()) => {
-  const choices = votes.map((vote) => ({
-    userId: vote.user_id,
-    optionIds: parseJsonColumn<string[]>(vote.option_ids, []),
-  }))
+export const pollResultsOf = (poll: PollRow, userId: string) => {
+  const votes = parseJsonColumn<{ user_id: string; option_ids: string[] | null }[]>(poll.votes, [])
   const options = parseJsonColumn<{ id: string; text: string }[]>(poll.options, []).map((option) => ({
     ...option,
-    votes: choices.filter((choice) => choice.optionIds.includes(option.id)).length,
+    votes: votes.filter((vote) => vote.option_ids?.includes(option.id)).length,
   }))
   return {
     ...poll,
     options,
-    myOptionIds: choices.find((choice) => choice.userId === userId)?.optionIds ?? [],
-    isClosed: Boolean(poll.closed_at) || (poll.closes_at !== null && new Date(poll.closes_at) <= now),
+    myOptionIds: votes.find((vote) => vote.user_id === userId)?.option_ids ?? [],
   }
 }
+
+export const isPollClosed = (poll: Pick<PollRow, 'closed_at' | 'closes_at'>, now = new Date()) =>
+  Boolean(poll.closed_at) || (poll.closes_at !== null && new Date(poll.closes_at) <= now)
 
 /**
  * The option ids the person's vote holds once they pick an option: picking a chosen one takes it back, and a poll

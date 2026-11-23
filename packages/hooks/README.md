@@ -10,7 +10,7 @@ React hooks that keep the shared queries in `@jalwa/client` live, for the web cl
 | `useThreadMessages` | A thread's first message and its replies, or one person's private thread on a task.                      |
 | `useTasks`          | Tasks asked of the person and the accounts they look after, and those they sent.                         |
 | `useRoomReactions`  | A room's reactions, by message.                                                                          |
-| `useRoomPolls`      | A room's polls by message, with vote counts, the person's choice and whether each is closed.             |
+| `useRoomPolls`      | A room's polls by message, with vote counts and the person's choice.                                     |
 | `usePinnedMessages` | A room's pinned messages, the latest pinned first, and their ids.                                        |
 | `useSavedMessages`  | The person's saved messages with any reminder, the latest first, and a lookup by message.                |
 

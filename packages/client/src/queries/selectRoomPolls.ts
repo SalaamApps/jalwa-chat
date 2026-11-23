@@ -1,22 +1,27 @@
-import type { InferResult, Kysely, NotNull } from 'kysely'
+import { type InferResult, type Kysely, type NotNull, sql } from 'kysely'
 
 import type { Database } from '../schema.ts'
 
-// Every poll in a room
-export const selectRoomPolls = (db: Kysely<Database>, { roomId }: { roomId: string }) =>
+/**
+ * Every poll in a room, each with its votes as JSON text, so a poll and its votes always come from one read and its
+ * counts never show before its votes. A vote whose option_ids is not JSON counts for nothing rather than failing
+ * the read.
+ */
+const selectRoomPolls = (db: Kysely<Database>, { roomId }: { roomId: string }) =>
   db
     .selectFrom('poll')
     .selectAll()
+    .select(
+      sql<string>`(
+        SELECT json_group_array(
+          json_object('user_id', user_id, 'option_ids', iif(json_valid(option_ids), json(option_ids), NULL))
+        )
+        FROM poll_vote WHERE poll_vote.poll_id = poll.id
+      )`.as('votes'),
+    )
     .where('room_id', '=', roomId)
     .$narrowType<{ message_id: NotNull; question: NotNull }>()
 
-// Every vote on a room's polls
-export const selectRoomVotes = (db: Kysely<Database>, { roomId }: { roomId: string }) =>
-  db
-    .selectFrom('poll_vote')
-    .select(['poll_id', 'user_id', 'option_ids'])
-    .where('room_id', '=', roomId)
-    .$narrowType<{ poll_id: NotNull; user_id: NotNull }>()
-
 export type PollRow = InferResult<ReturnType<typeof selectRoomPolls>>[number]
-export type VoteRow = InferResult<ReturnType<typeof selectRoomVotes>>[number]
+
+export default selectRoomPolls
