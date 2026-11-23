@@ -111,6 +111,32 @@ describe('reminders', () => {
     expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([janeDevice.token])
   })
 
+  it('should not send a reminder marked done, and send it again once it is set again', async () => {
+    const { room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
+    const janeDevice = await addTestDevice(testDatabase.db, jane.userId)
+    const message = await postTestMessage(testDatabase.db, sam, { roomId: room.id, content: 'Pick up at 3' })
+    const savedId = makeKeyedId('saved_message', jane.userId, message.id)
+    const remindAt = new Date(Date.now() - 1000)
+    const save = (completedAt?: Date | null) =>
+      run((trx) =>
+        saveMessage(trx, jane, { id: savedId, messageId: message.id, remindAt, completedAt, savedAt: new Date() }),
+      )
+
+    await save()
+    await save(new Date())
+    const saved = await testDatabase.db
+      .selectFrom('sync.saved_message')
+      .select(['remind_at', 'completed_at'])
+      .where('id', '=', savedId)
+      .executeTakeFirstOrThrow()
+    expect(saved.remind_at).toEqual(remindAt)
+    expect(saved.completed_at).not.toBeNull()
+    expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([])
+
+    await save()
+    expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([janeDevice.token])
+  })
+
   it('should not remind someone of a saved message in a room they were removed from since', async () => {
     const { ownerActor, room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
     await addTestDevice(testDatabase.db, jane.userId)

@@ -95,7 +95,7 @@ The device may send the same batch more than once, for example when a response i
 | `room_preference`   | Sets                                                           | Changes                                                                   | Refused       |
 | `user_preference`   | Sets                                                           | Changes                                                                   | Refused       |
 | `scheduled_message` | Schedules                                                      | Changes the text or the time                                              | Cancels       |
-| `saved_message`     | Saves                                                          | Changes the reminder                                                      | Unsaves       |
+| `saved_message`     | Saves                                                          | Changes the reminder, or marks it done                                    | Unsaves       |
 | `hidden_person`     | Hides                                                          | Refused                                                                   | Shows again   |
 | `write_rejection`   | Refused                                                        | Refused                                                                   | Dismisses     |
 

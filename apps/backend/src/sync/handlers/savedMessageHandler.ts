@@ -20,7 +20,13 @@ const write = async (context: UploadContext, entry: CrudEntry, data: Record<stri
   await saveMessage(
     context.trx,
     context.actor,
-    { id: entry.id, messageId: parsed.message_id, remindAt: parsed.remind_at, savedAt: parsed.saved_at },
+    {
+      id: entry.id,
+      messageId: parsed.message_id,
+      remindAt: parsed.remind_at,
+      completedAt: parsed.completed_at,
+      savedAt: parsed.saved_at,
+    },
     { via: 'upload' },
   )
 }

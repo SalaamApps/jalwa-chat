@@ -80,7 +80,7 @@ const schema = new Schema({
     chip_label_ids: text,
     updated_at: text,
   }),
-  saved_message: new Table({ user_id: text, message_id: text, room_id: text, remind_at: text, saved_at: text }),
+  saved_message: new Table({ user_id: text, message_id: text, room_id: text, remind_at: text, completed_at: text, saved_at: text }),
   scheduled_message: new Table({
     room_id: text,
     workspace_id: text,

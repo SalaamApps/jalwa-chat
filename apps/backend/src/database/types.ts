@@ -885,6 +885,7 @@ export type SavedMessageTable = {
   room_id: string
 
   remind_at: Date | null
+  completed_at: Date | null
   saved_at: Date
 }
 

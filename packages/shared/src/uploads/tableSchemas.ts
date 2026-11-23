@@ -113,6 +113,7 @@ export const UserPreferencePutSchema = z.object({
 export const SavedMessagePutSchema = z.object({
   message_id: Id,
   remind_at: Time.nullable().optional(),
+  completed_at: Time.nullable().optional(),
   saved_at: Time,
 })
 

@@ -13,8 +13,8 @@ import defineJobKind from '../JobKind.ts'
 
 /**
  * Reminds someone of a message they saved, at the time they chose, quiet hours or not, since they chose it. Only while
- * they can still read it. A
- * reminder moved later adds itself again for the new time, and one cleared or unsaved does nothing.
+ * they can still read it. A reminder moved later adds itself again for the new time, and one cleared, marked done or
+ * unsaved does nothing.
  */
 const remindSavedMessageJob = defineJobKind({
   name: 'remind_saved_message',
@@ -35,6 +35,7 @@ const remindSavedMessageJob = defineJobKind({
         'app.room.name as room_name',
       ])
       .where('sync.saved_message.id', '=', savedMessageId)
+      .where('sync.saved_message.completed_at', 'is', null)
       .where('app.room.deleted_at', 'is', null)
       .executeTakeFirst()
     if (!saved?.remind_at) return

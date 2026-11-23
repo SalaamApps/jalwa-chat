@@ -1146,6 +1146,8 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('message_id', 'uuid', (column) => column.notNull())
     .addColumn('room_id', 'uuid', (column) => column.notNull().references('app.room.id'))
     .addColumn('remind_at', 'timestamptz')
+    // A reminder marked done stays saved. Setting the reminder again clears it.
+    .addColumn('completed_at', 'timestamptz')
     .addColumn('saved_at', 'timestamptz', (column) => column.notNull())
     .addUniqueConstraint('saved_message_user_message_unique', ['user_id', 'message_id'])
     .execute()
