@@ -176,11 +176,14 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
   // A linked message of this room older than those shown brings in older pages until it is among them. One in a
   // thread, another room or not on the device never would, so it brings in nothing.
   const db = useClientDatabase()
-  const { data: linked } = useQuery(selectMessage(db, { messageId: messageId ?? '' }))
-  const isLinkedHere = linked[0]?.room_id === roomId && !linked[0].thread_id
+  const { data: linkedRows } = useQuery(selectMessage(db, { messageId: messageId ?? '' }))
+  // useQuery keeps the last link's row while a new one loads
+  const linked = linkedRows.find((message) => message.id === messageId)
+  const isLinkedHere = linked?.room_id === roomId && !linked.thread_id
+  const isLinkedShown = messages.some((message) => message.id === messageId)
   useEffect(() => {
-    if (isLinkedHere && !isLoading && !hasLinkedMessage && hasOlder) loadOlder()
-  }, [isLinkedHere, isLoading, hasLinkedMessage, hasOlder, loadOlder])
+    if (isLinkedHere && !isLoading && !isLinkedShown && hasOlder) loadOlder()
+  }, [isLinkedHere, isLoading, isLinkedShown, hasOlder, loadOlder])
 
   const canInRoom = useCallback(
     (action: Parameters<typeof can>[1]) =>

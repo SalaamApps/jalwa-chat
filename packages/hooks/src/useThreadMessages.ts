@@ -22,7 +22,10 @@ const useThreadMessages = ({ threadId, threadUserId }: UseThreadMessages) => {
   return {
     root: rootQuery.data.find((message) => message.id === threadId) ?? null,
     replies,
-    isLoading: rootQuery.isLoading || replyQuery.isLoading || replies.length < replyQuery.data.length,
+    isLoading:
+      rootQuery.isLoading ||
+      replyQuery.isLoading ||
+      (replyQuery.fetchReason === 'settings-changed' && replies.length === 0),
     error: rootQuery.error ?? replyQuery.error,
   }
 }
