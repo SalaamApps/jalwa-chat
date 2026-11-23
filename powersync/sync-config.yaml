@@ -22,6 +22,8 @@ streams:
     queries:
       - SELECT * FROM "sync"."organisation_member" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."workspace_member" WHERE user_id = auth.user_id()
+      # The linked accounts the person looks after, so they can act for them on tasks
+      - SELECT * FROM "sync"."workspace_member" WHERE linked_to_user_id = auth.user_id()
       - SELECT * FROM "sync"."admin_workspace" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."user_room" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."user_profile" WHERE user_id = auth.user_id()

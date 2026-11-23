@@ -113,8 +113,9 @@ const Sidebar = () => {
   )
   const { data: preference } = useQuery<{ grouping: string | null }>(
     `SELECT coalesce(user_preference.grouping_group_ids, workspace_member.default_grouping) AS grouping
-     FROM workspace_member LEFT JOIN user_preference ON 1 WHERE workspace_member.workspace_id = ?`,
-    [workspace.id],
+     FROM workspace_member LEFT JOIN user_preference ON 1
+     WHERE workspace_member.workspace_id = ? AND workspace_member.user_id = ?`,
+    [workspace.id, me.user.id],
   )
   const groupingGroupId = parseJsonColumn<string[]>(preference[0]?.grouping ?? null, [])[0]
   const { data: groupLabels } = useQuery<LabelRow>(

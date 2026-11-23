@@ -152,6 +152,25 @@ describe('the streams against PowerSync', () => {
     expect(samDevice.rows.get('todo_response')).toBeUndefined()
   })
 
+  it('should send a main account the membership of each linked account it looks after, and nobody else', async () => {
+    const { owner, workspace, join } = await setUpWorkspace()
+    const [parent, child, sam] = await Promise.all([join('parent'), join('child'), join('sam')])
+    await api('POST', `/workspaces/${workspace.id}/links`, owner.token, {
+      linkedUserId: child.userId,
+      mainUserId: parent.userId,
+    })
+    const childMembership = await db
+      .selectFrom('sync.workspace_member')
+      .select('id')
+      .where('user_id', '=', child.userId)
+      .executeTakeFirstOrThrow()
+
+    await waitForRow(parent.token, 'workspace_member', childMembership.id)
+    const samDevice = await download(sam.token)
+
+    expect(samDevice.has('workspace_member', childMembership.id)).toBe(false)
+  })
+
   it('should give a member one more bucket for each room they join', async () => {
     const { owner, join, createRoom } = await setUpWorkspace()
     const jane = await join('jane')

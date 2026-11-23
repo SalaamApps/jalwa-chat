@@ -215,8 +215,8 @@ const LabelsTab = () => {
     [workspace.organisation_id, workspace.id],
   )
   const { data: grouping } = useQuery<{ default_grouping: string | null }>(
-    'SELECT default_grouping FROM workspace_member WHERE workspace_id = ?',
-    [workspace.id],
+    'SELECT default_grouping FROM workspace_member WHERE workspace_id = ? AND user_id = ?',
+    [workspace.id, actor.userId],
   )
   // Which group's "Add label" form is open, with '' for labels without a group
   const [addingTo, setAddingTo] = useState<string | null>(null)

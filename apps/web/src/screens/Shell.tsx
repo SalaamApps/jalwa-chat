@@ -48,7 +48,8 @@ const Shell = ({ me }: Props) => {
 
   // Names of organisations and workspaces never sync, so read them again whenever the memberships change
   const { data: memberships } = useQuery<{ id: string }>(
-    'SELECT workspace_id AS id FROM workspace_member UNION ALL SELECT id FROM organisation_member',
+    'SELECT workspace_id AS id FROM workspace_member WHERE user_id = ?1 UNION ALL SELECT id FROM organisation_member',
+    [me.user.id],
   )
   const membershipKey = memberships.map((row) => row.id).join()
   useEffect(() => {
