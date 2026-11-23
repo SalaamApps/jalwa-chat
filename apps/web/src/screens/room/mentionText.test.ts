@@ -26,6 +26,11 @@ describe('toMessageContent', () => {
 describe('toEditableText', () => {
   it('should turn tokens back into what was typed', () => {
     const names = new Map([[SAM, 'Sam']])
-    expect(toEditableText(`<!all> ask <@${SAM}>`, (id) => names.get(id) ?? 'Someone')).toBe('@all ask @Sam')
+    expect(
+      toEditableText(
+        `<!all> <!important> ask <@${SAM.toUpperCase()}> <@${'-'.repeat(36)}>`,
+        (id) => names.get(id) ?? 'Someone',
+      ),
+    ).toBe(`@all @important ask @Sam <@${'-'.repeat(36)}>`)
   })
 })

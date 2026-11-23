@@ -18,8 +18,8 @@ const FORMATTED = new RegExp(
 )
 const QUOTE = /^> ?/gm
 
-// Three kinds of marker can sit inside one another, as in *_~all~_*, so deeper nesting means nothing and is not
-// followed, which keeps a message of thousands of markers from running out of stack
+// Markers can sit inside one another, as in *_~all~_*. Only three levels are followed, which is all the three kinds
+// need, so a message of thousands of markers cannot run out of stack.
 const NESTING_MAX = 3
 
 const strip = (text: string, depth: number): string =>

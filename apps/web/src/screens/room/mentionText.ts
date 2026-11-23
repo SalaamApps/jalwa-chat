@@ -22,4 +22,6 @@ export const toMessageContent = (text: string, people: Person[]): string => {
 
 // The other way, for editing a message: tokens become the "@Name" people typed
 export const toEditableText = (content: string, nameOf: (userId: string) => string): string =>
-  neutraliseGroupMentions(content.replace(PERSON_PATTERN, (_token, userId: string) => `@${nameOf(userId)}`))
+  neutraliseGroupMentions(
+    content.replace(PERSON_PATTERN, (_token, userId: string) => `@${nameOf(userId.toLowerCase())}`),
+  )

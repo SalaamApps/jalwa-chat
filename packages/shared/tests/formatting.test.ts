@@ -20,6 +20,8 @@ describe('stripFormatting', () => {
     stripFormatting('*a '.repeat(3300))
     expect(Date.now() - startedAt).toBeLessThan(200)
     expect(() => stripFormatting(`${'*'.repeat(5000)}x${'*'.repeat(5000)}`)).not.toThrow()
+    // All three kinds inside one another are taken out
+    expect(stripFormatting('*_~a~_*')).toBe('a')
   })
 
   it('should leave markers that are not around a word alone', () => {
