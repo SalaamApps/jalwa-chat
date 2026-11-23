@@ -22,8 +22,11 @@ type TaskRow = {
   for_user_id?: string
 }
 
+// done follows isAnswered in ../room/taskState.ts, as the room's task card counts it, so change them together
 const TASK_COLUMNS = `todo.id, todo.room_id, todo.sender_user_id, todo.due_at, todo.closed_at, todo.needs_hand_in, message.content, user_room.name AS room_name,
-  (SELECT count(*) FROM todo_response WHERE todo_response.todo_id = todo.id AND NOT EXISTS
+  (SELECT count(*) FROM todo_response WHERE todo_response.todo_id = todo.id
+    AND todo_response.thread_user_id IN (SELECT user_id FROM todo_recipient WHERE todo_recipient.todo_id = todo.id)
+    AND NOT EXISTS
     (SELECT 1 FROM todo_review WHERE todo_review.todo_id = todo.id AND todo_review.thread_user_id = todo_response.thread_user_id
      AND todo_review.verdict = 'returned' AND todo_review.reviewed_at >= todo_response.submitted_at)) AS done,
   (SELECT count(*) FROM todo_recipient WHERE todo_recipient.todo_id = todo.id) AS asked`
