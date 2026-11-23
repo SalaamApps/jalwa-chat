@@ -4,14 +4,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 import takeUploadBatch from '../src/takeUploadBatch.ts'
 
-const transaction = (transactionId: number, size: number) => {
+const transaction = (transactionId: number, size: number, content = '') => {
   const crud = Array.from({ length: size }, (_, index) => ({
     clientId: transactionId * 10_000 + index,
     op: UpdateType.PUT,
     table: 'read_cursor',
     id: `${String(transactionId)}-${String(index)}`,
     transactionId,
-    opData: { read_seq: 1 },
+    opData: { read_seq: 1, content },
   }))
   return { crud: crud as unknown as CrudEntry[], transactionId, complete: vi.fn() } as unknown as CrudTransaction
 }
@@ -40,5 +40,14 @@ describe('takeUploadBatch', () => {
 
   it('should take nothing from an empty queue', async () => {
     expect(await takeUploadBatch(queueOf([]))).toBeNull()
+  })
+
+  it('should stop before the byte limit, but take a first transaction over it, which cannot be split', async () => {
+    const megabytes = (count: number) => 'x'.repeat(count * 1024 * 1024)
+    const underLimit = [transaction(1, 1, megabytes(5)), transaction(2, 1, megabytes(4))]
+    const overLimit = [transaction(3, 1, megabytes(9)), transaction(4, 1)]
+
+    expect((await takeUploadBatch(queueOf(underLimit)))?.body.crud.map((entry) => entry.id)).toEqual(['1-0'])
+    expect((await takeUploadBatch(queueOf(overLimit)))?.body.crud.map((entry) => entry.id)).toEqual(['3-0'])
   })
 })

@@ -1,5 +1,6 @@
-import { UPLOAD_BATCH_MAX_BYTES, UPLOAD_BATCH_MAX_ENTRIES } from '@jalwa/shared/uploads/UploadBatch'
-import type { CommonPowerSyncDatabase, CrudEntry, CrudTransaction } from '@powersync/common'
+import { type UploadBatch, UPLOAD_BATCH_MAX_BYTES, UPLOAD_BATCH_MAX_ENTRIES } from '@jalwa/shared/uploads/UploadBatch'
+import { CURRENT_UPLOAD_SCHEMA_VERSION } from '@jalwa/shared/uploads/uploadSchemaVersion'
+import type { CommonPowerSyncDatabase, CrudTransaction } from '@powersync/common'
 
 import toUploadBatch from './toUploadBatch.ts'
 
@@ -22,27 +23,32 @@ type Queue = Pick<CommonPowerSyncDatabase, 'getClientId' | 'getCrudTransactions'
  */
 const takeUploadBatch = async (db: Queue) => {
   const clientId = await db.getClientId()
-  const writes: CrudEntry[] = []
+  const encoder = new TextEncoder()
+  const entries: UploadBatch['crud'] = []
   let bytes = 0
   let last: CrudTransaction | null = null
 
   for await (const transaction of db.getCrudTransactions()) {
-    const transactionBytes = new TextEncoder().encode(
-      JSON.stringify(toUploadBatch(transaction.crud, clientId).crud),
-    ).length
+    const converted = toUploadBatch(transaction.crud, clientId).crud
+    const transactionBytes = encoder.encode(JSON.stringify(converted)).length
     const isFull =
-      writes.length + transaction.crud.length > UPLOAD_BATCH_MAX_ENTRIES ||
+      entries.length + converted.length > UPLOAD_BATCH_MAX_ENTRIES ||
       bytes + transactionBytes > UPLOAD_BATCH_MAX_BYTES - ENVELOPE_BYTES
-    // A first transaction goes whatever its size, as it cannot be split
+    // shortcut: a first transaction over the limits goes anyway, as it cannot be split, and the backend refuses it, so
+    // the queue waits behind it. Today a transaction is a message with at most 10 files and a poll or task, far under
+    // them; park it locally if a larger one ever exists.
     if (last && isFull) break
-    writes.push(...transaction.crud)
+    entries.push(...converted)
     bytes += transactionBytes
     last = transaction
   }
 
   if (!last) return null
   const lastTransaction = last
-  return { body: toUploadBatch(writes, clientId), complete: () => lastTransaction.complete() }
+  return {
+    body: { schema_version: CURRENT_UPLOAD_SCHEMA_VERSION, client_id: clientId, crud: entries } satisfies UploadBatch,
+    complete: () => lastTransaction.complete(),
+  }
 }
 
 export default takeUploadBatch

@@ -19,7 +19,7 @@ The web client and the Expo app read the same device database, so they share the
 
 SQLite has no booleans, arrays or dates, so a device holds booleans as `1` or `0`, arrays and JSON as text, and times as ISO text. `toUploadData` turns them back before upload, since the upload schemas check real types. The same test fails when a boolean or array a device uploads is missing from its lists.
 
-`takeUploadBatch` takes the next request's worth of the device's queue for `POST /sync/upload`: whole local transactions, oldest first, up to the backend's limits of 1000 entries and 8 MB, so the backend applies each transaction whole. The app completes them once the request succeeds, and PowerSync calls again while more wait. A failed request sends the same transactions again, which the backend applies once.
+`takeUploadBatch` takes the next request's worth of the device's queue for `POST /sync/upload`: whole local transactions, oldest first, up to the backend's limits of 1000 entries and 8 MB, so the backend applies each transaction whole. The app completes them once the request succeeds, and PowerSync calls again while more wait. A failed request sends the same transactions again, which the backend applies once. It uses `for await` and `TextEncoder`, so React Native needs PowerSync's async iteration Babel plugin.
 
 ## Queries
 
