@@ -15,11 +15,14 @@ const useThreadMessages = ({ threadId, threadUserId }: UseThreadMessages) => {
   const db = useClientDatabase()
   const rootQuery = useQuery(selectMessage(db, { messageId: threadId }))
   const replyQuery = useQuery(selectThreadReplies(db, { threadId, threadUserId }))
-  // useQuery keeps the last rows while a changed query runs, so rows of another thread are left out
+  // useQuery keeps the last rows while a changed query runs, so rows of another thread are left out, and it is loading
+  const replies = replyQuery.data.filter(
+    (reply) => reply.thread_id === threadId && reply.thread_user_id === threadUserId,
+  )
   return {
     root: rootQuery.data.find((message) => message.id === threadId) ?? null,
-    replies: replyQuery.data.filter((reply) => reply.thread_id === threadId && reply.thread_user_id === threadUserId),
-    isLoading: rootQuery.isLoading || replyQuery.isLoading,
+    replies,
+    isLoading: rootQuery.isLoading || replyQuery.isLoading || replies.length < replyQuery.data.length,
     error: rootQuery.error ?? replyQuery.error,
   }
 }

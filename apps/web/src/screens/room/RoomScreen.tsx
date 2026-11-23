@@ -13,6 +13,8 @@ import useRoomExtras, { type MessageRow } from './useRoomExtras.ts'
 import request from '../../api/request.ts'
 import useRoomMessages from '@jalwa/hooks/useRoomMessages'
 import useThreadMessages from '@jalwa/hooks/useThreadMessages'
+import selectMessage from '@jalwa/client/queries/selectMessage'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import Button from '../../components/Button.tsx'
 import formatTime from '../../data/formatTime.ts'
 import { useTyping } from '../../data/TypingContext.tsx'
@@ -59,7 +61,7 @@ const ThreadPanel = ({
   extras: ReturnType<typeof useRoomExtras>
 }) => {
   const { room, nameOf, setPanel } = useRoom()
-  const { root, replies } = useThreadMessages({ threadId: rootId, threadUserId })
+  const { root, replies, isLoading, error } = useThreadMessages({ threadId: rootId, threadUserId })
   useMarkRead(room.room_id, rootId, replies)
 
   return (
@@ -78,7 +80,8 @@ const ThreadPanel = ({
       <div className='flex-1 overflow-y-auto py-2'>
         {root && <MessageItem message={root} extras={extras} inThread />}
         <p className='px-4 py-1 text-xs text-zinc-600'>
-          {replies.length === 1 ? '1 reply' : `${replies.length} replies`}
+          {error && <span className='text-red-700'>The thread could not be read: {error.message}</span>}
+          {!error && !isLoading && (replies.length === 1 ? '1 reply' : `${replies.length} replies`)}
         </p>
         {replies.map((reply) => (
           <MessageItem key={reply.id} message={reply} extras={extras} inThread />
@@ -170,10 +173,14 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
   useEffect(() => {
     if (hasLinkedMessage) document.getElementById(`message-${messageId}`)?.scrollIntoView({ block: 'center' })
   }, [hasLinkedMessage, messageId])
-  // A linked message older than those shown brings in older pages until it is among them
+  // A linked message of this room older than those shown brings in older pages until it is among them. One in a
+  // thread, another room or not on the device never would, so it brings in nothing.
+  const db = useClientDatabase()
+  const { data: linked } = useQuery(selectMessage(db, { messageId: messageId ?? '' }))
+  const isLinkedHere = linked[0]?.room_id === roomId && !linked[0].thread_id
   useEffect(() => {
-    if (messageId && !isLoading && !hasLinkedMessage && hasOlder) loadOlder()
-  }, [messageId, isLoading, hasLinkedMessage, hasOlder, loadOlder])
+    if (isLinkedHere && !isLoading && !hasLinkedMessage && hasOlder) loadOlder()
+  }, [isLinkedHere, isLoading, hasLinkedMessage, hasOlder, loadOlder])
 
   const canInRoom = useCallback(
     (action: Parameters<typeof can>[1]) =>

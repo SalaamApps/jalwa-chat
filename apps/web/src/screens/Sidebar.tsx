@@ -66,7 +66,7 @@ const Sidebar = () => {
   const organisation = me.organisations.find(($organisation) => $organisation.id === workspace.organisation_id)
 
   const { nameOf } = usePeopleNames(workspace.id)
-  const { data: rooms } = useRoomList({ userId: me.user.id, workspaceId: workspace.id })
+  const { data: rooms, error: roomsError } = useRoomList({ userId: me.user.id, workspaceId: workspace.id })
   const { data: supportInbox } = useSupportInbox({ userId: me.user.id, workspaceId: workspace.id })
   const { data: preference } = useQuery<{ grouping: string | null }>(
     `SELECT coalesce(user_preference.grouping_group_ids, workspace_member.default_grouping) AS grouping
@@ -126,6 +126,7 @@ const Sidebar = () => {
       {groups.map((group) => (
         <RoomGroup key={group.title} title={group.title} rooms={group.rooms} />
       ))}
+      {roomsError && <p className='px-2 text-red-700'>The rooms could not be read: {roomsError.message}</p>}
       <RoomGroup title={groups.length > 0 ? 'Other rooms' : 'Rooms'} rooms={ungrouped} />
       <RoomGroup title='Support' rooms={supportRooms} />
       {supportInbox.length > 0 && (
