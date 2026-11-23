@@ -48,6 +48,6 @@ The web client plays the other person in a test of the mobile app. [Seed](../con
 
 ## How it writes
 
-SQLite stores booleans as `1` or `0` and arrays as JSON text. `src/powersync/toUploadData.ts` turns them back into booleans and arrays before upload, since the upload schemas check real types. The Expo app needs the same conversion.
+SQLite stores booleans as `1` or `0` and arrays as JSON text. `toUploadData` in `@jalwa/client` turns them back into booleans and arrays before upload, since the upload schemas check real types. The web client reads through the shared queries and hooks in `@jalwa/client` and `@jalwa/hooks`, as the Expo app will. See [Client packages](../architecture/client-packages.md).
 
 Keyed rows, such as reactions, votes and read cursors, take their ids from `makeKeyedId` in `@jalwa/shared`, as the backend checks.

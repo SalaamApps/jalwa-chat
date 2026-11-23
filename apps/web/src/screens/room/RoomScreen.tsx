@@ -11,6 +11,8 @@ import { type MemberRow, type Panel, RoomContext, type RoomRow, useRoom } from '
 import RoomDetails from './RoomDetails.tsx'
 import useRoomExtras, { type MessageRow } from './useRoomExtras.ts'
 import request from '../../api/request.ts'
+import useRoomMessages from '@jalwa/hooks/useRoomMessages'
+import useThreadMessages from '@jalwa/hooks/useThreadMessages'
 import Button from '../../components/Button.tsx'
 import formatTime from '../../data/formatTime.ts'
 import { useTyping } from '../../data/TypingContext.tsx'
@@ -23,10 +25,6 @@ type Props = {
   // A message to show, from a link to it
   messageId?: string
 }
-
-type EventRow = { id: string; seq: number; type: RoomEventType; user_id: string; created_at: string }
-
-const MESSAGES_SHOWN = 200
 
 // Moves the person's read cursor for the room, or one thread, up to the newest message the device holds
 const useMarkRead = (roomId: string, threadId: string | null, messages: MessageRow[]) => {
@@ -61,13 +59,8 @@ const ThreadPanel = ({
   extras: ReturnType<typeof useRoomExtras>
 }) => {
   const { room, nameOf, setPanel } = useRoom()
-  const { data: roots } = useQuery<MessageRow>('SELECT * FROM message WHERE id = ?', [rootId])
-  const { data: replies } = useQuery<MessageRow>(
-    'SELECT * FROM message WHERE thread_id = ? AND thread_user_id IS ? ORDER BY coalesce(seq, 9e15), client_created_at',
-    [rootId, threadUserId],
-  )
+  const { root, replies } = useThreadMessages({ threadId: rootId, threadUserId })
   useMarkRead(room.room_id, rootId, replies)
-  const root = roots[0]
 
   return (
     <>
@@ -148,17 +141,7 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
     'SELECT user_id, name, title, role, runs_workspace, label_ids FROM room_member WHERE room_id = ? AND left_at IS NULL ORDER BY name',
     [roomId],
   )
-  const { data: messages } = useQuery<MessageRow>(
-    `SELECT * FROM (
-       SELECT * FROM message WHERE room_id = ? AND thread_id IS NULL
-       ORDER BY coalesce(seq, 9e15) DESC, client_created_at DESC LIMIT ${MESSAGES_SHOWN}
-     ) ORDER BY coalesce(seq, 9e15), client_created_at`,
-    [roomId],
-  )
-  const { data: events } = useQuery<EventRow>(
-    'SELECT id, seq, type, user_id, created_at FROM room_event WHERE room_id = ?',
-    [roomId],
-  )
+  const { messages, events, hasOlder, loadOlder } = useRoomMessages(roomId, { pageSize: 100 })
   useMarkRead(roomId, null, messages)
 
   const supportRoom = supportRooms[0]
@@ -176,9 +159,11 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
     if (isJoined === false) void request(`/rooms/${roomId}/open`, { method: 'POST' }).catch(() => undefined)
   }, [isJoined, roomId])
 
+  // Follows the newest message, so showing older ones keeps the reader where they were
+  const newestId = messages.at(-1)?.id
   useEffect(() => {
     listEnd.current?.scrollIntoView({ block: 'end' })
-  }, [messages.length])
+  }, [newestId])
 
   // After the scroll to the end, so a linked message stays in view once the room loads
   const hasLinkedMessage = Boolean(room) && messages.some((message) => message.id === messageId)
@@ -200,14 +185,13 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
   )
 
   const messagesById = useMemo(() => new Map(messages.map((message) => [message.id, message])), [messages])
-  const firstSeq = messages.find((message) => message.seq !== null)?.seq ?? 0
   const timeline = useMemo(
     () =>
       [
         ...messages.map((message) => ({ seq: message.seq ?? Number.MAX_SAFE_INTEGER, message, event: null })),
-        ...events.filter((event) => event.seq >= firstSeq).map((event) => ({ seq: event.seq, message: null, event })),
+        ...events.map((event) => ({ seq: event.seq, message: null, event })),
       ].toSorted((a, b) => a.seq - b.seq),
-    [messages, events, firstSeq],
+    [messages, events],
   )
 
   const contextValue = useMemo(
@@ -259,6 +243,13 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
           </header>
           <div className='flex-1 overflow-y-auto py-2'>
             {timeline.length === 0 && <p className='px-4 py-6 text-zinc-600'>No messages yet. Say hello.</p>}
+            {hasOlder && (
+              <div className='px-4 py-1'>
+                <Button variant='ghost' onClick={loadOlder}>
+                  Show older messages
+                </Button>
+              </div>
+            )}
             {timeline.map(({ message, event }) =>
               message ? (
                 <MessageItem

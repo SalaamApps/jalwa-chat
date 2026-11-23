@@ -1,5 +1,8 @@
 import can from '@jalwa/shared/permissions/can'
 import { RoomKind } from '@jalwa/shared/rooms'
+import type { RoomListRow } from '@jalwa/client/queries/selectRoomList'
+import useRoomList from '@jalwa/hooks/useRoomList'
+import useSupportInbox from '@jalwa/hooks/useSupportInbox'
 import { useQuery } from '@powersync/react'
 import { useState } from 'react'
 
@@ -11,50 +14,7 @@ import parseJsonColumn from '../data/parseJsonColumn.ts'
 import usePeopleNames from '../data/usePeopleNames.ts'
 import CreateRoomForm from './room/CreateRoomForm.tsx'
 
-export type RoomListRow = {
-  room_id: string
-  kind: RoomKind
-  name: string
-  joined: number
-  label_ids: string | null
-  pinned: number | null
-  hidden: number | null
-  marked_unread: number | null
-  muted_until: string | null
-  unread: number
-}
-
 type LabelRow = { id: string; name: string; group_id: string | null }
-
-// Keep the unread count in step with SUPPORT_INBOX_QUERY
-const ROOMS_QUERY = `
-  SELECT user_room.room_id, user_room.kind, user_room.name, user_room.joined, user_room.label_ids,
-    room_preference.pinned, room_preference.hidden, room_preference.marked_unread, room_preference.muted_until,
-    (SELECT count(*) FROM message
-      WHERE message.room_id = user_room.room_id AND message.thread_id IS NULL AND message.deleted_at IS NULL
-      AND message.author_user_id != ?1
-      AND message.author_user_id NOT IN (SELECT hidden_user_id FROM hidden_person)
-      AND message.seq > coalesce(
-        (SELECT read_seq FROM read_cursor WHERE read_cursor.room_id = user_room.room_id AND read_cursor.thread_id IS NULL), 0)
-    ) AS unread
-  FROM user_room
-  LEFT JOIN room_preference ON room_preference.room_id = user_room.room_id
-  WHERE user_room.workspace_id = ?2
-  ORDER BY room_preference.pinned DESC, user_room.name COLLATE NOCASE`
-
-// Keep the unread count in step with ROOMS_QUERY
-const SUPPORT_INBOX_QUERY = `
-  SELECT support_conversation.room_id, support_conversation.user_id, support_conversation.waiting,
-    (SELECT count(*) FROM message
-      WHERE message.room_id = support_conversation.room_id AND message.thread_id IS NULL AND message.deleted_at IS NULL
-      AND message.author_user_id != ?1
-      AND message.seq > coalesce(
-        (SELECT read_seq FROM read_cursor
-          WHERE read_cursor.room_id = support_conversation.room_id AND read_cursor.thread_id IS NULL), 0)
-    ) AS unread
-  FROM support_conversation
-  WHERE support_conversation.workspace_id = ?2
-  ORDER BY support_conversation.waiting DESC, support_conversation.last_message_at DESC`
 
 const NavItem = ({ place, label, badge }: { place: Place; label: string; badge?: number }) => {
   const { place: current, go } = useNavigation()
@@ -86,7 +46,7 @@ const RoomGroup = ({ title, rooms }: { title: string; rooms: RoomListRow[] }) =>
         <NavItem
           key={room.room_id}
           place={{ kind: 'room', roomId: room.room_id }}
-          label={`${room.pinned ? '★ ' : ''}${room.name}${room.muted_until && new Date(room.muted_until) > new Date() ? ' (muted)' : ''}`}
+          label={`${room.pinned ? '★ ' : ''}${room.mentioned ? '@ ' : ''}${room.name}${room.muted_until && new Date(room.muted_until) > new Date() ? ' (muted)' : ''}`}
           badge={room.unread || (room.marked_unread ? 1 : 0)}
         />
       ))}
@@ -106,11 +66,8 @@ const Sidebar = () => {
   const organisation = me.organisations.find(($organisation) => $organisation.id === workspace.organisation_id)
 
   const { nameOf } = usePeopleNames(workspace.id)
-  const { data: rooms } = useQuery<RoomListRow>(ROOMS_QUERY, [me.user.id, workspace.id])
-  const { data: supportInbox } = useQuery<{ room_id: string; user_id: string; waiting: number; unread: number }>(
-    SUPPORT_INBOX_QUERY,
-    [me.user.id, workspace.id],
-  )
+  const { data: rooms } = useRoomList({ userId: me.user.id, workspaceId: workspace.id })
+  const { data: supportInbox } = useSupportInbox({ userId: me.user.id, workspaceId: workspace.id })
   const { data: preference } = useQuery<{ grouping: string | null }>(
     `SELECT coalesce(user_preference.grouping_group_ids, workspace_member.default_grouping) AS grouping
      FROM workspace_member LEFT JOIN user_preference ON 1

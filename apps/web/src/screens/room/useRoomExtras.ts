@@ -4,20 +4,7 @@ import { useMemo } from 'react'
 
 import parseJsonColumn from '../../data/parseJsonColumn.ts'
 
-export type MessageRow = {
-  id: string
-  room_id: string
-  seq: number | null
-  author_user_id: string
-  content: string
-  reply_to_message_id: string | null
-  thread_id: string | null
-  thread_user_id: string | null
-  client_created_at: string
-  edited_at: string | null
-  deleted_at: string | null
-  expires_at: string | null
-}
+export type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 
 export type AttachmentRow = {
   id: string
