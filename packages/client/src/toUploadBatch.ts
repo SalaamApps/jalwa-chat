@@ -13,9 +13,8 @@ const OPERATIONS: Record<UpdateType, UploadOperation> = {
 }
 
 /**
- * The body of `POST /sync/upload` for one local transaction, from PowerSync's getNextCrudTransaction, with each row's
- * columns turned back into the shapes the backend checks. Sending one transaction a request keeps it whole, and a
- * transaction is a message with at most 10 files and a poll or task, so it is far under the backend's 8 MB limit.
+ * The body of `POST /sync/upload` for local writes, with each row's columns turned back into the shapes the backend
+ * checks. takeUploadBatch decides which writes go in a request.
  */
 const toUploadBatch = (crud: LocalWrite[], clientId: string): UploadBatch => ({
   schema_version: CURRENT_UPLOAD_SCHEMA_VERSION,
