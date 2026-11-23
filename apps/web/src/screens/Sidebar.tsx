@@ -10,7 +10,7 @@ import { type Place, useNavigation } from './NavigationContext.tsx'
 import request from '../api/request.ts'
 import ErrorText from '../components/ErrorText.tsx'
 import useAction from '../components/useAction.ts'
-import parseJsonColumn from '../data/parseJsonColumn.ts'
+import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import usePeopleNames from '../data/usePeopleNames.ts'
 import CreateRoomForm from './room/CreateRoomForm.tsx'
 

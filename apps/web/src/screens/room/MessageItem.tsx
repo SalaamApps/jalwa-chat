@@ -292,7 +292,7 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlight
         <>
           {message.content && <MessageContent content={message.content} nameOf={nameOf} />}
           {attachments.length > 0 && <AttachmentList attachments={attachments} />}
-          {poll && <PollCard poll={poll} authorUserId={message.author_user_id} extras={extras} />}
+          {poll && <PollCard poll={poll} authorUserId={message.author_user_id} />}
           {todo && !inThread && <TaskCard todo={todo} extras={extras} />}
         </>
       )}

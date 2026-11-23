@@ -2,10 +2,15 @@ import { MENTION_ALL } from '@jalwa/shared/mentions'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
+import { pickPollOption, pollResultsOf } from '../src/pollResults.ts'
 import selectMessage from '../src/queries/selectMessage.ts'
+import selectPinnedMessages from '../src/queries/selectPinnedMessages.ts'
 import selectRoomEvents from '../src/queries/selectRoomEvents.ts'
 import selectRoomList from '../src/queries/selectRoomList.ts'
 import selectRoomMessages from '../src/queries/selectRoomMessages.ts'
+import { selectRoomPolls, selectRoomVotes } from '../src/queries/selectRoomPolls.ts'
+import selectRoomReactions from '../src/queries/selectRoomReactions.ts'
+import selectSavedMessages from '../src/queries/selectSavedMessages.ts'
 import selectSupportInbox from '../src/queries/selectSupportInbox.ts'
 import { selectTasksAsked, selectTasksSent } from '../src/queries/selectTasks.ts'
 import selectThreadReplies from '../src/queries/selectThreadReplies.ts'
@@ -229,5 +234,78 @@ describe('selectTasksAsked and selectTasksSent', () => {
       })),
     ).toEqual([{ for_user_id: 'ali', answered: 1, asked: 3 }])
     expect(all(selectTasksSent(db, { userId: 'tara', workspaceId: WORKSPACE })).map((row) => row.id)).toEqual([todo])
+  })
+})
+
+describe('selectRoomReactions, selectPinnedMessages and selectSavedMessages', () => {
+  it("should give a room's reactions and pins, and the person's saved messages with their room", () => {
+    const { db, all, room, post, insert } = setUp()
+    room('Science')
+    const first = post('Science', SAM, 'First')
+    const second = post('Science', SAM, 'Second')
+    const elsewhere = post('Football', SAM, 'Elsewhere')
+    insert('message_reaction', { room_id: 'Science', message_id: first, user_id: SAM, emoji: '👍', reacted_at: '1' })
+    insert('message_reaction', {
+      room_id: 'Football',
+      message_id: elsewhere,
+      user_id: SAM,
+      emoji: '🎉',
+      reacted_at: '2',
+    })
+    for (const [messageId, pinnedAt] of [
+      [first, '2026-11-20T10:00:00.000Z'],
+      [second, '2026-11-20T11:00:00.000Z'],
+    ] as const) {
+      insert('message_pin', { room_id: 'Science', message_id: messageId, pinned_at: pinnedAt })
+    }
+    // A pin of a message no longer on the device
+    insert('message_pin', { room_id: 'Science', message_id: 'gone', pinned_at: '2026-11-20T12:00:00.000Z' })
+    insert('saved_message', { room_id: 'Science', message_id: second, saved_at: '2026-11-20T10:00:00.000Z' })
+    insert('saved_message', { room_id: 'Left', message_id: 'gone', saved_at: '2026-11-20T11:00:00.000Z' })
+
+    expect(all(selectRoomReactions(db, { roomId: 'Science' }))).toEqual([
+      { message_id: first, user_id: SAM, emoji: '👍' },
+    ])
+    expect(all(selectPinnedMessages(db, { roomId: 'Science' })).map((row) => row.content)).toEqual(['Second', 'First'])
+    expect(all(selectSavedMessages(db)).map(({ content, room_name }) => ({ content, room_name }))).toEqual([
+      { content: null, room_name: null },
+      { content: 'Second', room_name: 'Science' },
+    ])
+  })
+})
+
+describe('pollResultsOf and pickPollOption', () => {
+  it("should count each option's votes, give the person's choice, and close a poll past its time", () => {
+    const { db, all, insert } = setUp()
+    const options = JSON.stringify([
+      { id: 'a', text: 'Monday' },
+      { id: 'b', text: 'Tuesday' },
+    ])
+    const poll = insert('poll', {
+      room_id: 'Science',
+      message_id: 'question',
+      question: 'Which day?',
+      options,
+      allows_multiple: 1,
+      closes_at: '2026-11-21T09:00:00.000Z',
+    })
+    insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: ME, option_ids: '["a","b"]' })
+    insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: SAM, option_ids: '["a"]' })
+    const [row] = all(selectRoomPolls(db, { roomId: 'Science' }))
+    if (!row) throw new Error('The poll was not read')
+    const votes = all(selectRoomVotes(db, { roomId: 'Science' }))
+
+    const before = pollResultsOf(row, votes, ME, new Date('2026-11-21T08:00:00.000Z'))
+    expect(before.options.map((option) => option.votes)).toEqual([2, 1])
+    expect(before.myOptionIds).toEqual(['a', 'b'])
+    expect(before.isClosed).toBe(false)
+    expect(pollResultsOf(row, votes, ME, new Date('2026-11-21T09:00:00.000Z')).isClosed).toBe(true)
+  })
+
+  it('should take back a chosen option, add one where many are allowed, and swap where one is', () => {
+    expect(pickPollOption(true, ['a', 'b'], 'a')).toEqual(['b'])
+    expect(pickPollOption(true, ['a'], 'b')).toEqual(['a', 'b'])
+    expect(pickPollOption(false, ['a'], 'b')).toEqual(['b'])
+    expect(pickPollOption(false, ['a'], 'a')).toEqual([])
   })
 })

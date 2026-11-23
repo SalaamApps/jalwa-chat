@@ -93,11 +93,8 @@ const ThreadPanel = ({
 }
 
 const PinsPanel = ({ extras }: { extras: ReturnType<typeof useRoomExtras> }) => {
-  const { room, setPanel } = useRoom()
-  const { data: pinned } = useQuery<MessageRow>(
-    'SELECT message.* FROM message_pin JOIN message ON message.id = message_pin.message_id WHERE message_pin.room_id = ? ORDER BY message_pin.pinned_at DESC',
-    [room.room_id],
-  )
+  const { setPanel } = useRoom()
+  const { pinned } = extras
 
   return (
     <>

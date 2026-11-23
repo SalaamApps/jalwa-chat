@@ -221,7 +221,10 @@ const schema = new Schema({
     },
     { indexes: { message: ['message_id'] } },
   ),
-  message_reaction: new Table({ ...ids, ...threadIds, message_id: text, user_id: text, emoji: text, reacted_at: text }),
+  message_reaction: new Table(
+    { ...ids, ...threadIds, message_id: text, user_id: text, emoji: text, reacted_at: text },
+    { indexes: { room: ['room_id'] } },
+  ),
   poll: new Table(
     {
       ...ids,
@@ -236,7 +239,10 @@ const schema = new Schema({
     },
     { indexes: { message: ['message_id'] } },
   ),
-  poll_vote: new Table({ ...ids, poll_id: text, user_id: text, option_ids: text, voted_at: text }),
+  poll_vote: new Table(
+    { ...ids, poll_id: text, user_id: text, option_ids: text, voted_at: text },
+    { indexes: { room: ['room_id'] } },
+  ),
   message_pin: new Table({ ...ids, message_id: text, pinned_by_user_id: text, pinned_at: text }),
   message_forward: new Table({
     ...ids,

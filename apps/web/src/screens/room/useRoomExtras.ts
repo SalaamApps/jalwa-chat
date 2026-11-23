@@ -1,8 +1,12 @@
+import groupBy from '@jalwa/client/groupBy'
+import parseJsonColumn from '@jalwa/client/parseJsonColumn'
+import usePinnedMessages from '@jalwa/hooks/usePinnedMessages'
+import useRoomPolls from '@jalwa/hooks/useRoomPolls'
+import useRoomReactions from '@jalwa/hooks/useRoomReactions'
+import useSavedMessages from '@jalwa/hooks/useSavedMessages'
 import type { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { useQuery } from '@powersync/react'
 import { useMemo } from 'react'
-
-import parseJsonColumn from '../../data/parseJsonColumn.ts'
 
 export type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 
@@ -14,16 +18,6 @@ export type AttachmentRow = {
   name: string
   size_bytes: number | null
 }
-export type PollRow = {
-  id: string
-  message_id: string
-  question: string
-  options: string
-  allows_multiple: number
-  closes_at: string | null
-  closed_at: string | null
-}
-export type VoteRow = { poll_id: string; user_id: string; option_ids: string }
 export type TodoRow = {
   id: string
   message_id: string
@@ -38,39 +32,19 @@ export type ReviewRow = { todo_id: string; thread_user_id: string; verdict: Todo
 
 const DEFAULT_QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '👀']
 
-const groupBy = <Row, Key>(rows: Row[], keyOf: (row: Row) => Key) => {
-  const grouped = new Map<Key, Row[]>()
-  for (const row of rows) {
-    const key = keyOf(row)
-    grouped.set(key, [...(grouped.get(key) ?? []), row])
-  }
-  return grouped
-}
-
 /**
  * Everything hung off a room's messages, read once for the room and grouped by message, so each message renders
  * without its own queries.
  */
 const useRoomExtras = (roomId: string, userId: string) => {
-  const { data: reactions } = useQuery<{ message_id: string; user_id: string; emoji: string }>(
-    'SELECT message_id, user_id, emoji FROM message_reaction WHERE room_id = ? ORDER BY reacted_at',
-    [roomId],
-  )
+  const { reactionsByMessage } = useRoomReactions(roomId)
   const { data: attachments } = useQuery<AttachmentRow>(
     'SELECT * FROM attachment WHERE room_id = ? ORDER BY position',
     [roomId],
   )
-  const { data: polls } = useQuery<PollRow>('SELECT * FROM poll WHERE room_id = ?', [roomId])
-  const { data: votes } = useQuery<VoteRow>('SELECT poll_id, user_id, option_ids FROM poll_vote WHERE room_id = ?', [
-    roomId,
-  ])
-  const { data: pins } = useQuery<{ message_id: string }>('SELECT message_id FROM message_pin WHERE room_id = ?', [
-    roomId,
-  ])
-  const { data: saved } = useQuery<{ message_id: string; remind_at: string | null }>(
-    'SELECT message_id, remind_at FROM saved_message WHERE room_id = ?',
-    [roomId],
-  )
+  const { pollsByMessage } = useRoomPolls(roomId, userId)
+  const { pinned, pinnedIds } = usePinnedMessages(roomId)
+  const { savedByMessage } = useSavedMessages()
   const { data: forwards } = useQuery<{ message_id: string; original_author_name: string | null }>(
     'SELECT message_id, original_author_name FROM message_forward WHERE room_id = ?',
     [roomId],
@@ -106,12 +80,12 @@ const useRoomExtras = (roomId: string, userId: string) => {
 
   return useMemo(
     () => ({
-      reactionsByMessage: groupBy(reactions, (row) => row.message_id),
+      reactionsByMessage,
       attachmentsByMessage: groupBy(attachments, (row) => row.message_id),
-      pollsByMessage: new Map(polls.map((poll) => [poll.message_id, poll])),
-      votesByPoll: groupBy(votes, (row) => row.poll_id),
-      pinnedIds: new Set(pins.map((pin) => pin.message_id)),
-      savedByMessage: new Map(saved.map((row) => [row.message_id, row])),
+      pollsByMessage,
+      pinned,
+      pinnedIds,
+      savedByMessage,
       forwardsByMessage: new Map(forwards.map((row) => [row.message_id, row])),
       todosByMessage: new Map(todos.map((todo) => [todo.message_id, todo])),
       recipientsByTodo: groupBy(recipients, (row) => row.todo_id),
@@ -122,16 +96,15 @@ const useRoomExtras = (roomId: string, userId: string) => {
       linkedUserIds: linked.map((row) => row.user_id),
       quickReactions:
         parseJsonColumn<string[] | null>(preference[0]?.quick_reactions ?? null, null) ?? DEFAULT_QUICK_REACTIONS,
-      parseOptions: (poll: PollRow) => parseJsonColumn<{ id: string; text: string }[]>(poll.options, []),
     }),
     [
       preference,
-      reactions,
+      reactionsByMessage,
       attachments,
-      polls,
-      votes,
-      pins,
-      saved,
+      pollsByMessage,
+      pinned,
+      pinnedIds,
+      savedByMessage,
       forwards,
       todos,
       recipients,

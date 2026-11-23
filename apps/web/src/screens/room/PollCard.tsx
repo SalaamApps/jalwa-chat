@@ -1,35 +1,25 @@
+import { pickPollOption, type PollResults } from '@jalwa/client/pollResults'
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { usePowerSync } from '@powersync/react'
 
 import { useRoom } from './RoomContext.tsx'
-import type { PollRow, RoomExtras } from './useRoomExtras.ts'
 import Button from '../../components/Button.tsx'
 import formatTime from '../../data/formatTime.ts'
-import parseJsonColumn from '../../data/parseJsonColumn.ts'
 import upsert from '../../data/upsert.ts'
 
 type Props = {
-  poll: PollRow
+  poll: PollResults
   authorUserId: string
-  extras: RoomExtras
 }
 
-const PollCard = ({ poll, authorUserId, extras }: Props) => {
+const PollCard = ({ poll, authorUserId }: Props) => {
   const db = usePowerSync()
   const { room, userId, canInRoom } = useRoom()
-  const votes = extras.votesByPoll.get(poll.id) ?? []
-  const options = extras.parseOptions(poll)
-  const myOptionIds = parseJsonColumn<string[]>(votes.find((vote) => vote.user_id === userId)?.option_ids ?? null, [])
-  const isClosed = Boolean(poll.closed_at) || (poll.closes_at !== null && new Date(poll.closes_at) <= new Date())
+  const { options, myOptionIds, isClosed } = poll
   const voteId = makeKeyedId('poll_vote', poll.id, userId)
 
-  const countFor = (optionId: string) =>
-    votes.filter((vote) => parseJsonColumn<string[]>(vote.option_ids, []).includes(optionId)).length
-
   const handleVote = async (optionId: string) => {
-    const isChosen = myOptionIds.includes(optionId)
-    let optionIds = poll.allows_multiple ? [...myOptionIds, optionId] : [optionId]
-    if (isChosen) optionIds = myOptionIds.filter((id) => id !== optionId)
+    const optionIds = pickPollOption(Boolean(poll.allows_multiple), myOptionIds, optionId)
 
     if (optionIds.length === 0) {
       await db.execute('DELETE FROM poll_vote WHERE id = ?', [voteId])
@@ -63,7 +53,7 @@ const PollCard = ({ poll, authorUserId, extras }: Props) => {
           onClick={() => void handleVote(option.id)}
         >
           <span>{option.text}</span>
-          <span className='text-xs text-zinc-600'>{countFor(option.id)}</span>
+          <span className='text-xs text-zinc-600'>{option.votes}</span>
         </button>
       ))}
       <div className='flex items-center justify-between gap-2 text-xs text-zinc-600'>

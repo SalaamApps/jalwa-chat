@@ -11,7 +11,7 @@ import Field from '../../components/Field.tsx'
 import { Checkbox, Input, Select } from '../../components/inputs.tsx'
 import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
-import parseJsonColumn from '../../data/parseJsonColumn.ts'
+import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import useWorkspaceOptions, { type LabelOption } from '../../data/useWorkspaceOptions.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
