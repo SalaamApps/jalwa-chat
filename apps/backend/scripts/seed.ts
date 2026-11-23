@@ -16,7 +16,9 @@ const isLocal =
   !databaseUrl.searchParams.has('host') &&
   !databaseUrl.searchParams.has('hostaddr')
 if (config.NODE_ENV === 'production' || !isLocal) {
-  throw new Error('The seeder empties the database, so it runs only on a local database and never in production.')
+  throw new Error(
+    "The seeder empties the database, so it runs only on a local database, with no host in the URL's query, and never in production.",
+  )
 }
 
 const db = createDatabase(config.DATABASE_URL)

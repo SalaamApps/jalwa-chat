@@ -53,7 +53,7 @@ cp .env.example apps/backend/.env   # once
 npm run seed -w @jalwa/backend
 ```
 
-It empties the database first, so every run starts from the same place, and it runs only on a database at `localhost`, `127.0.0.1`, `[::1]` or Compose's `postgres`, never with `NODE_ENV=production`. Apart from making the people and their passwords, it writes through the same actions the app's requests use, so everything a device syncs is as real use would leave it. Files from earlier runs stay in storage, unused. Messages are dated over the last three days and due dates are relative to now, so run it before each test run. `tests/integration/scripts/seedE2eData.test.ts` runs it twice, so a change that breaks it fails there first.
+It empties the database first, so every run starts from the same place, and it runs only on a database at `localhost`, `127.0.0.1`, `[::1]` or Compose's `postgres`, with no `host` or `hostaddr` in the URL's query, never with `NODE_ENV=production`. Apart from making the people and their passwords, it writes through the same actions the app's requests use, so everything a device syncs is as real use would leave it. Files from earlier runs stay in storage, unused. Messages are dated over the last three days and due dates are relative to now, so run it before each test run. `tests/integration/scripts/seedE2eData.test.ts` runs it twice, so a change that breaks it fails there first.
 
 ### Who signs in
 

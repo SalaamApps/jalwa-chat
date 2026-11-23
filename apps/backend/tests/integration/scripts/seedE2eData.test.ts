@@ -26,12 +26,13 @@ describe('seedE2eData', () => {
       roomIdOf('7B Science'),
     ])
 
-    // Messages run up to the last few hours, so the app shows today as well as earlier days
-    const newest = await db
+    // Messages run from three days ago up to the last few hours, so the app shows today as well as earlier days
+    const { newest, oldest } = await db
       .selectFrom('sync.message')
-      .select((eb) => eb.fn.max('client_created_at').as('at'))
+      .select((eb) => [eb.fn.max('client_created_at').as('newest'), eb.fn.min('client_created_at').as('oldest')])
       .executeTakeFirstOrThrow()
-    expect(Date.now() - new Date(newest.at).getTime()).toBeLessThan(6 * 60 * 60 * 1000)
+    expect(Date.now() - new Date(newest).getTime()).toBeLessThan(6 * 60 * 60 * 1000)
+    expect(Date.now() - new Date(oldest).getTime()).toBeGreaterThan(2 * 24 * 60 * 60 * 1000)
 
     // A managed account signs in with the known password
     await expect(

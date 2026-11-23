@@ -237,6 +237,7 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
 
   // Messages, written about two hours apart over the last three days, so the newest are from the last few hours. One
   // that would land in the future is written now instead.
+  // shortcut: the 1.9-hour step fits about 38 messages, so change it when adding or removing many
 
   let clock = Date.now() - 3 * DAY_MS
   const tick = () => {
