@@ -2,6 +2,8 @@ import { MENTION_ALL } from '@jalwa/shared/mentions'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
+import selectMessage from '../src/queries/selectMessage.ts'
+import selectRoomEvents from '../src/queries/selectRoomEvents.ts'
 import selectRoomList from '../src/queries/selectRoomList.ts'
 import selectRoomMessages from '../src/queries/selectRoomMessages.ts'
 import selectSupportInbox from '../src/queries/selectSupportInbox.ts'
@@ -70,6 +72,33 @@ describe('selectRoomList', () => {
       // A hidden person's and one's own messages do not count, and a deleted one is neither unread nor shown
       { name: 'Science', unread: 2, mentioned: 1, isVoiceNote: true },
       { name: 'Football', unread: 0, mentioned: 0, isVoiceNote: false },
+    ])
+  })
+
+  it('should flag @all but not a mention of someone else, and count a room with no cursor in full', () => {
+    const { db, all, room, post } = setUp()
+    room('All')
+    room('Other')
+    post('All', SAM, `${MENTION_ALL} trip tomorrow`)
+    post('Other', SAM, 'Hi <@gina>')
+    const root = post('Other', SAM, 'Question')
+    post('Other', SAM, 'A reply in the thread', { thread_id: root })
+    // Still on its way to the backend, so it previews but is not unread
+    post('Other', ME, 'Sending', { seq: null })
+
+    const rooms = all(selectRoomList(db, { userId: ME, workspaceId: WORKSPACE }))
+
+    expect(
+      rooms.map(({ name, unread, mentioned, last_content, last_seq }) => ({
+        name,
+        unread,
+        mentioned,
+        last_content,
+        last_seq,
+      })),
+    ).toEqual([
+      { name: 'Other', unread: 2, mentioned: 0, last_content: 'Sending', last_seq: null },
+      { name: 'All', unread: 1, mentioned: 1, last_content: `${MENTION_ALL} trip tomorrow`, last_seq: 1 },
     ])
   })
 
@@ -151,6 +180,18 @@ describe('selectRoomMessages and selectThreadReplies', () => {
       'Mine',
       'Well done, Sam',
     ])
+  })
+})
+
+describe('selectRoomEvents and selectMessage', () => {
+  it("should give a room's events from a seq on, and one message by its id", () => {
+    const { db, all, post, insert } = setUp()
+    for (const seq of [1, 5]) insert('room_event', { room_id: 'Science', seq, type: 'member_joined', user_id: SAM })
+    insert('room_event', { room_id: 'Football', seq: 6, type: 'member_joined', user_id: SAM })
+    const message = post('Science', SAM, 'Hello')
+
+    expect(all(selectRoomEvents(db, { roomId: 'Science', fromSeq: 2 })).map((event) => event.seq)).toEqual([5])
+    expect(all(selectMessage(db, { messageId: message })).map((row) => row.content)).toEqual(['Hello'])
   })
 })
 

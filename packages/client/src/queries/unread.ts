@@ -6,7 +6,7 @@ type RoomIdRef = RawBuilder<unknown>
 // A room's messages outside threads that are still there, from people the person has not hidden
 export const visibleMessagesIn = (roomId: RoomIdRef) => sql`
   message.room_id = ${roomId} AND message.thread_id IS NULL AND message.deleted_at IS NULL
-  AND message.author_user_id NOT IN (SELECT hidden_user_id FROM hidden_person)`
+  AND NOT EXISTS (SELECT 1 FROM hidden_person WHERE hidden_person.hidden_user_id = message.author_user_id)`
 
 // Of those, the ones someone else wrote after the person's read cursor in the room
 const unreadMessagesIn = (roomId: RoomIdRef, userId: string) => sql`

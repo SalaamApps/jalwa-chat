@@ -56,8 +56,9 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
       ])
       .where('user_room.workspace_id', '=', workspaceId)
       .orderBy(sql`coalesce(room_preference.pinned, 0)`, 'desc')
-      .orderBy(sql`last.client_created_at IS NULL`)
-      .orderBy('last.client_created_at', 'desc')
+      // The backend's time, since the author's clock may be wrong, or theirs for a message still sending
+      .orderBy(sql`coalesce(last.created_at, last.client_created_at) IS NULL`)
+      .orderBy(sql`coalesce(last.created_at, last.client_created_at)`, 'desc')
       .orderBy(sql`user_room.name COLLATE NOCASE`)
       // The backend always sets these on a room list row
       .$narrowType<{ room_id: NotNull; kind: RoomKind; name: NotNull; joined: NotNull }>()

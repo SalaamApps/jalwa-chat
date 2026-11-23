@@ -13,11 +13,14 @@
   "version": "0.0.0",
   "dependencies": {
     "@jalwa/shared": "*",
-    "@powersync/common": "2.5.0",
     "@powersync/kysely-driver": "2.0.3",
     "kysely": "0.29.9"
   },
+  "peerDependencies": {
+    "@powersync/common": "^2.5.0"
+  },
   "devDependencies": {
+    "@powersync/common": "2.5.0",
     "vitest": "5.1.0"
   }
 }

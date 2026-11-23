@@ -7,10 +7,10 @@ import type { Database } from '../schema.ts'
 const selectRoomEvents = (db: Kysely<Database>, { roomId, fromSeq }: { roomId: string; fromSeq: number }) =>
   db
     .selectFrom('room_event')
-    .select(['id', 'seq', 'type', 'user_id', 'created_at'])
+    .select(['id', 'room_id', 'seq', 'type', 'user_id', 'created_at'])
     .where('room_id', '=', roomId)
     .where('seq', '>=', fromSeq)
     .orderBy('seq')
-    .$castTo<{ id: string; seq: number; type: RoomEventType; user_id: string; created_at: string }>()
+    .$castTo<{ id: string; room_id: string; seq: number; type: RoomEventType; user_id: string; created_at: string }>()
 
 export default selectRoomEvents

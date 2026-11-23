@@ -1,10 +1,13 @@
 import { readFile } from 'node:fs/promises'
 
 import schema from '@jalwa/client/schema'
+import { BOOLEAN_COLUMNS, JSON_COLUMNS } from '@jalwa/client/toUploadData'
+import * as tableSchemas from '@jalwa/shared/uploads/tableSchemas'
 import { sql } from 'kysely'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
+import TABLE_HANDLERS from '../../../src/sync/handlers/tableHandlers.ts'
 import setupTestDatabase from '../../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -12,6 +15,31 @@ const testDatabase = setupTestDatabase()
 const SYNC_CONFIG_PATH = new URL('../../../../../powersync/sync-config.yaml', import.meta.url)
 
 type SyncConfig = { streams: Record<string, { query?: string; queries?: string[] }> }
+
+// What each table's uploads may carry, by the table a device writes
+const UPLOAD_SCHEMAS: Record<string, { shape: Record<string, unknown> }[]> = {
+  message: [tableSchemas.MessagePutSchema, tableSchemas.MessagePatchSchema],
+  attachment: [tableSchemas.AttachmentPutSchema],
+  message_reaction: [tableSchemas.MessageReactionPutSchema],
+  poll: [tableSchemas.PollPutSchema, tableSchemas.PollPatchSchema],
+  poll_vote: [tableSchemas.PollVotePutSchema],
+  message_pin: [tableSchemas.MessagePinPutSchema],
+  message_forward: [tableSchemas.MessageForwardPutSchema],
+  todo: [tableSchemas.TodoPutSchema, tableSchemas.TodoPatchSchema],
+  todo_response: [tableSchemas.TodoResponsePutSchema],
+  todo_review: [tableSchemas.TodoReviewPutSchema],
+  read_cursor: [tableSchemas.ReadCursorPutSchema],
+  room_preference: [tableSchemas.RoomPreferencePutSchema],
+  user_preference: [tableSchemas.UserPreferencePutSchema],
+  saved_message: [tableSchemas.SavedMessagePutSchema],
+  scheduled_message: [tableSchemas.ScheduledMessagePutSchema, tableSchemas.ScheduledMessagePatchSchema],
+  hidden_person: [tableSchemas.HiddenPersonPutSchema],
+  // A device only deletes these
+  write_rejection: [],
+}
+
+// SQLite has no booleans or arrays, so a device holds booleans and whole numbers as integers and the rest as text
+const INTEGER_TYPES = new Set(['boolean', 'smallint', 'integer', 'bigint'])
 
 // The tables the streams send to devices, as each data query selects every column of one table
 const readSentTables = async () => {
@@ -22,24 +50,49 @@ const readSentTables = async () => {
   return new Set(queries.map((query) => /^\s*SELECT\s+(?:\w+\.)?\*\s+FROM\s+"sync"\."(\w+)"/i.exec(query)?.[1]))
 }
 
-describe('the client schema', () => {
-  it('should declare every column of every table the streams send, and nothing else', async () => {
-    const sentTables = await readSentTables()
-    const { rows } = await sql<{ table_name: string; column_name: string }>`
-      SELECT table_name, column_name FROM information_schema.columns
+const readColumns = async () =>
+  (
+    await sql<{ table_name: string; column_name: string; data_type: string }>`
+      SELECT table_name, column_name, data_type FROM information_schema.columns
       WHERE table_schema = 'sync' AND column_name != 'id'
     `.execute(testDatabase.db)
-    const sent = rows
+  ).rows
+
+describe('the client schema', () => {
+  it('should declare every column of every table the streams send, with its SQLite type, and nothing else', async () => {
+    const sentTables = await readSentTables()
+    const sent = (await readColumns())
       .filter((row) => sentTables.has(row.table_name))
-      .map((row) => `${row.table_name}.${row.column_name}`)
+      .map((row) => `${row.table_name}.${row.column_name} ${INTEGER_TYPES.has(row.data_type) ? 'INTEGER' : 'TEXT'}`)
       .toSorted()
     // Local-only columns, which the device writes and the backend never sends
     const localOnly = new Set(['message.edit_base_at'])
     const declared = schema.tables
-      .flatMap((table) => table.columns.map((column) => `${table.name}.${column.name}`))
-      .filter((name) => !localOnly.has(name))
+      .flatMap((table) => table.columns.map((column) => `${table.name}.${column.name} ${column.type}`))
+      .filter((name) => !localOnly.has(name.split(' ')[0] ?? ''))
       .toSorted()
 
     expect(declared).toEqual(sent)
+  })
+
+  it('should turn back every boolean and array a device uploads, which SQLite holds as integers and text', async () => {
+    expect(Object.keys(UPLOAD_SCHEMAS).toSorted()).toEqual([...TABLE_HANDLERS.keys()].toSorted())
+    const types = new Map((await readColumns()).map((row) => [`${row.table_name}.${row.column_name}`, row.data_type]))
+    const needed = Object.entries(UPLOAD_SCHEMAS).flatMap(([table, schemas]) =>
+      [...new Set(schemas.flatMap((uploadSchema) => Object.keys(uploadSchema.shape)))].flatMap((column) => {
+        const type = types.get(`${table}.${column}`)
+        if (type === 'boolean') return [`${table}.${column} boolean`]
+        if (type === 'jsonb' || type === 'ARRAY') return [`${table}.${column} json`]
+        return []
+      }),
+    )
+    const converted = [
+      ...Object.entries(BOOLEAN_COLUMNS).flatMap(([table, columns]) =>
+        columns.map((column) => `${table}.${column} boolean`),
+      ),
+      ...Object.entries(JSON_COLUMNS).flatMap(([table, columns]) => columns.map((column) => `${table}.${column} json`)),
+    ]
+
+    expect(converted.toSorted()).toEqual(needed.toSorted())
   })
 })
