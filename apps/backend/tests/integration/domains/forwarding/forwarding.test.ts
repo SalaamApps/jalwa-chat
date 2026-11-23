@@ -125,6 +125,8 @@ describe('forwardMessage', () => {
         position: 0,
         kind: AttachmentKind.file,
         name: 'trip.txt',
+        thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI',
+        waveform: [0, 255],
       }),
     )
 
@@ -135,7 +137,15 @@ describe('forwardMessage', () => {
       .selectAll()
       .where('message_id', '=', row.message_id)
       .execute()
-    expect(copied).toEqual([expect.objectContaining({ stored_file_id: fileId, room_id: target.id, name: 'trip.txt' })])
+    expect(copied).toEqual([
+      expect.objectContaining({
+        stored_file_id: fileId,
+        room_id: target.id,
+        name: 'trip.txt',
+        thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI',
+        waveform: [0, 255],
+      }),
+    ])
   })
 
   it('should refuse a copied file whose id is already taken, rather than fail', async () => {

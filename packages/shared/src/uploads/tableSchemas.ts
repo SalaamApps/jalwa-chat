@@ -27,7 +27,7 @@ const Time = z.coerce.date()
 // for looks, so only its shape is checked.
 export const ThumbhashSchema = z
   .string()
-  .max(64)
+  .max(48)
   .regex(/^[A-Za-z0-9+/]+={0,2}$/)
 export const WaveformSchema = z.array(z.number().int().min(0).max(255)).min(1).max(WAVEFORM_PEAKS_MAX)
 
