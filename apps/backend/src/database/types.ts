@@ -510,6 +510,8 @@ export type AttachmentTable = {
   width: number | null
   height: number | null
   duration_ms: number | null
+  thumbhash: string | null
+  waveform: number[] | null
 
   created_at: CreatedAt
 }

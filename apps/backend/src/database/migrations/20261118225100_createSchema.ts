@@ -933,6 +933,10 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('width', 'integer')
     .addColumn('height', 'integer')
     .addColumn('duration_ms', 'integer')
+    // Worked out by the device, so a photo or video shows a blurred preview, and a voice note its bars, before it
+    // downloads
+    .addColumn('thumbhash', 'text')
+    .addColumn('waveform', sql`smallint[]`)
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .execute()
 

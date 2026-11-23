@@ -4,6 +4,8 @@ export const MESSAGE_CONTENT_MAX_LENGTH = 10_000
 
 export const FILE_MAX_BYTES = 100 * 1024 * 1024 // 100 MB
 export const ATTACHMENTS_PER_MESSAGE_MAX = 10
+// A voice note's waveform is up to this many peaks, each from 0 to 255
+export const WAVEFORM_PEAKS_MAX = 128
 
 export const POLL_QUESTION_MAX_LENGTH = 300
 export const POLL_OPTION_MAX_LENGTH = 100

@@ -30,6 +30,8 @@ export type AddAttachment = {
   width?: number | null
   height?: number | null
   durationMs?: number | null
+  thumbhash?: string | null
+  waveform?: number[] | null
 }
 
 /**
@@ -44,7 +46,19 @@ const addAttachment = async (
   trx: Transaction<Database>,
   actor: Actor,
   storage: FileStorage,
-  { id, messageId, storedFileId, position, kind, name, width = null, height = null, durationMs = null }: AddAttachment,
+  {
+    id,
+    messageId,
+    storedFileId,
+    position,
+    kind,
+    name,
+    width = null,
+    height = null,
+    durationMs = null,
+    thumbhash = null,
+    waveform = null,
+  }: AddAttachment,
   options: CanOptions = {},
 ) => {
   // Positions run from 0, and a unique index on (message_id, position) holds a message to this many files
@@ -141,6 +155,8 @@ const addAttachment = async (
       width,
       height,
       duration_ms: durationMs,
+      thumbhash,
+      waveform,
     })
     .returningAll()
     .executeTakeFirstOrThrow()

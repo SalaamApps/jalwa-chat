@@ -7,6 +7,7 @@ import {
   POLL_QUESTION_MAX_LENGTH,
 } from '@jalwa/shared/limits'
 import { AttachmentKind } from '@jalwa/shared/messages'
+import { ThumbhashSchema, WaveformSchema } from '@jalwa/shared/uploads/tableSchemas'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -38,6 +39,8 @@ export const AttachmentSchema = z.object({
   width: z.number().int().positive().nullable().optional(),
   height: z.number().int().positive().nullable().optional(),
   durationMs: z.number().int().nonnegative().nullable().optional(),
+  thumbhash: ThumbhashSchema.nullable().optional(),
+  waveform: WaveformSchema.nullable().optional(),
 })
 
 const CreatePollSchema = z.object({

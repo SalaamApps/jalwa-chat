@@ -140,4 +140,33 @@ describe('attachment uploads', () => {
       'validation_failed',
     ])
   })
+
+  it('should keep a waveform and a preview, and reject a waveform out of range', async () => {
+    const { room, janeDevice, askForUpload } = await setUp()
+    const send = async (extra: Record<string, unknown>) => {
+      const { fileId, upload } = await askForUpload()
+      await upload()
+      const messageId = crypto.randomUUID()
+      const attachment = { message_id: messageId, stored_file_id: fileId, position: 0, kind: 'audio', name: 'note.m4a' }
+      await janeDevice.send([
+        put('message', messageId, { room_id: room.id, content: '', client_created_at: new Date().toISOString() }),
+        put('attachment', crypto.randomUUID(), { ...attachment, ...extra }),
+      ])
+      return testDatabase.db
+        .selectFrom('sync.attachment')
+        .select(['thumbhash', 'waveform'])
+        .where('message_id', '=', messageId)
+        .executeTakeFirst()
+    }
+
+    expect(await send({ thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI', waveform: [0, 128, 255] })).toEqual({
+      thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI',
+      waveform: [0, 128, 255],
+    })
+    expect(await send({ waveform: [256] })).toBeUndefined()
+    expect((await janeDevice.readRejections()).map((rejection) => rejection.reason_code)).toEqual([
+      'validation_failed',
+      'validation_failed',
+    ])
+  })
 })

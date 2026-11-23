@@ -29,6 +29,15 @@ An hour after the device first asked for the upload URL, a file that has still n
 - A file found over the limit in storage is deleted.
 - A person may ask for 300 upload URLs an hour.
 
+## Previews
+
+The device works out two things before it uploads, so the app can draw a file before downloading it:
+
+- `thumbhash`: a [ThumbHash](https://evanw.github.io/thumbhash/) of a photo, or of a video's first frame, in base64. The app shows it blurred while the file loads.
+- `waveform`: up to 128 peaks of a voice note, each from 0 to 255, drawn as its bars.
+
+Both are only for looks, so the backend checks their shape and nothing else. A forwarded copy keeps them.
+
 ## Downloading a file
 
 `GET /files/:id/download-url` answers with a URL valid for 5 minutes, after the same check as reading the message the file is attached to. The download is served with the type the file was uploaded as, and as an attachment with its name, so a browser saves it rather than showing it. Someone who cannot read that room gets `404`, as if the file did not exist.

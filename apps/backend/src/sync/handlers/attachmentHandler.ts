@@ -27,6 +27,8 @@ const attachmentHandler: TableHandler = {
         width: data.width ?? null,
         height: data.height ?? null,
         durationMs: data.duration_ms ?? null,
+        thumbhash: data.thumbhash ?? null,
+        waveform: data.waveform ?? null,
       },
       { via: 'upload' },
     )

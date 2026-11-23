@@ -9,6 +9,7 @@ import {
   TODO_CHOSEN_PEOPLE_MAX,
   CHIP_LABELS_MAX,
   GROUPING_GROUPS_MAX,
+  WAVEFORM_PEAKS_MAX,
 } from '../limits.ts'
 import { AttachmentKind } from '../messages.ts'
 import { DigestFrequency, NotificationLevel } from '../preferences.ts'
@@ -21,6 +22,14 @@ const Id = z.uuid()
 // A time of day as HH:MM, 00:00 to 23:59
 export const LocalTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const Time = z.coerce.date()
+
+// A ThumbHash in base64, which the device works out before uploading, shown while a photo or video loads. It is only
+// for looks, so only its shape is checked.
+export const ThumbhashSchema = z
+  .string()
+  .max(64)
+  .regex(/^[A-Za-z0-9+/]+={0,2}$/)
+export const WaveformSchema = z.array(z.number().int().min(0).max(255)).min(1).max(WAVEFORM_PEAKS_MAX)
 
 export const MessagePutSchema = z.object({
   room_id: Id,
@@ -49,6 +58,8 @@ export const AttachmentPutSchema = z.object({
   width: z.number().int().positive().nullable().optional(),
   height: z.number().int().positive().nullable().optional(),
   duration_ms: z.number().int().nonnegative().nullable().optional(),
+  thumbhash: ThumbhashSchema.nullable().optional(),
+  waveform: WaveformSchema.nullable().optional(),
 })
 
 export const MessageReactionPutSchema = z.object({
