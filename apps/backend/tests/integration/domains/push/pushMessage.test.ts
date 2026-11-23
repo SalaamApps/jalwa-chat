@@ -50,7 +50,7 @@ describe('push', () => {
 
     const message = await postTestMessage(testDatabase.db, ownerActor, {
       roomId: room.id,
-      content: `Hello <@${jane.userId}>`,
+      content: `*Hello* <@${jane.userId}>`,
     })
     const sent = await pushFor(message.id)
 

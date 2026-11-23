@@ -68,6 +68,25 @@ A message's text names people with tokens the app shows as names:
 - An edit records the mentions again, so one taken out stops counting. Deleting or removing a message deletes its mentions.
 - A forwarded or reported copy mentions nobody: its group tokens become text and nothing is recorded.
 
+## Formatting
+
+Formatting is written into the text, WhatsApp style, so it stays with the message and every device shows it the same way:
+
+| Written                                       | Shows as        |
+| --------------------------------------------- | --------------- |
+| `*bold*`                                      | **bold**        |
+| `_italic_`                                    | _italic_        |
+| `~strike~`                                    | ~~strike~~      |
+| `` `code` ``                                  | `code`          |
+| Three backticks on the lines before and after | a block of code |
+| `> ` at a line's start                        | a quote         |
+| `- ` at a line's start                        | a list item     |
+
+- A marker counts only around text that starts and ends with something other than a space, with no letter or digit just outside it. So `snake_case` and `2*3*4` stay as written.
+- Bare links are shown as links.
+- A tag is `#` then letters, digits, `-` or `_`, with at least one letter, matched ignoring case. So `#year-7` is a tag and `#1` is not. Tapping a tag searches the room for it, on the device, so the backend stores nothing for tags.
+- Places that show plain text, such as a push, take the markers out with `stripFormatting` from `@jalwa/shared/formatting`.
+
 ## The archive
 
 `app.message_revision` keeps what edited, deleted and removed messages said, and which files they had, for the people who run the workspace. It never syncs.
