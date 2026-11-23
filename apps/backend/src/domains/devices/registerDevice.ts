@@ -22,7 +22,8 @@ export type RegisterDevice = {
  * Records an install of the app, or updates it. The app calls this when it opens, when its push token or permission
  * changes, and every day it is used, so the row is also the heartbeat member health reads. Each account on an install
  * registers its own row with the install's push token. A token another install had, as after reinstalling without
- * signing out, leaves the rows it was on, so the last person's pushes never reach the next. An id another person's device already has is refused.
+ * signing out, leaves the rows it was on, so the last person's pushes never reach the next. So does one on another
+ * row of the same person. An id another person's device already has is refused.
  */
 const registerDevice = async (
   trx: Transaction<Database>,

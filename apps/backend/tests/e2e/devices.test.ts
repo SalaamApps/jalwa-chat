@@ -66,6 +66,12 @@ describe('devices over HTTP', () => {
     await request('PUT', `/devices/${childId}`, { token: childToken, body: { ...device, pushToken } })
     expect(await readIds()).toEqual([parentId, childId].toSorted())
 
+    // The parent signs in again on the same install, which leaves their old row without the token
+    const parentAgainId = crypto.randomUUID()
+    const parentAgainToken = await signIn('devices-parent@example.com')
+    await request('PUT', `/devices/${parentAgainId}`, { token: parentAgainToken, body: { ...device, pushToken } })
+    expect(await readIds()).toEqual([parentAgainId, childId].toSorted())
+
     // Reinstalled without signing out, so the phone kept its token, and someone else signed in
     await request('PUT', `/devices/${nextId}`, {
       token: nextToken,

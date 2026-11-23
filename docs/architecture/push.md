@@ -18,7 +18,7 @@ PUT /devices/:deviceId
 
 - The row is tied to the session that registered it. A device of a signed-out session gets no pushes, and the hourly clean-up removes it, as it does a device unseen for 90 days.
 - A session is one install, so a new device id for the same session replaces its row.
-- A phone can hold several accounts, such as a parent's and their children's. Each registers its own row with the install's push token and `installId`, which the app makes once per install. Registering a token that rows of another install have moves it off them, as after reinstalling without signing out, so the last person's pushes never reach the next.
+- A phone can hold several accounts, such as a parent's and their children's. Each registers its own row with the install's push token and `installId`, which the app makes once per install. Registering a token that rows of another install have moves it off them, as after reinstalling without signing out, so the last person's pushes never reach the next. For that, the app keeps the install id where uninstalling wipes it, not in the iOS Keychain.
 - An id another person's device already has answers `409`.
 - The row is also the heartbeat member health reads: the app version, the permission and when it was last seen. The app also sends `firstSyncMs`, how long its first sync took, and `databaseBytes`, its database's size, so owners can see when admins' devices hold too much and [limit them](./sync.md#limiting-what-an-admins-device-holds).
 
