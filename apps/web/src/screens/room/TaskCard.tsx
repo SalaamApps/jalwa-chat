@@ -4,7 +4,7 @@ import { usePowerSync } from '@powersync/react'
 
 import { useRoom } from './RoomContext.tsx'
 import type { RoomExtras, TodoRow } from './useRoomExtras.ts'
-import { answerActionOf, taskStateOf } from './taskState.ts'
+import { answerActionOf, isAnswered, taskStateOf } from './taskState.ts'
 import Button from '../../components/Button.tsx'
 import { Input } from '../../components/inputs.tsx'
 import formatTime from '../../data/formatTime.ts'
@@ -41,6 +41,8 @@ const TaskCard = ({ todo, extras }: Props) => {
       responseOf(personId),
       reviews.find((review) => review.thread_user_id === personId),
     )
+  // Someone sent back has still to answer again
+  const answered = recipients.filter((recipient) => isAnswered(stateOf(recipient.user_id))).length
   const statusOf = (personId: string) => {
     const state = stateOf(personId)
     if (state === 'not_done') return needsHandIn ? 'Not handed in' : 'Not done'
@@ -98,7 +100,7 @@ const TaskCard = ({ todo, extras }: Props) => {
           {todo.due_at && <span className='font-normal text-zinc-600'>, due {formatTime(todo.due_at)}</span>}
         </p>
         <span className='text-xs text-zinc-600'>
-          {responses.length} of {recipients.length} {needsHandIn ? 'handed in' : 'done'}
+          {answered} of {recipients.length} {needsHandIn ? 'handed in' : 'done'}
         </span>
       </div>
 

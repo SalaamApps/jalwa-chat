@@ -5,6 +5,9 @@ export type TaskState = 'not_done' | 'done' | TodoReviewVerdict
 /**
  * Where someone is with a task: a review counts only if it is newer than their response, since answering again after
  * being sent back starts over.
+ *
+ * shortcut: compares times from two devices, so a reviewer's clock running ahead can hide an answer sent soon after;
+ * have the backend order a person's response and review if that shows up.
  */
 export const taskStateOf = (
   response: { submitted_at: string } | undefined,
@@ -23,3 +26,5 @@ export const answerActionOf = (needsHandIn: boolean, state: TaskState) => {
   if (needsHandIn) return state === 'not_done' || state === TodoReviewVerdict.returned ? 'hand_in' : null
   return state === 'not_done' || state === TodoReviewVerdict.returned ? 'mark_done' : 'mark_not_done'
 }
+
+export const isAnswered = (state: TaskState) => state !== 'not_done' && state !== TodoReviewVerdict.returned

@@ -1,7 +1,7 @@
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
-import { answerActionOf, taskStateOf } from './taskState.ts'
+import { answerActionOf, isAnswered, taskStateOf } from './taskState.ts'
 
 const response = { submitted_at: '2026-11-20T10:00:00.000Z' }
 const reviewAt = (reviewed_at: string, verdict: TodoReviewVerdict) => ({ reviewed_at, verdict })
@@ -28,5 +28,14 @@ describe('answerActionOf', () => {
     expect(answerActionOf(false, TodoReviewVerdict.returned)).toBe('mark_done')
     expect(answerActionOf(false, 'done')).toBe('mark_not_done')
     expect(answerActionOf(false, TodoReviewVerdict.approved)).toBe('mark_not_done')
+  })
+})
+
+describe('isAnswered', () => {
+  it('should count a response sent back as not answered', () => {
+    expect(isAnswered('done')).toBe(true)
+    expect(isAnswered(TodoReviewVerdict.approved)).toBe(true)
+    expect(isAnswered(TodoReviewVerdict.returned)).toBe(false)
+    expect(isAnswered('not_done')).toBe(false)
   })
 })
