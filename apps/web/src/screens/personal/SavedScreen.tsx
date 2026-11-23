@@ -10,6 +10,7 @@ type SavedRow = {
   id: string
   room_id: string
   remind_at: string | null
+  completed_at: string | null
   saved_at: string
   content: string | null
   author_user_id: string | null
@@ -21,7 +22,8 @@ const SavedScreen = () => {
   const { workspace, go } = useNavigation()
   const { nameOf } = usePeopleNames(workspace.id)
   const { data: saved } = useQuery<SavedRow>(
-    `SELECT saved_message.id, saved_message.room_id, saved_message.remind_at, saved_message.saved_at,
+    `SELECT saved_message.id, saved_message.room_id, saved_message.remind_at, saved_message.completed_at,
+       saved_message.saved_at,
        message.content, message.author_user_id, user_room.name AS room_name
      FROM saved_message
      LEFT JOIN message ON message.id = saved_message.message_id
@@ -44,7 +46,7 @@ const SavedScreen = () => {
               <p className='text-xs text-zinc-600'>
                 {row.room_name ?? 'A room no longer on this device'}, {nameOf(row.author_user_id)}, saved{' '}
                 {formatTime(row.saved_at)}
-                {row.remind_at && `, reminder ${formatTime(row.remind_at)}`}
+                {row.remind_at && `, reminder ${formatTime(row.remind_at)}${row.completed_at ? ', done' : ''}`}
               </p>
               <p className='truncate'>{row.content ?? 'The message is no longer on this device.'}</p>
             </div>

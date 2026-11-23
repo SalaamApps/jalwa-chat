@@ -111,7 +111,7 @@ describe('reminders', () => {
     expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([janeDevice.token])
   })
 
-  it('should not send a reminder marked done, and send it again once it is set again', async () => {
+  it('should not send a reminder marked done, and send it once it is undone', async () => {
     const { room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
     const janeDevice = await addTestDevice(testDatabase.db, jane.userId)
     const message = await postTestMessage(testDatabase.db, sam, { roomId: room.id, content: 'Pick up at 3' })
@@ -132,8 +132,11 @@ describe('reminders', () => {
     expect(saved.remind_at).toEqual(remindAt)
     expect(saved.completed_at).not.toBeNull()
     expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([])
+    // As if the first reminder ran, so undoing must queue it again
+    await testDatabase.db.deleteFrom('app.job').where('kind', '=', 'remind_saved_message').execute()
 
-    await save()
+    await save(null)
+    expect(await findJobs('remind_saved_message')).toHaveLength(1)
     expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([janeDevice.token])
   })
 

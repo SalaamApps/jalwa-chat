@@ -15,7 +15,7 @@ type SaveMessage = {
   messageId: string
   // Null clears the reminder. Left out, saving again keeps it, so an older app that does not send it unsets nothing.
   remindAt?: Date | null
-  // When the reminder was marked done. Left out, setting the reminder again clears it.
+  // When the reminder was marked done. Left out, it stays as it was unless the reminder's time changes.
   completedAt?: Date | null
   savedAt: Date
 }
@@ -35,6 +35,17 @@ const saveMessage = async (
   const { message, target } = await findReactableMessageOrFail(trx, actor, messageId)
   assertCan(actor, 'room.read', target, options)
 
+  const existing = await trx
+    .selectFrom('sync.saved_message')
+    .select(['remind_at', 'completed_at'])
+    .where('id', '=', id)
+    .executeTakeFirst()
+  const remind = remindAt === undefined ? (existing?.remind_at ?? null) : remindAt
+  const isSameTime = remind?.getTime() === existing?.remind_at?.getTime()
+  // A new time clears done, so an upload that only repeats the time, as a patch does, keeps it
+  const keptCompletedAt = isSameTime ? (existing?.completed_at ?? null) : null
+  const completed = completedAt === undefined ? keptCompletedAt : completedAt
+
   await trx
     .insertInto('sync.saved_message')
     .values({
@@ -42,20 +53,16 @@ const saveMessage = async (
       user_id: actor.userId,
       message_id: messageId,
       room_id: message.room_id,
-      remind_at: remindAt ?? null,
-      completed_at: completedAt ?? null,
+      remind_at: remind,
+      completed_at: completed,
       saved_at: capClientTime(savedAt, new Date()),
     })
-    .onConflict((conflict) => {
-      if (remindAt !== undefined) {
-        return conflict.column('id').doUpdateSet({ remind_at: remindAt, completed_at: completedAt ?? null })
-      }
-      if (completedAt !== undefined) return conflict.column('id').doUpdateSet({ completed_at: completedAt })
-      return conflict.column('id').doNothing()
-    })
+    .onConflict((conflict) => conflict.column('id').doUpdateSet({ remind_at: remind, completed_at: completed }))
     .execute()
 
-  if (remindAt && !completedAt) await enqueueSavedReminder(trx, { savedMessageId: id, remindAt })
+  // Only a reminder newly set or undone is queued, so repeating one that was sent does not send it again
+  const wasWaiting = existing && isSameTime && !existing.completed_at
+  if (remind && !completed && !wasWaiting) await enqueueSavedReminder(trx, { savedMessageId: id, remindAt: remind })
 }
 
 export default saveMessage
