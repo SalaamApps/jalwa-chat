@@ -10,6 +10,7 @@ import type { Database, Message, Room } from '../../database/types.ts'
 import IdConflictError from '../../errors/IdConflictError.ts'
 import InvalidThreadError from '../../errors/InvalidThreadError.ts'
 import ParentMissingError from '../../errors/ParentMissingError.ts'
+import TodoClosedError from '../../errors/TodoClosedError.ts'
 import enqueue from '../../jobs/enqueue.ts'
 import pushMessageJob from '../../jobs/kinds/pushMessageJob.ts'
 import remindImportantJob, { IMPORTANT_REMINDER_AFTER_MS } from '../../jobs/kinds/remindImportantJob.ts'
@@ -198,26 +199,22 @@ const postMessage = async (
     .returningAll()
     .executeTakeFirstOrThrow()
 
-  if (todo?.needs_hand_in && thread) {
-    // Read under its lock, so a task closed meanwhile lets the reply post without handing it in
-    const isOpen = await trx
-      .selectFrom('sync.todo')
-      .select('id')
-      .where('id', '=', todo.id)
-      .where('closed_at', 'is', null)
-      .forUpdate()
-      .executeTakeFirst()
-    const actsForThem =
-      isOpen &&
-      (await actsForPerson(trx, actor.userId, { userId: thread.threadUserId, workspaceId: room.workspace_id }))
-    if (actsForThem) {
-      const response = { todoId: todo.id, threadUserId: thread.threadUserId, submittedAt: writtenAt }
+  if (
+    todo?.needs_hand_in &&
+    thread &&
+    (await actsForPerson(trx, actor.userId, { userId: thread.threadUserId, workspaceId: room.workspace_id }))
+  ) {
+    const response = { todoId: todo.id, threadUserId: thread.threadUserId, submittedAt: writtenAt }
+    try {
       await setTodoResponse(
         trx,
         currentActor,
         { id: makeKeyedId('todo_response', todo.id, thread.threadUserId), ...response },
         options,
       )
+    } catch (error) {
+      // A task closed since still takes the reply, without handing it in
+      if (!(error instanceof TodoClosedError)) throw error
     }
   }
 
