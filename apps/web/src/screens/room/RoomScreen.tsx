@@ -141,7 +141,7 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
     'SELECT user_id, name, title, role, runs_workspace, label_ids FROM room_member WHERE room_id = ? AND left_at IS NULL ORDER BY name',
     [roomId],
   )
-  const { messages, events, hasOlder, loadOlder } = useRoomMessages(roomId, { pageSize: 100 })
+  const { messages, events, hasOlder, loadOlder, isLoading, error } = useRoomMessages(roomId, { pageSize: 200 })
   useMarkRead(roomId, null, messages)
 
   const supportRoom = supportRooms[0]
@@ -170,6 +170,10 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
   useEffect(() => {
     if (hasLinkedMessage) document.getElementById(`message-${messageId}`)?.scrollIntoView({ block: 'center' })
   }, [hasLinkedMessage, messageId])
+  // A linked message older than those shown brings in older pages until it is among them
+  useEffect(() => {
+    if (messageId && !isLoading && !hasLinkedMessage && hasOlder) loadOlder()
+  }, [messageId, isLoading, hasLinkedMessage, hasOlder, loadOlder])
 
   const canInRoom = useCallback(
     (action: Parameters<typeof can>[1]) =>
@@ -242,7 +246,10 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
             </div>
           </header>
           <div className='flex-1 overflow-y-auto py-2'>
-            {timeline.length === 0 && <p className='px-4 py-6 text-zinc-600'>No messages yet. Say hello.</p>}
+            {error && <p className='px-4 py-6 text-red-700'>The messages could not be read: {error.message}</p>}
+            {!error && !isLoading && timeline.length === 0 && (
+              <p className='px-4 py-6 text-zinc-600'>No messages yet. Say hello.</p>
+            )}
             {hasOlder && (
               <div className='px-4 py-1'>
                 <Button variant='ghost' onClick={loadOlder}>

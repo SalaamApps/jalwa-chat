@@ -9,9 +9,14 @@ import useClientDatabase from './useClientDatabase.ts'
  */
 const useTasks = ({ userId, workspaceId }: { userId: string; workspaceId: string }) => {
   const db = useClientDatabase()
-  const { data: asked, isLoading } = useQuery(selectTasksAsked(db, { userId, workspaceId }))
-  const { data: sent } = useQuery(selectTasksSent(db, { userId, workspaceId }))
-  return { asked, sent, isLoading }
+  const askedQuery = useQuery(selectTasksAsked(db, { userId, workspaceId }))
+  const sentQuery = useQuery(selectTasksSent(db, { userId, workspaceId }))
+  return {
+    asked: askedQuery.data,
+    sent: sentQuery.data,
+    isLoading: askedQuery.isLoading || sentQuery.isLoading,
+    error: askedQuery.error ?? sentQuery.error,
+  }
 }
 
 export default useTasks
