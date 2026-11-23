@@ -53,11 +53,11 @@ cp .env.example apps/backend/.env   # once
 npm run seed -w @jalwa/backend
 ```
 
-It empties the database first, so every run starts from the same place, and it refuses to run with `NODE_ENV=production`. It writes through the same actions the app's requests use, so everything a device syncs is as real use would leave it. Messages are dated over the last three days and due dates are relative to now, so run it before each test run. `tests/integration/scripts/seedE2eData.test.ts` runs it twice, so a change that breaks it fails there first.
+It empties the database first, so every run starts from the same place, and it runs only on a database at `localhost` or Compose's `postgres`, never with `NODE_ENV=production`. Apart from making the people and their passwords, it writes through the same actions the app's requests use, so everything a device syncs is as real use would leave it. Files from earlier runs stay in storage, unused. Messages are dated over the last three days and due dates are relative to now, so run it before each test run. `tests/integration/scripts/seedE2eData.test.ts` runs it twice, so a change that breaks it fails there first.
 
 ### Who signs in
 
-Email accounts sign in with a code. Mailpit catches it, and a Maestro flow reads the newest message from `http://localhost:8025/api/v1/message/latest`. Managed accounts sign in with the handle `greenfield`, their username and the password `jalwa-e2e-password`. Any other email address signs up as a new person, with no name yet.
+Email accounts sign in with a code. Mailpit catches it, and a Maestro flow reads the newest email to that address with `http://localhost:8025/api/v1/search?query=to:member@jalwa.test&limit=1`. Seeding sends emails too, so a flow never reads just the latest message. Managed accounts sign in with the handle `greenfield`, their username and the password `jalwa-e2e-password`. Any other email address signs up as a new person, with no name yet.
 
 | Person        | Signs in with                | Who they are                                                                        |
 | ------------- | ---------------------------- | ----------------------------------------------------------------------------------- |
@@ -66,13 +66,13 @@ Email accounts sign in with a code. Mailpit catches it, and a Maestro flow reads
 | Tara Thompson | `teacher@jalwa.test`         | Member, labelled Teacher, admin of 7B Parents, 7B Science and Football club.        |
 | Priya Khan    | `parent@jalwa.test`          | Parent, the main account of Ali and Maya. Has an unread `@important` in 7B Parents. |
 | Mo Rahman     | `member@jalwa.test`          | Member with unread messages, a mention, saves, settings and a refused write.        |
-| Gina Garcia   | `guest@jalwa.test`           | Guest whose membership ends in 30 days. In Football club only.                      |
-| Sid Shah      | `suspended@jalwa.test`       | Suspended, so signing in shows no workspace.                                        |
+| Gina Garcia   | `guest@jalwa.test`           | Guest whose membership ends in 30 days. In Whole school and Football club.          |
+| Sid Shah      | `suspended@jalwa.test`       | Was in Football club, then was suspended, so signing in shows no workspace.         |
 | Tom Taylor    | `twoschools@jalwa.test`      | In North and South, and in a second organisation, Riverside Academy.                |
 | Rita Reid     | `riverside-owner@jalwa.test` | Owner of Riverside Academy.                                                         |
-| Ali Khan      | `greenfield` / `ali`         | Managed pupil linked to Priya. Handed in the volcano task and was approved.         |
+| Ali Khan      | `greenfield` / `ali`         | Managed pupil linked to Priya, with unread in 7B Science. His hand-in was approved. |
 | Maya Khan     | `greenfield` / `maya`        | Managed pupil linked to Priya. Has not handed in the volcano task.                  |
-| Sam Patel     | `greenfield` / `sam`         | Managed pupil, not linked. His hand-in was sent back. Has an admins-only label.     |
+| Sam Patel     | `greenfield` / `sam`         | Managed pupil, not linked, with an admins-only label. His hand-in was sent back.    |
 | No account    | `invited@jalwa.test`         | Invited to North and Football club, so the first sign-in offers the invite.         |
 
 ### What is there
@@ -81,8 +81,8 @@ Email accounts sign in with a code. Mailpit catches it, and a Maestro flow reads
 - **Whole school:** everyone in North, with an `@all` message.
 - **Staff room:** a reply, and a message forwarded from 7B Parents.
 - **7B Parents:** a broadcast room, with an `@important` message and a pinned message.
-- **7B Science:** formatting and `#tags`, reactions, a thread, a quoted reply, a poll with votes, a photo, a voice note with its waveform, a pinned PDF, an edited and a deleted message, and a mention of Mo. Its tasks: one closed, one due soon that Mo did and Priya marked done for Ali, one overdue, and one people hand in by replying in their thread.
-- **Football club:** messages delete after 7 days. Mo muted it, marked it unread, hid Gina, and reported Sam's message.
+- **7B Science:** formatting and `#tags`, reactions, a thread whose replies Sam has not read, a quoted reply, a poll with votes, a photo, a voice note with its waveform, a pinned PDF, an edited and a deleted message, and a mention of Mo. Its tasks: one closed, one due soon that Mo did and Priya marked done for Ali, one overdue that asks only the pupils, and one people hand in by replying in their thread.
+- **Football club:** messages delete after 7 days, and a closed poll takes several answers. Mo muted it, marked it unread, hid Gina, and reported Sam's message.
 - **Year 8 trip:** deletes itself in 14 days. Mo hid it.
-- **Support:** Mo's conversation, answered by Adam, and Priya's, waiting for an answer.
+- **Support:** Mo's conversation, with the message Mo reported and a question Adam answered, and Priya's, waiting for an answer. Priya reported Adam's `@all` message, which went to Olivia, since he runs the workspace.
 - **Mo's own:** 7B Science pinned, quick reactions, quiet hours from 21:00 to 07:00, a label chip, saved messages with a reminder due, upcoming, done and none, and a scheduled message. Tara has a scheduled message too.

@@ -29,6 +29,7 @@ import postMessage, { type PostMessage } from '../../src/domains/messages/postMe
 import createOrganisation from '../../src/domains/organisations/createOrganisation.ts'
 import pinMessage from '../../src/domains/pins/pinMessage.ts'
 import castVote from '../../src/domains/polls/castVote.ts'
+import closePoll from '../../src/domains/polls/closePoll.ts'
 import createPoll from '../../src/domains/polls/createPoll.ts'
 import saveMessage from '../../src/domains/preferences/saveMessage.ts'
 import setRoomPreference from '../../src/domains/preferences/setRoomPreference.ts'
@@ -219,7 +220,7 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
     description: 'Announcements for 7B families',
   })
   const science7b = await room('7B Science', [tara, ali, maya, sam, mo], [year7Label.id])
-  const football = await room('Football club', [tara, mo, sam, gina], [clubsLabel.id], { autoDeleteHours: 7 * 24 })
+  const football = await room('Football club', [tara, mo, sam, gina, sid], [clubsLabel.id], { autoDeleteHours: 7 * 24 })
   const trip8 = await room('Year 8 trip', [tara, mo], [year8Label.id], { deleteAt: new Date(Date.now() + 14 * DAY_MS) })
   for (const roomId of [parents7b.id, science7b.id, football.id]) {
     await asAdmin((trx, actor) => setRoomAdmin(trx, actor, { roomId, userId: tara, admin: true }))
@@ -234,12 +235,15 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
     }),
   )
 
-  // Messages, written a few minutes apart over the last three days
+  // Messages, written about an hour apart over the last three days, so some are from today and some from before
 
   let clock = Date.now() - 3 * DAY_MS
+  const tick = () => {
+    clock += HOUR_MS
+    return new Date(clock)
+  }
   const post = (userId: string, roomId: string, content: string, extra: Partial<PostMessage> = {}) => {
-    clock += 7 * 60 * 1000
-    const clientCreatedAt = new Date(clock)
+    const clientCreatedAt = tick()
     return run(async (trx) =>
       postMessage(trx, await as(trx, userId), { id: crypto.randomUUID(), roomId, content, clientCreatedAt, ...extra }),
     )
@@ -324,7 +328,7 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
       forwardId: crypto.randomUUID(),
       sourceMessageId: coach.id,
       roomId: staffRoom.id,
-      clientCreatedAt: new Date(),
+      clientCreatedAt: tick(),
     }),
   )
 
@@ -347,7 +351,8 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
   await markDone(priya, gogglesTask.id, ali)
 
   const chapter = await post(tara, science7b.id, 'Read chapter 3 and note three facts')
-  const chapterTask = await task(chapter.id, { dueAt: new Date(Date.now() - DAY_MS) })
+  // Asks the pupils only, so Mo is not asked
+  const chapterTask = await task(chapter.id, { dueAt: new Date(Date.now() - DAY_MS), chosenUserIds: [ali, maya, sam] })
   await markDone(maya, chapterTask.id)
 
   const volcano = await post(tara, science7b.id, 'Hand in your volcano diagram as a photo')
@@ -397,7 +402,7 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
 
   const question = await post(sam, science7b.id, 'Can someone explain question 2?')
   await post(tara, science7b.id, 'Look at page 14, ~not 12~', { threadId: question.id })
-  await post(mo, science7b.id, 'That helped, thanks!', { threadId: question.id })
+  const lastReply = await post(mo, science7b.id, 'That helped, thanks!', { threadId: question.id })
   await post(tara, science7b.id, 'It is all about `density`.\n> Mass divided by volume', {
     replyToMessageId: question.id,
   })
@@ -434,6 +439,29 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
   // Football club: auto-delete, a guest, a hidden person and a report
   await post(gina, football.id, 'Is training still on tonight?')
   const training = await post(mo, football.id, 'Yes! 4pm on the top field')
+  const practiceMessage = await post(tara, football.id, '')
+  const practice = await run(async (trx) =>
+    createPoll(trx, await as(trx, tara), {
+      id: crypto.randomUUID(),
+      messageId: practiceMessage.id,
+      question: 'What should we practise?',
+      options: [
+        { id: 'passing', text: 'Passing' },
+        { id: 'shooting', text: 'Shooting' },
+        { id: 'defending', text: 'Defending' },
+      ],
+      allowsMultiple: true,
+    }),
+  )
+  await run(async (trx) =>
+    castVote(trx, await as(trx, mo), {
+      id: makeKeyedId('poll_vote', practice.id, mo),
+      pollId: practice.id,
+      optionIds: ['passing', 'shooting'],
+      votedAt: new Date(),
+    }),
+  )
+  await run(async (trx) => closePoll(trx, await as(trx, tara), { pollId: practice.id }))
   const cones = await post(sam, football.id, `<@${gina}> bring the cones, slowcoach`)
   await run(async (trx) =>
     reportMessage(trx, await as(trx, mo), { messageId: cones.id, note: 'Not a kind thing to say' }),
@@ -509,22 +537,31 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
     .innerJoin('app.room', 'app.room.id', 'sync.room_member.room_id')
     .select(['sync.room_member.room_id', 'sync.room_member.user_id', 'app.room.last_seq'])
     .execute()
-  const read = (userId: string, roomId: string, readSeq: number) =>
+  const read = (userId: string, roomId: string, readSeq: number, threadId: string | null = null) =>
     run(async (trx) =>
       setReadCursor(trx, await as(trx, userId), {
-        id: makeReadCursorId(userId, roomId),
+        id: makeReadCursorId(userId, roomId, threadId),
         roomId,
+        threadId,
         readSeq,
         receivedSeq: readSeq,
       }),
     )
-  const leftUnread = new Set([`${mo}:${wholeSchool.id}`, `${priya}:${parents7b.id}`, `${mo}:${science7b.id}`])
+  // Ali's unread shows on Priya's account switcher
+  const leftUnread = new Set([
+    `${mo}:${wholeSchool.id}`,
+    `${priya}:${parents7b.id}`,
+    `${mo}:${science7b.id}`,
+    `${ali}:${science7b.id}`,
+  ])
   for (const member of members) {
     if (!leftUnread.has(`${member.user_id}:${member.room_id}`)) {
       await read(member.user_id, member.room_id, member.last_seq)
     }
   }
   await read(mo, science7b.id, lastRead7b.seq)
+  // Tara and Mo have read the thread on question 2, and Sam, who asked, has its replies unread
+  for (const userId of [tara, mo]) await read(userId, science7b.id, lastReply.seq, question.id)
 
   // Mo's own settings and saves
   const moPreference = (roomId: string, changes: Parameters<typeof setRoomPreference>[2]['changes']) =>
@@ -595,8 +632,6 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
       roomIds: [football.id],
     }),
   )
-
-  return { organisation, north }
 }
 
 export default seedE2eData
