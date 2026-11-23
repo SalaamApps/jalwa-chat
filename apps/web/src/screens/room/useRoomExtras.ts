@@ -42,6 +42,7 @@ export type TodoRow = {
   message_id: string
   sender_user_id: string
   due_at: string | null
+  needs_hand_in: number | null
   closed_at: string | null
 }
 export type TodoPersonRow = { todo_id: string; user_id: string }
@@ -63,7 +64,7 @@ const groupBy = <Row, Key>(rows: Row[], keyOf: (row: Row) => Key) => {
  * Everything hung off a room's messages, read once for the room and grouped by message, so each message renders
  * without its own queries.
  */
-const useRoomExtras = (roomId: string) => {
+const useRoomExtras = (roomId: string, userId: string) => {
   const { data: reactions } = useQuery<{ message_id: string; user_id: string; emoji: string }>(
     'SELECT message_id, user_id, emoji FROM message_reaction WHERE room_id = ? ORDER BY reacted_at',
     [roomId],
@@ -106,6 +107,12 @@ const useRoomExtras = (roomId: string) => {
     [roomId],
   )
   const { data: hidden } = useQuery<{ hidden_user_id: string }>('SELECT hidden_user_id FROM hidden_person')
+  // The linked accounts this person looks after, who they act for on tasks
+  const { data: linked } = useQuery<{ user_id: string }>(
+    `SELECT user_id FROM workspace_member WHERE linked_to_user_id = ?
+     AND workspace_id = (SELECT workspace_id FROM user_room WHERE room_id = ?)`,
+    [userId, roomId],
+  )
   const { data: preference } = useQuery<{ quick_reactions: string | null }>(
     'SELECT quick_reactions FROM user_preference',
   )
@@ -125,6 +132,7 @@ const useRoomExtras = (roomId: string) => {
       reviewsByTodo: groupBy(reviews, (row) => row.todo_id),
       threadCountsByRoot: groupBy(threadCounts, (row) => row.thread_id),
       hiddenUserIds: new Set(hidden.map((row) => row.hidden_user_id)),
+      linkedUserIds: linked.map((row) => row.user_id),
       quickReactions:
         parseJsonColumn<string[] | null>(preference[0]?.quick_reactions ?? null, null) ?? DEFAULT_QUICK_REACTIONS,
       parseOptions: (poll: PollRow) => parseJsonColumn<{ id: string; text: string }[]>(poll.options, []),
@@ -144,6 +152,7 @@ const useRoomExtras = (roomId: string) => {
       reviews,
       threadCounts,
       hidden,
+      linked,
     ],
   )
 }

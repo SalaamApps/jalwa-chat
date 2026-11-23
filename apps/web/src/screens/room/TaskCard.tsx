@@ -27,9 +27,12 @@ const TaskCard = ({ todo, extras }: Props) => {
   const reviews = extras.reviewsByTodo.get(todo.id) ?? []
   const isSender = todo.sender_user_id === userId
   const canReview = isSender || canInRoom('todo.review_any')
-  const isRecipient = recipients.some((recipient) => recipient.user_id === userId)
-  const myResponse = responses.find((response) => response.thread_user_id === userId)
   const isClosed = Boolean(todo.closed_at)
+  const needsHandIn = Boolean(todo.needs_hand_in)
+  // The actor, and the linked accounts they look after, wherever the task asks them
+  const actsFor = [userId, ...extras.linkedUserIds].filter((personId) =>
+    recipients.some((recipient) => recipient.user_id === personId),
+  )
 
   const statusOf = (personId: string) => {
     const review = reviews.find(($review) => $review.thread_user_id === personId)
@@ -37,13 +40,13 @@ const TaskCard = ({ todo, extras }: Props) => {
     if (review && response && review.reviewed_at >= response.submitted_at) {
       return VERDICT_LABELS[review.verdict]
     }
-    if (response) return `Done ${formatTime(response.submitted_at)}`
-    return 'Not done'
+    if (response) return `${needsHandIn ? 'Handed in' : 'Done'} ${formatTime(response.submitted_at)}`
+    return needsHandIn ? 'Not handed in' : 'Not done'
   }
 
-  const handleDone = async () => {
-    const id = makeKeyedId('todo_response', todo.id, userId)
-    if (myResponse) {
+  const handleDone = async (personId: string) => {
+    const id = makeKeyedId('todo_response', todo.id, personId)
+    if (responses.some((response) => response.thread_user_id === personId)) {
       await db.execute('DELETE FROM todo_response WHERE id = ?', [id])
       return
     }
@@ -52,7 +55,7 @@ const TaskCard = ({ todo, extras }: Props) => {
         todo_id: todo.id,
         room_id: room.room_id,
         workspace_id: room.workspace_id,
-        thread_user_id: userId,
+        thread_user_id: personId,
         todo_sender_id: todo.sender_user_id,
         responded_by_user_id: userId,
         submitted_at: new Date().toISOString(),
@@ -86,7 +89,8 @@ const TaskCard = ({ todo, extras }: Props) => {
     <div className='mt-1 flex max-w-md flex-col gap-2 rounded-lg border border-zinc-200 p-3'>
       <div className='flex items-center justify-between gap-2'>
         <p className='font-medium'>
-          Task{isClosed ? ', closed' : ''}
+          {needsHandIn ? 'Hand-in task' : 'Task'}
+          {isClosed ? ', closed' : ''}
           {todo.due_at && <span className='font-normal text-zinc-600'>, due {formatTime(todo.due_at)}</span>}
         </p>
         <span className='text-xs text-zinc-600'>
@@ -94,24 +98,30 @@ const TaskCard = ({ todo, extras }: Props) => {
         </span>
       </div>
 
-      {isRecipient && (
-        <div className='flex items-center gap-2'>
-          <span className='flex-1'>You: {statusOf(userId)}</span>
-          {!isClosed && (
-            <Button variant={myResponse ? 'secondary' : 'primary'} onClick={() => void handleDone()}>
-              {myResponse ? 'Mark not done' : 'Mark done'}
+      {actsFor.map((personId) => {
+        const isDone = responses.some((response) => response.thread_user_id === personId)
+        const who = personId === userId ? 'You' : nameOf(personId)
+        const openThread = () => {
+          setPanel({ kind: 'thread', rootId: todo.message_id, threadUserId: personId })
+        }
+        return (
+          <div key={personId} className='flex items-center gap-2'>
+            <span className='flex-1'>
+              {who}: {statusOf(personId)}
+            </span>
+            {/* A hand-in is done by a reply in the thread, which the backend records */}
+            {!isClosed && needsHandIn && !isDone && <Button onClick={openThread}>Hand in</Button>}
+            {!isClosed && (!needsHandIn || isDone) && (
+              <Button variant={isDone ? 'secondary' : 'primary'} onClick={() => void handleDone(personId)}>
+                {isDone ? 'Mark not done' : 'Mark done'}
+              </Button>
+            )}
+            <Button variant='ghost' onClick={openThread}>
+              {personId === userId ? 'Your thread' : `${nameOf(personId)}’s thread`}
             </Button>
-          )}
-          <Button
-            variant='ghost'
-            onClick={() => {
-              setPanel({ kind: 'thread', rootId: todo.message_id, threadUserId: userId })
-            }}
-          >
-            Your thread
-          </Button>
-        </div>
-      )}
+          </div>
+        )
+      })}
 
       {canReview &&
         recipients.map((recipient) => (

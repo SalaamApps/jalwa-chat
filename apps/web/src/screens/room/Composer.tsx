@@ -30,6 +30,7 @@ type ComposerForm = {
   pollClosesAt: string
   taskUserIds: string[]
   taskDueAt: string
+  taskNeedsHandIn: boolean
   sendAt: string
 }
 
@@ -54,7 +55,7 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
   const { register, handleSubmit, reset, setValue, getValues, setFocus } = useForm<ComposerForm>({
-    defaultValues: { taskUserIds: [], pollAllowsMultiple: false },
+    defaultValues: { taskUserIds: [], pollAllowsMultiple: false, taskNeedsHandIn: false },
   })
   // Quoting is for the room's own composer, never a thread's
   const quoting = threadId ? null : roomQuoting
@@ -150,7 +151,7 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
         if (extra === 'task') {
           const chosen = values.taskUserIds.length > 0 ? JSON.stringify(values.taskUserIds) : null
           await tx.execute(
-            'INSERT INTO todo (id, message_id, room_id, workspace_id, sender_user_id, chosen_user_ids, due_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO todo (id, message_id, room_id, workspace_id, sender_user_id, chosen_user_ids, due_at, needs_hand_in) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [
               crypto.randomUUID(),
               messageId,
@@ -159,6 +160,7 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
               userId,
               chosen,
               toIsoOrNull(values.taskDueAt),
+              values.taskNeedsHandIn ? 1 : 0,
             ],
           )
         }
@@ -225,6 +227,7 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
           <Field label='Due'>
             <Input type='datetime-local' className='w-auto' {...register('taskDueAt')} />
           </Field>
+          <Checkbox label='People hand it in by replying in their thread' {...register('taskNeedsHandIn')} />
         </div>
       )}
       {extra === 'schedule' && (

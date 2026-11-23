@@ -17,6 +17,8 @@ type TaskRow = {
   room_name: string | null
   done: number
   asked: number
+  // Who it asks: the person signed in, or a linked account they look after
+  for_user_id?: string
 }
 
 const TASK_COLUMNS = `todo.id, todo.room_id, todo.sender_user_id, todo.due_at, todo.closed_at, message.content, user_room.name AS room_name,
@@ -25,7 +27,7 @@ const TASK_COLUMNS = `todo.id, todo.room_id, todo.sender_user_id, todo.due_at, t
 const TASK_JOINS = `LEFT JOIN message ON message.id = todo.message_id LEFT JOIN user_room ON user_room.room_id = todo.room_id`
 
 const TaskList = ({ tasks, empty }: { tasks: TaskRow[]; empty: string }) => {
-  const { workspace, go } = useNavigation()
+  const { me, workspace, go } = useNavigation()
   const { nameOf } = usePeopleNames(workspace.id)
 
   if (tasks.length === 0) return <p className='text-zinc-600'>{empty}</p>
@@ -35,6 +37,7 @@ const TaskList = ({ tasks, empty }: { tasks: TaskRow[]; empty: string }) => {
       <div className='min-w-0 flex-1'>
         <p className='truncate'>{task.content}</p>
         <p className='text-xs text-zinc-600'>
+          {task.for_user_id && task.for_user_id !== me.user.id && `For ${nameOf(task.for_user_id)}. `}
           {task.room_name}, from {nameOf(task.sender_user_id)}. {task.done} of {task.asked} done
           {task.due_at && `, due ${formatTime(task.due_at)}`}
           {task.closed_at && ', closed'}
@@ -55,8 +58,11 @@ const TaskList = ({ tasks, empty }: { tasks: TaskRow[]; empty: string }) => {
 const TasksScreen = () => {
   const { me, workspace } = useNavigation()
   const { data: asked } = useQuery<TaskRow>(
-    `SELECT ${TASK_COLUMNS} FROM todo_recipient JOIN todo ON todo.id = todo_recipient.todo_id ${TASK_JOINS}
-     WHERE todo_recipient.user_id = ?1 AND todo.workspace_id = ?2 ORDER BY todo.closed_at IS NOT NULL, todo.due_at IS NULL, todo.due_at`,
+    `SELECT ${TASK_COLUMNS}, todo_recipient.user_id AS for_user_id
+     FROM todo_recipient JOIN todo ON todo.id = todo_recipient.todo_id ${TASK_JOINS}
+     WHERE todo.workspace_id = ?2 AND (todo_recipient.user_id = ?1 OR todo_recipient.user_id IN
+       (SELECT user_id FROM workspace_member WHERE linked_to_user_id = ?1 AND workspace_id = ?2))
+     ORDER BY todo.closed_at IS NOT NULL, todo.due_at IS NULL, todo.due_at`,
     [me.user.id, workspace.id],
   )
   const { data: sent } = useQuery<TaskRow>(
@@ -67,7 +73,10 @@ const TasksScreen = () => {
 
   return (
     <>
-      <ScreenHeader title='Tasks' description='Tasks people asked of you, and tasks you sent.' />
+      <ScreenHeader
+        title='Tasks'
+        description='Tasks people asked of you and the accounts you look after, and tasks you sent.'
+      />
       <div className='flex-1 overflow-y-auto px-6'>
         <Section title='Asked of you'>
           <TaskList tasks={asked} empty='Nobody has asked you to do anything.' />

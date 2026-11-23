@@ -10,7 +10,8 @@ type Props = {
 const getDownloadUrl = async (storedFileId: string) =>
   (await request<{ url: string }>(`/files/${storedFileId}/download-url`)).url
 
-const ImagePreview = ({ attachment }: { attachment: AttachmentRow }) => {
+// A photo, video or voice note shown or played in place, from a link signed when it loads
+const MediaPreview = ({ attachment }: { attachment: AttachmentRow }) => {
   const [url, setUrl] = useState<string | null>(null)
 
   useEffect(() => {
@@ -20,10 +21,16 @@ const ImagePreview = ({ attachment }: { attachment: AttachmentRow }) => {
   }, [attachment.stored_file_id])
 
   if (!url) return <div className='size-32 rounded-md bg-zinc-100' />
+  if (attachment.kind === 'audio') return <audio controls src={url} aria-label={attachment.name} />
+  if (attachment.kind === 'video') {
+    return <video controls className='max-h-48 max-w-xs rounded-md' src={url} aria-label={attachment.name} />
+  }
   return <img className='max-h-48 max-w-xs rounded-md border border-zinc-200' src={url} alt={attachment.name} />
 }
 
-// A message's files. Images show inline. Other files open from a link signed when clicked.
+const MEDIA_KINDS = new Set(['image', 'video', 'audio'])
+
+// A message's files. Photos, videos and voice notes show inline. Other files open from a link signed when clicked.
 const AttachmentList = ({ attachments }: Props) => {
   const handleOpen = async (attachment: AttachmentRow) => {
     window.open(await getDownloadUrl(attachment.stored_file_id), '_blank', 'noopener')
@@ -32,8 +39,8 @@ const AttachmentList = ({ attachments }: Props) => {
   return (
     <div className='mt-1 flex flex-wrap gap-2'>
       {attachments.map((attachment) =>
-        attachment.kind === 'image' ? (
-          <ImagePreview key={attachment.id} attachment={attachment} />
+        MEDIA_KINDS.has(attachment.kind) ? (
+          <MediaPreview key={attachment.id} attachment={attachment} />
         ) : (
           <button
             key={attachment.id}

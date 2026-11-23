@@ -133,7 +133,7 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
   const [quoting, setQuoting] = useState<MessageRow | null>(null)
   const listEnd = useRef<HTMLDivElement>(null)
   const { nameOf } = usePeopleNames(workspace.id)
-  const extras = useRoomExtras(roomId)
+  const extras = useRoomExtras(roomId, me.user.id)
 
   const { data: rooms } = useQuery<RoomRow>('SELECT * FROM user_room WHERE room_id = ?', [roomId])
   // An admin's room list never holds a support conversation, so they open it from the inbox's row

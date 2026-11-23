@@ -2,6 +2,7 @@
 const BOOLEAN_COLUMNS: Record<string, string[]> = {
   room_preference: ['pinned', 'hidden', 'marked_unread'],
   poll: ['allows_multiple'],
+  todo: ['needs_hand_in'],
 }
 const JSON_COLUMNS: Record<string, string[]> = {
   poll: ['options'],

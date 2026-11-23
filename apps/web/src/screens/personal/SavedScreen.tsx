@@ -31,6 +31,14 @@ const SavedScreen = () => {
      ORDER BY saved_message.saved_at DESC`,
   )
 
+  // Done keeps the message saved and stops its reminder. Undoing sets the reminder again.
+  const handleDone = async (id: string, isDone: boolean) => {
+    await db.execute('UPDATE saved_message SET completed_at = ? WHERE id = ?', [
+      isDone ? null : new Date().toISOString(),
+      id,
+    ])
+  }
+
   const handleUnsave = async (id: string) => {
     await db.execute('DELETE FROM saved_message WHERE id = ?', [id])
   }
@@ -58,6 +66,11 @@ const SavedScreen = () => {
             >
               Open room
             </Button>
+            {row.remind_at && (
+              <Button variant='ghost' onClick={() => void handleDone(row.id, Boolean(row.completed_at))}>
+                {row.completed_at ? 'Undo done' : 'Done'}
+              </Button>
+            )}
             <Button variant='ghost' onClick={() => void handleUnsave(row.id)}>
               Unsave
             </Button>
