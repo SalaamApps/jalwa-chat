@@ -10,6 +10,8 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
+    "@jalwa/client": "*",
+    "@jalwa/hooks": "*",
     "@jalwa/shared": "*",
     "@journeyapps/wa-sqlite": "2.0.10",
     "@powersync/react": "2.2.1",

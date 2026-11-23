@@ -1,0 +1,26 @@
+---
+title: Client packages
+sidebar_position: 15.5
+---
+
+# Client packages
+
+The web client and the Expo app read the same device database, so they share the code that reads and writes it.
+
+| Package         | What it holds                                                                                                                                                   | Runs in                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `@jalwa/shared` | Code the backend uses too: permissions, limits, mentions, formatting and upload schemas.                                                                        | Everywhere                   |
+| `@jalwa/client` | The device's tables and their Kysely types, the body of an upload, and the queries the apps share, such as the room list, a room's messages, threads and tasks. | Browsers, phones and Node.js |
+| `@jalwa/hooks`  | React hooks that keep those queries live with PowerSync's `useQuery`.                                                                                           | The web client and the app   |
+
+## The device's tables
+
+`@jalwa/client/schema` declares each table the sync streams send, with every column. `tests/integration/sync/clientSchema.test.ts` in the backend fails when a table or column the streams send is missing, or when the schema declares one they do not, so a migration that adds a column fails until the schema has it.
+
+SQLite has no booleans, arrays or dates, so a device holds booleans as `1` or `0`, arrays and JSON as text, and times as ISO text. `toUploadData` turns them back before upload, since the upload schemas check real types.
+
+## Queries
+
+Queries are built with Kysely over the schema's types. On a device, PowerSync's Kysely driver runs them, and `useQuery` in `@jalwa/hooks` keeps them live. The schema's types say every column may be null, so a query narrows the columns the backend always sets.
+
+The tests in `packages/client/tests` build each query and run it on Node's own SQLite, against a table for each in the schema, as PowerSync's driver runs it on a device.

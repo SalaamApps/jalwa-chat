@@ -1,7 +1,7 @@
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
-import { answerActionOf, isAnswered, taskStateOf } from './taskState.ts'
+import { answerActionOf, isAnswered, taskStateOf } from '../src/taskState.ts'
 
 const response = { submitted_at: '2026-11-20T10:00:00.000Z' }
 const reviewAt = (reviewed_at: string, verdict: TodoReviewVerdict) => ({ reviewed_at, verdict })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import toUploadData from './toUploadData.ts'
+import toUploadData from '../src/toUploadData.ts'
 
 describe('toUploadData', () => {
   it('should turn SQLite booleans and JSON text back into booleans and arrays', () => {

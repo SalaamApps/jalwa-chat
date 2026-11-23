@@ -4,7 +4,7 @@ import { usePowerSync } from '@powersync/react'
 
 import { useRoom } from './RoomContext.tsx'
 import type { RoomExtras, TodoRow } from './useRoomExtras.ts'
-import { answerActionOf, isAnswered, taskStateOf } from './taskState.ts'
+import { answerActionOf, isAnswered, taskStateOf } from '@jalwa/client/taskState'
 import Button from '../../components/Button.tsx'
 import { Input } from '../../components/inputs.tsx'
 import formatTime from '../../data/formatTime.ts'

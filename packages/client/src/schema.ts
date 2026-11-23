@@ -1,4 +1,4 @@
-import { column, Schema, Table } from '@powersync/web'
+import { column, Schema, Table } from '@powersync/common'
 
 // The device's copy of each table the sync streams send. SQLite has no booleans or arrays: booleans arrive as 1 or 0,
 // and arrays and JSON as text. Timestamps are text. See powersync/sync-config.yaml for what each person receives.
@@ -17,6 +17,8 @@ const schema = new Schema({
     username: text,
     status: text,
     organisation_read_only_at: text,
+    created_at: text,
+    updated_at: text,
   }),
   workspace_member: new Table({
     workspace_id: text,
@@ -27,6 +29,8 @@ const schema = new Schema({
     linked_to_user_id: text,
     expires_at: text,
     default_grouping: text,
+    created_at: text,
+    updated_at: text,
   }),
   admin_workspace: new Table({ user_id: text, workspace_id: text, organisation_id: text, holds_all: integer }),
   user_room: new Table({
@@ -57,7 +61,14 @@ const schema = new Schema({
     expires_at: text,
   }),
 
-  read_cursor: new Table({ user_id: text, room_id: text, thread_id: text, read_seq: integer, received_seq: integer }),
+  read_cursor: new Table({
+    user_id: text,
+    room_id: text,
+    thread_id: text,
+    read_seq: integer,
+    received_seq: integer,
+    updated_at: text,
+  }),
   room_preference: new Table({
     user_id: text,
     room_id: text,
@@ -97,6 +108,7 @@ const schema = new Schema({
     thread_id: text,
     send_at: text,
     created_at: text,
+    updated_at: text,
   }),
   hidden_person: new Table({ user_id: text, hidden_user_id: text, created_at: text }),
   write_rejection: new Table({
@@ -108,6 +120,8 @@ const schema = new Schema({
     reason: text,
     content: text,
     created_at: text,
+    client_id: text,
+    transaction_id: integer,
   }),
 
   label_group: new Table({
@@ -118,6 +132,7 @@ const schema = new Schema({
     selection: text,
     position: integer,
     archived_at: text,
+    created_at: text,
   }),
   label: new Table({
     organisation_id: text,
@@ -129,9 +144,21 @@ const schema = new Schema({
     audience: text,
     position: integer,
     archived_at: text,
+    created_at: text,
   }),
   admin_person_label: new Table({ workspace_id: text, user_id: text, label_id: text }),
-  view: new Table({ workspace_id: text, owner_user_id: text, shared_with: text, name: text }),
+  view: new Table({
+    workspace_id: text,
+    owner_user_id: text,
+    shared_with: text,
+    name: text,
+    organisation_id: text,
+    filter: text,
+    group_by: text,
+    sort: text,
+    created_at: text,
+    updated_at: text,
+  }),
   support_conversation: new Table({
     room_id: text,
     workspace_id: text,
@@ -146,6 +173,7 @@ const schema = new Schema({
     last_author_user_id: text,
     last_content: text,
     last_message_at: text,
+    last_message_id: text,
   }),
 
   message: new Table({
@@ -175,6 +203,13 @@ const schema = new Schema({
     name: text,
     content_type: text,
     size_bytes: integer,
+    width: integer,
+    height: integer,
+    duration_ms: integer,
+    thumbhash: text,
+    // JSON text: up to 128 peaks, each 0 to 255
+    waveform: text,
+    created_at: text,
   }),
   message_reaction: new Table({ ...ids, ...threadIds, message_id: text, user_id: text, emoji: text, reacted_at: text }),
   poll: new Table({
@@ -185,12 +220,24 @@ const schema = new Schema({
     allows_multiple: integer,
     closes_at: text,
     closed_at: text,
+    closed_by_user_id: text,
+    created_at: text,
   }),
   poll_vote: new Table({ ...ids, poll_id: text, user_id: text, option_ids: text, voted_at: text }),
   message_pin: new Table({ ...ids, message_id: text, pinned_by_user_id: text, pinned_at: text }),
-  message_forward: new Table({ ...ids, message_id: text, original_room_id: text, original_author_name: text }),
-  room_member: new Table({
+  message_forward: new Table({
     ...ids,
+    message_id: text,
+    original_room_id: text,
+    original_author_name: text,
+    original_message_id: text,
+    original_author_user_id: text,
+    original_created_at: text,
+  }),
+  room_member: new Table({
+    room_id: text,
+    workspace_id: text,
+    room_period_id: text,
     user_id: text,
     role: text,
     runs_workspace: integer,
@@ -198,6 +245,7 @@ const schema = new Schema({
     title: text,
     label_ids: text,
     left_at: text,
+    joined_at: text,
   }),
   todo: new Table({
     ...ids,
@@ -207,17 +255,23 @@ const schema = new Schema({
     due_at: text,
     needs_hand_in: integer,
     closed_at: text,
+    closed_by_user_id: text,
+    created_at: text,
   }),
   todo_recipient: new Table({ ...ids, todo_id: text, user_id: text }),
   todo_response: new Table({
-    ...ids,
+    room_id: text,
+    workspace_id: text,
+    week: text,
     ...threadIds,
     todo_id: text,
     responded_by_user_id: text,
     submitted_at: text,
   }),
   todo_review: new Table({
-    ...ids,
+    room_id: text,
+    workspace_id: text,
+    week: text,
     ...threadIds,
     todo_id: text,
     reviewed_by_user_id: text,

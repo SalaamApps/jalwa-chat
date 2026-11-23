@@ -1,8 +1,7 @@
-import { CURRENT_UPLOAD_SCHEMA_VERSION } from '@jalwa/shared/uploads/uploadSchemaVersion'
+import schema from '@jalwa/client/schema'
+import toUploadBatch from '@jalwa/client/toUploadBatch'
 import { PowerSyncDatabase, type PowerSyncBackendConnector } from '@powersync/web'
 
-import schema from './schema.ts'
-import toUploadData from './toUploadData.ts'
 import request from '../api/request.ts'
 
 type SyncToken = { token: string; expiresAt: string; powerSyncUrl: string | null }
@@ -23,18 +22,7 @@ const connector: PowerSyncBackendConnector = {
 
     const result = await request<UploadResult>('/sync/upload', {
       method: 'POST',
-      body: {
-        schema_version: CURRENT_UPLOAD_SCHEMA_VERSION,
-        client_id: await db.getClientId(),
-        crud: batch.crud.map((entry) => ({
-          op_id: entry.clientId,
-          op: entry.op,
-          type: entry.table,
-          id: entry.id,
-          tx_id: entry.transactionId,
-          data: toUploadData(entry.table, entry.opData),
-        })),
-      },
+      body: toUploadBatch(batch.crud, await db.getClientId()),
     })
     if (result.rejected > 0) console.warn('[SYNC] Some writes were refused', result)
 

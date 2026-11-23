@@ -1,0 +1,69 @@
+import type { RoomKind } from '@jalwa/shared/rooms'
+import { type Kysely, type NotNull, sql } from 'kysely'
+
+import type { Database } from '../schema.ts'
+import { countUnread, hasUnreadMention, visibleMessagesIn } from './unread.ts'
+
+type SelectRoomList = { userId: string; workspaceId: string }
+
+/**
+ * The person's rooms in a workspace for the room list: the person's own settings for each, what they have not read,
+ * whether that mentions them, and the last message, with whether it has files, a poll or a task, for its preview.
+ * Pinned rooms come first, then the most recent.
+ */
+const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoomList) => {
+  const roomId = sql.ref('user_room.room_id')
+  return (
+    db
+      .selectFrom('user_room')
+      .leftJoin('room_preference', 'room_preference.room_id', 'user_room.room_id')
+      .leftJoin('message as last', (join) =>
+        join.on((eb) =>
+          eb(
+            'last.id',
+            '=',
+            sql<string>`(SELECT id FROM message WHERE ${visibleMessagesIn(roomId)}
+            ORDER BY coalesce(message.seq, 9e15) DESC, message.client_created_at DESC LIMIT 1)`,
+          ),
+        ),
+      )
+      .select([
+        'user_room.room_id',
+        'user_room.kind',
+        'user_room.name',
+        'user_room.joined',
+        'user_room.label_ids',
+        'room_preference.pinned',
+        'room_preference.hidden',
+        'room_preference.marked_unread',
+        'room_preference.muted_until',
+        'room_preference.notification_level',
+        countUnread(roomId, userId).as('unread'),
+        hasUnreadMention(roomId, userId).as('mentioned'),
+        'last.id as last_message_id',
+        'last.author_user_id as last_author_user_id',
+        'last.content as last_content',
+        'last.client_created_at as last_created_at',
+        // Null while the last message is still on its way to the backend
+        'last.seq as last_seq',
+        sql<
+          string | null
+        >`(SELECT kind FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
+          'last_attachment_kind',
+        ),
+        sql<number>`EXISTS (SELECT 1 FROM poll WHERE poll.message_id = last.id)`.as('last_has_poll'),
+        sql<number>`EXISTS (SELECT 1 FROM todo WHERE todo.message_id = last.id)`.as('last_has_task'),
+      ])
+      .where('user_room.workspace_id', '=', workspaceId)
+      .orderBy(sql`coalesce(room_preference.pinned, 0)`, 'desc')
+      .orderBy(sql`last.client_created_at IS NULL`)
+      .orderBy('last.client_created_at', 'desc')
+      .orderBy(sql`user_room.name COLLATE NOCASE`)
+      // The backend always sets these on a room list row
+      .$narrowType<{ room_id: NotNull; kind: RoomKind; name: NotNull; joined: NotNull }>()
+  )
+}
+
+export type RoomListRow = Awaited<ReturnType<ReturnType<typeof selectRoomList>['execute']>>[number]
+
+export default selectRoomList
