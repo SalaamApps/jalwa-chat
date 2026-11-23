@@ -53,6 +53,7 @@ const TasksScreen = () => {
       />
       <div className='flex-1 overflow-y-auto px-6'>
         {error && <p className='pt-4 text-red-700'>The tasks could not be read: {error.message}</p>}
+        {isLoading && <p className='pt-4 text-zinc-600'>Loading tasks…</p>}
         <Section title='Asked of you'>
           <TaskList tasks={asked} empty='Nobody has asked you to do anything.' isReady={!isLoading && !error} />
         </Section>

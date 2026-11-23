@@ -21,13 +21,15 @@ const useRoomMessages = (roomId: string, { pageSize = 50 }: { pageSize?: number 
   // useQuery keeps the last rows while a changed query runs, so rows of another room are left out, and with none of
   // this room's yet it is loading
   const messages = messageQuery.data.filter((message) => message.room_id === roomId)
-  const isSwitching = messageQuery.fetchReason === 'settings-changed' && messages.length === 0
   // False while a raised limit's page loads, as the rows are still the last page's, so one call loads one page
   const hasOlder = messages.length >= limit
   // Events from the oldest message shown on, or every event once nothing older is left
   const fromSeq = hasOlder ? (messages[0]?.seq ?? 0) : 0
   const eventQuery = useQuery(selectRoomEvents(db, { roomId, fromSeq }))
   const events = eventQuery.data.filter((event) => event.room_id === roomId)
+  const isSwitching =
+    (messageQuery.fetchReason === 'settings-changed' && messages.length === 0) ||
+    (eventQuery.fetchReason === 'settings-changed' && events.length === 0)
 
   const loadOlder = useCallback(() => {
     if (hasOlder) setPages({ roomId, count: count + 1 })
