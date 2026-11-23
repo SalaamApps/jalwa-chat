@@ -1,0 +1,33 @@
+import config from '../src/config.ts'
+import createDatabase from '../src/database/createDatabase.ts'
+import migrateToLatest from '../src/database/migrateToLatest.ts'
+import createS3Storage from '../src/infra/storage/createS3Storage.ts'
+import resetDatabase from './seed/resetDatabase.ts'
+import seedE2eData, { E2E_PASSWORD } from './seed/seedE2eData.ts'
+
+// Wipes the database and seeds the data the app's end-to-end tests expect. See docs/contributing/testing.md.
+if (config.NODE_ENV === 'production') {
+  throw new Error('The seeder empties the database, so it never runs with NODE_ENV=production.')
+}
+
+const db = createDatabase(config.DATABASE_URL)
+const { storage, ensureBucket } = createS3Storage({
+  endpoint: config.S3_ENDPOINT,
+  publicEndpoint: config.S3_PUBLIC_ENDPOINT,
+  region: config.S3_REGION,
+  bucket: config.S3_BUCKET,
+  accessKeyId: config.S3_ACCESS_KEY_ID,
+  secretAccessKey: config.S3_SECRET_ACCESS_KEY,
+  forcePathStyle: config.S3_FORCE_PATH_STYLE,
+})
+
+try {
+  await migrateToLatest(db)
+  if (config.S3_CREATE_BUCKET) await ensureBucket()
+  await resetDatabase(db)
+  await seedE2eData(db, storage)
+  console.log(`[SEED] Seeded. Email accounts sign in with a code from Mailpit; managed accounts with "greenfield", their
+username and "${E2E_PASSWORD}".`)
+} finally {
+  await db.destroy()
+}
