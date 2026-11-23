@@ -291,7 +291,9 @@ describe('pollResultsOf, isPollClosed and pickPollOption', () => {
     })
     insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: ME, option_ids: '["a","b"]' })
     insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: SAM, option_ids: '["a"]' })
+    // Bad votes count for nothing
     insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: 'gina', option_ids: 'not json' })
+    insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: 'ali', option_ids: '"a"' })
     const [row] = all(selectRoomPolls(db, { roomId: 'Science' }))
     if (!row) throw new Error('The poll was not read')
 
