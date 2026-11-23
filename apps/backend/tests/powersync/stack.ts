@@ -100,6 +100,7 @@ export const download = async (
         for (const op of message.data.data) {
           if (op.op === 'PUT') bucketRows.add(`${op.object_type}:${op.object_id}`)
           if (op.op === 'REMOVE') bucketRows.delete(`${op.object_type}:${op.object_id}`)
+          if (op.op === 'CLEAR') bucketRows.clear()
         }
       }
       if (message.checkpoint_complete) {
@@ -143,4 +144,12 @@ export const waitForRow = async (sessionToken: string, table: string, id: string
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
   throw new Error(`${table} ${id} did not reach PowerSync`)
+}
+
+export const waitForRowGone = async (sessionToken: string, table: string, id: string) => {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if (!(await download(sessionToken)).has(table, id)) return
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+  throw new Error(`${table} ${id} did not leave the device`)
 }

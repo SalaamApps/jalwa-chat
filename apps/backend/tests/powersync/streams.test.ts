@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import createDatabase from '../../src/database/createDatabase.ts'
 import loadActor from '../../src/permissions/loadActor.ts'
-import { api, download, signIn, unique, upload, waitForRow } from './stack.ts'
+import { api, download, signIn, unique, upload, waitForRow, waitForRowGone } from './stack.ts'
 
 const db = createDatabase(process.env.STACK_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/jalwa')
 
@@ -171,12 +171,7 @@ describe('the streams against PowerSync', () => {
     expect(samDevice.has('workspace_member', childMembership.id)).toBe(false)
 
     await api('DELETE', `/workspaces/${workspace.id}/links/${child.userId}`, owner.token)
-    let parentStillHasIt = true
-    for (let attempt = 0; attempt < 40 && parentStillHasIt; attempt++) {
-      parentStillHasIt = (await download(parent.token)).has('workspace_member', childMembership.id)
-      if (parentStillHasIt) await new Promise((resolve) => setTimeout(resolve, 250))
-    }
-    expect(parentStillHasIt).toBe(false)
+    await waitForRowGone(parent.token, 'workspace_member', childMembership.id)
   })
 
   it('should give a member one more bucket for each room they join', async () => {
