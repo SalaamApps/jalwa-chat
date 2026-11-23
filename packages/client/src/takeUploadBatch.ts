@@ -5,6 +5,11 @@ import toUploadBatch from './toUploadBatch.ts'
 
 // Room left in a request for its schema_version and client_id
 const ENVELOPE_BYTES = 64 * 1024
+// Hermes has no Symbol.asyncIterator, so PowerSync keys its iterators on this stand-in, and the queue is read by
+// calling next rather than with for await, which would need polyfills in the Expo app
+const ASYNC_ITERATOR: typeof Symbol.asyncIterator =
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- The types say it is always there; on Hermes it is not
+  Symbol.asyncIterator ?? (Symbol.for('Symbol.asyncIterator') as never)
 
 type Queue = Pick<CommonPowerSyncDatabase, 'getClientId' | 'getCrudTransactions'>
 
@@ -27,7 +32,9 @@ const takeUploadBatch = async (db: Queue) => {
   let bytes = 0
   let last: CrudTransaction | null = null
 
-  for await (const transaction of db.getCrudTransactions()) {
+  const transactions = db.getCrudTransactions()[ASYNC_ITERATOR]()
+  for (let next = await transactions.next(); !next.done; next = await transactions.next()) {
+    const transaction = next.value
     const converted = toUploadBatch(transaction.crud, clientId).crud
     const transactionBytes = encoder.encode(JSON.stringify(converted)).length
     const isFull =
