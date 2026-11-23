@@ -123,6 +123,11 @@ describe('reminders', () => {
       )
 
     await save()
+    // As if the reminder ran, so a repeat of it must not queue it again
+    await testDatabase.db.deleteFrom('app.job').where('kind', '=', 'remind_saved_message').execute()
+    await save()
+    expect(await findJobs('remind_saved_message')).toEqual([])
+
     await save(new Date())
     const saved = await testDatabase.db
       .selectFrom('sync.saved_message')

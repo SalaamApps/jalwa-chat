@@ -42,7 +42,8 @@ const saveMessage = async (
     .executeTakeFirst()
   const remind = remindAt === undefined ? (existing?.remind_at ?? null) : remindAt
   const isSameTime = remind?.getTime() === existing?.remind_at?.getTime()
-  // A new time clears done, so an upload that only repeats the time, as a patch does, keeps it
+  // A new time clears done, so an upload that only repeats the time, as a patch does, keeps it. Choosing the same time
+  // again does not undo it; the device sends completed_at: null for that.
   const keptCompletedAt = isSameTime ? (existing?.completed_at ?? null) : null
   const completed = completedAt === undefined ? keptCompletedAt : completedAt
 
