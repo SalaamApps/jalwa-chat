@@ -2,7 +2,7 @@
 export const MENTION_ALL = '<!all>'
 export const MENTION_IMPORTANT = '<!important>'
 
-const PERSON_PATTERN = /<@([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})>/gi
+export const PERSON_PATTERN = /<@([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})>/gi
 
 export type Mentions = {
   userIds: string[]

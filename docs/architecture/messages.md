@@ -85,7 +85,7 @@ Formatting is written into the text, WhatsApp style, so it stays with the messag
 - A marker counts only around text that starts and ends with something other than a space, with no letter or digit just outside it. So `snake_case` and `2*3*4` stay as written.
 - Bare links are shown as links.
 - A tag is `#` then letters, digits, `-` or `_`, with at least one letter, matched ignoring case. So `#year-7` is a tag and `#1` is not. Tapping a tag searches the room for it, on the device, so the backend stores nothing for tags.
-- Places that show plain text, such as a push, take the markers out with `stripFormatting` from `@jalwa/shared/formatting`.
+- Places that show plain text, such as a push, take the markers out with `stripFormatting` from `@jalwa/shared/formatting`. It leaves links, the inside of code and list dashes as written.
 
 ## The archive
 

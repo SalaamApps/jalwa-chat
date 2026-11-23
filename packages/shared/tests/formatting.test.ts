@@ -9,6 +9,18 @@ describe('stripFormatting', () => {
     )
   })
 
+  it('should leave links and code as written, and take out markers inside one another', () => {
+    expect(stripFormatting('See https://x.com/a/_b_/c and `*x*`, *_both_*\n```\n_keep_\n```')).toBe(
+      'See https://x.com/a/_b_/c and *x*, both\n_keep_',
+    )
+  })
+
+  it('should strip a long message of unclosed markers quickly', () => {
+    const startedAt = Date.now()
+    stripFormatting('*a '.repeat(3300))
+    expect(Date.now() - startedAt).toBeLessThan(200)
+  })
+
   it('should leave markers that are not around a word alone', () => {
     expect(stripFormatting('snake_case_name, 2*3*4, a * b * c, * not bold*, mail_me@example.com')).toBe(
       'snake_case_name, 2*3*4, a * b * c, * not bold*, mail_me@example.com',
