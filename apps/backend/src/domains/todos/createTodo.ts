@@ -20,6 +20,8 @@ export type CreateTodo = {
   // Leave out to ask everyone in the room
   chosenUserIds?: string[] | null
   dueAt?: Date | null
+  // Each person hands it in by replying in their own thread
+  needsHandIn?: boolean
 }
 
 /**
@@ -31,7 +33,7 @@ export type CreateTodo = {
 const createTodo = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { id, messageId, chosenUserIds = null, dueAt = null }: CreateTodo,
+  { id, messageId, chosenUserIds = null, dueAt = null, needsHandIn = false }: CreateTodo,
   options: CanOptions = {},
 ) => {
   const existing = await trx.selectFrom('sync.todo').selectAll().where('id', '=', id).executeTakeFirst()
@@ -64,6 +66,7 @@ const createTodo = async (
       sender_user_id: actor.userId,
       chosen_user_ids: chosenUserIds ? JSON.stringify([...new Set(chosenUserIds)]) : null,
       due_at: dueAt,
+      needs_hand_in: needsHandIn,
     })
     .returningAll()
     .executeTakeFirstOrThrow()

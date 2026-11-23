@@ -6,6 +6,7 @@ import { sql, type Transaction } from 'kysely'
 import type { Database } from '../../database/types.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import InvalidIdError from '../../errors/InvalidIdError.ts'
+import NotHandedInError from '../../errors/NotHandedInError.ts'
 import TodoClosedError from '../../errors/TodoClosedError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import capClientTime from '../messages/capClientTime.ts'
@@ -23,6 +24,7 @@ type SetTodoResponse = {
 /**
  * Marks a task done for someone it asks. They may, and so may their main account. Its id is keyed by the task and the
  * person, so two devices that mark it done offline write one row, and the later time wins. Only while the task is open.
+ * A task that needs handing in is done only once they, or their main account, have replied in their thread.
  */
 const setTodoResponse = async (
   trx: Transaction<Database>,
@@ -41,6 +43,17 @@ const setTodoResponse = async (
     throw new ForbiddenError()
   }
   if (todo.closed_at) throw new TodoClosedError()
+  if (todo.needs_hand_in) {
+    const handedIn = await trx
+      .selectFrom('sync.message')
+      .select('id')
+      .where('thread_id', '=', todo.message_id)
+      .where('thread_user_id', '=', threadUserId)
+      .where('author_user_id', 'in', [threadUserId, actor.userId])
+      .where('deleted_at', 'is', null)
+      .executeTakeFirst()
+    if (!handedIn) throw new NotHandedInError()
+  }
 
   const keys = await findThreadOfTodo(trx, todo, threadUserId)
   const cappedAt = capClientTime(submittedAt, new Date())

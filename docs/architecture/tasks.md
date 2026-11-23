@@ -15,6 +15,7 @@ A task belongs to a message, in `sync.todo`. The device writes the message and t
 - A message has one task at most, and a reply in a thread cannot be one.
 - A task asks everyone in the room, or the people it names in `chosen_user_ids`, up to 500.
 - `due_at` is optional, and the sender can change it.
+- `needs_hand_in` makes it a task each person hands in, such as homework, rather than one they tick. It is set when the task is made.
 - The sender, the room's admins and the workspace's admins can close a task. Closing keeps who it asked as it was.
 
 ## Who a task asks
@@ -52,6 +53,8 @@ The backend checks every private reply:
 - `sync.todo_review` is what the sender or an admin made of a response: `approved` or `returned`. It needs a response to review. Its id is `makeKeyedId('todo_review', todoId, userId)`, and the later `reviewed_at` wins.
 
 Whatever someone sends with a response, such as a photo of the form, goes in their private thread as a reply with files.
+
+A task that needs handing in is done by replying in your thread. A reply there from the person, or their main account, writes their response, while the task is open. A reply from the sender or an admin does not. Ticking it done without a reply is refused with `not_handed_in`.
 
 Deleting a task's message deletes the task, who it asked, the responses and the reviews. The private replies stay, like any thread's.
 

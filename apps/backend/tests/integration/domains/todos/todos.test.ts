@@ -29,6 +29,7 @@ import NotAllowedError from '../../../../src/errors/NotAllowedError.ts'
 import ParentMissingError from '../../../../src/errors/ParentMissingError.ts'
 import PrivateThreadError from '../../../../src/errors/PrivateThreadError.ts'
 import ThreadClosedError from '../../../../src/errors/ThreadClosedError.ts'
+import NotHandedInError from '../../../../src/errors/NotHandedInError.ts'
 import TodoClosedError from '../../../../src/errors/TodoClosedError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -68,10 +69,13 @@ const setUp = async ({ postPermission = RoomPostPermission.everyone } = {}) => {
   )
   if (!tess || !sam || !tom || !olly) throw new Error('Missing actor')
 
-  const sendTask = async (actor: Actor, { chosenUserIds }: { chosenUserIds?: string[] } = {}) => {
+  const sendTask = async (
+    actor: Actor,
+    { chosenUserIds, needsHandIn }: { chosenUserIds?: string[]; needsHandIn?: boolean } = {},
+  ) => {
     const message = await postTestMessage(testDatabase.db, actor, { roomId: room.id, content: 'Read chapter 3' })
     const todo = await run((trx) =>
-      createTodo(trx, actor, { id: crypto.randomUUID(), messageId: message.id, chosenUserIds }),
+      createTodo(trx, actor, { id: crypto.randomUUID(), messageId: message.id, chosenUserIds, needsHandIn }),
     )
     return { message, todo }
   }
@@ -322,6 +326,26 @@ describe('responses and reviews', () => {
 
     await run((trx) => updateTodo(trx, tess, { todoId: todo.id, close: true }))
     await expect(respond(sam, { todoId: todo.id, threadUserId: sam.userId })).rejects.toThrow(TodoClosedError)
+  })
+
+  it('should hand in a task that needs it by a reply in their thread, and refuse ticking it without one', async () => {
+    const { tess, sam, tom, sendTask, reply } = await setUp()
+    const { message, todo } = await sendTask(tess, { needsHandIn: true })
+    const readDoneIds = async () =>
+      (
+        await testDatabase.db
+          .selectFrom('sync.todo_response')
+          .select('thread_user_id')
+          .where('todo_id', '=', todo.id)
+          .execute()
+      ).map((row) => row.thread_user_id)
+
+    await expect(respond(tom, { todoId: todo.id, threadUserId: tom.userId })).rejects.toThrow(NotHandedInError)
+    // The sender answering in Tom's thread is not Tom handing in
+    await reply(tess, { threadId: message.id, threadUserId: tom.userId })
+    await reply(sam, { threadId: message.id, threadUserId: sam.userId })
+
+    expect(await readDoneIds()).toEqual([sam.userId])
   })
 
   it('should let a main account mark it done for its linked account', async () => {

@@ -16,6 +16,7 @@ const todoHandler: TableHandler = {
         messageId: data.message_id,
         chosenUserIds: data.chosen_user_ids ?? null,
         dueAt: data.due_at ?? null,
+        needsHandIn: data.needs_hand_in,
       },
       { via: 'upload' },
     )

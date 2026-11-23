@@ -142,6 +142,7 @@ export const TodoPutSchema = z.object({
   // Leave out to ask everyone in the room
   chosen_user_ids: z.array(Id).min(1).max(TODO_CHOSEN_PEOPLE_MAX).nullable().optional(),
   due_at: Time.nullable().optional(),
+  needs_hand_in: z.boolean().default(false),
 })
 
 // A device changes a task's due date, or closes it

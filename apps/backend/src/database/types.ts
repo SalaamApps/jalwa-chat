@@ -533,6 +533,7 @@ export type TodoTable = {
   // The people it asks by name, or empty to ask everyone in the room
   chosen_user_ids: ColumnType<string[] | null, string | null, string | null>
   due_at: Date | null
+  needs_hand_in: Generated<boolean>
   closed_at: Date | null
   closed_by_user_id: string | null
 

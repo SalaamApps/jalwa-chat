@@ -1,4 +1,5 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { findMentions, neutraliseGroupMentions } from '@jalwa/shared/mentions'
 import can, { type CanOptions } from '@jalwa/shared/permissions/can'
 import canReadPeriod from '@jalwa/shared/permissions/canReadPeriod'
@@ -23,6 +24,8 @@ import censorText from '../safety/censorText.ts'
 import loadBlockedWords from '../safety/loadBlockedWords.ts'
 import projectSupportConversation from '../support/projectSupportConversation.ts'
 import assertCanReplyInThread from '../todos/assertCanReplyInThread.ts'
+import isMainAccountOf from '../todos/isMainAccountOf.ts'
+import setTodoResponse from '../todos/setTodoResponse.ts'
 import capClientTime from './capClientTime.ts'
 import findMessagePeriodId from './findMessagePeriodId.ts'
 import getWeek from './getWeek.ts'
@@ -57,7 +60,8 @@ export type PostMessage = {
  * in a copy, become plain text.
  *
  * Every reply in a task's thread is private to one person the task asks, and must name them. It may be written by that
- * person, their main account, the sender or an admin. Any other message names nobody.
+ * person, their main account, the sender or an admin. Any other message names nobody. A reply from the person or their
+ * main account hands in a task that needs it, which marks it done.
  */
 const HOUR_MS = 60 * 60 * 1000
 
@@ -91,7 +95,7 @@ const postMessage = async (
   const todo = threadId
     ? await trx
         .selectFrom('sync.todo')
-        .select(['id', 'sender_user_id'])
+        .select(['id', 'sender_user_id', 'needs_hand_in', 'closed_at'])
         .where('message_id', '=', threadId)
         .executeTakeFirst()
     : undefined
@@ -193,6 +197,21 @@ const postMessage = async (
     })
     .returningAll()
     .executeTakeFirstOrThrow()
+
+  if (todo?.needs_hand_in && thread && !todo.closed_at) {
+    const actsForThem =
+      actor.userId === thread.threadUserId ||
+      (await isMainAccountOf(trx, actor.userId, { linkedUserId: thread.threadUserId, workspaceId: room.workspace_id }))
+    if (actsForThem) {
+      const response = { todoId: todo.id, threadUserId: thread.threadUserId, submittedAt: writtenAt }
+      await setTodoResponse(
+        trx,
+        currentActor,
+        { id: makeKeyedId('todo_response', todo.id, thread.threadUserId), ...response },
+        options,
+      )
+    }
+  }
 
   const found = findMentions(finalContent)
   if (mentions) await recordMentions(trx, message, found)
