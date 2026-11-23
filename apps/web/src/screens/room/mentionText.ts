@@ -1,8 +1,6 @@
-import { MENTION_ALL, MENTION_IMPORTANT } from '@jalwa/shared/mentions'
+import { MENTION_ALL, MENTION_IMPORTANT, neutraliseGroupMentions, PERSON_PATTERN } from '@jalwa/shared/mentions'
 
 type Person = { user_id: string; name: string | null }
-
-const PERSON_TOKEN = /<@([0-9a-f-]{36})>/gi
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -24,7 +22,4 @@ export const toMessageContent = (text: string, people: Person[]): string => {
 
 // The other way, for editing a message: tokens become the "@Name" people typed
 export const toEditableText = (content: string, nameOf: (userId: string) => string): string =>
-  content
-    .replace(PERSON_TOKEN, (_token, userId: string) => `@${nameOf(userId)}`)
-    .replaceAll(MENTION_ALL, '@all')
-    .replaceAll(MENTION_IMPORTANT, '@important')
+  neutraliseGroupMentions(content.replace(PERSON_PATTERN, (_token, userId: string) => `@${nameOf(userId)}`))

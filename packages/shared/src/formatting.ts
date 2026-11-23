@@ -18,15 +18,20 @@ const FORMATTED = new RegExp(
 )
 const QUOTE = /^> ?/gm
 
-const unwrap = (match: string): string => {
-  if (match.startsWith('http')) return match
-  if (match.startsWith('```')) return match.slice(3, -3).replace(/^\s*\n|\n\s*$/g, '')
-  if (match.startsWith('`')) return match.slice(1, -1)
-  // Markers can sit inside one another, as in *_both_*
-  return stripFormatting(match.slice(1, -1))
-}
+// Three kinds of marker can sit inside one another, as in *_~all~_*, so deeper nesting means nothing and is not
+// followed, which keeps a message of thousands of markers from running out of stack
+const NESTING_MAX = 3
+
+const strip = (text: string, depth: number): string =>
+  text.replace(FORMATTED, (match) => {
+    if (match.startsWith('http')) return match
+    if (match.startsWith('```')) return match.slice(3, -3).replace(/^\s*\n|\n\s*$/g, '')
+    if (match.startsWith('`')) return match.slice(1, -1)
+    const inside = match.slice(1, -1)
+    return depth < NESTING_MAX ? strip(inside, depth + 1) : inside
+  })
 
 /**
  * The text without its formatting markers, for places that show plain text, such as a push. List dashes stay.
  */
-export const stripFormatting = (text: string): string => text.replace(FORMATTED, unwrap).replace(QUOTE, '')
+export const stripFormatting = (text: string) => strip(text, 1).replace(QUOTE, '')

@@ -19,6 +19,7 @@ describe('stripFormatting', () => {
     const startedAt = Date.now()
     stripFormatting('*a '.repeat(3300))
     expect(Date.now() - startedAt).toBeLessThan(200)
+    expect(() => stripFormatting(`${'*'.repeat(5000)}x${'*'.repeat(5000)}`)).not.toThrow()
   })
 
   it('should leave markers that are not around a word alone', () => {
