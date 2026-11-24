@@ -219,7 +219,7 @@ const schema = new Schema({
       waveform: text,
       created_at: text,
     },
-    { indexes: { message: ['message_id'] } },
+    { indexes: { message: ['message_id'], room: ['room_id'] } },
   ),
   message_reaction: new Table(
     { ...ids, ...threadIds, message_id: text, user_id: text, emoji: text, reacted_at: text },
@@ -247,28 +247,34 @@ const schema = new Schema({
     { ...ids, message_id: text, pinned_by_user_id: text, pinned_at: text },
     { indexes: { room: ['room_id'] } },
   ),
-  message_forward: new Table({
-    ...ids,
-    message_id: text,
-    original_room_id: text,
-    original_author_name: text,
-    original_message_id: text,
-    original_author_user_id: text,
-    original_created_at: text,
-  }),
-  room_member: new Table({
-    room_id: text,
-    workspace_id: text,
-    room_period_id: text,
-    user_id: text,
-    role: text,
-    runs_workspace: integer,
-    name: text,
-    title: text,
-    label_ids: text,
-    left_at: text,
-    joined_at: text,
-  }),
+  message_forward: new Table(
+    {
+      ...ids,
+      message_id: text,
+      original_room_id: text,
+      original_author_name: text,
+      original_message_id: text,
+      original_author_user_id: text,
+      original_created_at: text,
+    },
+    { indexes: { room: ['room_id'] } },
+  ),
+  room_member: new Table(
+    {
+      room_id: text,
+      workspace_id: text,
+      room_period_id: text,
+      user_id: text,
+      role: text,
+      runs_workspace: integer,
+      name: text,
+      title: text,
+      label_ids: text,
+      left_at: text,
+      joined_at: text,
+    },
+    { indexes: { room: ['room_id'], user: ['user_id'] } },
+  ),
   todo: new Table(
     {
       ...ids,
@@ -281,9 +287,12 @@ const schema = new Schema({
       closed_by_user_id: text,
       created_at: text,
     },
-    { indexes: { message: ['message_id'] } },
+    { indexes: { message: ['message_id'], room: ['room_id'] } },
   ),
-  todo_recipient: new Table({ ...ids, todo_id: text, user_id: text }, { indexes: { todo: ['todo_id'] } }),
+  todo_recipient: new Table(
+    { ...ids, todo_id: text, user_id: text },
+    { indexes: { todo: ['todo_id'], room: ['room_id'] } },
+  ),
   todo_response: new Table(
     {
       room_id: text,
@@ -294,7 +303,7 @@ const schema = new Schema({
       responded_by_user_id: text,
       submitted_at: text,
     },
-    { indexes: { todo: ['todo_id'] } },
+    { indexes: { todo: ['todo_id'], room: ['room_id'] } },
   ),
   todo_review: new Table(
     {
@@ -307,15 +316,18 @@ const schema = new Schema({
       verdict: text,
       reviewed_at: text,
     },
-    { indexes: { todo: ['todo_id'] } },
+    { indexes: { todo: ['todo_id'], room: ['room_id'] } },
   ),
-  room_receipt: new Table({
-    room_id: text,
-    workspace_id: text,
-    user_id: text,
-    read_seq: integer,
-    received_seq: integer,
-  }),
+  room_receipt: new Table(
+    {
+      room_id: text,
+      workspace_id: text,
+      user_id: text,
+      read_seq: integer,
+      received_seq: integer,
+    },
+    { indexes: { room: ['room_id'] } },
+  ),
 })
 
 export type Database = (typeof schema)['types']

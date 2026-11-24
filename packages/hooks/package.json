@@ -11,6 +11,7 @@
   "version": "0.0.0",
   "dependencies": {
     "@jalwa/client": "*",
+    "@jalwa/shared": "*",
     "@powersync/kysely-driver": "2.0.3"
   },
   "peerDependencies": {

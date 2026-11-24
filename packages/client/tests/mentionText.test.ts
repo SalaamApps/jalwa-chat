@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { toEditableText, toMessageContent } from './mentionText.ts'
+import { toEditableText, toMessageContent } from '../src/mentionText.ts'
 
 const SAM = '0193f0a2-1111-7000-8000-000000000001'
 const SAM_LEE = '0193f0a2-2222-7000-8000-000000000002'

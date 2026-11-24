@@ -14,7 +14,8 @@
   "dependencies": {
     "@jalwa/shared": "*",
     "@powersync/kysely-driver": "2.0.3",
-    "kysely": "0.29.9"
+    "kysely": "0.29.9",
+    "uuid": "14.0.3"
   },
   "peerDependencies": {
     "@powersync/common": "^2.5.0"

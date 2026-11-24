@@ -7,11 +7,11 @@ sidebar_position: 15.5
 
 The web client and the Expo app read the same device database, so they share the code that reads and writes it.
 
-| Package         | What it holds                                                                                                                                                                                           | Runs in                      |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `@jalwa/shared` | Code the backend uses too: permissions, limits, mentions, formatting and upload schemas.                                                                                                                | Everywhere                   |
-| `@jalwa/client` | The device's tables and their Kysely types, the body of an upload, and the queries the apps share, such as the room list, a room's messages, threads, tasks, reactions, polls, pins and saved messages. | Browsers, phones and Node.js |
-| `@jalwa/hooks`  | React hooks that keep those queries live with PowerSync's `useQuery`.                                                                                                                                   | The web client and the app   |
+| Package         | What it holds                                                                                                     | Runs in                      |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `@jalwa/shared` | Code the backend uses too: permissions, limits, mentions, formatting and upload schemas.                          | Everywhere                   |
+| `@jalwa/client` | The device's tables and their Kysely types, the body of an upload, and every query and local write the apps make. | Browsers, phones and Node.js |
+| `@jalwa/hooks`  | React hooks that keep those queries live with PowerSync's `useQuery`.                                             | The web client and the app   |
 
 ## The device's tables
 
@@ -21,8 +21,12 @@ SQLite has no booleans, arrays or dates, so a device holds booleans as `1` or `0
 
 `takeUploadBatch` takes the next request's worth of the device's queue for `POST /sync/upload`: whole local transactions, oldest first, up to the backend's limits of 1000 entries and 8 MB, so the backend applies each transaction whole. The app completes them once the request succeeds, and PowerSync calls again while more wait. A failed request sends the same transactions again, which the backend applies once. It reads the queue by calling its iterator's `next` rather than with `for await`, which on Hermes would need polyfills, and measures it with `TextEncoder`, which Hermes has built in.
 
-## Queries
+## Queries and writes
 
-Queries are built with Kysely over the schema's types. On a device, PowerSync's Kysely driver runs them, and `useQuery` in `@jalwa/hooks` keeps them live. The schema indexes the columns they look up by: a room's messages and events by seq, a room's reactions, polls and pins, each poll's votes, and each message's files, poll and task. The schema's types say every column may be null, so a query narrows the columns the backend always sets.
+The apps hold no SQL of their own. Every read is a Kysely query in `@jalwa/client/queries`, kept live by a hook in `@jalwa/hooks`, and every write is a function in `@jalwa/client/writes`, so the web client and the Expo app read the same rows and make the same local writes. On a device, PowerSync's Kysely driver runs them. The schema's types say every column may be null, so a query narrows the columns the backend always sets, and types a status column as its enum.
 
-The tests in `packages/client/tests` build each query and run it on Node's own SQLite, against a table for each in the schema, as PowerSync's driver runs it on a device.
+A write keeps the rows of one change in one local transaction, so the upload applies them together, such as a message with its files, poll and task. A row that is one per person per thing, such as a reaction or a read cursor, gets its id from `makeKeyedId`, as the backend expects. PowerSync's tables are views, which take no `ON CONFLICT`, so such a write updates the row when the device holds it and inserts it otherwise. New ids come from `uuid`, which needs `crypto.getRandomValues`, so the Expo app imports `react-native-get-random-values` first.
+
+The schema indexes the columns the queries look up by: a room's messages and events by seq, the rows hung off a room's messages by room, each poll's votes, each task's answers, and room members by room and by person.
+
+The tests in `packages/client/tests` run the queries and writes with Kysely on Node's own SQLite, against a table for each in the schema, as PowerSync's driver runs them on a device.

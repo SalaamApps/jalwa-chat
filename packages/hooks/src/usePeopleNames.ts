@@ -1,17 +1,16 @@
+import selectPeopleNames from '@jalwa/client/queries/selectPeopleNames'
 import { useQuery } from '@powersync/react'
 import { useMemo } from 'react'
 
-type NameRow = { user_id: string; name: string | null }
+import useClientDatabase from './useClientDatabase.ts'
 
 /**
- * Everyone's name the device knows in a workspace, from the member rows of the rooms it holds. Someone the device
- * shares no room with shows as "Someone".
+ * Everyone's name the device knows in a workspace, from the member rows of the rooms it holds, kept live. Someone the
+ * device shares no room with shows as "Someone".
  */
 const usePeopleNames = (workspaceId: string) => {
-  const { data } = useQuery<NameRow>(
-    'SELECT user_id, max(name) AS name FROM room_member WHERE workspace_id = ? GROUP BY user_id',
-    [workspaceId],
-  )
+  const db = useClientDatabase()
+  const { data } = useQuery(selectPeopleNames(db, { workspaceId }))
 
   return useMemo(() => {
     const namesById = new Map(data.map((row) => [row.user_id, row.name ?? 'Someone']))
