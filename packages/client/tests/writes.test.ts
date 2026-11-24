@@ -203,3 +203,44 @@ describe('updatePreferences', () => {
     ])
   })
 })
+
+describe('keyed ids', () => {
+  // The backend makes each id again from these parts, in this order, and refuses a row whose id does not match
+  it('should give each keyed row the id the backend expects', async () => {
+    const { db } = createTestDatabase()
+    const message = { messageId: 'hello', roomId: 'science', workspaceId: 'north', userId: 'sam' }
+    const todo = { id: 'task', room_id: 'science', workspace_id: 'north', sender_user_id: 'tara' }
+
+    await setReaction(db, { ...message, emoji: '👍' })
+    await setPinned(db, { ...message, isPinned: true })
+    await setHidden(db, { userId: 'sam', hiddenUserId: 'gina', isHidden: true })
+    await saveMessage(db, { ...message, remindAt: null })
+    await castVote(db, { ...message, pollId: 'poll', optionIds: ['1'] })
+    await setTaskDone(db, { todo, personId: 'ali', userId: 'priya', isDone: true })
+    await reviewTask(db, { todo, personId: 'ali', userId: 'tara', verdict: TodoReviewVerdict.approved })
+    await markRead(db, { userId: 'sam', roomId: 'science', threadId: null, seq: 1 })
+    await updateRoomPreference(db, { userId: 'sam', roomId: 'science' }, { isPinned: true })
+
+    const idOf = async (
+      table:
+        | 'message_reaction'
+        | 'message_pin'
+        | 'hidden_person'
+        | 'saved_message'
+        | 'poll_vote'
+        | 'todo_response'
+        | 'todo_review'
+        | 'read_cursor'
+        | 'room_preference',
+    ) => (await db.selectFrom(table).select('id').executeTakeFirstOrThrow()).id
+    expect(await idOf('message_reaction')).toBe(makeKeyedId('message_reaction', 'hello', 'sam'))
+    expect(await idOf('message_pin')).toBe(makeKeyedId('message_pin', 'hello'))
+    expect(await idOf('hidden_person')).toBe(makeKeyedId('hidden_person', 'sam', 'gina'))
+    expect(await idOf('saved_message')).toBe(makeKeyedId('saved_message', 'sam', 'hello'))
+    expect(await idOf('poll_vote')).toBe(makeKeyedId('poll_vote', 'poll', 'sam'))
+    expect(await idOf('todo_response')).toBe(makeKeyedId('todo_response', 'task', 'ali'))
+    expect(await idOf('todo_review')).toBe(makeKeyedId('todo_review', 'task', 'ali'))
+    expect(await idOf('read_cursor')).toBe(makeKeyedId('read_cursor', 'sam', 'science', 'room'))
+    expect(await idOf('room_preference')).toBe(makeKeyedId('room_preference', 'sam', 'science'))
+  })
+})
