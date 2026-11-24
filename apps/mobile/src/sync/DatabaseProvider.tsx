@@ -11,8 +11,9 @@ import { useSession } from '../auth/SessionContext.tsx'
 // Shows the first sync's progress until the room list is on the phone, then the app
 const FirstSyncGate = ({ children }: { children: ReactNode }) => {
   const firstSync = firstSyncOf(useStatus())
-  if (!firstSync.ready)
+  if (!firstSync.ready) {
     return <FirstSyncScreen fraction={firstSync.fraction} problem={firstSync.failing ? 'download' : null} />
+  }
 
   return children
 }
