@@ -1,0 +1,39 @@
+# Signing in with an email code and with a managed account, a wrong code, and signing out
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible: 'Signed in as Mo Rahman'
+    timeout: 15000
+- tapOn:
+    id: home-sign-out
+- assertVisible:
+    id: sign-in-email
+
+# A wrong code is refused with the backend's sentence
+- tapOn:
+    id: sign-in-email
+- eraseText
+- inputText: teacher@jalwa.test
+- tapOn:
+    id: sign-in-send-code
+- extendedWaitUntil:
+    visible:
+      id: sign-in-code
+    timeout: 10000
+- takeScreenshot: help/images/sign-in-code
+- inputText: '000000'
+- extendedWaitUntil:
+    visible: 'That code is wrong or has expired. Ask for a new one.'
+    timeout: 10000
+
+- runFlow:
+    file: subflows/signInWithPassword.yaml
+    env:
+      MANAGED_USERNAME: ali
+- extendedWaitUntil:
+    visible: 'Signed in as Ali Khan'
+    timeout: 15000

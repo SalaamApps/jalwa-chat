@@ -1,0 +1,27 @@
+# Signs in from a fresh install as EMAIL, a seeded person, with the code Mailpit caught
+appId: chat.jalwa.app
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- runScript:
+    file: ../scripts/deleteEmails.js
+    env:
+      EMAIL: ${EMAIL}
+- tapOn:
+    id: sign-in-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: sign-in-send-code
+- extendedWaitUntil:
+    visible:
+      id: sign-in-code
+    timeout: 10000
+- retry:
+    maxRetries: 5
+    commands:
+      - runScript:
+          file: ../scripts/readSignInCode.js
+          env:
+            EMAIL: ${EMAIL}
+- inputText: ${output.signInCode}

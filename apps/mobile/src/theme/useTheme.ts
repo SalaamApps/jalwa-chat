@@ -3,6 +3,9 @@ import { useColorScheme } from 'react-native'
 // Indigo, the web client's colour
 const ACCENT = { light: '#4f46e5', dark: '#8b8cf8' }
 
+// The logo's violet, for the mark itself; the accent is for everything people tap
+const BRAND = { light: '#5636A8', dark: '#B9A6F0' }
+
 const LIGHT = {
   background: '#ffffff',
   surface: '#f4f4f7',
@@ -31,7 +34,7 @@ const DARK: typeof LIGHT = {
   scrim: 'rgba(0, 0, 0, 0.55)',
 }
 
-export type Theme = typeof LIGHT & { isDark: boolean; accent: string; onAccent: string }
+export type Theme = typeof LIGHT & { isDark: boolean; accent: string; onAccent: string; brand: string }
 
 // The app follows the phone's light or dark setting; there is no in-app choice
 const useTheme = (): Theme => {
@@ -41,6 +44,7 @@ const useTheme = (): Theme => {
     ...(isDark ? DARK : LIGHT),
     isDark,
     accent: isDark ? ACCENT.dark : ACCENT.light,
+    brand: isDark ? BRAND.dark : BRAND.light,
     onAccent: isDark ? DARK.background : LIGHT.background,
   }
 }

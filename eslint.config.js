@@ -61,4 +61,11 @@ export default tseslint.config(
     files: ['**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },
+  {
+    // Maestro runs these with its own globals: http, json, output, and each flow's env vars
+    files: ['apps/mobile/.maestro/scripts/*.js'],
+    languageOptions: {
+      globals: { http: 'readonly', json: 'readonly', output: 'writable', EMAIL: 'readonly' },
+    },
+  },
 )

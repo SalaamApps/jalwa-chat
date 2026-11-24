@@ -1,0 +1,55 @@
+import { useCallback, useEffect, useState } from 'react'
+
+import ApiError from './ApiError.ts'
+import waitText from './waitText.ts'
+
+const TICK_MS = 1000
+
+/**
+ * Runs a request for a button: busy while it runs, then the error to show under it. A refusal for too many tries
+ * counts down until it may be tried again.
+ */
+const useAction = () => {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [retryAt, setRetryAt] = useState<number | null>(null)
+  const [now, setNow] = useState(Date.now)
+
+  useEffect(() => {
+    if (retryAt === null) return
+
+    const timer = setInterval(() => {
+      const current = Date.now()
+      setNow(current)
+      if (current >= retryAt) setRetryAt(null)
+    }, TICK_MS)
+    return () => {
+      clearInterval(timer)
+    }
+  }, [retryAt])
+
+  const run = useCallback(async (action: () => Promise<void>) => {
+    setBusy(true)
+    setError(null)
+    setRetryAt(null)
+    try {
+      await action()
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.retryAfterSeconds !== null) {
+        setNow(Date.now())
+        setRetryAt(Date.now() + caught.retryAfterSeconds * 1000)
+      } else {
+        setError(caught instanceof Error ? caught.message : 'Something went wrong. Try again.')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
+  const secondsLeft = retryAt === null ? 0 : Math.ceil((retryAt - now) / 1000)
+  const message = secondsLeft > 0 ? `Too many tries. Try again in ${waitText(secondsLeft)}.` : error
+
+  return { run, busy, error: message, waiting: secondsLeft > 0 }
+}
+
+export default useAction

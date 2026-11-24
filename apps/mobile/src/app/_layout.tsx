@@ -1,16 +1,25 @@
 import { useFonts } from 'expo-font'
-import { Stack } from 'expo-router'
+import { SplashScreen, Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
 import { Platform } from 'react-native'
 
+import { SessionProvider, useSession } from '../auth/SessionContext.tsx'
 import { MATERIAL_SYMBOL_FONTS } from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
 
-const RootLayout = () => {
-  const theme = useTheme()
+// Kept up until the stored session is read, so nobody sees the sign-in screen flash before their rooms
+void SplashScreen.preventAutoHideAsync()
 
-  // Android draws Material Symbols from these fonts; not awaited, as an icon shows once its font is in
-  useFonts(Platform.OS === 'android' ? MATERIAL_SYMBOL_FONTS : {})
+const RootStack = () => {
+  const theme = useTheme()
+  const { ready, session } = useSession()
+
+  useEffect(() => {
+    if (ready) SplashScreen.hide()
+  }, [ready])
+
+  if (!ready) return null
 
   return (
     <>
@@ -23,9 +32,25 @@ const RootLayout = () => {
           contentStyle: { backgroundColor: theme.background },
         }}
       >
-        <Stack.Screen name='index' options={{ headerShown: false }} />
+        <Stack.Protected guard={session !== null}>
+          <Stack.Screen name='index' options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={session === null}>
+          <Stack.Screen name='sign-in' options={{ headerShown: false }} />
+        </Stack.Protected>
       </Stack>
     </>
+  )
+}
+
+const RootLayout = () => {
+  // Android draws Material Symbols from these fonts; not awaited, as an icon shows once its font is in
+  useFonts(Platform.OS === 'android' ? MATERIAL_SYMBOL_FONTS : {})
+
+  return (
+    <SessionProvider>
+      <RootStack />
+    </SessionProvider>
   )
 }
 
