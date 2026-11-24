@@ -30,10 +30,6 @@ To keep accounts safe, Jalwa only allows a few tries in a short time. It shows h
 
 Not with an email address: Jalwa sends you a code instead. Accounts your school made for you, usually for pupils, have a password on a sign-in slip. See [Sign in](getting-started/sign-in.md).
 
-## I signed in with my email but see no rooms
-
-Your school hasn't invited that email address yet, or invited a different one. Ask them which address they used.
-
 ## Does Jalwa work without the internet?
 
 Yes. Your rooms and messages are kept on your phone, so you can read them anywhere. Messages you write offline are sent the next time you open Jalwa with a connection. See [Use Jalwa without the internet](getting-started/use-jalwa-offline.md).
@@ -45,3 +41,19 @@ The first time you sign in on a phone, Jalwa brings your rooms onto it. With man
 ## Is what's on my phone private?
 
 Jalwa keeps your messages on your phone in an encrypted form that only Jalwa can open. When you sign out, Jalwa removes them from the phone. Everything that has been sent is still on Jalwa's servers, so it comes back when you sign in again.
+
+## I signed in but Jalwa says I'm not in any workspace
+
+Your school invited a different email address, or hasn't sent the invite yet. Ask them which address they used, and sign in with it. See [Join your school on Jalwa](getting-started/join-your-school.md).
+
+## My invite has run out
+
+Invites last 30 days. Ask your school to send a new one.
+
+## Why can't I change my name?
+
+If your account came on a sign-in slip, your school manages it and sets your name. Ask them to change it.
+
+## I don't see "Start a new organisation"
+
+The Jalwa server you use sets up organisations itself. Ask whoever runs it. See [Start your school on Jalwa](admin/start-an-organisation.md).

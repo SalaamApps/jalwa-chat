@@ -1,0 +1,31 @@
+---
+title: Starting out
+sidebar_position: 23
+---
+
+# Starting out
+
+What someone sees between signing in and their rooms, in `src/start/`.
+
+## The gate
+
+`StartGate` sits inside the signed-in layout, `src/app/(app)/_layout.tsx`, after the first sync. It decides from synced rows, so it works offline:
+
+1. **No name yet:** `NameScreen`. Someone who signs in with an email address that has no account gets a new account with no name, and everyone sees a name beside their messages, so it comes before anything else. Managed accounts are never asked: their organisation sets their name, and the backend refuses a change from the account itself. The name comes from `user_profile` through `useUserProfile`, and whether the account is managed from `useIsManagedAccount`.
+2. **No workspace yet:** `StartScreen`. It lists the person's invites from `pending_invite` (`usePendingInvites`), each with **Join**, which calls `POST /invites/:id/accept`. With none, it says which address to ask for an invite to. Where the server allows it, **Start a new organisation** opens `CreateOrganisation`, which calls `POST /organisations` with the phone's time zone for the first workspace.
+3. **Otherwise** the app itself.
+
+Joining or starting an organisation needs no navigation: the new `workspace_member` row syncs, `useActor` sees a workspace, and the gate lets the person through.
+
+## Names that never sync
+
+Organisation and workspace names are not in the device database, so the app asks `GET /me` for them. `StartGate` asks again whenever the person's memberships change, with `useMembershipKey`, as the web client does. `GET /me` also says `canCreateOrganisation`, which is true when the server runs with `SIGNUP=open`; the app only offers a new organisation then.
+
+## Forms
+
+These screens and the sign-in screen use `FormScreen` from `src/components/`: the logo, a title and a sentence, then the form, scrolling above the keyboard. Fields are `TextField`s driven by `react-hook-form`, errors are an `ErrorText` under the form, and `useAction` runs the request.
+
+- A field's `returnKeyType` is `next` when another follows and `done` or `go` on the last, whose `onSubmitEditing` submits. `TextField` takes a `ref`, so Next can move the focus.
+- A form that fails its own checks says what is missing with `fail` from `useAction`, rather than doing nothing.
+
+`handleFrom` suggests an organisation's handle from its name until the person edits the handle, and `inviteSummary` writes the line under an invite. Both are tested in `tests/`.
