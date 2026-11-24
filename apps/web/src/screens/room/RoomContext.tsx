@@ -1,34 +1,12 @@
 import type { Action } from '@jalwa/shared/permissions/actions'
-import type { RoomRole } from '@jalwa/shared/roles'
-import type { RoomPostPermission } from '@jalwa/shared/rooms'
 import { createContext, useContext } from 'react'
 
-import type { MessageRow } from './useRoomExtras.ts'
+import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
+import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
+import type { RoomRow } from '@jalwa/client/queries/selectRoom'
 
-export type RoomRow = {
-  room_id: string
-  workspace_id: string
-  organisation_id: string
-  kind: string
-  name: string
-  description: string | null
-  post_permission: RoomPostPermission
-  audience: string
-  allow_forwarding: number
-  auto_delete_hours: number | null
-  delete_at: string | null
-  joined: number
-  label_ids: string | null
-}
-
-export type MemberRow = {
-  user_id: string
-  name: string | null
-  title: string | null
-  role: RoomRole
-  runs_workspace: number
-  label_ids: string | null
-}
+export type { RoomRow } from '@jalwa/client/queries/selectRoom'
+export type { RoomMemberRow as MemberRow } from '@jalwa/client/queries/selectRoomMembers'
 
 // What the right-hand panel shows: a thread, a task's private thread with one person, the room's details or its pins
 export type Panel =
@@ -36,7 +14,7 @@ export type Panel =
 
 type RoomContextValue = {
   room: RoomRow
-  members: MemberRow[]
+  members: RoomMemberRow[]
   userId: string
   nameOf: (userId: string | null) => string
   canInRoom: (action: Action) => boolean

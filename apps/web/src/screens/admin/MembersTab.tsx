@@ -1,3 +1,6 @@
+import { RoomKind } from '@jalwa/shared/rooms'
+import useLabels from '@jalwa/hooks/useLabels'
+import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
 import can from '@jalwa/shared/permissions/can'
 import { RoomHistory } from '@jalwa/shared/rooms'
 import { useState } from 'react'
@@ -13,7 +16,6 @@ import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import useRequest from '../../components/useRequest.ts'
 import formatTime from '../../data/formatTime.ts'
-import useWorkspaceOptions from '../../data/useWorkspaceOptions.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
 export type WorkspaceMember = {
@@ -85,7 +87,7 @@ const MemberRow = ({
   onChanged: () => void
 }) => {
   const { me, actor, workspace } = useNavigation()
-  const { peopleLabels } = useWorkspaceOptions(workspace)
+  const { peopleLabels } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const [editingLabels, setEditingLabels] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [slip, setSlip] = useState<Slip | null>(null)
@@ -301,7 +303,8 @@ const MemberRow = ({
 
 const ManagedAccountForm = ({ onCreated }: { onCreated: () => void }) => {
   const { workspace } = useNavigation()
-  const { rooms, peopleLabels } = useWorkspaceOptions(workspace)
+  const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
+  const { peopleLabels } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const [slip, setSlip] = useState<Slip | null>(null)
   const { register, handleSubmit, reset } = useForm<{
     name: string
@@ -415,7 +418,8 @@ const LinkForm = ({ members, onLinked }: { members: WorkspaceMember[]; onLinked:
 
 const BulkChangeForm = ({ userIds, onApplied }: { userIds: string[]; onApplied: () => void }) => {
   const { workspace } = useNavigation()
-  const { rooms, peopleLabels } = useWorkspaceOptions(workspace)
+  const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
+  const { peopleLabels } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const roomOptions = rooms.map((room) => ({ id: room.room_id, name: room.name }))
   const [preview, setPreview] = useState<{ userId: string; joins: number; leaves: number }[] | null>(null)
   const { register, handleSubmit } = useForm<BulkForm>({

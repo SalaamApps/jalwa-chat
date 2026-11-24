@@ -1,6 +1,9 @@
+import type { LabelGroupRow } from '@jalwa/client/queries/selectLabelGroups'
+import type { LabelRow } from '@jalwa/client/queries/selectLabels'
+import useLabels from '@jalwa/hooks/useLabels'
+import useWorkspaceMember from '@jalwa/hooks/useWorkspaceMember'
 import { LabelAppliesTo, LabelAudience, LabelSelection } from '@jalwa/shared/labels'
 import can from '@jalwa/shared/permissions/can'
-import { useQuery } from '@powersync/react'
 import { useState } from 'react'
 import { type UseFormRegisterReturn, useForm } from 'react-hook-form'
 
@@ -11,18 +14,7 @@ import Field from '../../components/Field.tsx'
 import { Checkbox, Input, Select } from '../../components/inputs.tsx'
 import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
-import parseJsonColumn from '@jalwa/client/parseJsonColumn'
-import useWorkspaceOptions, { type LabelOption } from '../../data/useWorkspaceOptions.ts'
 import { useNavigation } from '../NavigationContext.tsx'
-
-type GroupRow = {
-  id: string
-  name: string
-  applies_to: LabelAppliesTo
-  selection: LabelSelection
-  workspace_id: string | null
-  archived_at: string | null
-}
 
 type Scope = 'workspace' | 'organisation'
 
@@ -60,7 +52,7 @@ const NewLabelForm = ({
   canManageOrganisation,
   onDone,
 }: {
-  group: GroupRow | null
+  group: LabelGroupRow | null
   canManageOrganisation: boolean
   onDone: () => void
 }) => {
@@ -137,8 +129,8 @@ const LabelItem = ({
   onArchive,
   onDelete,
 }: {
-  label: LabelOption
-  groups: GroupRow[]
+  label: LabelRow
+  groups: LabelGroupRow[]
   canManage: boolean
   onRename: (name: string) => void
   onMove: (groupId: string | null) => void
@@ -209,15 +201,11 @@ const LabelItem = ({
 
 const LabelsTab = () => {
   const { actor, workspace } = useNavigation()
-  const { labels } = useWorkspaceOptions(workspace)
-  const { data: groups } = useQuery<GroupRow>(
-    'SELECT * FROM label_group WHERE organisation_id = ? AND (workspace_id IS NULL OR workspace_id = ?) ORDER BY position, name',
-    [workspace.organisation_id, workspace.id],
-  )
-  const { data: grouping } = useQuery<{ default_grouping: string | null }>(
-    'SELECT default_grouping FROM workspace_member WHERE workspace_id = ? AND user_id = ?',
-    [workspace.id, actor.userId],
-  )
+  const { labels, groups } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
+  const { defaultGroupingIds: defaultGroupIds } = useWorkspaceMember({
+    userId: actor.userId,
+    workspaceId: workspace.id,
+  })
   // Which group's "Add label" form is open, with '' for labels without a group
   const [addingTo, setAddingTo] = useState<string | null>(null)
   const groupForm = useForm<GroupForm>({
@@ -229,7 +217,6 @@ const LabelsTab = () => {
     organisationId: workspace.organisation_id,
   })
   const canManage = (workspaceId: string | null) => Boolean(workspaceId) || canManageOrganisation
-  const defaultGroupIds = parseJsonColumn<string[]>(grouping[0]?.default_grouping ?? null, [])
   const ungrouped = labels.filter((label) => !label.group_id)
 
   const handleCreateGroup = groupForm.handleSubmit(({ scope, ...values }) =>
@@ -262,7 +249,7 @@ const LabelsTab = () => {
       }),
     )
 
-  const renderLabels = (groupLabels: LabelOption[]) =>
+  const renderLabels = (groupLabels: LabelRow[]) =>
     groupLabels.map((label) => (
       <LabelItem
         key={label.id}
@@ -276,7 +263,7 @@ const LabelsTab = () => {
       />
     ))
 
-  const renderAddLabel = (group: GroupRow | null) => {
+  const renderAddLabel = (group: LabelGroupRow | null) => {
     const key = group?.id ?? ''
     if (addingTo === key) {
       return (

@@ -1,10 +1,12 @@
-import { AttachmentKind } from '@jalwa/shared/messages'
+import attachmentKindOf from '@jalwa/client/attachmentKindOf'
+import { toMessageContent } from '@jalwa/client/mentionText'
+import postMessage from '@jalwa/client/writes/postMessage'
+import scheduleMessage from '@jalwa/client/writes/scheduleMessage'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
-import { usePowerSync } from '@powersync/react'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
-import { toMessageContent } from './mentionText.ts'
 import { useRoom } from './RoomContext.tsx'
 import Button from '../../components/Button.tsx'
 import ErrorText from '../../components/ErrorText.tsx'
@@ -34,21 +36,11 @@ type ComposerForm = {
   sendAt: string
 }
 
-const kindOf = (file: File): AttachmentKind => {
-  if (file.type.startsWith('image/')) return AttachmentKind.image
-  if (file.type.startsWith('video/')) return AttachmentKind.video
-  if (file.type.startsWith('audio/')) return AttachmentKind.audio
-  return AttachmentKind.file
-}
-
 const toIsoOrNull = (value: string) => (value ? new Date(value).toISOString() : null)
 
-/**
- * Writes a message on the device, with its files, poll or task in the same local transaction, so the upload applies
- * them together. A scheduled message goes to scheduled_message instead, and the backend posts it when it is due.
- */
+// Writes a message on the device, or keeps it to send later, which the backend posts when it is due
 const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) => {
-  const db = usePowerSync()
+  const db = useClientDatabase()
   const { room, members, userId, nameOf, canInRoom, quoting: roomQuoting, setQuoting } = useRoom()
   const { sendTyping } = useTyping()
   const [extra, setExtra] = useState<Extra>(null)
@@ -73,97 +65,61 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
   const handleSend = handleSubmit((values) =>
     run(async () => {
       const content = toMessageContent(values.text.trim(), members)
-      const now = new Date().toISOString()
       if (!content && (extra === 'schedule' || extra === 'task' || (extra !== 'poll' && files.length === 0))) {
         throw new Error('Write a message first.')
       }
+      const ids = { roomId: room.room_id, workspaceId: room.workspace_id, userId }
 
       if (extra === 'schedule') {
-        await db.execute(
-          'INSERT INTO scheduled_message (id, room_id, workspace_id, user_id, content, reply_to_message_id, thread_id, send_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [
-            crypto.randomUUID(),
-            room.room_id,
-            room.workspace_id,
-            userId,
-            content,
-            replyToMessageId,
-            threadId,
-            toIsoOrNull(values.sendAt),
-            now,
-          ],
-        )
+        await scheduleMessage(db, {
+          ...ids,
+          content,
+          replyToMessageId,
+          threadId,
+          sendAt: new Date(values.sendAt).toISOString(),
+        })
         reset()
         setExtra(null)
         if (quoting) setQuoting(null)
         return
       }
 
-      const uploaded = await Promise.all(
-        files.map(async (file) => ({ file, storedFileId: await uploadFile(room.organisation_id, file) })),
+      const attachments = await Promise.all(
+        files.map(async (file) => ({
+          storedFileId: await uploadFile(room.organisation_id, file),
+          kind: attachmentKindOf(file.type),
+          name: file.name,
+          contentType: file.type,
+          sizeBytes: file.size,
+        })),
       )
-      const messageId = crypto.randomUUID()
-
-      await db.writeTransaction(async (tx) => {
-        await tx.execute(
-          `INSERT INTO message (id, room_id, workspace_id, author_user_id, content, reply_to_message_id, thread_id, thread_user_id, client_created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [messageId, room.room_id, room.workspace_id, userId, content, replyToMessageId, threadId, threadUserId, now],
-        )
-        for (const [position, { file, storedFileId }] of uploaded.entries()) {
-          await tx.execute(
-            `INSERT INTO attachment (id, message_id, room_id, workspace_id, stored_file_id, position, kind, name, content_type, size_bytes)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              crypto.randomUUID(),
-              messageId,
-              room.room_id,
-              room.workspace_id,
-              storedFileId,
-              position,
-              kindOf(file),
-              file.name,
-              file.type,
-              file.size,
-            ],
-          )
-        }
-        if (extra === 'poll') {
-          const options = values.pollOptions
-            .split('\n')
-            .map((text) => text.trim())
-            .filter(Boolean)
-            .map((text, index) => ({ id: String(index + 1), text }))
-          await tx.execute(
-            'INSERT INTO poll (id, message_id, room_id, workspace_id, question, options, allows_multiple, closes_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-              crypto.randomUUID(),
-              messageId,
-              room.room_id,
-              room.workspace_id,
-              values.pollQuestion,
-              JSON.stringify(options),
-              values.pollAllowsMultiple ? 1 : 0,
-              toIsoOrNull(values.pollClosesAt),
-            ],
-          )
-        }
-        if (extra === 'task') {
-          const chosen = values.taskUserIds.length > 0 ? JSON.stringify(values.taskUserIds) : null
-          await tx.execute(
-            'INSERT INTO todo (id, message_id, room_id, workspace_id, sender_user_id, chosen_user_ids, due_at, needs_hand_in) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-              crypto.randomUUID(),
-              messageId,
-              room.room_id,
-              room.workspace_id,
-              userId,
-              chosen,
-              toIsoOrNull(values.taskDueAt),
-              values.taskNeedsHandIn ? 1 : 0,
-            ],
-          )
-        }
+      await postMessage(db, {
+        ...ids,
+        content,
+        replyToMessageId,
+        threadId,
+        threadUserId,
+        attachments,
+        poll:
+          extra === 'poll'
+            ? {
+                question: values.pollQuestion,
+                options: values.pollOptions
+                  .split('\n')
+                  .map((text) => text.trim())
+                  .filter(Boolean),
+                allowsMultiple: values.pollAllowsMultiple,
+                closesAt: toIsoOrNull(values.pollClosesAt),
+              }
+            : undefined,
+        task:
+          extra === 'task'
+            ? {
+                chosenUserIds: values.taskUserIds,
+                dueAt: toIsoOrNull(values.taskDueAt),
+                needsHandIn: values.taskNeedsHandIn,
+              }
+            : undefined,
       })
 
       reset()

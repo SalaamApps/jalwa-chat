@@ -1,23 +1,30 @@
-import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
+import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
+import type { RoomExtras } from '@jalwa/hooks/useRoomExtras'
+import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
+import { toEditableText, toMessageContent } from '@jalwa/client/mentionText'
+import deleteMessage from '@jalwa/client/writes/deleteMessage'
+import editMessage from '@jalwa/client/writes/editMessage'
+import saveMessage from '@jalwa/client/writes/saveMessage'
+import setHidden from '@jalwa/client/writes/setHidden'
+import setPinned from '@jalwa/client/writes/setPinned'
+import setReaction from '@jalwa/client/writes/setReaction'
+import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { RoomRole } from '@jalwa/shared/roles'
-import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import AttachmentList from './AttachmentList.tsx'
 import MessageContent from './MessageContent.tsx'
-import { toEditableText, toMessageContent } from './mentionText.ts'
 import PollCard from './PollCard.tsx'
 import { useRoom } from './RoomContext.tsx'
 import TaskCard from './TaskCard.tsx'
-import type { MessageRow, RoomExtras } from './useRoomExtras.ts'
 import request from '../../api/request.ts'
 import Button from '../../components/Button.tsx'
 import ErrorText from '../../components/ErrorText.tsx'
 import { Checkbox, Input, Textarea } from '../../components/inputs.tsx'
 import useAction from '../../components/useAction.ts'
 import formatTime from '../../data/formatTime.ts'
-import upsert from '../../data/upsert.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
 type Props = {
@@ -31,18 +38,17 @@ type Props = {
 type Mode = 'edit' | 'forward' | 'report' | 'save' | null
 
 const EditForm = ({ message, onDone }: { message: MessageRow; onDone: () => void }) => {
-  const db = usePowerSync()
+  const db = useClientDatabase()
   const { members, nameOf } = useRoom()
   const { register, handleSubmit } = useForm({ defaultValues: { text: toEditableText(message.content, nameOf) } })
 
   // edit_base_at says which version this changes, so an edit made elsewhere since is refused rather than lost
   const handleSave = handleSubmit(async ({ text }) => {
-    await db.execute('UPDATE message SET content = ?, edited_at = ?, edit_base_at = ? WHERE id = ?', [
-      toMessageContent(text.trim(), members),
-      new Date().toISOString(),
-      message.edited_at,
-      message.id,
-    ])
+    await editMessage(db, {
+      messageId: message.id,
+      content: toMessageContent(text.trim(), members),
+      editBaseAt: message.edited_at,
+    })
     onDone()
   })
 
@@ -63,10 +69,7 @@ const EditForm = ({ message, onDone }: { message: MessageRow; onDone: () => void
 
 const ForwardForm = ({ message, onDone }: { message: MessageRow; onDone: () => void }) => {
   const { workspace } = useNavigation()
-  const { data: rooms } = useQuery<{ room_id: string; name: string }>(
-    'SELECT room_id, name FROM user_room WHERE workspace_id = ? AND joined ORDER BY name',
-    [workspace.id],
-  )
+  const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, isJoined: true })
   const { register, handleSubmit } = useForm<{ roomIds: string[] }>({ defaultValues: { roomIds: [] } })
   const { run, busy, error } = useAction()
 
@@ -149,7 +152,7 @@ const SaveForm = ({ onSave, onDone }: { onSave: (remindAt: string | null) => Pro
 }
 
 const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlighted = false }: Props) => {
-  const db = usePowerSync()
+  const db = useClientDatabase()
   const { room, members, userId, nameOf, canInRoom, setPanel, setQuoting } = useRoom()
   const [mode, setMode] = useState<Mode>(null)
   const [showHidden, setShowHidden] = useState(false)
@@ -157,7 +160,7 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlight
   const reactions = extras.reactionsByMessage.get(message.id) ?? []
   const attachments = extras.attachmentsByMessage.get(message.id) ?? []
   const poll = extras.pollsByMessage.get(message.id)
-  const todo = extras.todosByMessage.get(message.id)
+  const todo = extras.tasksByMessage.get(message.id)
   const forward = extras.forwardsByMessage.get(message.id)
   const saved = extras.savedByMessage.get(message.id)
   const isPinned = extras.pinnedIds.has(message.id)
@@ -174,62 +177,20 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlight
   const emojiCounts = new Map<string, number>()
   for (const reaction of reactions) emojiCounts.set(reaction.emoji, (emojiCounts.get(reaction.emoji) ?? 0) + 1)
 
-  const handleReact = async (emoji: string) => {
-    const id = makeKeyedId('message_reaction', message.id, userId)
-    if (myReaction?.emoji === emoji) {
-      await db.execute('DELETE FROM message_reaction WHERE id = ?', [id])
-      return
-    }
-    await db.writeTransaction((tx) =>
-      upsert(tx, 'message_reaction', id, {
-        message_id: message.id,
-        room_id: room.room_id,
-        workspace_id: room.workspace_id,
-        user_id: userId,
-        emoji,
-        reacted_at: new Date().toISOString(),
-      }),
-    )
-  }
+  const ids = { messageId: message.id, roomId: room.room_id, workspaceId: room.workspace_id, userId }
 
-  const handleDelete = async () => {
-    await db.execute('UPDATE message SET deleted_at = ? WHERE id = ?', [new Date().toISOString(), message.id])
-  }
+  // Choosing the reaction the person already gave takes it away
+  const handleReact = (emoji: string) => setReaction(db, { ...ids, emoji: myReaction?.emoji === emoji ? null : emoji })
 
-  const handlePin = async () => {
-    const id = makeKeyedId('message_pin', message.id)
-    if (isPinned) {
-      await db.execute('DELETE FROM message_pin WHERE id = ?', [id])
-      return
-    }
-    await db.execute(
-      'INSERT INTO message_pin (id, message_id, room_id, workspace_id, pinned_by_user_id) VALUES (?, ?, ?, ?, ?)',
-      [id, message.id, room.room_id, room.workspace_id, userId],
-    )
-  }
+  const handleDelete = () => deleteMessage(db, message.id)
 
-  const handleSave = (remindAt: string | null) =>
-    db.writeTransaction((tx) =>
-      upsert(tx, 'saved_message', makeKeyedId('saved_message', userId, message.id), {
-        user_id: userId,
-        message_id: message.id,
-        room_id: room.room_id,
-        remind_at: remindAt,
-        saved_at: new Date().toISOString(),
-      }),
-    )
+  const handlePin = () => setPinned(db, { ...ids, isPinned: !isPinned })
 
-  const handleUnsave = async () => {
-    await db.execute('DELETE FROM saved_message WHERE id = ?', [makeKeyedId('saved_message', userId, message.id)])
-  }
+  const handleSave = (remindAt: string | null) => saveMessage(db, { ...ids, remindAt })
 
-  const handleHideAuthor = async () => {
-    await db.execute('INSERT INTO hidden_person (id, user_id, hidden_user_id) VALUES (?, ?, ?)', [
-      makeKeyedId('hidden_person', userId, message.author_user_id),
-      userId,
-      message.author_user_id,
-    ])
-  }
+  const handleUnsave = () => unsaveMessage(db, ids)
+
+  const handleHideAuthor = () => setHidden(db, { userId, hiddenUserId: message.author_user_id, isHidden: true })
 
   if (isHiddenAuthor) {
     return (

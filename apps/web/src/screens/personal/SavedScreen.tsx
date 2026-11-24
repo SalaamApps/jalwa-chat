@@ -1,29 +1,23 @@
+import setSavedMessageDone from '@jalwa/client/writes/setSavedMessageDone'
+import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useSavedMessages from '@jalwa/hooks/useSavedMessages'
-import { usePowerSync } from '@powersync/react'
 
 import Button from '../../components/Button.tsx'
 import ScreenHeader from '../../components/ScreenHeader.tsx'
 import formatTime from '../../data/formatTime.ts'
-import usePeopleNames from '../../data/usePeopleNames.ts'
+import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import { useNavigation } from '../NavigationContext.tsx'
 
 const SavedScreen = () => {
-  const db = usePowerSync()
-  const { workspace, go } = useNavigation()
+  const db = useClientDatabase()
+  const { me, workspace, go } = useNavigation()
   const { nameOf } = usePeopleNames(workspace.id)
   const { saved, isLoading, error } = useSavedMessages()
 
-  // Done keeps the message saved and stops its reminder. Undoing sets the reminder again.
-  const handleDone = async (id: string, isDone: boolean) => {
-    await db.execute('UPDATE saved_message SET completed_at = ? WHERE id = ?', [
-      isDone ? null : new Date().toISOString(),
-      id,
-    ])
-  }
+  const handleDone = (id: string, isDone: boolean) => setSavedMessageDone(db, id, isDone)
 
-  const handleUnsave = async (id: string) => {
-    await db.execute('DELETE FROM saved_message WHERE id = ?', [id])
-  }
+  const handleUnsave = (messageId: string) => unsaveMessage(db, { messageId, userId: me.user.id })
 
   return (
     <>
@@ -52,11 +46,11 @@ const SavedScreen = () => {
               Open room
             </Button>
             {row.remind_at && (
-              <Button variant='ghost' onClick={() => void handleDone(row.id, Boolean(row.completed_at))}>
+              <Button variant='ghost' onClick={() => void handleDone(row.id, !row.completed_at)}>
                 {row.completed_at ? 'Undo done' : 'Done'}
               </Button>
             )}
-            <Button variant='ghost' onClick={() => void handleUnsave(row.id)}>
+            <Button variant='ghost' onClick={() => void handleUnsave(row.message_id)}>
               Unsave
             </Button>
           </article>

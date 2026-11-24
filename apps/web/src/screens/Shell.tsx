@@ -1,4 +1,4 @@
-import { useQuery } from '@powersync/react'
+import useMembershipKey from '@jalwa/hooks/useMembershipKey'
 import { useEffect, useMemo, useState } from 'react'
 
 import { NavigationContext, type Place } from './NavigationContext.tsx'
@@ -6,7 +6,7 @@ import Sidebar from './Sidebar.tsx'
 import StartScreen from './StartScreen.tsx'
 import { type Me, useSession } from '../auth/SessionContext.tsx'
 import { TypingProvider } from '../data/TypingContext.tsx'
-import useActor from '../data/useActor.ts'
+import useActor from '@jalwa/hooks/useActor'
 import AdminScreen from './admin/AdminScreen.tsx'
 import OrganisationScreen from './admin/OrganisationScreen.tsx'
 import SavedScreen from './personal/SavedScreen.tsx'
@@ -47,11 +47,7 @@ const Shell = ({ me }: Props) => {
   const [place, setPlace] = useState<Place>({ kind: 'start' })
 
   // Names of organisations and workspaces never sync, so read them again whenever the memberships change
-  const { data: memberships } = useQuery<{ id: string }>(
-    'SELECT workspace_id AS id FROM workspace_member WHERE user_id = ?1 UNION ALL SELECT id FROM organisation_member',
-    [me.user.id],
-  )
-  const membershipKey = memberships.map((row) => row.id).join()
+  const membershipKey = useMembershipKey(me.user.id)
   useEffect(() => {
     if (membershipKey) void reloadMe()
   }, [membershipKey, reloadMe])

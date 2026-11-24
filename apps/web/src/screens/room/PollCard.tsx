@@ -1,11 +1,11 @@
 import { isPollClosed, pickPollOption, type PollResults } from '@jalwa/client/pollResults'
-import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
-import { usePowerSync } from '@powersync/react'
+import castVote from '@jalwa/client/writes/castVote'
+import closePoll from '@jalwa/client/writes/closePoll'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 
 import { useRoom } from './RoomContext.tsx'
 import Button from '../../components/Button.tsx'
 import formatTime from '../../data/formatTime.ts'
-import upsert from '../../data/upsert.ts'
 
 type Props = {
   poll: PollResults
@@ -13,34 +13,21 @@ type Props = {
 }
 
 const PollCard = ({ poll, authorUserId }: Props) => {
-  const db = usePowerSync()
+  const db = useClientDatabase()
   const { room, userId, canInRoom } = useRoom()
   const { options, myOptionIds } = poll
   const isClosed = isPollClosed(poll)
-  const voteId = makeKeyedId('poll_vote', poll.id, userId)
 
-  const handleVote = async (optionId: string) => {
-    const optionIds = pickPollOption(Boolean(poll.allows_multiple), myOptionIds, optionId)
+  const handleVote = (optionId: string) =>
+    castVote(db, {
+      pollId: poll.id,
+      roomId: room.room_id,
+      workspaceId: room.workspace_id,
+      userId,
+      optionIds: pickPollOption(Boolean(poll.allows_multiple), myOptionIds, optionId),
+    })
 
-    if (optionIds.length === 0) {
-      await db.execute('DELETE FROM poll_vote WHERE id = ?', [voteId])
-      return
-    }
-    await db.writeTransaction((tx) =>
-      upsert(tx, 'poll_vote', voteId, {
-        poll_id: poll.id,
-        room_id: room.room_id,
-        workspace_id: room.workspace_id,
-        user_id: userId,
-        option_ids: JSON.stringify(optionIds),
-        voted_at: new Date().toISOString(),
-      }),
-    )
-  }
-
-  const handleClose = async () => {
-    await db.execute('UPDATE poll SET closed_at = ? WHERE id = ?', [new Date().toISOString(), poll.id])
-  }
+  const handleClose = () => closePoll(db, poll.id)
 
   return (
     <div className='mt-1 flex max-w-md flex-col gap-2 rounded-lg border border-zinc-200 p-3'>

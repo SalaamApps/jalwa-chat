@@ -1,4 +1,4 @@
-import { useQuery } from '@powersync/react'
+import useIsManagedAccount from '@jalwa/hooks/useIsManagedAccount'
 import { useForm } from 'react-hook-form'
 
 import request from '../../api/request.ts'
@@ -19,10 +19,7 @@ const ProfileForm = () => {
   })
   const { run, busy, error } = useAction()
   // A managed account's organisation sets its name, and the backend refuses a change from the account itself
-  const { data: managedRows } = useQuery<{ id: string }>(
-    'SELECT id FROM organisation_member WHERE user_id = ? AND managed = 1',
-    [me?.user.id ?? ''],
-  )
+  const isManaged = useIsManagedAccount(me?.user.id ?? '')
 
   const handleSave = handleSubmit(({ name, preferredName, title }) =>
     run(async () => {
@@ -34,7 +31,7 @@ const ProfileForm = () => {
     }),
   )
 
-  if (managedRows.length > 0) {
+  if (isManaged) {
     return (
       <div className='flex max-w-md flex-col gap-1'>
         <p>

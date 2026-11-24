@@ -1,4 +1,4 @@
-import { useQuery } from '@powersync/react'
+import usePendingInvites from '@jalwa/hooks/usePendingInvites'
 import { useForm } from 'react-hook-form'
 
 import request from '../api/request.ts'
@@ -12,13 +12,11 @@ import useAction from '../components/useAction.ts'
 import formatTime from '../data/formatTime.ts'
 import ProfileForm from './personal/ProfileForm.tsx'
 
-type InviteRow = { id: string; organisation_name: string; workspace_name: string; role: string; expires_at: string }
-
 type OrganisationForm = { name: string; handle: string; workspaceName: string }
 
 const Invites = () => {
   const { reloadMe } = useSession()
-  const { data: invites } = useQuery<InviteRow>('SELECT * FROM pending_invite ORDER BY expires_at')
+  const { invites } = usePendingInvites()
   const { run, busy, error } = useAction()
 
   const handleAccept = (inviteId: string) =>

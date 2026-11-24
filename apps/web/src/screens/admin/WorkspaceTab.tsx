@@ -1,5 +1,6 @@
+import useAdminWorkspace from '@jalwa/hooks/useAdminWorkspace'
+import useSupportInbox from '@jalwa/hooks/useSupportInbox'
 import can from '@jalwa/shared/permissions/can'
-import { useQuery } from '@powersync/react'
 import { useForm } from 'react-hook-form'
 
 import request from '../../api/request.ts'
@@ -11,18 +12,13 @@ import { Checkbox, Input } from '../../components/inputs.tsx'
 import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import formatTime from '../../data/formatTime.ts'
-import usePeopleNames from '../../data/usePeopleNames.ts'
+import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import { useNavigation } from '../NavigationContext.tsx'
 
-type ConversationRow = { room_id: string; user_id: string; last_message_at: string | null; waiting: number }
-
 const SupportInbox = () => {
-  const { workspace, go } = useNavigation()
+  const { me, workspace, go } = useNavigation()
   const { nameOf } = usePeopleNames(workspace.id)
-  const { data: conversations } = useQuery<ConversationRow>(
-    'SELECT room_id, user_id, last_message_at, waiting FROM support_conversation WHERE workspace_id = ? ORDER BY waiting DESC, last_message_at DESC',
-    [workspace.id],
-  )
+  const { data: conversations } = useSupportInbox({ userId: me.user.id, workspaceId: workspace.id })
 
   return (
     <Section
@@ -119,12 +115,8 @@ const QuietHours = () => {
 
 const AdminDevices = () => {
   const { me, workspace } = useNavigation()
-  const { data } = useQuery<{ holds_all: number }>(
-    'SELECT holds_all FROM admin_workspace WHERE workspace_id = ? AND user_id = ?',
-    [workspace.id, me.user.id],
-  )
+  const { holdsAll } = useAdminWorkspace({ userId: me.user.id, workspaceId: workspace.id })
   const { run, busy, error } = useAction()
-  const holdsAll = Boolean(data[0]?.holds_all ?? 1)
 
   return (
     <Section

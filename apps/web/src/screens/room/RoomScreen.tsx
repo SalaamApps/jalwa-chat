@@ -1,25 +1,23 @@
-import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
+import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
+import useMarkRead from '@jalwa/hooks/useMarkRead'
+import useMessage from '@jalwa/hooks/useMessage'
+import usePeopleNames from '@jalwa/hooks/usePeopleNames'
+import useRoomAndMembers from '@jalwa/hooks/useRoomAndMembers'
+import useRoomExtras, { type RoomExtras } from '@jalwa/hooks/useRoomExtras'
+import useRoomMessages from '@jalwa/hooks/useRoomMessages'
+import useThreadMessages from '@jalwa/hooks/useThreadMessages'
 import can from '@jalwa/shared/permissions/can'
 import { RoomEventType } from '@jalwa/shared/messages'
-import { RoomAudience, RoomKind, RoomPostPermission } from '@jalwa/shared/rooms'
-import { usePowerSync, useQuery } from '@powersync/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import Composer from './Composer.tsx'
 import MessageItem from './MessageItem.tsx'
-import { type MemberRow, type Panel, RoomContext, type RoomRow, useRoom } from './RoomContext.tsx'
+import { type Panel, RoomContext, useRoom } from './RoomContext.tsx'
 import RoomDetails from './RoomDetails.tsx'
-import useRoomExtras, { type MessageRow } from './useRoomExtras.ts'
 import request from '../../api/request.ts'
-import useRoomMessages from '@jalwa/hooks/useRoomMessages'
-import useThreadMessages from '@jalwa/hooks/useThreadMessages'
-import selectMessage from '@jalwa/client/queries/selectMessage'
-import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import Button from '../../components/Button.tsx'
 import formatTime from '../../data/formatTime.ts'
 import { useTyping } from '../../data/TypingContext.tsx'
-import upsert from '../../data/upsert.ts'
-import usePeopleNames from '../../data/usePeopleNames.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
 type Props = {
@@ -28,28 +26,7 @@ type Props = {
   messageId?: string
 }
 
-// Moves the person's read cursor for the room, or one thread, up to the newest message the device holds
-const useMarkRead = (roomId: string, threadId: string | null, messages: MessageRow[]) => {
-  const db = usePowerSync()
-  const { me } = useNavigation()
-  const cursorId = makeKeyedId('read_cursor', me.user.id, roomId, threadId ?? 'room')
-  const { data: cursors } = useQuery<{ read_seq: number }>('SELECT read_seq FROM read_cursor WHERE id = ?', [cursorId])
-  const newestSeq = Math.max(0, ...messages.map((message) => message.seq ?? 0))
-  const readSeq = cursors[0]?.read_seq ?? 0
-
-  useEffect(() => {
-    if (newestSeq <= readSeq) return
-    void db.writeTransaction((tx) =>
-      upsert(tx, 'read_cursor', cursorId, {
-        user_id: me.user.id,
-        room_id: roomId,
-        thread_id: threadId,
-        read_seq: newestSeq,
-        received_seq: newestSeq,
-      }),
-    )
-  }, [db, cursorId, me.user.id, roomId, threadId, newestSeq, readSeq])
-}
+const newestSeqOf = (messages: MessageRow[]) => Math.max(0, ...messages.map((message) => message.seq ?? 0))
 
 const ThreadPanel = ({
   rootId,
@@ -58,11 +35,11 @@ const ThreadPanel = ({
 }: {
   rootId: string
   threadUserId: string | null
-  extras: ReturnType<typeof useRoomExtras>
+  extras: RoomExtras
 }) => {
-  const { room, nameOf, setPanel } = useRoom()
+  const { room, userId, nameOf, setPanel } = useRoom()
   const { root, replies, isLoading, error } = useThreadMessages({ threadId: rootId, threadUserId })
-  useMarkRead(room.room_id, rootId, replies)
+  useMarkRead({ userId, roomId: room.room_id, threadId: rootId, newestSeq: newestSeqOf(replies) })
 
   return (
     <>
@@ -92,7 +69,7 @@ const ThreadPanel = ({
   )
 }
 
-const PinsPanel = ({ extras }: { extras: ReturnType<typeof useRoomExtras> }) => {
+const PinsPanel = ({ extras }: { extras: RoomExtras }) => {
   const { setPanel } = useRoom()
   const { pinned, isLoadingPins } = extras
 
@@ -128,30 +105,21 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
   const [quoting, setQuoting] = useState<MessageRow | null>(null)
   const listEnd = useRef<HTMLDivElement>(null)
   const { nameOf } = usePeopleNames(workspace.id)
-  const extras = useRoomExtras(roomId, me.user.id)
-
-  const { data: rooms } = useQuery<RoomRow>('SELECT * FROM user_room WHERE room_id = ?', [roomId])
-  // An admin's room list never holds a support conversation, so they open it from the inbox's row
-  const { data: supportRooms } = useQuery<Omit<RoomRow, 'name'> & { support_user_id: string }>(
-    `SELECT room_id, workspace_id, ? AS organisation_id, '${RoomKind.support}' AS kind, user_id AS support_user_id,
-       NULL AS description, '${RoomPostPermission.everyone}' AS post_permission, '${RoomAudience.selected}' AS audience,
-       0 AS allow_forwarding, NULL AS auto_delete_hours, NULL AS delete_at, 1 AS joined, NULL AS label_ids
-     FROM support_conversation WHERE room_id = ?`,
-    [workspace.organisation_id, roomId],
-  )
-  const { data: members } = useQuery<MemberRow>(
-    'SELECT user_id, name, title, role, runs_workspace, label_ids FROM room_member WHERE room_id = ? AND left_at IS NULL ORDER BY name',
-    [roomId],
-  )
+  const extras = useRoomExtras({ roomId, workspaceId: workspace.id, userId: me.user.id })
+  const {
+    room: roomRow,
+    supportUserId,
+    members,
+  } = useRoomAndMembers({
+    roomId,
+    organisationId: workspace.organisation_id,
+  })
   const { messages, events, hasOlder, loadOlder, isLoading, error } = useRoomMessages(roomId, { pageSize: 200 })
-  useMarkRead(roomId, null, messages)
+  useMarkRead({ userId: me.user.id, roomId, threadId: null, newestSeq: newestSeqOf(messages) })
 
-  const supportRoom = supportRooms[0]
   const room = useMemo(
-    () =>
-      rooms[0] ??
-      (supportRoom && { ...supportRoom, name: `${nameOf(supportRoom.support_user_id)} messaged the admins` }),
-    [rooms, supportRoom, nameOf],
+    () => (roomRow && supportUserId ? { ...roomRow, name: `${nameOf(supportUserId)} messaged the admins` } : roomRow),
+    [roomRow, supportUserId, nameOf],
   )
   const isJoined = room ? Boolean(room.joined) : undefined
 
@@ -174,10 +142,7 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
   }, [hasLinkedMessage, messageId])
   // A linked message of this room older than those shown brings in older pages until it is among them. One in a
   // thread, another room or not on the device never would, so it brings in nothing.
-  const db = useClientDatabase()
-  const { data: linkedRows } = useQuery(selectMessage(db, { messageId: messageId ?? '' }))
-  // useQuery keeps the last link's row while a new one loads
-  const linked = linkedRows.find((message) => message.id === messageId)
+  const { message: linked } = useMessage(messageId ?? null)
   const isLinkedHere = linked?.room_id === roomId && !linked.thread_id
   const isLinkedShown = messages.some((message) => message.id === messageId)
   useEffect(() => {

@@ -1,7 +1,13 @@
-import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
+import dismissWriteRejection from '@jalwa/client/writes/dismissWriteRejection'
+import setHidden from '@jalwa/client/writes/setHidden'
+import updatePreferences from '@jalwa/client/writes/updatePreferences'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import useHiddenPeople from '@jalwa/hooks/useHiddenPeople'
+import useLabels from '@jalwa/hooks/useLabels'
+import usePreferences from '@jalwa/hooks/usePreferences'
+import useWriteRejections from '@jalwa/hooks/useWriteRejections'
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
-import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
@@ -16,21 +22,9 @@ import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import formatTime from '../../data/formatTime.ts'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
-import upsert from '../../data/upsert.ts'
-import usePeopleNames from '../../data/usePeopleNames.ts'
+import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import { useNavigation } from '../NavigationContext.tsx'
 import ProfileForm from './ProfileForm.tsx'
-
-type PreferenceRow = {
-  default_notification_level: NotificationLevel | null
-  digest: DigestFrequency | null
-  quiet_hours_start: string | null
-  quiet_hours_end: string | null
-  language: string | null
-  quick_reactions: string | null
-  grouping_group_ids: string | null
-  chip_label_ids: string | null
-}
 
 type PreferenceForm = {
   defaultNotificationLevel: NotificationLevel
@@ -45,14 +39,11 @@ type PreferenceForm = {
 const DEVICE_ID_KEY = 'jalwa.device'
 
 const Preferences = () => {
-  const db = usePowerSync()
+  const db = useClientDatabase()
   const { me, workspace } = useNavigation()
-  const { data } = useQuery<PreferenceRow>('SELECT * FROM user_preference')
-  const { data: groups } = useQuery<{ id: string; name: string }>(
-    'SELECT id, name FROM label_group WHERE applies_to = ? AND archived_at IS NULL AND (workspace_id IS NULL OR workspace_id = ?) ORDER BY position',
-    [LabelAppliesTo.rooms, workspace.id],
-  )
-  const preference = data[0]
+  const { preferences: preference, groupingGroupIds } = usePreferences()
+  const { groups: labelGroups } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
+  const groups = labelGroups.filter((group) => group.applies_to === LabelAppliesTo.rooms && !group.archived_at)
   const { register, handleSubmit, formState } = useForm<PreferenceForm>({
     values: {
       defaultNotificationLevel: preference?.default_notification_level ?? NotificationLevel.all,
@@ -61,26 +52,21 @@ const Preferences = () => {
       quietHoursEnd: preference?.quiet_hours_end ?? '',
       language: preference?.language ?? '',
       quickReactions: parseJsonColumn<string[]>(preference?.quick_reactions ?? null, []).join(' '),
-      groupingGroupId: parseJsonColumn<string[]>(preference?.grouping_group_ids ?? null, [])[0] ?? '',
+      groupingGroupId: groupingGroupIds[0] ?? '',
     },
   })
 
-  const handleSave = handleSubmit((values) => {
-    const quickReactions = values.quickReactions.split(/\s+/).filter(Boolean)
-    return db.writeTransaction((tx) =>
-      upsert(tx, 'user_preference', makeKeyedId('user_preference', me.user.id), {
-        user_id: me.user.id,
-        default_notification_level: values.defaultNotificationLevel,
-        digest: values.digest,
-        quiet_hours_start: values.quietHoursStart || null,
-        quiet_hours_end: values.quietHoursEnd || null,
-        language: values.language || null,
-        quick_reactions: quickReactions.length > 0 ? JSON.stringify(quickReactions) : null,
-        grouping_group_ids: values.groupingGroupId ? JSON.stringify([values.groupingGroupId]) : null,
-        updated_at: new Date().toISOString(),
-      }),
-    )
-  })
+  const handleSave = handleSubmit((values) =>
+    updatePreferences(db, me.user.id, {
+      defaultNotificationLevel: values.defaultNotificationLevel,
+      digest: values.digest,
+      quietHoursStart: values.quietHoursStart || null,
+      quietHoursEnd: values.quietHoursEnd || null,
+      language: values.language || null,
+      quickReactions: values.quickReactions.split(/\s+/).filter(Boolean),
+      groupingGroupIds: values.groupingGroupId ? [values.groupingGroupId] : [],
+    }),
+  )
 
   return (
     <Section title='Preferences' description='They sync to your other devices.'>
@@ -218,12 +204,10 @@ const TestDevice = () => {
 }
 
 const HiddenPeople = () => {
-  const db = usePowerSync()
-  const { workspace } = useNavigation()
+  const db = useClientDatabase()
+  const { me, workspace } = useNavigation()
   const { nameOf } = usePeopleNames(workspace.id)
-  const { data: hidden } = useQuery<{ id: string; hidden_user_id: string }>(
-    'SELECT id, hidden_user_id FROM hidden_person',
-  )
+  const { hidden } = useHiddenPeople()
 
   return (
     <Section title='Hidden people' description='Their messages are folded away and do not notify you.'>
@@ -231,7 +215,12 @@ const HiddenPeople = () => {
       {hidden.map((row) => (
         <div key={row.id} className='flex items-center gap-3'>
           <span className='flex-1'>{nameOf(row.hidden_user_id)}</span>
-          <Button variant='ghost' onClick={() => void db.execute('DELETE FROM hidden_person WHERE id = ?', [row.id])}>
+          <Button
+            variant='ghost'
+            onClick={() =>
+              void setHidden(db, { userId: me.user.id, hiddenUserId: row.hidden_user_id, isHidden: false })
+            }
+          >
             Show again
           </Button>
         </div>
@@ -241,15 +230,8 @@ const HiddenPeople = () => {
 }
 
 const RefusedWrites = () => {
-  const db = usePowerSync()
-  const { data: rejections } = useQuery<{
-    id: string
-    table_name: string
-    operation: string
-    reason: string
-    content: string | null
-    created_at: string
-  }>('SELECT * FROM write_rejection ORDER BY created_at DESC')
+  const db = useClientDatabase()
+  const { rejections } = useWriteRejections()
 
   return (
     <Section title='Refused writes' description='Changes this account made that the backend refused, with why.'>
@@ -264,10 +246,7 @@ const RefusedWrites = () => {
               {formatTime(rejection.created_at)} {rejection.content}
             </p>
           </div>
-          <Button
-            variant='ghost'
-            onClick={() => void db.execute('DELETE FROM write_rejection WHERE id = ?', [rejection.id])}
-          >
+          <Button variant='ghost' onClick={() => void dismissWriteRejection(db, rejection.id)}>
             Dismiss
           </Button>
         </div>

@@ -1,17 +1,19 @@
-import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
-import { usePowerSync } from '@powersync/react'
+import reviewTask from '@jalwa/client/writes/reviewTask'
+import setTaskDone from '@jalwa/client/writes/setTaskDone'
+import updateTask from '@jalwa/client/writes/updateTask'
+import type { RoomTaskRow } from '@jalwa/client/queries/selectRoomTasks'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import type { RoomExtras } from '@jalwa/hooks/useRoomExtras'
 
 import { useRoom } from './RoomContext.tsx'
-import type { RoomExtras, TodoRow } from './useRoomExtras.ts'
 import { answerActionOf, isAnswered, taskStateOf } from '@jalwa/client/taskState'
 import Button from '../../components/Button.tsx'
 import { Input } from '../../components/inputs.tsx'
 import formatTime from '../../data/formatTime.ts'
-import upsert from '../../data/upsert.ts'
 
 type Props = {
-  todo: TodoRow
+  todo: RoomTaskRow
   extras: RoomExtras
 }
 
@@ -21,11 +23,11 @@ const VERDICT_LABELS: Record<TodoReviewVerdict, string> = {
 }
 
 const TaskCard = ({ todo, extras }: Props) => {
-  const db = usePowerSync()
-  const { room, userId, nameOf, canInRoom, setPanel } = useRoom()
-  const recipients = extras.recipientsByTodo.get(todo.id) ?? []
-  const responses = extras.responsesByTodo.get(todo.id) ?? []
-  const reviews = extras.reviewsByTodo.get(todo.id) ?? []
+  const db = useClientDatabase()
+  const { userId, nameOf, canInRoom, setPanel } = useRoom()
+  const recipients = extras.recipientsByTask.get(todo.id) ?? []
+  const responses = extras.responsesByTask.get(todo.id) ?? []
+  const reviews = extras.reviewsByTask.get(todo.id) ?? []
   const isSender = todo.sender_user_id === userId
   const canReview = isSender || canInRoom('todo.review_any')
   const isClosed = Boolean(todo.closed_at)
@@ -50,46 +52,15 @@ const TaskCard = ({ todo, extras }: Props) => {
     return `${needsHandIn ? 'Handed in' : 'Done'} ${formatTime(responseOf(personId)?.submitted_at ?? '')}`
   }
 
-  const handleDone = async (personId: string, isDone: boolean) => {
-    const id = makeKeyedId('todo_response', todo.id, personId)
-    if (isDone) {
-      await db.execute('DELETE FROM todo_response WHERE id = ?', [id])
-      return
-    }
-    await db.writeTransaction((tx) =>
-      upsert(tx, 'todo_response', id, {
-        todo_id: todo.id,
-        room_id: room.room_id,
-        workspace_id: room.workspace_id,
-        thread_user_id: personId,
-        todo_sender_id: todo.sender_user_id,
-        responded_by_user_id: userId,
-        submitted_at: new Date().toISOString(),
-      }),
-    )
-  }
+  const handleDone = (personId: string, isDone: boolean) => setTaskDone(db, { todo, personId, userId, isDone })
 
   const handleReview = (personId: string, verdict: TodoReviewVerdict) =>
-    db.writeTransaction((tx) =>
-      upsert(tx, 'todo_review', makeKeyedId('todo_review', todo.id, personId), {
-        todo_id: todo.id,
-        room_id: room.room_id,
-        workspace_id: room.workspace_id,
-        thread_user_id: personId,
-        todo_sender_id: todo.sender_user_id,
-        reviewed_by_user_id: userId,
-        verdict,
-        reviewed_at: new Date().toISOString(),
-      }),
-    )
+    reviewTask(db, { todo, personId, userId, verdict })
 
-  const handleDueChange = async (value: string) => {
-    await db.execute('UPDATE todo SET due_at = ? WHERE id = ?', [value ? new Date(value).toISOString() : null, todo.id])
-  }
+  const handleDueChange = (value: string) =>
+    updateTask(db, todo.id, { dueAt: value ? new Date(value).toISOString() : null })
 
-  const handleClose = async () => {
-    await db.execute('UPDATE todo SET closed_at = ? WHERE id = ?', [new Date().toISOString(), todo.id])
-  }
+  const handleClose = () => updateTask(db, todo.id, { isClosed: true })
 
   return (
     <div className='mt-1 flex max-w-md flex-col gap-2 rounded-lg border border-zinc-200 p-3'>
@@ -119,7 +90,7 @@ const TaskCard = ({ todo, extras }: Props) => {
             {!isClosed && (action === 'mark_done' || action === 'mark_not_done') && (
               <Button
                 variant={action === 'mark_done' ? 'primary' : 'secondary'}
-                onClick={() => void handleDone(personId, action === 'mark_not_done')}
+                onClick={() => void handleDone(personId, action === 'mark_done')}
               >
                 {action === 'mark_done' ? 'Mark done' : 'Mark not done'}
               </Button>

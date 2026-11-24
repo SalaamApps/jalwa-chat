@@ -1,3 +1,5 @@
+import { RoomKind } from '@jalwa/shared/rooms'
+import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
 import { useState } from 'react'
 
 import request from '../../api/request.ts'
@@ -7,8 +9,7 @@ import { Select } from '../../components/inputs.tsx'
 import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import formatTime from '../../data/formatTime.ts'
-import usePeopleNames from '../../data/usePeopleNames.ts'
-import useWorkspaceOptions from '../../data/useWorkspaceOptions.ts'
+import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import { useNavigation } from '../NavigationContext.tsx'
 import MessageContent from '../room/MessageContent.tsx'
 
@@ -25,7 +26,7 @@ type ArchiveEntry = {
 
 const ArchiveTab = () => {
   const { workspace } = useNavigation()
-  const { rooms } = useWorkspaceOptions(workspace)
+  const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
   const { nameOf } = usePeopleNames(workspace.id)
   const [roomId, setRoomId] = useState('')
   const [entries, setEntries] = useState<ArchiveEntry[] | null>(null)

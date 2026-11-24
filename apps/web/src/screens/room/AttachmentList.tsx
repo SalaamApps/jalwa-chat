@@ -1,6 +1,7 @@
+import { AttachmentKind } from '@jalwa/shared/messages'
 import { useEffect, useState } from 'react'
 
-import type { AttachmentRow } from './useRoomExtras.ts'
+import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import request from '../../api/request.ts'
 
 type Props = {
@@ -49,10 +50,10 @@ const MediaPreview = ({ attachment }: { attachment: AttachmentRow }) => {
 
   if (hasFailed) return <FileButton attachment={attachment} />
   if (!url) return <div className='size-32 rounded-md bg-zinc-100' />
-  if (attachment.kind === 'audio') {
+  if (attachment.kind === AttachmentKind.audio) {
     return <audio controls src={url} aria-label={attachment.name} onError={handleError} />
   }
-  if (attachment.kind === 'video') {
+  if (attachment.kind === AttachmentKind.video) {
     return (
       <video
         controls

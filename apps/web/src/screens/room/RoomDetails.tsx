@@ -1,10 +1,12 @@
-import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
-import { LabelAppliesTo } from '@jalwa/shared/labels'
+import updateRoomPreference, { type UpdateRoomPreferencePayload } from '@jalwa/client/writes/updateRoomPreference'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import useLabels from '@jalwa/hooks/useLabels'
+import useReadReceipts from '@jalwa/hooks/useReadReceipts'
+import useRoomPreference from '@jalwa/hooks/useRoomPreference'
 import { NotificationLevel } from '@jalwa/shared/preferences'
 import { RoomRole } from '@jalwa/shared/roles'
 import { RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
-import { usePowerSync, useQuery } from '@powersync/react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { useRoom } from './RoomContext.tsx'
@@ -18,19 +20,8 @@ import useAction from '../../components/useAction.ts'
 import formatTime from '../../data/formatTime.ts'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import toLocalInput from '../../data/toLocalInput.ts'
-import upsert from '../../data/upsert.ts'
-import usePeopleNames from '../../data/usePeopleNames.ts'
+import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import { useNavigation } from '../NavigationContext.tsx'
-
-type PreferenceRow = {
-  pinned: number | null
-  hidden: number | null
-  marked_unread: number | null
-  notification_level: NotificationLevel | null
-  muted_until: string | null
-}
-
-type LabelRow = { id: string; name: string; applies_to: LabelAppliesTo }
 
 type MemberSource = {
   user_id: string
@@ -52,23 +43,14 @@ type RoomForm = {
 const HOUR_MS = 60 * 60 * 1000
 
 const YourSettings = () => {
-  const db = usePowerSync()
+  const db = useClientDatabase()
   const { go } = useNavigation()
   const { room, userId, canInRoom } = useRoom()
-  const id = makeKeyedId('room_preference', userId, room.room_id)
-  const { data } = useQuery<PreferenceRow>('SELECT * FROM room_preference WHERE id = ?', [id])
+  const { preference } = useRoomPreference({ userId, roomId: room.room_id })
   const { run, busy, error } = useAction()
-  const preference = data[0]
 
-  const write = (changes: Partial<Record<keyof PreferenceRow, string | number | null>>) =>
-    db.writeTransaction((tx) =>
-      upsert(tx, 'room_preference', id, {
-        user_id: userId,
-        room_id: room.room_id,
-        ...changes,
-        updated_at: new Date().toISOString(),
-      }),
-    )
+  const write = (payload: UpdateRoomPreferencePayload) =>
+    updateRoomPreference(db, { userId, roomId: room.room_id }, payload)
 
   const handleLeave = () =>
     run(async () => {
@@ -83,22 +65,27 @@ const YourSettings = () => {
       <Checkbox
         label='Pin to the top of your list'
         checked={Boolean(preference?.pinned)}
-        onChange={(event) => void write({ pinned: event.target.checked ? 1 : 0 })}
+        onChange={(event) => void write({ isPinned: event.target.checked })}
       />
       <Checkbox
         label='Hide from your list'
         checked={Boolean(preference?.hidden)}
-        onChange={(event) => void write({ hidden: event.target.checked ? 1 : 0 })}
+        onChange={(event) => void write({ isHidden: event.target.checked })}
       />
       <Checkbox
         label='Mark as unread'
         checked={Boolean(preference?.marked_unread)}
-        onChange={(event) => void write({ marked_unread: event.target.checked ? 1 : 0 })}
+        onChange={(event) => void write({ isMarkedUnread: event.target.checked })}
       />
       <Field label='Notifications'>
         <Select
           value={preference?.notification_level ?? ''}
-          onChange={(event) => void write({ notification_level: event.target.value || null })}
+          onChange={(event) =>
+            void write({
+              notificationLevel:
+                Object.values(NotificationLevel).find((level: string) => level === event.target.value) ?? null,
+            })
+          }
         >
           <option value=''>Your default</option>
           <option value={NotificationLevel.all}>Every message</option>
@@ -110,14 +97,14 @@ const YourSettings = () => {
         {isMuted ? (
           <>
             <span className='text-zinc-600'>Muted until {formatTime(preference?.muted_until ?? null)}.</span>
-            <Button onClick={() => void write({ muted_until: null })}>Unmute</Button>
+            <Button onClick={() => void write({ mutedUntil: null })}>Unmute</Button>
           </>
         ) : (
           <>
-            <Button onClick={() => void write({ muted_until: new Date(Date.now() + HOUR_MS).toISOString() })}>
+            <Button onClick={() => void write({ mutedUntil: new Date(Date.now() + HOUR_MS).toISOString() })}>
               Mute for an hour
             </Button>
-            <Button onClick={() => void write({ muted_until: new Date(Date.now() + 24 * HOUR_MS).toISOString() })}>
+            <Button onClick={() => void write({ mutedUntil: new Date(Date.now() + 24 * HOUR_MS).toISOString() })}>
               Mute for a day
             </Button>
           </>
@@ -287,10 +274,10 @@ const Members = () => {
 
 const Labels = () => {
   const { room } = useRoom()
-  const { data: labels } = useQuery<LabelRow>(
-    'SELECT id, name, applies_to FROM label WHERE organisation_id = ? AND archived_at IS NULL AND (workspace_id IS NULL OR workspace_id = ?) ORDER BY name',
-    [room.organisation_id, room.workspace_id],
-  )
+  const { roomLabels, peopleLabels } = useLabels({
+    organisationId: room.organisation_id,
+    workspaceId: room.workspace_id,
+  })
   const [history, setHistory] = useState<string>(RoomHistory.full)
   const { run, error } = useAction()
   const roomLabelIds = parseJsonColumn<string[]>(room.label_ids, [])
@@ -306,21 +293,17 @@ const Labels = () => {
   const handleRemovePersonLabel = (labelId: string) =>
     run(() => request(`/rooms/${room.room_id}/person-labels/${labelId}`, { method: 'DELETE' }))
 
-  const peopleLabels = labels.filter((label) => label.applies_to === LabelAppliesTo.people)
-
   return (
     <Section title='Labels' description='Room labels sort the room. People labels bring everyone with the label in.'>
       <div className='flex flex-wrap gap-x-4 gap-y-1'>
-        {labels
-          .filter((label) => label.applies_to === LabelAppliesTo.rooms)
-          .map((label) => (
-            <Checkbox
-              key={label.id}
-              label={label.name}
-              checked={roomLabelIds.includes(label.id)}
-              onChange={() => void handleToggleRoomLabel(label.id)}
-            />
-          ))}
+        {roomLabels.map((label) => (
+          <Checkbox
+            key={label.id}
+            label={label.name}
+            checked={roomLabelIds.includes(label.id)}
+            onChange={() => void handleToggleRoomLabel(label.id)}
+          />
+        ))}
       </div>
       {peopleLabels.length > 0 && (
         <div className='flex flex-col gap-2'>
@@ -389,27 +372,8 @@ const MemberSources = () => {
 
 // How far each member has read. The device subscribes to the room's receipts only while this shows.
 const Receipts = () => {
-  const db = usePowerSync()
   const { room, nameOf } = useRoom()
-  const { data: receipts } = useQuery<{ user_id: string; read_seq: number }>(
-    'SELECT user_id, read_seq FROM room_receipt WHERE room_id = ? ORDER BY read_seq DESC',
-    [room.room_id],
-  )
-  const { data: newest } = useQuery<{ seq: number | null }>(
-    'SELECT max(seq) AS seq FROM message WHERE room_id = ? AND thread_id IS NULL',
-    [room.room_id],
-  )
-
-  useEffect(() => {
-    const subscription = db.syncStream('room_receipts', { room_id: room.room_id }).subscribe()
-    return () => {
-      void subscription.then((active) => {
-        active.unsubscribe()
-      })
-    }
-  }, [db, room.room_id])
-
-  const newestSeq = newest[0]?.seq ?? 0
+  const { receipts, newestSeq } = useReadReceipts(room.room_id)
 
   return (
     <Section title='Read receipts' description='Who has read up to the newest message.'>

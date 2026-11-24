@@ -1,4 +1,8 @@
-import { usePowerSync, useQuery } from '@powersync/react'
+import type { ScheduledMessageRow } from '@jalwa/client/queries/selectScheduledMessages'
+import deleteScheduledMessage from '@jalwa/client/writes/deleteScheduledMessage'
+import updateScheduledMessage from '@jalwa/client/writes/updateScheduledMessage'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import useScheduledMessages from '@jalwa/hooks/useScheduledMessages'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
@@ -8,25 +12,17 @@ import ScreenHeader from '../../components/ScreenHeader.tsx'
 import formatTime from '../../data/formatTime.ts'
 import toLocalInput from '../../data/toLocalInput.ts'
 
-type ScheduledRow = { id: string; room_id: string; content: string; send_at: string; room_name: string | null }
-
-const ScheduledItem = ({ row }: { row: ScheduledRow }) => {
-  const db = usePowerSync()
+const ScheduledItem = ({ row }: { row: ScheduledMessageRow }) => {
+  const db = useClientDatabase()
   const [editing, setEditing] = useState(false)
   const { register, handleSubmit } = useForm({ values: { content: row.content, sendAt: toLocalInput(row.send_at) } })
 
   const handleSave = handleSubmit(async ({ content, sendAt }) => {
-    await db.execute('UPDATE scheduled_message SET content = ?, send_at = ? WHERE id = ?', [
-      content,
-      new Date(sendAt).toISOString(),
-      row.id,
-    ])
+    await updateScheduledMessage(db, row.id, { content, sendAt: new Date(sendAt).toISOString() })
     setEditing(false)
   })
 
-  const handleCancel = async () => {
-    await db.execute('DELETE FROM scheduled_message WHERE id = ?', [row.id])
-  }
+  const handleCancel = () => deleteScheduledMessage(db, row.id)
 
   if (editing) {
     return (
@@ -54,7 +50,7 @@ const ScheduledItem = ({ row }: { row: ScheduledRow }) => {
     <article className='flex items-start gap-4 border-b border-zinc-200 py-3'>
       <div className='min-w-0 flex-1'>
         <p className='text-xs text-zinc-600'>
-          {row.room_name}, sends {formatTime(row.send_at)}
+          {row.room_name ?? 'A room no longer on this device'}, sends {formatTime(row.send_at)}
         </p>
         <p className='whitespace-pre-wrap'>{row.content}</p>
       </div>
@@ -74,10 +70,7 @@ const ScheduledItem = ({ row }: { row: ScheduledRow }) => {
 }
 
 const ScheduledScreen = () => {
-  const { data: scheduled } = useQuery<ScheduledRow>(
-    `SELECT scheduled_message.*, user_room.name AS room_name FROM scheduled_message
-     LEFT JOIN user_room ON user_room.room_id = scheduled_message.room_id ORDER BY send_at`,
-  )
+  const { scheduled, isLoading, error } = useScheduledMessages()
 
   return (
     <>
@@ -86,7 +79,8 @@ const ScheduledScreen = () => {
         description='Messages that send themselves later. The backend sends each one when it is due.'
       />
       <div className='flex-1 overflow-y-auto px-6 py-2'>
-        {scheduled.length === 0 && (
+        {error && <p className='py-4 text-red-700'>Your scheduled messages could not be read: {error.message}</p>}
+        {!isLoading && scheduled.length === 0 && (
           <p className='py-4 text-zinc-600'>Nothing scheduled. Pick Schedule in a room’s composer.</p>
         )}
         {scheduled.map((row) => (

@@ -1,3 +1,6 @@
+import { RoomKind } from '@jalwa/shared/rooms'
+import useLabels from '@jalwa/hooks/useLabels'
+import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomHistory } from '@jalwa/shared/rooms'
 import { useForm } from 'react-hook-form'
@@ -12,7 +15,6 @@ import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import useRequest from '../../components/useRequest.ts'
 import formatTime from '../../data/formatTime.ts'
-import useWorkspaceOptions from '../../data/useWorkspaceOptions.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
 type Invite = {
@@ -35,7 +37,8 @@ type InviteForm = {
 
 const InvitesTab = () => {
   const { workspace } = useNavigation()
-  const { rooms, peopleLabels } = useWorkspaceOptions(workspace)
+  const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
+  const { peopleLabels } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const { data, error: loadError, reload } = useRequest<{ invites: Invite[] }>(`/workspaces/${workspace.id}/invites`)
   const { register, handleSubmit, reset } = useForm<InviteForm>({
     defaultValues: { role: WorkspaceRole.member, roomIds: [], labelIds: [], roomHistory: RoomHistory.full },

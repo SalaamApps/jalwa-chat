@@ -5,7 +5,7 @@ import Button from '../../components/Button.tsx'
 import ScreenHeader from '../../components/ScreenHeader.tsx'
 import Section from '../../components/Section.tsx'
 import formatTime from '../../data/formatTime.ts'
-import usePeopleNames from '../../data/usePeopleNames.ts'
+import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import { useNavigation } from '../NavigationContext.tsx'
 
 // Who it asks: the person signed in, or a linked account they look after. Only on tasks asked of them.
