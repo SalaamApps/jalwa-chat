@@ -10,6 +10,7 @@ The repository uses npm workspaces.
 | Folder            | What it holds                                                                     |
 | ----------------- | --------------------------------------------------------------------------------- |
 | `apps/backend`    | The Hono server, its migrations, background jobs and tests.                       |
+| `apps/mobile`     | The Expo app for iPhone and Android. See [Mobile app](mobile/overview.md).        |
 | `packages/shared` | Code the backend and the app both import: permissions, limits and upload schemas. |
 | `powersync`       | PowerSync's service config and sync streams, made with the PowerSync CLI.         |
 | `docs`            | This documentation.                                                               |
