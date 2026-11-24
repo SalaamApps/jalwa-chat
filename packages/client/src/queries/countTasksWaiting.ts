@@ -7,7 +7,7 @@ const countTasksWaiting = (db: Kysely<Database>, { userId, workspaceId }: { user
   db
     .selectFrom('todo_recipient')
     .innerJoin('todo', 'todo.id', 'todo_recipient.todo_id')
-    .select(({ fn }) => fn.countAll<number>().as('count'))
+    .select((eb) => [eb.fn.countAll<number>().as('count'), eb.val(workspaceId).as('workspace_id')])
     .where('todo_recipient.user_id', '=', userId)
     .where('todo.workspace_id', '=', workspaceId)
     .where('todo.closed_at', 'is', null)

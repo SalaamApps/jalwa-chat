@@ -16,10 +16,17 @@ const useRoomGrouping = ({ userId, organisationId, workspaceId }: UseRoomGroupin
   const db = useClientDatabase()
   const { data: grouping } = useQuery(selectRoomGrouping(db, { userId, workspaceId }))
   const { data: labels } = useQuery(selectLabels(db, { organisationId, workspaceId }))
-  const groupId = parseJsonColumn<string[]>(grouping[0]?.grouping_group_ids ?? null, [])[0]
+  // useQuery keeps the last workspace's rows while the new queries run
+  const row = grouping.find(($row) => $row.workspace_id === workspaceId)
+  const groupId = parseJsonColumn<string[]>(row?.grouping_group_ids ?? null, [])[0]
   return useMemo(
-    () => (groupId ? labels.filter((label) => label.group_id === groupId && !label.archived_at) : []),
-    [groupId, labels],
+    () =>
+      groupId
+        ? labels.filter(
+            (label) => label.group_id === groupId && label.organisation_id === organisationId && !label.archived_at,
+          )
+        : [],
+    [groupId, labels, organisationId],
   )
 }
 

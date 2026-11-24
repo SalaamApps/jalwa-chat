@@ -14,7 +14,7 @@ type SelectWorkspaceRooms = {
 const selectWorkspaceRooms = (db: Kysely<Database>, { workspaceId, kind, isJoined }: SelectWorkspaceRooms) =>
   db
     .selectFrom('user_room')
-    .select(['room_id', 'name', 'kind', 'joined'])
+    .select(['room_id', 'workspace_id', 'name', 'kind', 'joined'])
     .where('workspace_id', '=', workspaceId)
     .$if(kind !== undefined, (query) => query.where('kind', '=', kind ?? null))
     .$if(isJoined === true, (query) => query.where('joined', '=', 1))

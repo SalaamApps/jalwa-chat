@@ -13,9 +13,11 @@ const usePeopleNames = (workspaceId: string) => {
   const { data } = useQuery(selectPeopleNames(db, { workspaceId }))
 
   return useMemo(() => {
-    const namesById = new Map(data.map((row) => [row.user_id, row.name ?? 'Someone']))
+    // useQuery keeps the last workspace's rows while the new query runs
+    const rows = data.filter((row) => row.workspace_id === workspaceId)
+    const namesById = new Map(rows.map((row) => [row.user_id, row.name ?? 'Someone']))
     return { namesById, nameOf: (userId: string | null) => (userId && namesById.get(userId)) || 'Someone' }
-  }, [data])
+  }, [data, workspaceId])
 }
 
 export default usePeopleNames

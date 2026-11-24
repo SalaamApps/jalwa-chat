@@ -6,9 +6,9 @@ import type { Database } from '../schema.ts'
 const selectPeopleNames = (db: Kysely<Database>, { workspaceId }: { workspaceId: string }) =>
   db
     .selectFrom('room_member')
-    .select(({ fn }) => ['user_id', fn.max('name').as('name')])
+    .select((eb) => ['user_id', 'workspace_id', eb.fn.max('name').as('name')])
     .where('workspace_id', '=', workspaceId)
-    .groupBy('user_id')
+    .groupBy(['user_id', 'workspace_id'])
     .$narrowType<{ user_id: NotNull }>()
 
 export default selectPeopleNames

@@ -29,6 +29,7 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
       )
       .select([
         'user_room.room_id',
+        'user_room.workspace_id',
         'user_room.kind',
         'user_room.name',
         'user_room.joined',

@@ -17,16 +17,29 @@ const useLabels = ({ organisationId, workspaceId }: UseLabels) => {
   const labelQuery = useQuery(selectLabels(db, { organisationId, workspaceId }))
   const groupQuery = useQuery(selectLabelGroups(db, { organisationId, workspaceId }))
   return useMemo(() => {
-    const active = labelQuery.data.filter((label) => !label.archived_at)
+    // useQuery keeps the last workspace's rows while the new queries run
+    const isHere = (row: { organisation_id: string | null; workspace_id: string | null }) =>
+      row.organisation_id === organisationId && (row.workspace_id === null || row.workspace_id === workspaceId)
+    const labels = labelQuery.data.filter(isHere)
+    const active = labels.filter((label) => !label.archived_at)
     return {
-      labels: labelQuery.data,
-      groups: groupQuery.data,
+      labels,
+      groups: groupQuery.data.filter(isHere),
       peopleLabels: active.filter((label) => label.applies_to === LabelAppliesTo.people),
       roomLabels: active.filter((label) => label.applies_to === LabelAppliesTo.rooms),
       isLoading: labelQuery.isLoading || groupQuery.isLoading,
       error: labelQuery.error ?? groupQuery.error,
     }
-  }, [labelQuery.data, labelQuery.isLoading, labelQuery.error, groupQuery.data, groupQuery.isLoading, groupQuery.error])
+  }, [
+    organisationId,
+    workspaceId,
+    labelQuery.data,
+    labelQuery.isLoading,
+    labelQuery.error,
+    groupQuery.data,
+    groupQuery.isLoading,
+    groupQuery.error,
+  ])
 }
 
 export default useLabels

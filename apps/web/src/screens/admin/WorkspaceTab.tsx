@@ -32,6 +32,7 @@ const SupportInbox = () => {
             {nameOf(conversation.user_id)}
             <span className='text-xs text-zinc-600'>
               {conversation.waiting ? ', waiting' : ''}
+              {conversation.unread > 0 && `, ${conversation.unread} unread`}
               {conversation.last_message_at && `, last message ${formatTime(conversation.last_message_at)}`}
             </span>
           </span>

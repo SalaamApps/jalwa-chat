@@ -6,7 +6,7 @@ import type { Database } from '../schema.ts'
 const selectLinkedAccounts = (db: Kysely<Database>, { userId, workspaceId }: { userId: string; workspaceId: string }) =>
   db
     .selectFrom('workspace_member')
-    .select('user_id')
+    .select(['user_id', 'workspace_id'])
     .where('linked_to_user_id', '=', userId)
     .where('workspace_id', '=', workspaceId)
     .$narrowType<{ user_id: NotNull }>()

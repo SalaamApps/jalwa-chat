@@ -1,6 +1,7 @@
 import selectWorkspaceRooms from '@jalwa/client/queries/selectWorkspaceRooms'
 import type { RoomKind } from '@jalwa/shared/rooms'
 import { useQuery } from '@powersync/react'
+import { useMemo } from 'react'
 
 import useClientDatabase from './useClientDatabase.ts'
 
@@ -10,7 +11,9 @@ type UseWorkspaceRooms = { workspaceId: string; kind?: RoomKind; isJoined?: bool
 const useWorkspaceRooms = ({ workspaceId, kind, isJoined }: UseWorkspaceRooms) => {
   const db = useClientDatabase()
   const { data, isLoading, error } = useQuery(selectWorkspaceRooms(db, { workspaceId, kind, isJoined }))
-  return { rooms: data, isLoading, error }
+  // useQuery keeps the last workspace's rows while the new query runs
+  const rooms = useMemo(() => data.filter((room) => room.workspace_id === workspaceId), [data, workspaceId])
+  return { rooms, isLoading, error }
 }
 
 export default useWorkspaceRooms

@@ -62,7 +62,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
       threadCountsByRoot: groupBy(threadCounts, (row) => row.thread_id),
       hiddenUserIds,
       // The accounts the person looks after, whom they act for on tasks
-      linkedUserIds: linked.map((row) => row.user_id),
+      linkedUserIds: linked.filter((row) => row.workspace_id === workspaceId).map((row) => row.user_id),
       quickReactions,
     }),
     [
@@ -81,6 +81,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
       threadCounts,
       hiddenUserIds,
       linked,
+      workspaceId,
       quickReactions,
     ],
   )

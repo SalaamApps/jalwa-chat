@@ -12,6 +12,7 @@ const selectRoomGrouping = (db: Kysely<Database>, { userId, workspaceId }: Selec
   db
     .selectFrom('workspace_member')
     .leftJoin('user_preference', (join) => join.on(sql.lit(true)))
+    .select('workspace_member.workspace_id')
     .select((eb) =>
       eb.fn
         .coalesce(eb.ref('user_preference.grouping_group_ids'), eb.ref('workspace_member.default_grouping'))

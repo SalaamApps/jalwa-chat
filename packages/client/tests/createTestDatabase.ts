@@ -8,14 +8,29 @@ import { type Compilable, Kysely, SqliteDialect } from 'kysely'
 import schema, { type Database } from '../src/schema.ts'
 
 /**
- * A SQLite database with a table for each in the client schema, standing in for PowerSync's views, which queries read
+ * A SQLite database with a view for each table in the client schema, standing in for PowerSync's, which queries read
  * and writes change the same way. Kysely runs on it as PowerSync's Kysely driver runs on a device.
  */
 const createTestDatabase = () => {
   const sqlite = new DatabaseSync(':memory:')
+  // Like PowerSync's, each table is a view over a table that holds its rows, written through INSTEAD OF triggers, so
+  // a write a view refuses, such as ON CONFLICT, fails here as it would on a device
   for (const table of schema.tables) {
-    const columns = table.columns.map((column) => `${column.name} ${column.type}`)
-    sqlite.exec(`CREATE TABLE ${table.name} (id TEXT PRIMARY KEY, ${columns.join(', ')})`)
+    const names = table.columns.map((column) => column.name)
+    const store = `store_${table.name}`
+    sqlite.exec(`
+      CREATE TABLE ${store} (id TEXT PRIMARY KEY, ${table.columns.map((column) => `${column.name} ${column.type}`).join(', ')});
+      CREATE VIEW ${table.name} AS SELECT id, ${names.join(', ')} FROM ${store};
+      CREATE TRIGGER ${table.name}_insert INSTEAD OF INSERT ON ${table.name} BEGIN
+        INSERT INTO ${store} (id, ${names.join(', ')}) VALUES (NEW.id, ${names.map((name) => `NEW.${name}`).join(', ')});
+      END;
+      CREATE TRIGGER ${table.name}_update INSTEAD OF UPDATE ON ${table.name} BEGIN
+        UPDATE ${store} SET ${names.map((name) => `${name} = NEW.${name}`).join(', ')} WHERE id = OLD.id;
+      END;
+      CREATE TRIGGER ${table.name}_delete INSTEAD OF DELETE ON ${table.name} BEGIN
+        DELETE FROM ${store} WHERE id = OLD.id;
+      END;
+    `)
   }
 
   // Node's SQLite in the shape Kysely's SQLite dialect expects, which is better-sqlite3's

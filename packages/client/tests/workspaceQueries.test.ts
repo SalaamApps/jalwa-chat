@@ -28,7 +28,9 @@ describe('countTasksWaiting', () => {
     task('north', { closed_at: '2026-11-20T10:00:00.000Z' })
     task('south')
 
-    expect(await countTasksWaiting(db, { userId: ME, workspaceId: 'north' }).execute()).toEqual([{ count: 1 }])
+    expect(await countTasksWaiting(db, { userId: ME, workspaceId: 'north' }).execute()).toEqual([
+      { count: 1, workspace_id: 'north' },
+    ])
   })
 })
 
@@ -38,9 +40,9 @@ describe('selectRoomGrouping', () => {
     insert('workspace_member', { workspace_id: 'north', user_id: ME, default_grouping: '["years"]' })
     const grouping = () => selectRoomGrouping(db, { userId: ME, workspaceId: 'north' }).execute()
 
-    expect(await grouping()).toEqual([{ grouping_group_ids: '["years"]' }])
+    expect(await grouping()).toEqual([{ workspace_id: 'north', grouping_group_ids: '["years"]' }])
     insert('user_preference', { user_id: ME, grouping_group_ids: '["clubs"]' })
-    expect(await grouping()).toEqual([{ grouping_group_ids: '["clubs"]' }])
+    expect(await grouping()).toEqual([{ workspace_id: 'north', grouping_group_ids: '["clubs"]' }])
   })
 })
 
@@ -91,7 +93,7 @@ describe('selectReadReceipts, selectThreadCounts and selectPeopleNames', () => {
       { thread_id: root, thread_user_id: null, replies: 1 },
     ])
     expect(await selectPeopleNames(db, { workspaceId: 'north' }).execute()).toEqual([
-      { user_id: 'sam', name: 'Sam Lee' },
+      { user_id: 'sam', workspace_id: 'north', name: 'Sam Lee' },
     ])
   })
 })

@@ -15,13 +15,13 @@ type SetReaction = {
 
 // Sets the person's one reaction to a message, replacing any other, or takes it away
 const setReaction = async (db: Kysely<Database>, { messageId, roomId, workspaceId, userId, emoji }: SetReaction) => {
-  const id = makeKeyedId('message_reaction', messageId, userId)
   if (!emoji) {
-    await db.deleteFrom('message_reaction').where('id', '=', id).execute()
+    // By what the row is rather than its id, so a row with any id goes
+    await db.deleteFrom('message_reaction').where('message_id', '=', messageId).where('user_id', '=', userId).execute()
     return
   }
   await db.transaction().execute((trx) =>
-    upsert(trx, 'message_reaction', id, {
+    upsert(trx, 'message_reaction', makeKeyedId('message_reaction', messageId, userId), {
       message_id: messageId,
       room_id: roomId,
       workspace_id: workspaceId,

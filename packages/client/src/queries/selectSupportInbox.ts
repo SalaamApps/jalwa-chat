@@ -12,6 +12,7 @@ const selectSupportInbox = (db: Kysely<Database>, { userId, workspaceId }: { use
     .selectFrom('support_conversation')
     .select([
       'room_id',
+      'workspace_id',
       'user_id',
       'waiting',
       'last_message_at',

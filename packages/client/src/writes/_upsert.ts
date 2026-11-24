@@ -1,4 +1,4 @@
-import type { Insertable, Kysely } from 'kysely'
+import type { Insertable, Kysely, Transaction } from 'kysely'
 
 import type { Database } from '../schema.ts'
 
@@ -6,10 +6,10 @@ type Loose = Kysely<Record<string, { id: string } & Record<string, unknown>>>
 
 /**
  * Writes a keyed row on the device: an update when the row exists, an insert when it does not. PowerSync's tables
- * are views, which take no INSERT OR REPLACE or ON CONFLICT. Call it inside a transaction, so the two steps hold.
+ * are views, which take no INSERT OR REPLACE or ON CONFLICT. It runs in a transaction, so the two steps hold.
  */
 const upsert = async <Table extends keyof Database>(
-  db: Kysely<Database>,
+  db: Transaction<Database>,
   table: Table,
   id: string,
   values: Omit<Insertable<Database[Table]>, 'id'>,

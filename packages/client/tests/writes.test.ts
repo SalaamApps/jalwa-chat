@@ -2,11 +2,24 @@ import { AttachmentKind } from '@jalwa/shared/messages'
 import { NotificationLevel } from '@jalwa/shared/preferences'
 import { describe, expect, it } from 'vitest'
 
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
+import { DigestFrequency } from '@jalwa/shared/preferences'
+import { TodoReviewVerdict } from '@jalwa/shared/todos'
+
 import castVote from '../src/writes/castVote.ts'
+import closeTask from '../src/writes/closeTask.ts'
 import markRead from '../src/writes/markRead.ts'
+import reviewTask from '../src/writes/reviewTask.ts'
 import postMessage from '../src/writes/postMessage.ts'
 import saveMessage from '../src/writes/saveMessage.ts'
+import setHidden from '../src/writes/setHidden.ts'
+import setPinned from '../src/writes/setPinned.ts'
 import setReaction from '../src/writes/setReaction.ts'
+import setSavedMessageDone from '../src/writes/setSavedMessageDone.ts'
+import setTaskDone from '../src/writes/setTaskDone.ts'
+import setTaskDue from '../src/writes/setTaskDue.ts'
+import unsaveMessage from '../src/writes/unsaveMessage.ts'
+import updatePreferences from '../src/writes/updatePreferences.ts'
 import updateRoomPreference from '../src/writes/updateRoomPreference.ts'
 import createTestDatabase from './createTestDatabase.ts'
 
@@ -98,5 +111,95 @@ describe('updateRoomPreference', () => {
     expect(
       await db.selectFrom('room_preference').select(['pinned', 'marked_unread', 'notification_level']).execute(),
     ).toEqual([{ pinned: 1, marked_unread: 1, notification_level: null }])
+  })
+})
+
+describe('setTaskDone, reviewTask, setTaskDue and closeTask', () => {
+  it('should mark a task done for someone the actor looks after, review it, and take it back by its person', async () => {
+    const { db, insert } = createTestDatabase()
+    const todo = { id: 'task', room_id: 'science', workspace_id: 'north', sender_user_id: 'tara' }
+    insert('todo', { id: 'task' })
+    // An answer the backend wrote, with an id this device would not make
+    insert('todo_response', { id: 'from-backend', todo_id: 'task', thread_user_id: 'sam' })
+
+    await setTaskDone(db, { todo, personId: 'ali', userId: 'priya', isDone: true })
+    await reviewTask(db, { todo, personId: 'ali', userId: 'tara', verdict: TodoReviewVerdict.returned })
+    await setTaskDone(db, { todo, personId: 'sam', userId: 'sam', isDone: false })
+    await setTaskDue(db, 'task', '2026-11-25T09:00:00.000Z')
+    await closeTask(db, 'task')
+
+    expect(
+      await db.selectFrom('todo_response').select(['id', 'thread_user_id', 'responded_by_user_id']).execute(),
+    ).toEqual([
+      { id: makeKeyedId('todo_response', 'task', 'ali'), thread_user_id: 'ali', responded_by_user_id: 'priya' },
+    ])
+    expect(await db.selectFrom('todo_review').select(['thread_user_id', 'verdict']).execute()).toEqual([
+      { thread_user_id: 'ali', verdict: TodoReviewVerdict.returned },
+    ])
+    const task = await db.selectFrom('todo').select(['due_at', 'closed_at']).executeTakeFirstOrThrow()
+    expect(task.due_at).toBe('2026-11-25T09:00:00.000Z')
+    expect(task.closed_at).not.toBeNull()
+  })
+})
+
+describe('setSavedMessageDone, unsaveMessage, setPinned and setHidden', () => {
+  it('should set each to the state asked for, and undo it', async () => {
+    const { db } = createTestDatabase()
+    const message = { messageId: 'hello', roomId: 'science', workspaceId: 'north', userId: 'sam' }
+    await saveMessage(db, { ...message, remindAt: '2026-11-25T09:00:00.000Z' })
+    const savedId = makeKeyedId('saved_message', 'sam', 'hello')
+    const completedAt = async () =>
+      (await db.selectFrom('saved_message').select('completed_at').executeTakeFirstOrThrow()).completed_at
+
+    await setSavedMessageDone(db, savedId, true)
+    expect(await completedAt()).not.toBeNull()
+    await setSavedMessageDone(db, savedId, false)
+    expect(await completedAt()).toBeNull()
+    await unsaveMessage(db, message)
+    expect(await db.selectFrom('saved_message').select('id').execute()).toEqual([])
+
+    await setPinned(db, { ...message, isPinned: true })
+    expect(await db.selectFrom('message_pin').select(['message_id', 'pinned_by_user_id']).execute()).toEqual([
+      { message_id: 'hello', pinned_by_user_id: 'sam' },
+    ])
+    await setPinned(db, { ...message, isPinned: false })
+    expect(await db.selectFrom('message_pin').select('id').execute()).toEqual([])
+
+    await setHidden(db, { userId: 'sam', hiddenUserId: 'gina', isHidden: true })
+    expect(await db.selectFrom('hidden_person').select('hidden_user_id').execute()).toEqual([
+      { hidden_user_id: 'gina' },
+    ])
+    await setHidden(db, { userId: 'sam', hiddenUserId: 'gina', isHidden: false })
+    expect(await db.selectFrom('hidden_person').select('id').execute()).toEqual([])
+  })
+})
+
+describe('updatePreferences', () => {
+  it('should store lists as JSON, and empty ones as null so the defaults apply', async () => {
+    const { db } = createTestDatabase()
+    const preferences = {
+      defaultNotificationLevel: NotificationLevel.mentions,
+      digest: DigestFrequency.daily,
+      quietHoursStart: '21:00',
+      quietHoursEnd: '07:00',
+      language: null,
+    }
+
+    await updatePreferences(db, 'sam', { ...preferences, quickReactions: ['👍', '🙏'], groupingGroupIds: ['years'] })
+    await updatePreferences(db, 'sam', { ...preferences, quickReactions: [], groupingGroupIds: ['clubs'] })
+
+    expect(
+      await db
+        .selectFrom('user_preference')
+        .select(['id', 'default_notification_level', 'quick_reactions', 'grouping_group_ids'])
+        .execute(),
+    ).toEqual([
+      {
+        id: makeKeyedId('user_preference', 'sam'),
+        default_notification_level: NotificationLevel.mentions,
+        quick_reactions: null,
+        grouping_group_ids: '["clubs"]',
+      },
+    ])
   })
 })

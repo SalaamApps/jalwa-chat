@@ -7,7 +7,8 @@ import useClientDatabase from './useClientDatabase.ts'
 const useTasksWaitingCount = ({ userId, workspaceId }: { userId: string; workspaceId: string }) => {
   const db = useClientDatabase()
   const { data } = useQuery(countTasksWaiting(db, { userId, workspaceId }))
-  return data[0]?.count ?? 0
+  // useQuery keeps the last workspace's count while the new query runs
+  return data.find((row) => row.workspace_id === workspaceId)?.count ?? 0
 }
 
 export default useTasksWaitingCount

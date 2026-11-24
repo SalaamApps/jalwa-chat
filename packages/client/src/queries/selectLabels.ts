@@ -9,7 +9,17 @@ type SelectLabels = { organisationId: string; workspaceId: string }
 const selectLabels = (db: Kysely<Database>, { organisationId, workspaceId }: SelectLabels) =>
   db
     .selectFrom('label')
-    .select(['id', 'name', 'applies_to', 'group_id', 'workspace_id', 'audience', 'color', 'archived_at'])
+    .select([
+      'id',
+      'name',
+      'applies_to',
+      'group_id',
+      'organisation_id',
+      'workspace_id',
+      'audience',
+      'color',
+      'archived_at',
+    ])
     .where('organisation_id', '=', organisationId)
     .where((eb) => eb.or([eb('workspace_id', 'is', null), eb('workspace_id', '=', workspaceId)]))
     .orderBy('position')

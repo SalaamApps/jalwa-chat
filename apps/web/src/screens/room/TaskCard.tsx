@@ -1,7 +1,8 @@
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import reviewTask from '@jalwa/client/writes/reviewTask'
 import setTaskDone from '@jalwa/client/writes/setTaskDone'
-import updateTask from '@jalwa/client/writes/updateTask'
+import closeTask from '@jalwa/client/writes/closeTask'
+import setTaskDue from '@jalwa/client/writes/setTaskDue'
 import type { RoomTaskRow } from '@jalwa/client/queries/selectRoomTasks'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import type { RoomExtras } from '@jalwa/hooks/useRoomExtras'
@@ -57,10 +58,9 @@ const TaskCard = ({ todo, extras }: Props) => {
   const handleReview = (personId: string, verdict: TodoReviewVerdict) =>
     reviewTask(db, { todo, personId, userId, verdict })
 
-  const handleDueChange = (value: string) =>
-    updateTask(db, todo.id, { dueAt: value ? new Date(value).toISOString() : null })
+  const handleDueChange = (value: string) => setTaskDue(db, todo.id, value ? new Date(value).toISOString() : null)
 
-  const handleClose = () => updateTask(db, todo.id, { isClosed: true })
+  const handleClose = () => closeTask(db, todo.id)
 
   return (
     <div className='mt-1 flex max-w-md flex-col gap-2 rounded-lg border border-zinc-200 p-3'>
