@@ -2,10 +2,11 @@ import useActor from '@jalwa/hooks/useActor'
 import useIsManagedAccount from '@jalwa/hooks/useIsManagedAccount'
 import useMembershipKey from '@jalwa/hooks/useMembershipKey'
 import useUserProfile from '@jalwa/hooks/useUserProfile'
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
 import NameScreen from './NameScreen.tsx'
 import StartScreen from './StartScreen.tsx'
+import startStepOf from './startStepOf.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 
 type Props = {
@@ -13,27 +14,33 @@ type Props = {
   children: ReactNode
 }
 
-/**
- * What someone sees before the app itself: their name if their account has none, then their invites while they are
- * in no workspace. Built from synced rows, so it works offline once the first sync is done.
- */
+// Shows the step someone is at before the app itself. Built from synced rows, so it works offline after the first sync
 const StartGate = ({ userId, children }: Props) => {
   const { reloadMe } = useSession()
-  const { profile, isLoading } = useUserProfile(userId)
-  // A managed account's organisation sets its name, so the account itself is never asked
-  const isManaged = useIsManagedAccount(userId)
+  const profile = useUserProfile(userId)
+  const managed = useIsManagedAccount(userId)
   const actor = useActor(userId)
 
-  // Names of organisations and workspaces never sync, so ask for them again whenever the memberships change
+  // Names of organisations and workspaces never sync, so ask for them again when the memberships change, such as on
+  // joining a workspace. The session already asked once at launch
   const membershipKey = useMembershipKey(userId)
+  const lastMembershipKey = useRef(membershipKey)
   useEffect(() => {
-    if (membershipKey) void reloadMe()
+    if (membershipKey === lastMembershipKey.current) return
+    lastMembershipKey.current = membershipKey
+    void reloadMe()
   }, [membershipKey, reloadMe])
 
-  if (isLoading) return null
-  if (!profile?.name && !isManaged) return <NameScreen />
-  if (actor.workspaces.size === 0) return <StartScreen />
+  const step = startStepOf({
+    loading: profile.isLoading || managed.isLoading,
+    name: profile.profile?.name,
+    isManaged: managed.isManaged,
+    workspaceCount: actor.workspaces.size,
+  })
 
+  if (step === 'loading') return null
+  if (step === 'name') return <NameScreen />
+  if (step === 'start') return <StartScreen />
   return children
 }
 

@@ -19,7 +19,7 @@ const ProfileForm = () => {
   })
   const { run, busy, error } = useAction()
   // A managed account's organisation sets its name, and the backend refuses a change from the account itself
-  const isManaged = useIsManagedAccount(me?.user.id ?? '')
+  const { isManaged } = useIsManagedAccount(me?.user.id ?? '')
 
   const handleSave = handleSubmit(({ name, preferredName, title }) =>
     run(async () => {

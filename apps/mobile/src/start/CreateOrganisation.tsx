@@ -15,7 +15,7 @@ type Props = {
 
 // Starts an organisation with its first workspace, with the person as its owner
 const CreateOrganisation = ({ onCancel }: Props) => {
-  const { request, reloadMe } = useSession()
+  const { request } = useSession()
   const { control, handleSubmit, setValue, getFieldState } = useForm({
     defaultValues: { name: '', handle: '', workspaceName: '' },
   })
@@ -34,7 +34,7 @@ const CreateOrganisation = ({ onCancel }: Props) => {
             workspace: { name: workspaceName.trim(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
           },
         })
-        await reloadMe()
+        // The new membership syncs, and the gate moves on to the app by itself
       }),
     () => {
       fail("Type your organisation's name, its handle and a name for its first workspace.")

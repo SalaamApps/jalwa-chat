@@ -1,5 +1,5 @@
 import usePendingInvites from '@jalwa/hooks/usePendingInvites'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
 import CreateOrganisation from './CreateOrganisation.tsx'
@@ -20,12 +20,20 @@ const StartScreen = () => {
   const { invites } = usePendingInvites()
   const { run, busy, error } = useAction()
   const [creating, setCreating] = useState(false)
+  const [joining, setJoining] = useState<string | null>(null)
 
-  const handleJoin = (inviteId: string) =>
-    run(async () => {
+  // Whether this server allows a new organisation comes from /me, which may have failed on a weak connection at launch
+  useEffect(() => {
+    if (!me) void reloadMe()
+  }, [me, reloadMe])
+
+  // The new membership syncs, and the gate moves on to the app by itself
+  const handleJoin = (inviteId: string) => {
+    setJoining(inviteId)
+    void run(async () => {
       await request(`/invites/${inviteId}/accept`, { method: 'POST' })
-      await reloadMe()
     })
+  }
 
   if (creating) {
     return (
@@ -65,8 +73,11 @@ const StartScreen = () => {
           <Button
             testID={`invite-join-${invite.workspace_name}`}
             label='Join'
-            busy={busy}
-            onPress={() => void handleJoin(invite.id)}
+            busy={busy && joining === invite.id}
+            disabled={busy}
+            onPress={() => {
+              handleJoin(invite.id)
+            }}
           />
         </View>
       ))}

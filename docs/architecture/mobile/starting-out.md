@@ -9,7 +9,7 @@ What someone sees between signing in and their rooms, in `src/start/`.
 
 ## The gate
 
-`StartGate` sits inside the signed-in layout, `src/app/(app)/_layout.tsx`, after the first sync. It decides from synced rows, so it works offline:
+`StartGate` sits inside the signed-in layout, `src/app/(app)/_layout.tsx`, after the first sync. It decides from synced rows, so it works offline, with `startStepOf`, which `tests/startStepOf.test.ts` covers. It shows nothing until both the profile and the memberships have been read, so no step flashes past:
 
 1. **No name yet:** `NameScreen`. Someone who signs in with an email address that has no account gets a new account with no name, and everyone sees a name beside their messages, so it comes before anything else. Managed accounts are never asked: their organisation sets their name, and the backend refuses a change from the account itself. The name comes from `user_profile` through `useUserProfile`, and whether the account is managed from `useIsManagedAccount`.
 2. **No workspace yet:** `StartScreen`. It lists the person's invites from `pending_invite` (`usePendingInvites`), each with **Join**, which calls `POST /invites/:id/accept`. With none, it says which address to ask for an invite to. Where the server allows it, **Start a new organisation** opens `CreateOrganisation`, which calls `POST /organisations` with the phone's time zone for the first workspace.
@@ -19,7 +19,7 @@ Joining or starting an organisation needs no navigation: the new `workspace_memb
 
 ## Names that never sync
 
-Organisation and workspace names are not in the device database, so the app asks `GET /me` for them. `StartGate` asks again whenever the person's memberships change, with `useMembershipKey`, as the web client does. `GET /me` also says `canCreateOrganisation`, which is true when the server runs with `SIGNUP=open`; the app only offers a new organisation then.
+Organisation and workspace names are not in the device database, so the app asks `GET /me` for them when the session starts. `StartGate` asks again whenever the person's memberships change afterwards, with `useMembershipKey`, as the web client does, so joining or starting an organisation needs no extra call. `StartScreen` asks once more if `me` is missing, since a weak connection at launch would otherwise hide **Start a new organisation**. `GET /me` also says `canCreateOrganisation`, which is true when the server runs with `SIGNUP=open`; the app only offers a new organisation then.
 
 ## Forms
 
