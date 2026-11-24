@@ -33,3 +33,15 @@ Not with an email address: Jalwa sends you a code instead. Accounts your school 
 ## I signed in with my email but see no rooms
 
 Your school hasn't invited that email address yet, or invited a different one. Ask them which address they used.
+
+## Does Jalwa work without the internet?
+
+Yes. Your rooms and messages are kept on your phone, so you can read them anywhere. Messages you write offline are sent when your phone is back online.
+
+## The first time I signed in, Jalwa said it was getting my rooms ready
+
+The first time you sign in on a phone, Jalwa brings your rooms onto it. With many rooms this can take a minute. It only happens once: after that, Jalwa opens straight away.
+
+## Is what's on my phone private?
+
+Jalwa keeps your messages on your phone in an encrypted form that only Jalwa can open. When you sign out, Jalwa removes them from the phone. They are still on Jalwa's servers, so they come back when you sign in again.

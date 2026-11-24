@@ -9,17 +9,18 @@ sidebar_position: 20
 
 ## Where things are
 
-| Path              | What it holds                                                                     |
-| ----------------- | --------------------------------------------------------------------------------- |
-| `src/app/`        | Routes. Every file is a screen and every `_layout.tsx` a navigator.               |
-| `src/api/`        | Calling the backend's HTTP routes. See [Signing in](sign-in.md).                  |
-| `src/auth/`       | The session and signing in.                                                       |
-| `src/components/` | Components shared between screens.                                                |
-| `src/theme/`      | Colours, through `useTheme`.                                                      |
-| `assets/images/`  | The app icons and the splash image.                                               |
-| `tests/`          | Vitest tests for the app's own logic.                                             |
-| `.maestro/`       | Maestro flows that drive the app end to end.                                      |
-| `app.json`        | The app's name, ids, icons and native config. `ios/` and `android/` come from it. |
+| Path              | What it holds                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `src/app/`        | Routes. Every file is a screen and every `_layout.tsx` a navigator. Signed-in screens live in the `(app)` group. |
+| `src/api/`        | Calling the backend's HTTP routes. See [Signing in](sign-in.md).                                                 |
+| `src/auth/`       | The session and signing in.                                                                                      |
+| `src/sync/`       | The account's database on the phone and its sync. See [Data on the phone](data.md).                              |
+| `src/components/` | Components shared between screens.                                                                               |
+| `src/theme/`      | Colours, through `useTheme`.                                                                                     |
+| `assets/images/`  | The app icons and the splash image.                                                                              |
+| `tests/`          | Vitest tests for the app's own logic.                                                                            |
+| `.maestro/`       | Maestro flows that drive the app end to end.                                                                     |
+| `app.json`        | The app's name, ids, icons and native config. `ios/` and `android/` come from it.                                |
 
 Code that the web client could use too does not live here. Queries and writes go in `@jalwa/client` and their hooks in `@jalwa/hooks`, so both apps read the same rows. See [Client packages](../client-packages.md).
 
