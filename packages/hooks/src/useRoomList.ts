@@ -13,7 +13,12 @@ const useRoomList = ({ userId, workspaceId }: { userId: string; workspaceId: str
   const query = useQuery(selectRoomList(db, { userId, workspaceId }))
   // useQuery keeps the last workspace's rows while the new query runs
   const data = useMemo(() => query.data.filter((room) => room.workspace_id === workspaceId), [query.data, workspaceId])
-  return { ...query, data }
+  // Rooms of the last workspace are left out, so it is loading until this one's arrive
+  return {
+    ...query,
+    data,
+    isLoading: query.isLoading || (query.fetchReason === 'settings-changed' && data.length === 0),
+  }
 }
 
 export default useRoomList

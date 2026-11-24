@@ -65,7 +65,11 @@ const Sidebar = () => {
   const organisation = me.organisations.find(($organisation) => $organisation.id === workspace.organisation_id)
 
   const { nameOf } = usePeopleNames(workspace.id)
-  const { data: rooms, error: roomsError } = useRoomList({ userId: me.user.id, workspaceId: workspace.id })
+  const {
+    data: rooms,
+    isLoading: isLoadingRooms,
+    error: roomsError,
+  } = useRoomList({ userId: me.user.id, workspaceId: workspace.id })
   const { data: supportInbox } = useSupportInbox({ userId: me.user.id, workspaceId: workspace.id })
   const groupLabels = useRoomGrouping({
     userId: me.user.id,
@@ -110,6 +114,7 @@ const Sidebar = () => {
         <RoomGroup key={group.label.id} title={group.label.name} rooms={group.rooms} />
       ))}
       {roomsError && <p className='px-2 text-red-700'>The rooms could not be read: {roomsError.message}</p>}
+      {isLoadingRooms && <p className='px-2 text-zinc-600'>Loading rooms…</p>}
       <RoomGroup title={groups.length > 0 ? 'Other rooms' : 'Rooms'} rooms={ungrouped} />
       <RoomGroup title='Support' rooms={supportRooms} />
       {supportInbox.length > 0 && (

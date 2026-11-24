@@ -14,13 +14,13 @@ type CastVote = {
 }
 
 const castVote = async (db: Kysely<Database>, { pollId, roomId, workspaceId, userId, optionIds }: CastVote) => {
+  const id = makeKeyedId('poll_vote', pollId, userId)
   if (optionIds.length === 0) {
-    // By what the row is rather than its id, so a row with any id goes
-    await db.deleteFrom('poll_vote').where('poll_id', '=', pollId).where('user_id', '=', userId).execute()
+    await db.deleteFrom('poll_vote').where('id', '=', id).execute()
     return
   }
   await db.transaction().execute((trx) =>
-    upsert(trx, 'poll_vote', makeKeyedId('poll_vote', pollId, userId), {
+    upsert(trx, 'poll_vote', id, {
       poll_id: pollId,
       room_id: roomId,
       workspace_id: workspaceId,

@@ -17,13 +17,13 @@ type SetTaskDone = {
  * records, so use this only where answerActionOf says to mark it.
  */
 const setTaskDone = async (db: Kysely<Database>, { todo, personId, userId, isDone }: SetTaskDone) => {
+  const id = makeKeyedId('todo_response', todo.id, personId)
   if (!isDone) {
-    // By what the row is rather than its id, so a row with any id goes
-    await db.deleteFrom('todo_response').where('todo_id', '=', todo.id).where('thread_user_id', '=', personId).execute()
+    await db.deleteFrom('todo_response').where('id', '=', id).execute()
     return
   }
   await db.transaction().execute((trx) =>
-    upsert(trx, 'todo_response', makeKeyedId('todo_response', todo.id, personId), {
+    upsert(trx, 'todo_response', id, {
       todo_id: todo.id,
       room_id: todo.room_id,
       workspace_id: todo.workspace_id,

@@ -23,10 +23,14 @@ const useRoomGrouping = ({ userId, organisationId, workspaceId }: UseRoomGroupin
     () =>
       groupId
         ? labels.filter(
-            (label) => label.group_id === groupId && label.organisation_id === organisationId && !label.archived_at,
+            (label) =>
+              label.group_id === groupId &&
+              label.organisation_id === organisationId &&
+              (label.workspace_id === null || label.workspace_id === workspaceId) &&
+              !label.archived_at,
           )
         : [],
-    [groupId, labels, organisationId],
+    [groupId, labels, organisationId, workspaceId],
   )
 }
 
