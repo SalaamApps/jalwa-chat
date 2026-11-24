@@ -1,28 +1,41 @@
-import { StyleSheet, Text, View } from 'react-native'
+import useRoomList from '@jalwa/hooks/useRoomList'
+import { ScrollView, StyleSheet, Text } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { useSession } from '../auth/SessionContext.tsx'
-import Button from '../components/Button.tsx'
-import useTheme from '../theme/useTheme.ts'
+import { useSession } from '../../auth/SessionContext.tsx'
+import Button from '../../components/Button.tsx'
+import useTheme from '../../theme/useTheme.ts'
 
-// Where a signed-in person lands until the room list is built
+// Where a signed-in person lands until the room list is built: their name and their first workspace's rooms
 const HomeScreen = () => {
   const theme = useTheme()
-  const { me, signOut } = useSession()
+  const insets = useSafeAreaInsets()
+  const { session, me, signOut } = useSession()
   const name = me?.user.preferred_name ?? me?.user.name ?? me?.user.email
+  const rooms = useRoomList({ userId: session?.userId ?? '', workspaceId: me?.workspaces[0]?.id ?? '' })
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    <ScrollView
+      style={{ backgroundColor: theme.background }}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 24 }]}
+    >
       <Text testID='home-signed-in-as' style={[styles.title, { color: theme.text }]}>
         {name ? `Signed in as ${name}` : 'Signed in'}
       </Text>
+      {rooms.data.map((room) => (
+        <Text key={room.room_id} style={[styles.room, { color: theme.text }]}>
+          {room.name}
+        </Text>
+      ))}
       <Button testID='home-sign-out' label='Sign out' variant='plain' onPress={() => void signOut()} />
-    </View>
+    </ScrollView>
   )
 }
 
 export default HomeScreen
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 22, fontWeight: '600', textAlign: 'center' },
+  content: { padding: 24, gap: 12 },
+  title: { fontSize: 22, fontWeight: '600' },
+  room: { fontSize: 17 },
 })

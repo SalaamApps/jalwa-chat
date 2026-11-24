@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { readSession, type Session, writeSession } from './sessionStorage.ts'
 import endsSession from './endsSession.ts'
+import { deleteAccountDatabase } from '../sync/accountDatabases.ts'
 import request from '../api/request.ts'
 
 export type Me = {
@@ -10,7 +11,7 @@ export type Me = {
   workspaces: { id: string; organisation_id: string; name: string; role: string; expires_at: string | null }[]
 }
 
-type SignedInRequest = <Result = unknown>(
+export type SignedInRequest = <Result = unknown>(
   path: string,
   options?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown },
 ) => Promise<Result>
@@ -32,14 +33,14 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const [ready, setReady] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
   const [me, setMe] = useState<Me | null>(null)
-  // The token now in use, so an answer that arrives after a sign-out or a new sign-in can't touch the new session
-  const currentToken = useRef<string | null>(null)
+  // The session now in use, so an answer that arrives after a sign-out or a new sign-in can't touch the new session
+  const currentSession = useRef<Session | null>(null)
 
   useEffect(() => {
     const load = async () => {
       try {
         const stored = await readSession()
-        currentToken.current = stored?.token ?? null
+        currentSession.current = stored
         setSession(stored)
       } catch (error) {
         console.warn('[SESSION] Could not read the stored session', error)
@@ -50,11 +51,14 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     void load()
   }, [])
 
+  // Signs out on the phone and deletes the account's data from it, which the server still holds
   const forget = useCallback(async () => {
-    currentToken.current = null
+    const forgotten = currentSession.current
+    currentSession.current = null
     setSession(null)
     setMe(null)
     await writeSession(null)
+    if (forgotten) await deleteAccountDatabase(forgotten.userId)
   }, [])
 
   const signedInRequest = useCallback<SignedInRequest>(
@@ -63,7 +67,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       try {
         return await request(path, { ...options, token })
       } catch (error) {
-        if (endsSession(error) && token === currentToken.current) await forget()
+        if (endsSession(error) && token === currentSession.current?.token) await forget()
         throw error
       }
     },
@@ -76,7 +80,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     const loadMe = async () => {
       try {
         const loaded = await signedInRequest<Me>('/me')
-        if (session.token === currentToken.current) setMe(loaded)
+        if (session.token === currentSession.current?.token) setMe(loaded)
       } catch (error) {
         console.warn('[SESSION] Could not load the account', error)
       }
@@ -86,7 +90,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
 
   const signIn = useCallback(async (newSession: Session) => {
     await writeSession(newSession)
-    currentToken.current = newSession.token
+    currentSession.current = newSession
     setSession(newSession)
   }, [])
 

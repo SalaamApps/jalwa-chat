@@ -14,6 +14,13 @@
   "dependencies": {
     "@expo-google-fonts/material-symbols": "0.4.54",
     "@expo/ui": "~58.0.29",
+    "@jalwa/client": "*",
+    "@jalwa/hooks": "*",
+    "@jalwa/shared": "*",
+    "@op-engineering/op-sqlite": "18.2.5",
+    "@powersync/common": "2.5.0",
+    "@powersync/react": "2.2.1",
+    "@powersync/react-native": "2.4.1",
     "expo": "~58.0.26",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
@@ -27,6 +34,7 @@
     "react": "19.3.0",
     "react-hook-form": "7.92.0",
     "react-native": "0.88.1",
+    "react-native-get-random-values": "2.1.0",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1"
   },
