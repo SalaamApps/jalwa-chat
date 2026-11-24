@@ -1,0 +1,48 @@
+import { useColorScheme } from 'react-native'
+
+// Indigo, the web client's colour, as the plan's Decided design chose
+const ACCENT = { light: '#4f46e5', dark: '#8b8cf8' }
+
+const LIGHT = {
+  background: '#ffffff',
+  surface: '#f4f4f7',
+  surfaceRaised: '#ffffff',
+  text: '#17171c',
+  textMuted: '#6b6b78',
+  line: '#e4e4ea',
+  pressed: '#ececf1',
+  bubbleIn: '#f0f0f4',
+  danger: '#d92d20',
+  chatBackground: '#f7f6f3',
+  scrim: 'rgba(10, 10, 20, 0.35)',
+}
+
+const DARK: typeof LIGHT = {
+  background: '#0f0f13',
+  surface: '#1b1b22',
+  surfaceRaised: '#23232c',
+  text: '#ececf1',
+  textMuted: '#9c9cab',
+  line: '#2b2b35',
+  pressed: '#25252e',
+  bubbleIn: '#22222b',
+  danger: '#ff6b5e',
+  chatBackground: '#0b0b0f',
+  scrim: 'rgba(0, 0, 0, 0.55)',
+}
+
+export type Theme = typeof LIGHT & { isDark: boolean; accent: string; onAccent: string }
+
+// The app follows the phone's light or dark setting; there is no in-app choice
+const useTheme = (): Theme => {
+  const isDark = useColorScheme() === 'dark'
+
+  return {
+    ...(isDark ? DARK : LIGHT),
+    isDark,
+    accent: isDark ? ACCENT.dark : ACCENT.light,
+    onAccent: isDark ? DARK.background : LIGHT.background,
+  }
+}
+
+export default useTheme

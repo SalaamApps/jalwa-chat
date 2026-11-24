@@ -1,0 +1,7 @@
+# The app opens on its welcome screen
+appId: chat.jalwa.app
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: welcome-title
