@@ -6,5 +6,5 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "tests", "*.ts", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": ["src", "tests", "*.ts"]
 }

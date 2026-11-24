@@ -1,6 +1,6 @@
 import { useColorScheme } from 'react-native'
 
-// Indigo, the web client's colour, as the plan's Decided design chose
+// Indigo, the web client's colour
 const ACCENT = { light: '#4f46e5', dark: '#8b8cf8' }
 
 const LIGHT = {

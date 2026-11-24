@@ -135,7 +135,7 @@ const NATIVE_ICONS = {
 
 export type IconName = keyof typeof NATIVE_ICONS
 
-// SF Symbols on iPhone and Material Symbols on Android, as the plan's Decided design chose
+// SF Symbols on iPhone and Material Symbols on Android, so each phone looks like itself (docs/architecture/mobile/overview.md)
 const Icon = ({ name, size = 24, color, style }: Props) => {
   const { sf, md }: NativeName = NATIVE_ICONS[name]
 

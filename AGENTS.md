@@ -20,6 +20,7 @@ A local-first messaging app for schools and other organisations: a Hono backend,
 
 ```sh
 npm install                       # once, at the root
+cp .env.example apps/backend/.env # once, for the seeder
 docker compose up -d              # Postgres, Mailpit, file storage, the backend and PowerSync
 npm run seed -w @jalwa/backend    # the people and rooms the app's Maestro flows sign in as
 npm test                          # every workspace's tests

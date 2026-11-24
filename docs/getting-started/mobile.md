@@ -41,6 +41,7 @@ Maestro drives whichever simulator or emulator is running, with the app installe
 The flows sign in as the people the E2E seeder makes, so seed before a run:
 
 ```sh
+cp .env.example apps/backend/.env   # once
 npm run seed -w @jalwa/backend
 ```
 
