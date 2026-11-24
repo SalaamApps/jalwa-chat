@@ -1,5 +1,9 @@
 // Limits the backend and the app both enforce. Keep each limit in this one file.
 
+export const SIGN_IN_CODE_LENGTH = 6
+export const SIGN_IN_CODE_LIFETIME_MS = 10 * 60 * 1000 // 10 mins
+export const EMAIL_MAX_LENGTH = 254
+
 export const MESSAGE_CONTENT_MAX_LENGTH = 10_000
 
 export const FILE_MAX_BYTES = 100 * 1024 * 1024 // 100 MB

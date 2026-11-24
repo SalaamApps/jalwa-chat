@@ -1,10 +1,11 @@
+import { SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_LIFETIME_MS } from '@jalwa/shared/limits'
 import { randomInt } from 'node:crypto'
 
 import type { Kysely } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import type { Mailer } from '../../infra/mailer/Mailer.ts'
-import { SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_LIFETIME_MS, SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
+import { SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import hashSignInCode from './hashSignInCode.ts'
 import normaliseEmail from './normaliseEmail.ts'

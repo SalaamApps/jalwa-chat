@@ -3,10 +3,6 @@
 // Every request but an upload batch, which has its own limit in @jalwa/shared
 export const REQUEST_BODY_MAX_BYTES = 1024 * 1024 // 1 MB
 
-export const SIGN_IN_CODE_LENGTH = 6
-export const SIGN_IN_CODE_LIFETIME_MS = 10 * 60 * 1000 // 10 mins
-export const EMAIL_MAX_LENGTH = 254
-
 export const SIGN_IN_CODE_REQUESTS_PER_EMAIL = { limit: 5, windowMs: 15 * 60 * 1000 } // 5 every 15 mins
 // A school's staff and pupils often share one public address, so the limits per IP leave room for a whole class or
 // staff room signing in at once. The limits per address and per account are what stop guessing.

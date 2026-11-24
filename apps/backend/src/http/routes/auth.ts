@@ -1,3 +1,4 @@
+import { EMAIL_MAX_LENGTH, SIGN_IN_CODE_LENGTH } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -6,10 +7,8 @@ import revokeSession from '../../domains/accounts/revokeSession.ts'
 import signInWithCode from '../../domains/accounts/signInWithCode.ts'
 import signInWithPassword from '../../domains/accounts/signInWithPassword.ts'
 import {
-  EMAIL_MAX_LENGTH,
   PASSWORD_SIGN_INS_PER_IP,
   SIGN_IN_ATTEMPTS_PER_IP,
-  SIGN_IN_CODE_LENGTH,
   SIGN_IN_CODE_REQUESTS_PER_IP,
   SIGN_IN_CODE_REQUESTS_PER_IP_PER_DAY,
 } from '../../limits.ts'

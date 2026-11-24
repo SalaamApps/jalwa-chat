@@ -1,3 +1,4 @@
+import { EMAIL_MAX_LENGTH } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -6,7 +7,6 @@ import listOrganisationsWithUsage from '../../domains/provisioning/listOrganisat
 import provisionOrganisation from '../../domains/provisioning/provisionOrganisation.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import ValidationError from '../../errors/ValidationError.ts'
-import { EMAIL_MAX_LENGTH } from '../../limits.ts'
 import type { AppEnv } from '../app.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
