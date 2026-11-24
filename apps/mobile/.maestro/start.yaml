@@ -1,0 +1,68 @@
+# A new person names themselves, then joins the workspace that invited them; another starts their own organisation
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: invited@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: name-title
+    timeout: 30000
+- tapOn:
+    id: name-save
+- assertVisible: 'Type your name.'
+- tapOn:
+    id: name-full
+- inputText: Ines Ibrahim
+- takeScreenshot: help/images/get-started-name
+- hideKeyboard
+- tapOn:
+    id: name-save
+- extendedWaitUntil:
+    visible: 'North at Greenfield School'
+    timeout: 15000
+- takeScreenshot: help/images/get-started-invites
+- tapOn:
+    id: invite-join-North
+- extendedWaitUntil:
+    visible: 'Signed in as Ines Ibrahim'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: 'Football club'
+    timeout: 30000
+
+# Someone with no invite can start an organisation, on a server with open sign-up
+- tapOn:
+    id: home-sign-out
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: founder@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: name-title
+    timeout: 30000
+- tapOn:
+    id: name-full
+- inputText: Farah Fields
+- hideKeyboard
+- tapOn:
+    id: name-save
+- extendedWaitUntil:
+    visible:
+      id: start-create-organisation
+    timeout: 15000
+- tapOn:
+    id: start-create-organisation
+- tapOn:
+    id: organisation-name
+- inputText: Riverbank Primary
+- assertVisible: 'riverbank-primary'
+- pressKey: Enter
+- inputText: Main site
+- takeScreenshot: help/images/get-started-organisation
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: 'Signed in as Farah Fields'
+    timeout: 30000

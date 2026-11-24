@@ -9,6 +9,7 @@ export type Me = {
   user: { id: string; email: string | null; name: string | null; preferred_name: string | null; title: string | null }
   organisations: { id: string; name: string; handle: string; role: string; status: string }[]
   workspaces: { id: string; organisation_id: string; name: string; role: string; expires_at: string | null }[]
+  canCreateOrganisation: boolean
 }
 
 export type SignedInRequest = <Result = unknown>(
@@ -23,6 +24,8 @@ type SessionContextValue = {
   me: Me | null
   signIn: (session: Session) => Promise<void>
   signOut: () => Promise<void>
+  // Asks the backend for `me` again, after something changes it such as joining a workspace
+  reloadMe: () => Promise<void>
   request: SignedInRequest
 }
 
@@ -81,19 +84,21 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     [session, forget],
   )
 
-  useEffect(() => {
-    if (!session) return
+  const reloadMe = useCallback(async () => {
+    const token = currentSession.current?.token
+    if (!token) return
 
-    const loadMe = async () => {
-      try {
-        const loaded = await signedInRequest<Me>('/me')
-        if (session.token === currentSession.current?.token) setMe(loaded)
-      } catch (error) {
-        console.warn('[SESSION] Could not load the account', error)
-      }
+    try {
+      const loaded = await signedInRequest<Me>('/me')
+      if (token === currentSession.current?.token) setMe(loaded)
+    } catch (error) {
+      console.warn('[SESSION] Could not load the account', error)
     }
-    void loadMe()
-  }, [session, signedInRequest])
+  }, [signedInRequest])
+
+  useEffect(() => {
+    if (session) void reloadMe()
+  }, [session, reloadMe])
 
   const signIn = useCallback(async (newSession: Session) => {
     await writeSession(newSession)
@@ -113,8 +118,8 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   }, [signedInRequest, forget])
 
   const value = useMemo(
-    () => ({ ready, session, me, signIn, signOut, request: signedInRequest }),
-    [ready, session, me, signIn, signOut, signedInRequest],
+    () => ({ ready, session, me, signIn, signOut, reloadMe, request: signedInRequest }),
+    [ready, session, me, signIn, signOut, reloadMe, signedInRequest],
   )
 
   return <SessionContext value={value}>{children}</SessionContext>

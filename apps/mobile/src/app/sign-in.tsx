@@ -1,35 +1,23 @@
 import { EMAIL_MAX_LENGTH, SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_LIFETIME_MS } from '@jalwa/shared/limits'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { StyleSheet, View } from 'react-native'
 
-import markImage from '../../assets/images/mark.png'
 import request from '../api/request.ts'
 import useAction from '../api/useAction.ts'
 import isPendingSignInLive from '../auth/isPendingSignInLive.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import { readPendingSignIn, writePendingSignIn } from '../auth/sessionStorage.ts'
 import Button from '../components/Button.tsx'
+import ErrorText from '../components/ErrorText.tsx'
+import FormScreen from '../components/FormScreen.tsx'
 import TextField from '../components/TextField.tsx'
-import useTheme from '../theme/useTheme.ts'
 
 type SignInResult = { token: string; user: { id: string } }
 
 type Mode = 'email' | 'password'
 
 const CODE_LIFETIME_MINUTES = SIGN_IN_CODE_LIFETIME_MS / 60_000
-
-const ErrorText = ({ message }: { message: string | null }) => {
-  const theme = useTheme()
-  if (!message) return null
-
-  return (
-    <Text testID='sign-in-error' accessibilityRole='alert' style={[styles.error, { color: theme.danger }]}>
-      {message}
-    </Text>
-  )
-}
 
 const EmailSignIn = () => {
   const { signIn } = useSession()
@@ -109,7 +97,7 @@ const EmailSignIn = () => {
             />
           )}
         />
-        <ErrorText message={error} />
+        <ErrorText testID='sign-in-error' message={error} />
         <Button
           testID='sign-in-send-code'
           label='Email me a code'
@@ -147,7 +135,7 @@ const EmailSignIn = () => {
           />
         )}
       />
-      <ErrorText message={error} />
+      <ErrorText testID='sign-in-error' message={error} />
       <Button
         testID='sign-in-submit'
         label='Sign in'
@@ -254,7 +242,7 @@ const PasswordSignIn = () => {
           />
         )}
       />
-      <ErrorText message={error} />
+      <ErrorText testID='sign-in-error' message={error} />
       <Button
         testID='sign-in-submit'
         label='Sign in'
@@ -267,57 +255,33 @@ const PasswordSignIn = () => {
 }
 
 const SignInScreen = () => {
-  const theme = useTheme()
-  const insets = useSafeAreaInsets()
   const [mode, setMode] = useState<Mode>('email')
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.screen, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <FormScreen
+      titleTestID='welcome-title'
+      title='Sign in to Jalwa'
+      lede={
+        mode === 'email'
+          ? "We'll email you a code. There's no password to remember."
+          : 'With the details on the sign-in slip from your school.'
+      }
     >
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
-        keyboardShouldPersistTaps='handled'
-      >
-        <View style={styles.header}>
-          <Image
-            source={markImage}
-            style={[styles.mark, { tintColor: theme.brand }]}
-            accessibilityIgnoresInvertColors
-          />
-          <Text testID='welcome-title' accessibilityRole='header' style={[styles.title, { color: theme.text }]}>
-            Sign in to Jalwa
-          </Text>
-          <Text style={[styles.lede, { color: theme.textMuted }]}>
-            {mode === 'email'
-              ? "We'll email you a code. There's no password to remember."
-              : 'With the details on the sign-in slip from your school.'}
-          </Text>
-        </View>
-        {mode === 'email' ? <EmailSignIn /> : <PasswordSignIn />}
-        <Button
-          testID='sign-in-switch-mode'
-          label={mode === 'email' ? 'Sign in with a username and password' : 'Sign in with email instead'}
-          variant='plain'
-          onPress={() => {
-            setMode(mode === 'email' ? 'password' : 'email')
-          }}
-        />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      {mode === 'email' ? <EmailSignIn /> : <PasswordSignIn />}
+      <Button
+        testID='sign-in-switch-mode'
+        label={mode === 'email' ? 'Sign in with a username and password' : 'Sign in with email instead'}
+        variant='plain'
+        onPress={() => {
+          setMode(mode === 'email' ? 'password' : 'email')
+        }}
+      />
+    </FormScreen>
   )
 }
 
 export default SignInScreen
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { flexGrow: 1, width: '100%', maxWidth: 440, alignSelf: 'center', paddingHorizontal: 24, gap: 24 },
-  header: { gap: 10 },
-  mark: { width: 44, height: 48, marginBottom: 12 },
-  title: { fontSize: 30, fontWeight: '700' },
-  lede: { fontSize: 17, lineHeight: 23 },
   form: { gap: 16 },
-  error: { fontSize: 15, lineHeight: 20 },
 })

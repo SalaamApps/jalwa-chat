@@ -1,20 +1,24 @@
+import type { ComponentRef, Ref } from 'react'
 import { StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native'
 
 import useTheme from '../theme/useTheme.ts'
 
 type Props = Omit<TextInputProps, 'style'> & {
+  // For moving to this field from the one before, with Next on the keyboard
+  ref?: Ref<ComponentRef<typeof TextInput>>
   label: string
   hint?: string
 }
 
 // A labelled text field. The label is the field's accessibility label too
-const TextField = ({ label, hint, ...inputProps }: Props) => {
+const TextField = ({ ref, label, hint, ...inputProps }: Props) => {
   const theme = useTheme()
 
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         placeholderTextColor={theme.textMuted}
         selectionColor={theme.accent}

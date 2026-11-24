@@ -8,5 +8,6 @@ maestro ${MAESTRO_DEVICE:+--device "$MAESTRO_DEVICE"} test --test-output-dir "$o
 status=$?
 
 find "$output" -path '*/takeScreenshot/help/images/*.png' -exec cp {} ../../help/images/ \;
-rm -rf "$output"
+# A failed run keeps Maestro's screenshots and view hierarchy, to see what was on screen
+if [ $status -eq 0 ]; then rm -rf "$output"; else echo "Debug output: $output"; fi
 exit $status
