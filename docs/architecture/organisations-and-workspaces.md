@@ -38,7 +38,7 @@ Tables in the `sync` schema reach devices. Some of them only the backend writes,
 
 The handle is unique across the server. People with managed accounts type it with their username when they sign in. It is 3 to 40 lowercase letters, numbers and dashes. Owners can change it later, which changes what managed accounts type from then on, so their printed slips need the new one.
 
-The route exists only when `SIGNUP=open`, the default. The hosted service sets `SIGNUP=closed` and creates organisations through the provisioning API.
+The route exists only when `SIGNUP=open`, the default. The hosted service sets `SIGNUP=closed` and creates organisations through the provisioning API. `GET /me` says which with `canCreateOrganisation`, so the app offers to start an organisation only where it can.
 
 ## Other routes
 

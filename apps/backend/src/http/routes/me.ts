@@ -61,7 +61,8 @@ me.get('/', async (c) => {
       .execute(),
   ])
 
-  return c.json({ user, organisations, workspaces })
+  // Whether this server lets anyone signed in start an organisation, so the app offers it only where it works
+  return c.json({ user, organisations, workspaces, canCreateOrganisation: c.var.config.SIGNUP === 'open' })
 })
 
 me.get('/invites', async (c) => {

@@ -30,6 +30,19 @@ describe('organisations over HTTP', () => {
     expect(me.workspaces).toEqual([expect.objectContaining({ role: 'admin' })])
   })
 
+  it('should say on /me whether people can create organisations', async () => {
+    const open = createTestApp(testDatabase)
+    const closed = createTestApp(testDatabase, { settings: { SIGNUP: 'closed' } })
+
+    const openMe = await (await open.request('GET', '/me', { token: await open.signIn('open-me@example.com') })).json()
+    const closedMe = await (
+      await closed.request('GET', '/me', { token: await closed.signIn('closed-me@example.com') })
+    ).json()
+
+    expect(openMe).toMatchObject({ canCreateOrganisation: true })
+    expect(closedMe).toMatchObject({ canCreateOrganisation: false })
+  })
+
   it('should answer 404 for /organisations when sign-up is closed', async () => {
     const { request, signIn } = createTestApp(testDatabase, { settings: { SIGNUP: 'closed' } })
     const token = await signIn('closed@example.com')
