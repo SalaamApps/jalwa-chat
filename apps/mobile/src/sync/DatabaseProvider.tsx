@@ -11,7 +11,8 @@ import { useSession } from '../auth/SessionContext.tsx'
 // Shows the first sync's progress until the room list is on the phone, then the app
 const FirstSyncGate = ({ children }: { children: ReactNode }) => {
   const firstSync = firstSyncOf(useStatus())
-  if (!firstSync.ready) return <FirstSyncScreen fraction={firstSync.fraction} failing={firstSync.failing} />
+  if (!firstSync.ready)
+    return <FirstSyncScreen fraction={firstSync.fraction} problem={firstSync.failing ? 'download' : null} />
 
   return children
 }
@@ -23,6 +24,7 @@ const FirstSyncGate = ({ children }: { children: ReactNode }) => {
 const DatabaseProvider = ({ children }: { children: ReactNode }) => {
   const { session, request } = useSession()
   const [db, setDb] = useState<PowerSyncDatabase | null>(null)
+  const [failed, setFailed] = useState(false)
   const userId = session?.userId
 
   useEffect(() => {
@@ -38,16 +40,18 @@ const DatabaseProvider = ({ children }: { children: ReactNode }) => {
     }
     start().catch((error: unknown) => {
       console.error('[SYNC] Could not open the database', error)
+      if (!cancelled) setFailed(true)
     })
 
     return () => {
       cancelled = true
       setDb(null)
+      setFailed(false)
       void closeAccountDatabase(userId)
     }
   }, [userId, request])
 
-  if (!db) return <FirstSyncScreen fraction={null} failing={false} />
+  if (!db) return <FirstSyncScreen fraction={null} problem={failed ? 'open' : null} />
 
   return (
     <PowerSyncContext value={db}>

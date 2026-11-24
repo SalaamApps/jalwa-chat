@@ -14,7 +14,12 @@ The app reads and writes a SQLite database on the phone. PowerSync keeps it in s
 - **Encrypted with SQLCipher**, through OP-SQLite. SQLCipher is switched on by `"op-sqlite": { "sqlcipher": true }` in the root `package.json`, since npm hoists OP-SQLite to the root `node_modules`. Changing it needs a new native build.
 - **A key per account**: 32 random bytes, made the first time the account signs in on the phone and kept in the keychain or keystore with `expo-secure-store`, under `jalwa.databaseKey.<userId>`.
 - **Kept between launches.** A later launch opens the same database, so the app shows its rooms straight away, even offline.
-- **Deleted only when the session ends**: when the person signs out, or when the backend answers `unauthenticated` (see [Signing in](sign-in.md)). Deleting removes the file and its key. A failed request, a timeout or being offline never deletes anything, since local writes still waiting to upload would be lost. There is no limit on how long a phone may stay offline.
+- **Deleted only when the session ends**: when the person signs out, or when the backend answers `unauthenticated` (see [Signing in](sign-in.md)). Deleting closes the database, then removes the file, SQLite's files beside it and the key. A failed request, a timeout or being offline never deletes anything, since local writes still waiting to upload would be lost. There is no limit on how long a phone may stay offline.
+- **Sign-out asks first when writes are waiting.** `useSignOut` in `src/sync/useSignOut.ts` checks PowerSync's upload queue, and when something hasn't been sent, asks before deleting it. Use it for every Sign out button inside the app; the session's own `signOut` is only for the first-sync screen, where nothing has been written yet.
+- **Nothing is left behind.** The stored session is cleared last, so if the app is closed part way through signing out, the next launch is still signed in and the backend's `unauthenticated` answer finishes the job. At launch, `deleteAccountDatabasesExcept` also removes any database file whose account is no longer signed in on the phone.
+- **Unreadable files start again.** A file whose key is missing, as after restoring a backup to a new phone where the keychain doesn't follow, or one SQLCipher can't open, is deleted and synced again from the server. If even that fails, the first-sync screen says so and offers Sign out.
+
+Opening, closing and deleting an account's database go through one promise per account in `accountDatabases.ts`, so a delete waits for an open or close still under way. `tests/accountDatabases.test.ts` covers the key, the files and those races with the native modules faked.
 
 Separate databases are what let several accounts share a phone later, such as a parent's and their children's: switching closes one and opens the other, and no query can see another account's rows.
 
@@ -22,11 +27,11 @@ Separate databases are what let several accounts share a phone later, such as a 
 
 `DatabaseProvider` in `src/sync/DatabaseProvider.tsx` wraps every signed-in screen, through the `(app)` route group's layout. It opens the account's database, connects it with `createConnector` from `@jalwa/client`, which the web client uses too, and puts it in PowerSync's `PowerSyncContext`, where the shared hooks in `@jalwa/hooks` find it.
 
-The connector asks `GET /sync/token` for a token that lasts a few minutes, and PowerSync asks again before it runs out. Local writes go up through `POST /sync/upload` in whole transactions, as [The upload endpoint](../uploads.md) describes. Both go through the session's signed-in request, so a revoked session signs the phone out from a sync too.
+Syncing runs while the app is open. The connector asks `GET /sync/token` for a token that lasts a few minutes, and PowerSync asks again before it runs out. Local writes go up through `POST /sync/upload` in whole transactions, as [The upload endpoint](../uploads.md) describes. Both go through the session's signed-in request, so a revoked session signs the phone out from a sync too.
 
 ## The first sync
 
-A new account on the phone has nothing yet, so `FirstSyncScreen` shows how much has arrived, from PowerSync's download progress. The `me` and `my_state` streams have priority 1, so the room list arrives first. The app opens as soon as it has, and messages carry on arriving behind it. `firstSyncOf` in `src/sync/firstSyncOf.ts` makes that call from PowerSync's status, and says when the download is failing, such as offline, so the screen can say it is waiting for a connection.
+A new account on the phone has nothing yet, so `FirstSyncScreen` shows how much has arrived, from PowerSync's download progress, with a Sign out button so nobody is stuck there. The `me` and `my_state` streams have priority 1, so the room list arrives first. The app opens as soon as it has, and messages carry on arriving behind it. `firstSyncOf` in `src/sync/firstSyncOf.ts` makes that call from PowerSync's status, and says when the download is failing, such as offline, so the screen can say it is waiting for a connection.
 
 ## Reading and writing
 

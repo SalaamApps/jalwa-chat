@@ -1,26 +1,63 @@
 import schema from '@jalwa/client/schema'
-import { open } from '@op-engineering/op-sqlite'
+import { ANDROID_DATABASE_PATH, IOS_LIBRARY_PATH } from '@op-engineering/op-sqlite'
 import { PowerSyncDatabase } from '@powersync/react-native'
+import { Directory, File } from 'expo-file-system'
 import * as SecureStore from 'expo-secure-store'
+import { Platform } from 'react-native'
 
 // 32 random bytes, as hex: SQLCipher's key for one account's database
 const KEY_BYTES = 32
 
-const databases = new Map<string, PowerSyncDatabase>()
+// A database file and the files SQLite keeps beside it
+const FILE_PATTERN = /^jalwa-(.+)\.db(-wal|-shm|-journal)?$/
+const FILE_SUFFIXES = ['', '-wal', '-shm', '-journal']
+
+// Each account's database while it is opening or open, so closing or deleting it waits for an open still under way
+const databases = new Map<string, Promise<PowerSyncDatabase>>()
+const closing = new Map<string, Promise<void>>()
 
 const fileNameOf = (userId: string) => `jalwa-${userId}.db`
 const keyNameOf = (userId: string) => `jalwa.databaseKey.${userId}`
 
+// Where OP-SQLite keeps a database it is given no location for
+const databaseDirectory = () =>
+  new Directory(`file://${Platform.OS === 'ios' ? IOS_LIBRARY_PATH : ANDROID_DATABASE_PATH}`)
+
 const makeKey = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(KEY_BYTES)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 
-const findOrMakeKey = async (userId: string) => {
-  const stored = await SecureStore.getItemAsync(keyNameOf(userId))
-  if (stored) return stored
+const deleteFiles = (userId: string) => {
+  for (const suffix of FILE_SUFFIXES) {
+    const file = new File(databaseDirectory(), `${fileNameOf(userId)}${suffix}`)
+    if (file.exists) file.delete()
+  }
+}
 
-  const key = makeKey()
-  await SecureStore.setItemAsync(keyNameOf(userId), key)
-  return key
+const create = (userId: string, encryptionKey: string) =>
+  new PowerSyncDatabase({ schema, database: { dbFilename: fileNameOf(userId), sqliteOptions: { encryptionKey } } })
+
+const open = async (userId: string) => {
+  let encryptionKey = await SecureStore.getItemAsync(keyNameOf(userId))
+  if (!encryptionKey) {
+    // A file without its key, as after restoring a backup to a new phone, can never be read, so start again
+    deleteFiles(userId)
+    encryptionKey = makeKey()
+    await SecureStore.setItemAsync(keyNameOf(userId), encryptionKey)
+  }
+
+  const db = create(userId, encryptionKey)
+  try {
+    await db.waitForReady()
+    return db
+  } catch (error) {
+    // The server holds everything, so an unreadable file is replaced and synced again
+    console.warn('[SYNC] Could not read the database on the phone, so starting it again', error)
+    await db.close().catch(() => undefined)
+    deleteFiles(userId)
+    const fresh = create(userId, encryptionKey)
+    await fresh.waitForReady()
+    return fresh
+  }
 }
 
 /**
@@ -28,34 +65,58 @@ const findOrMakeKey = async (userId: string) => {
  * Each account on the phone has its own, so switching accounts never mixes their rows. Opening it again gives the
  * same instance.
  */
-export const openAccountDatabase = async (userId: string): Promise<PowerSyncDatabase> => {
+export const openAccountDatabase = (userId: string): Promise<PowerSyncDatabase> => {
   const existing = databases.get(userId)
   if (existing) return existing
 
-  const encryptionKey = await findOrMakeKey(userId)
-  const db = new PowerSyncDatabase({
-    schema,
-    database: { dbFilename: fileNameOf(userId), sqliteOptions: { encryptionKey } },
+  const opening = open(userId)
+  databases.set(userId, opening)
+  opening.catch(() => {
+    if (databases.get(userId) === opening) databases.delete(userId)
   })
-  databases.set(userId, db)
-  return db
+  return opening
 }
 
-// Stops syncing and closes the database, keeping its rows for next time
+// Stops syncing and closes the database, keeping its rows for next time. Waits for an open still under way
 export const closeAccountDatabase = async (userId: string) => {
-  const db = databases.get(userId)
-  databases.delete(userId)
-  await db?.close()
+  const opening = databases.get(userId)
+  if (opening) {
+    databases.delete(userId)
+    const closed = opening.then(
+      (db) => db.close(),
+      () => undefined,
+    )
+    closing.set(userId, closed)
+    void closed.finally(() => {
+      if (closing.get(userId) === closed) closing.delete(userId)
+    })
+  }
+  await closing.get(userId)
 }
 
 /**
  * Deletes the account's database and its key from the phone. Only for signing out, or when the backend says the
- * session has ended: never on an error or being offline, since unsent writes would be lost.
+ * session has ended: never on an error or being offline, since local writes waiting to upload would be lost.
  */
 export const deleteAccountDatabase = async (userId: string) => {
-  await closeAccountDatabase(userId)
+  try {
+    await closeAccountDatabase(userId)
+    deleteFiles(userId)
+  } finally {
+    await SecureStore.deleteItemAsync(keyNameOf(userId))
+  }
+}
 
-  const encryptionKey = await SecureStore.getItemAsync(keyNameOf(userId))
-  if (encryptionKey) open({ name: fileNameOf(userId), encryptionKey }).delete()
-  await SecureStore.deleteItemAsync(keyNameOf(userId))
+/**
+ * Deletes the database files of every account but these, at launch. Catches files a sign-out left behind when the
+ * app was closed part way through it. Their keys stay in the keychain, but without the files they open nothing.
+ */
+export const deleteAccountDatabasesExcept = (userIds: string[]) => {
+  const directory = databaseDirectory()
+  if (!directory.exists) return
+
+  for (const entry of directory.list()) {
+    const userId = FILE_PATTERN.exec(entry.name)?.[1]
+    if (entry instanceof File && userId && !userIds.includes(userId)) entry.delete()
+  }
 }

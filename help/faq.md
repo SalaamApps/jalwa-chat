@@ -36,7 +36,7 @@ Your school hasn't invited that email address yet, or invited a different one. A
 
 ## Does Jalwa work without the internet?
 
-Yes. Your rooms and messages are kept on your phone, so you can read them anywhere. Messages you write offline are sent when your phone is back online.
+Yes. Your rooms and messages are kept on your phone, so you can read them anywhere. Messages you write offline are sent the next time you open Jalwa with a connection. See [Use Jalwa without the internet](getting-started/use-jalwa-offline.md).
 
 ## The first time I signed in, Jalwa said it was getting my rooms ready
 
@@ -44,4 +44,4 @@ The first time you sign in on a phone, Jalwa brings your rooms onto it. With man
 
 ## Is what's on my phone private?
 
-Jalwa keeps your messages on your phone in an encrypted form that only Jalwa can open. When you sign out, Jalwa removes them from the phone. They are still on Jalwa's servers, so they come back when you sign in again.
+Jalwa keeps your messages on your phone in an encrypted form that only Jalwa can open. When you sign out, Jalwa removes them from the phone. Everything that has been sent is still on Jalwa's servers, so it comes back when you sign in again.

@@ -1,15 +1,24 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
+import { useSession } from '../auth/SessionContext.tsx'
+import Button from '../components/Button.tsx'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {
   fraction: number | null
-  failing: boolean
+  // The download keeps failing, such as offline, or the database on the phone could not be opened at all
+  problem: 'download' | 'open' | null
 }
 
+const NOTES = {
+  download: "Waiting for a connection. Your rooms will arrive as soon as there's one.",
+  open: "Jalwa couldn't open your rooms on this phone. Sign out, then sign in again to start afresh.",
+} as const
+
 // While an account's rooms first arrive on the phone. Later launches skip it, as the rooms are already there
-const FirstSyncScreen = ({ fraction, failing }: Props) => {
+const FirstSyncScreen = ({ fraction, problem }: Props) => {
   const theme = useTheme()
+  const { signOut } = useSession()
 
   return (
     <View testID='first-sync' style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -28,10 +37,10 @@ const FirstSyncScreen = ({ fraction, failing }: Props) => {
         </View>
       )}
       <Text style={[styles.note, { color: theme.textMuted }]}>
-        {failing
-          ? "Waiting for a connection. Your rooms will arrive as soon as there's one."
-          : 'This happens once. After this, Jalwa opens straight away, even offline.'}
+        {problem ? NOTES[problem] : 'This happens once. After this, Jalwa opens straight away, even offline.'}
       </Text>
+      {/* Nothing is on the phone yet, so signing out loses nothing, and nobody is stuck here */}
+      <Button testID='first-sync-sign-out' label='Sign out' variant='plain' onPress={() => void signOut()} />
     </View>
   )
 }

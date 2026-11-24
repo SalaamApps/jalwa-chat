@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { readSession, type Session, writeSession } from './sessionStorage.ts'
 import endsSession from './endsSession.ts'
-import { deleteAccountDatabase } from '../sync/accountDatabases.ts'
+import { deleteAccountDatabase, deleteAccountDatabasesExcept } from '../sync/accountDatabases.ts'
 import request from '../api/request.ts'
 
 export type Me = {
@@ -42,6 +42,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
         const stored = await readSession()
         currentSession.current = stored
         setSession(stored)
+        deleteAccountDatabasesExcept(stored ? [stored.userId] : [])
       } catch (error) {
         console.warn('[SESSION] Could not read the stored session', error)
       } finally {
@@ -51,14 +52,20 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     void load()
   }, [])
 
-  // Signs out on the phone and deletes the account's data from it, which the server still holds
+  // Signs out on the phone and deletes the account's data from it, which the server still holds. The stored session
+  // goes last, so if the app is closed part way, the next launch is still signed in and finishes the job
   const forget = useCallback(async () => {
     const forgotten = currentSession.current
     currentSession.current = null
     setSession(null)
     setMe(null)
-    await writeSession(null)
-    if (forgotten) await deleteAccountDatabase(forgotten.userId)
+    try {
+      if (forgotten) await deleteAccountDatabase(forgotten.userId)
+    } catch (error) {
+      console.error('[SESSION] Could not delete the database on the phone', error)
+    } finally {
+      await writeSession(null)
+    }
   }, [])
 
   const signedInRequest = useCallback<SignedInRequest>(

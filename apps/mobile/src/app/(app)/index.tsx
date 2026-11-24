@@ -4,13 +4,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useSession } from '../../auth/SessionContext.tsx'
 import Button from '../../components/Button.tsx'
+import useSignOut from '../../sync/useSignOut.ts'
 import useTheme from '../../theme/useTheme.ts'
 
 // Where a signed-in person lands until the room list is built: their name and their first workspace's rooms
 const HomeScreen = () => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
-  const { session, me, signOut } = useSession()
+  const { session, me } = useSession()
+  const signOut = useSignOut()
   const name = me?.user.preferred_name ?? me?.user.name ?? me?.user.email
   const rooms = useRoomList({ userId: session?.userId ?? '', workspaceId: me?.workspaces[0]?.id ?? '' })
 
