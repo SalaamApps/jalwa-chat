@@ -29,14 +29,29 @@ Once built, `npx expo start` serves the JavaScript and the app reloads as you ed
 
 Pick a device with `--device`, such as `npx expo run:ios --device "iPhone 17"`.
 
+## Reaching the backend
+
+The app calls the backend at `EXPO_PUBLIC_API_URL`, which defaults to `http://localhost:3000`. To change it, copy `apps/mobile/.env.example` to `apps/mobile/.env` and restart `npx expo start`.
+
+- **iOS simulator:** `localhost` is the Mac, so nothing else is needed.
+- **Android emulator:** `localhost` is the emulator itself. Forward the backend's, PowerSync's and Metro's ports to the Mac once each time the emulator starts:
+
+  ```sh
+  adb reverse tcp:3000 tcp:3000 && adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8081 tcp:8081
+  ```
+
+- **A real phone:** set `EXPO_PUBLIC_API_URL` to the Mac's address on the network, such as `http://192.168.1.20:3000`, and the backend's `POWERSYNC_URL` to match.
+
+Sign in as anyone the [E2E seeder](../contributing/testing.md#seeding-for-the-apps-end-to-end-tests) makes. Codes for email accounts arrive in Mailpit, at http://localhost:8025.
+
 ## Tests
 
-| What                  | Where                   | Run with                            |
-| --------------------- | ----------------------- | ----------------------------------- |
-| Logic, with Vitest    | `apps/mobile/tests/`    | `npm test -w @jalwa/mobile`         |
-| Screens, with Maestro | `apps/mobile/.maestro/` | `maestro test apps/mobile/.maestro` |
+| What                  | Where                   | Run with                       |
+| --------------------- | ----------------------- | ------------------------------ |
+| Logic, with Vitest    | `apps/mobile/tests/`    | `npm test -w @jalwa/mobile`    |
+| Screens, with Maestro | `apps/mobile/.maestro/` | `npm run e2e -w @jalwa/mobile` |
 
-Maestro drives whichever simulator or emulator is running, with the app installed and Metro serving it. With both running, pick one with `maestro --device <id> test …`; `xcrun simctl list devices booted` and `adb devices` give the ids. Every flow runs on both platforms before a feature is done. [Mobile conventions](../contributing/mobile.md) says how to write one.
+Maestro drives whichever simulator or emulator is running, with the app installed and Metro serving it. `npm run e2e -w @jalwa/mobile` runs every flow, and `npm run e2e -w @jalwa/mobile -- .maestro/sign-in.yaml` runs one. With both a simulator and an emulator running, pick one with `MAESTRO_DEVICE=<id>`; `xcrun simctl list devices booted` and `adb devices` give the ids. The script also copies the screenshots the flows take into `help/images/`. Every flow runs on both platforms before a feature is done. [Mobile conventions](../contributing/mobile.md) says how to write one.
 
 The flows sign in as the people the E2E seeder makes, so seed before a run:
 

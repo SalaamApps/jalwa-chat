@@ -28,7 +28,8 @@ Flows live in `apps/mobile/.maestro/`, one file per feature, named after it, suc
 - **Find controls by `testID`**, in kebab case and named after what the control does, such as `sign-in-email` or `room-row-7b-parents`. Text changes; ids don't. Give every control a flow touches a `testID`, and an accessibility label where it has no visible text.
 - **Sign in as a seeded person.** The E2E seeder makes the same people every run; [Testing](testing.md#seeding-for-the-apps-end-to-end-tests) lists them. Seed before a run, since the seeder dates messages relative to now.
 - **Run it on both platforms** before calling the feature done.
-- **Take screenshots for the help article** with `takeScreenshot` at the moments the article describes, saved as `help/images/<article-slug>-<step>`.
+- **Take screenshots for the help article** with `takeScreenshot` at the moments the article describes, as `takeScreenshot: help/images/<article-slug>-<step>`. Maestro saves them in its own output folder; `npm run e2e -w @jalwa/mobile` copies them into `help/images/`.
+- **Submit forms with the keyboard** (`pressKey: Enter`) when the keyboard covers the button, and dismiss system prompts such as iOS's Save Password with an `optional: true` tap.
 
 ## Learned the hard way
 

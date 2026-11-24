@@ -12,6 +12,8 @@ sidebar_position: 20
 | Path              | What it holds                                                                     |
 | ----------------- | --------------------------------------------------------------------------------- |
 | `src/app/`        | Routes. Every file is a screen and every `_layout.tsx` a navigator.               |
+| `src/api/`        | Calling the backend's HTTP routes. See [Signing in](sign-in.md).                  |
+| `src/auth/`       | The session and signing in.                                                       |
 | `src/components/` | Components shared between screens.                                                |
 | `src/theme/`      | Colours, through `useTheme`.                                                      |
 | `assets/images/`  | The app icons and the splash image.                                               |

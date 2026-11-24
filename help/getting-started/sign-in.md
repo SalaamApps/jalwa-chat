@@ -1,0 +1,42 @@
+---
+title: Sign in
+description: Sign in to Jalwa with a code sent to your email address, or with the details on the sign-in slip from your school.
+audience: [everyone]
+platforms: [ios, android]
+related: [faq]
+---
+
+# Sign in
+
+There are two ways in. Most people sign in with their email address. Pupils whose school gave them an account sign in with the details on their sign-in slip.
+
+## With your email address
+
+You don't need a password. Jalwa emails you a code each time you sign in on a new phone.
+
+1. Open Jalwa.
+2. Type your email address and tap **Email me a code**.
+3. Open the email from Jalwa and find the six-digit code.
+4. Go back to Jalwa and type the code. Jalwa signs you in as soon as all six digits are in.
+
+![The code step, after Jalwa has emailed a code](../images/sign-in-code.png)
+
+- **On iPhone**, the code from Mail often shows above the keyboard. Tap it to fill it in.
+- The code works for 10 minutes, and only once. If it has run out, tap **Send a new code**.
+- If you leave Jalwa to check your email, it opens on the code step when you come back.
+
+If your email address has no account yet, signing in makes one. Ask your school to invite that address so you see its rooms.
+
+## With a sign-in slip
+
+Your school's admins make these accounts, usually for pupils. The slip has three things on it: the organisation, the username and the password.
+
+1. Open Jalwa and tap **Sign in with a username and password**.
+2. Type the organisation, such as `greenfield`, then the username and the password, exactly as they are on the slip.
+3. Tap **Sign in**.
+
+Lost the slip, or the password doesn't work? Ask an admin at your school for a new one.
+
+## Signing out
+
+You stay signed in until you sign out, however long the phone is offline. Signing out on one phone leaves you signed in on your others.
