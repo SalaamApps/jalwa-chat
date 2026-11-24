@@ -53,7 +53,7 @@ Sign in as anyone the [E2E seeder](../contributing/testing.md#seeding-for-the-ap
 
 Maestro drives whichever simulator or emulator is running, with the app installed and Metro serving it. `npm run e2e -w @jalwa/mobile` runs every flow, and `npm run e2e -w @jalwa/mobile -- .maestro/sign-in.yaml` runs one. With both a simulator and an emulator running, pick one with `MAESTRO_DEVICE=<id>`; `xcrun simctl list devices booted` and `adb devices` give the ids. The script also copies the screenshots the flows take into `help/images/`. Every flow runs on both platforms before a feature is done. [Mobile conventions](../contributing/mobile.md) says how to write one.
 
-The flows sign in as the people the E2E seeder makes, so seed before a run:
+The flows sign in as the people the E2E seeder makes, so seed before a run, from the repository root:
 
 ```sh
 cp .env.example apps/backend/.env   # once

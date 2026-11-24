@@ -46,10 +46,15 @@ const useAction = () => {
     }
   }, [])
 
+  // A problem found before any request, such as an empty field
+  const fail = useCallback((message: string) => {
+    setError(message)
+  }, [])
+
   const secondsLeft = retryAt === null ? 0 : Math.ceil((retryAt - now) / 1000)
   const message = secondsLeft > 0 ? `Too many tries. Try again in ${waitText(secondsLeft)}.` : error
 
-  return { run, busy, error: message, waiting: secondsLeft > 0 }
+  return { run, fail, busy, error: message, waiting: secondsLeft > 0 }
 }
 
 export default useAction

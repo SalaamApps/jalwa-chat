@@ -35,7 +35,7 @@ const EmailSignIn = () => {
   const { signIn } = useSession()
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null)
   const { control, handleSubmit, setValue } = useForm({ defaultValues: { email: '', code: '' } })
-  const { run, busy, error, waiting } = useAction()
+  const { run, fail, busy, error, waiting } = useAction()
 
   // Back on the code step if the app closed while someone fetched their code from their email
   useEffect(() => {
@@ -49,26 +49,34 @@ const EmailSignIn = () => {
     void restore()
   }, [setValue])
 
-  const handleSendCode = handleSubmit(({ email }) =>
-    run(async () => {
-      const address = email.trim()
-      await request('/auth/sign-in-code', { method: 'POST', body: { email: address } })
-      await writePendingSignIn({ email: address, sentAt: Date.now() })
-      setValue('code', '')
-      setCodeSentTo(address)
-    }),
+  const handleSendCode = handleSubmit(
+    ({ email }) =>
+      run(async () => {
+        const address = email.trim()
+        await request('/auth/sign-in-code', { method: 'POST', body: { email: address } })
+        await writePendingSignIn({ email: address, sentAt: Date.now() })
+        setValue('code', '')
+        setCodeSentTo(address)
+      }),
+    () => {
+      fail('Type your email address.')
+    },
   )
 
-  const handleSignIn = handleSubmit(({ code }) =>
-    run(async () => {
-      if (!codeSentTo) return
-      const { token, user } = await request<SignInResult>('/auth/sign-in', {
-        method: 'POST',
-        body: { email: codeSentTo, code },
-      })
-      await writePendingSignIn(null)
-      await signIn({ token, userId: user.id })
-    }),
+  const handleSignIn = handleSubmit(
+    ({ code }) =>
+      run(async () => {
+        if (!codeSentTo) return
+        const { token, user } = await request<SignInResult>('/auth/sign-in', {
+          method: 'POST',
+          body: { email: codeSentTo, code },
+        })
+        await writePendingSignIn(null)
+        await signIn({ token, userId: user.id })
+      }),
+    () => {
+      fail(`Type the ${SIGN_IN_CODE_LENGTH}-digit code from the email.`)
+    },
   )
 
   const handleUseAnotherEmail = () => {
@@ -132,8 +140,8 @@ const EmailSignIn = () => {
             autoFocus
             onChangeText={(text) => {
               field.onChange(text)
-              // A pasted or suggested code signs in straight away
-              if (text.length === SIGN_IN_CODE_LENGTH) void handleSignIn()
+              // A pasted or suggested code signs in straight away, unless a try is running or must wait
+              if (text.length === SIGN_IN_CODE_LENGTH && !busy && !waiting) void handleSignIn()
             }}
             onBlur={field.onBlur}
           />
@@ -168,16 +176,24 @@ const EmailSignIn = () => {
 const PasswordSignIn = () => {
   const { signIn } = useSession()
   const { control, handleSubmit } = useForm({ defaultValues: { organisation: '', username: '', password: '' } })
-  const { run, busy, error, waiting } = useAction()
+  const { run, fail, busy, error, waiting } = useAction()
 
-  const handleSignIn = handleSubmit((values) =>
-    run(async () => {
-      const { token, user } = await request<SignInResult>('/auth/sign-in-with-password', {
-        method: 'POST',
-        body: { organisation: values.organisation.trim(), username: values.username.trim(), password: values.password },
-      })
-      await signIn({ token, userId: user.id })
-    }),
+  const handleSignIn = handleSubmit(
+    (values) =>
+      run(async () => {
+        const { token, user } = await request<SignInResult>('/auth/sign-in-with-password', {
+          method: 'POST',
+          body: {
+            organisation: values.organisation.trim(),
+            username: values.username.trim(),
+            password: values.password,
+          },
+        })
+        await signIn({ token, userId: user.id })
+      }),
+    () => {
+      fail('Type the organisation, username and password from your sign-in slip.')
+    },
   )
 
   return (

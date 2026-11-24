@@ -1,7 +1,7 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { readSession, type Session, writeSession } from './sessionStorage.ts'
-import ApiError from '../api/ApiError.ts'
+import endsSession from './endsSession.ts'
 import request from '../api/request.ts'
 
 export type Me = {
@@ -32,11 +32,15 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const [ready, setReady] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
   const [me, setMe] = useState<Me | null>(null)
+  // The token now in use, so an answer that arrives after a sign-out or a new sign-in can't touch the new session
+  const currentToken = useRef<string | null>(null)
 
   useEffect(() => {
     const load = async () => {
       try {
-        setSession(await readSession())
+        const stored = await readSession()
+        currentToken.current = stored?.token ?? null
+        setSession(stored)
       } catch (error) {
         console.warn('[SESSION] Could not read the stored session', error)
       } finally {
@@ -47,18 +51,19 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   }, [])
 
   const forget = useCallback(async () => {
+    currentToken.current = null
     setSession(null)
     setMe(null)
     await writeSession(null)
   }, [])
 
-  // Only the backend saying the session has ended signs out. Being offline or a server error never does
   const signedInRequest = useCallback<SignedInRequest>(
     async (path, options) => {
+      const token = session?.token
       try {
-        return await request(path, { ...options, token: session?.token })
+        return await request(path, { ...options, token })
       } catch (error) {
-        if (error instanceof ApiError && error.code === 'unauthenticated') await forget()
+        if (endsSession(error) && token === currentToken.current) await forget()
         throw error
       }
     },
@@ -70,7 +75,8 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
 
     const loadMe = async () => {
       try {
-        setMe(await signedInRequest<Me>('/me'))
+        const loaded = await signedInRequest<Me>('/me')
+        if (session.token === currentToken.current) setMe(loaded)
       } catch (error) {
         console.warn('[SESSION] Could not load the account', error)
       }
@@ -80,6 +86,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
 
   const signIn = useCallback(async (newSession: Session) => {
     await writeSession(newSession)
+    currentToken.current = newSession.token
     setSession(newSession)
   }, [])
 

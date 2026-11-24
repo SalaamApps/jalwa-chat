@@ -4,12 +4,12 @@
 export const REQUEST_BODY_MAX_BYTES = 1024 * 1024 // 1 MB
 
 export const SIGN_IN_CODE_REQUESTS_PER_EMAIL = { limit: 5, windowMs: 15 * 60 * 1000 } // 5 every 15 mins
-// A school's staff and pupils often share one public address, so the limits per IP leave room for a whole class or
+// A school's staff and pupils often share one public address, so the limits per IP leave room for a whole year group or
 // staff room signing in at once. The limits per address and per account are what stop guessing.
 export const SIGN_IN_CODE_REQUESTS_PER_IP = { limit: 200, windowMs: 15 * 60 * 1000 } // 200 every 15 mins
 // Each request emails an address, so one client cannot send enough codes in a day to get the server's email blocked
 export const SIGN_IN_CODE_REQUESTS_PER_IP_PER_DAY = { limit: 1000, windowMs: 24 * 60 * 60 * 1000 } // 1,000 a day
-export const SIGN_IN_ATTEMPTS_PER_IP = { limit: 300, windowMs: 15 * 60 * 1000 } // 300 every 15 mins
+export const SIGN_IN_ATTEMPTS_PER_IP = { limit: 1500, windowMs: 15 * 60 * 1000 } // 1,500 every 15 mins
 // Each attempt counts, right or wrong. Someone guessing can ask for codes too, so a guess may match any of about 4
 // live codes. The daily limit holds the chance of guessing into an address to about 1 in 8,000 a day.
 export const SIGN_IN_ATTEMPTS_PER_EMAIL = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
@@ -26,7 +26,7 @@ export const INVITES_PER_ADDRESS = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } /
 
 export const MANAGED_PASSWORD_LENGTH = 10
 export const PASSWORD_SIGN_INS_PER_ACCOUNT = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
-export const PASSWORD_SIGN_INS_PER_IP = { limit: 300, windowMs: 15 * 60 * 1000 } // 300 every 15 mins
+export const PASSWORD_SIGN_INS_PER_IP = { limit: 1500, windowMs: 15 * 60 * 1000 } // 1,500 every 15 mins
 
 export const BLOCKED_WORDS_MAX_COUNT = 1000
 export const BLOCKED_WORD_MAX_LENGTH = 50

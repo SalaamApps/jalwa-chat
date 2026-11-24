@@ -11,13 +11,13 @@ How the app signs someone in, keeps their session, and talks to the backend. The
 
 `request(path, { method, body, token })` in `src/api/request.ts` calls the backend at `EXPO_PUBLIC_API_URL`, set in `apps/mobile/.env` (copy `.env.example`). It defaults to `http://localhost:3000`, which reaches the Mac from the iOS simulator, and from the Android emulator after `adb reverse tcp:3000 tcp:3000`.
 
-A refused request throws an `ApiError` with the backend's stable `code` and its `message`, a sentence the app can show as it is. A `429` carries `retryAfterSeconds` from the `Retry-After` header. When the backend can't be reached at all, the error has status `0` and the code `unreachable`. `toApiError` turns a response into the error, and is tested in `tests/toApiError.test.ts`.
+A refused request throws an `ApiError` with the backend's stable `code` and its `message`, a sentence the app can show as it is. A `429` carries `retryAfterSeconds` from the `Retry-After` header. When the backend can't be reached, the request takes longer than 20 seconds, or the connection drops mid-answer, the error has status `0` and the code `unreachable`. `toApiError` turns a response into the error, and is tested in `tests/toApiError.test.ts`.
 
-Screens don't call `request` with a token themselves. Signed-in requests go through `useSession().request`, which adds the token and signs out when the backend answers `unauthenticated`. That answer is the only thing that ends a session on the phone: being offline, a timeout or a server error never does, since the phone may be offline for months and still has to work.
+Screens don't call `request` with a token themselves. Signed-in requests go through `useSession().request`, which adds the token and signs out when the backend answers `unauthenticated`. That answer is the only thing that ends a session on the phone: being offline, a timeout, a server error or another 401 such as a wrong password never does, since the phone may be offline for months and still has to work. `endsSession` makes that decision, and `tests/endsSession.test.ts` holds it. An answer only signs out if its token is still the one in use, so a slow reply after signing out and back in can't end the new session.
 
 ## Buttons that make a request
 
-`useAction()` in `src/api/useAction.ts` runs a request for a button. It returns `busy` while the request runs and `error` with the sentence to show afterwards. After a `429` it counts down ("Too many tries. Try again in 45 seconds.") and sets `waiting`, which the screen uses to disable the button until the wait is over.
+`useAction()` in `src/api/useAction.ts` runs a request for a button. It returns `busy` while the request runs and `error` with the sentence to show afterwards. After a `429` it counts down ("Too many tries. Try again in 45 seconds.") and sets `waiting`, which the screen uses to disable the button until the wait is over. `fail(message)` shows a problem found before any request, such as an empty field.
 
 ## The session
 
