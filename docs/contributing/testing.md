@@ -81,7 +81,7 @@ Email accounts sign in with a code. Mailpit catches it, and a Maestro flow reads
 - **Whole school:** everyone in North, with an `@all` message.
 - **Staff room:** a reply, and a message forwarded from 7B Parents.
 - **7B Parents:** a broadcast room, with an `@important` message and a pinned message.
-- **7B Science:** formatting and `#tags`, reactions, a thread whose replies Sam has not read, a quoted reply, a poll with votes, a photo, a voice note with its waveform, a pinned PDF, an edited and a deleted message, and a mention of Mo. Its tasks: one closed, one due soon that Mo did and Priya marked done for Ali, one overdue that asks only the pupils, and one people hand in by replying in their thread.
+- **7B Science:** formatting and `#tags`, reactions, a thread whose replies Sam has not read, a quoted reply, a poll with votes, a photo, a voice note with its waveform, a pinned PDF, an edited and a deleted message, and a mention of Mo. Its tasks: one closed, one due soon that Mo did and Priya marked done for Ali, one overdue that asks only the pupils, and one people hand in after sending their work in their thread.
 - **Football club:** messages delete after 7 days, and a closed poll takes several answers. Mo muted it, marked it unread, hid Gina, and reported Sam's message.
 - **Year 8 trip:** deletes itself in 14 days. Mo hid it.
 - **Support:** Mo's conversation, with the message Mo reported and a question Adam answered, and Priya's, waiting for an answer. Priya reported Adam's `@all` message, which went to Olivia, since he runs the workspace.

@@ -368,8 +368,11 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
     height: 1200,
     thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI',
   })
+  // Sending work is not handing it in, so each pupil hands in after sending theirs
+  await markDone(ali, volcanoTask.id)
   await review(volcanoTask.id, ali, TodoReviewVerdict.approved)
   await post(sam, science7b.id, 'I drew it but forgot the labels', inThread(sam))
+  await markDone(sam, volcanoTask.id)
   await review(volcanoTask.id, sam, TodoReviewVerdict.returned)
   await post(tara, science7b.id, 'Please add the labels and send it again', inThread(sam))
 

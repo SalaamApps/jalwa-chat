@@ -20,7 +20,7 @@ export type CreateTodo = {
   // Leave out to ask everyone in the room
   chosenUserIds?: string[] | null
   dueAt?: Date | null
-  // Each person hands it in by replying in their own thread
+  // Each person sends their work in their own thread, then hands it in
   needsHandIn?: boolean
 }
 

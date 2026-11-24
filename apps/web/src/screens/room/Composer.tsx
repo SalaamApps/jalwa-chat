@@ -183,7 +183,7 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder }: Props) 
           <Field label='Due'>
             <Input type='datetime-local' className='w-auto' {...register('taskDueAt')} />
           </Field>
-          <Checkbox label='People hand it in by replying in their thread' {...register('taskNeedsHandIn')} />
+          <Checkbox label='People send their work in their thread, then hand it in' {...register('taskNeedsHandIn')} />
         </div>
       )}
       {extra === 'schedule' && (

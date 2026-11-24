@@ -1020,7 +1020,7 @@ export const up = async (db: Kysely<unknown>) => {
     // Empty to ask everyone in the room
     .addColumn('chosen_user_ids', 'jsonb')
     .addColumn('due_at', 'timestamptz')
-    // Each person hands it in by replying in their own thread, which marks it done, rather than ticking it
+    // Each person sends their work in their own thread and then hands it in, rather than ticking it
     .addColumn('needs_hand_in', 'boolean', (column) => column.notNull().defaultTo(false))
     .addColumn('closed_at', 'timestamptz')
     .addColumn('closed_by_user_id', 'uuid', (column) => column.references('app.user.id'))

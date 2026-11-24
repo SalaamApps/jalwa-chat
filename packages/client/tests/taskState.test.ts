@@ -16,9 +16,9 @@ describe('taskStateOf', () => {
 })
 
 describe('answerActionOf', () => {
-  it('should hand in a hand-in task by reply, again once it is sent back, and never tick it', () => {
+  it('should hand in a hand-in task, take it back until it is reviewed, and hand it in again once sent back', () => {
     expect(answerActionOf(true, 'not_done')).toBe('hand_in')
-    expect(answerActionOf(true, 'done')).toBeNull()
+    expect(answerActionOf(true, 'done')).toBe('take_back')
     expect(answerActionOf(true, TodoReviewVerdict.returned)).toBe('hand_in')
     expect(answerActionOf(true, TodoReviewVerdict.approved)).toBeNull()
   })

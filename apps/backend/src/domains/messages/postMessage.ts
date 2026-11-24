@@ -1,5 +1,4 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { findMentions, neutraliseGroupMentions } from '@jalwa/shared/mentions'
 import can, { type CanOptions } from '@jalwa/shared/permissions/can'
 import canReadPeriod from '@jalwa/shared/permissions/canReadPeriod'
@@ -10,7 +9,6 @@ import type { Database, Message, Room } from '../../database/types.ts'
 import IdConflictError from '../../errors/IdConflictError.ts'
 import InvalidThreadError from '../../errors/InvalidThreadError.ts'
 import ParentMissingError from '../../errors/ParentMissingError.ts'
-import TodoClosedError from '../../errors/TodoClosedError.ts'
 import enqueue from '../../jobs/enqueue.ts'
 import pushMessageJob from '../../jobs/kinds/pushMessageJob.ts'
 import remindImportantJob, { IMPORTANT_REMINDER_AFTER_MS } from '../../jobs/kinds/remindImportantJob.ts'
@@ -25,8 +23,6 @@ import censorText from '../safety/censorText.ts'
 import loadBlockedWords from '../safety/loadBlockedWords.ts'
 import projectSupportConversation from '../support/projectSupportConversation.ts'
 import assertCanReplyInThread from '../todos/assertCanReplyInThread.ts'
-import actsForPerson from '../todos/actsForPerson.ts'
-import setTodoResponse from '../todos/setTodoResponse.ts'
 import capClientTime from './capClientTime.ts'
 import findMessagePeriodId from './findMessagePeriodId.ts'
 import getWeek from './getWeek.ts'
@@ -61,8 +57,8 @@ export type PostMessage = {
  * in a copy, become plain text.
  *
  * Every reply in a task's thread is private to one person the task asks, and must name them. It may be written by that
- * person, their main account, the sender or an admin. Any other message names nobody. A reply from the person or their
- * main account hands in a task that needs it, which marks it done.
+ * person, their main account, the sender or an admin. Any other message names nobody. A reply never hands a task in:
+ * that is setTodoResponse, once something has been sent.
  */
 const HOUR_MS = 60 * 60 * 1000
 
@@ -96,7 +92,7 @@ const postMessage = async (
   const todo = threadId
     ? await trx
         .selectFrom('sync.todo')
-        .select(['id', 'sender_user_id', 'needs_hand_in'])
+        .select(['id', 'sender_user_id'])
         .where('message_id', '=', threadId)
         .executeTakeFirst()
     : undefined
@@ -198,25 +194,6 @@ const postMessage = async (
     })
     .returningAll()
     .executeTakeFirstOrThrow()
-
-  if (
-    todo?.needs_hand_in &&
-    thread &&
-    (await actsForPerson(trx, actor.userId, { userId: thread.threadUserId, workspaceId: room.workspace_id }))
-  ) {
-    const response = { todoId: todo.id, threadUserId: thread.threadUserId, submittedAt: writtenAt }
-    try {
-      await setTodoResponse(
-        trx,
-        currentActor,
-        { id: makeKeyedId('todo_response', todo.id, thread.threadUserId), ...response },
-        options,
-      )
-    } catch (error) {
-      // A task closed since still takes the reply, without handing it in
-      if (!(error instanceof TodoClosedError)) throw error
-    }
-  }
 
   const found = findMentions(finalContent)
   if (mentions) await recordMentions(trx, message, found)

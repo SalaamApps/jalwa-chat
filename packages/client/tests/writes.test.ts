@@ -119,7 +119,7 @@ describe('setTaskDone, reviewTask, setTaskDue and closeTask', () => {
     const { db, insert } = createTestDatabase()
     const todo = { id: 'task', room_id: 'science', workspace_id: 'north', sender_user_id: 'tara' }
     insert('todo', { id: 'task' })
-    // An answer the backend wrote, such as a hand-in by reply, under the same keyed id
+    // An answer from another device, under the same keyed id
     insert('todo_response', { id: makeKeyedId('todo_response', 'task', 'sam'), todo_id: 'task', thread_user_id: 'sam' })
 
     await setTaskDone(db, { todo, personId: 'ali', userId: 'priya', isDone: true })

@@ -328,7 +328,7 @@ describe('responses and reviews', () => {
     await expect(respond(sam, { todoId: todo.id, threadUserId: sam.userId })).rejects.toThrow(TodoClosedError)
   })
 
-  it('should hand in a task that needs it by a reply in their thread, and refuse ticking it without one', async () => {
+  it('should hand in a task that needs it only when they hand it in, and only once they have sent something', async () => {
     const { tess, sam, tom, sendTask, reply } = await setUp()
     const { message, todo } = await sendTask(tess, { needsHandIn: true })
     const readDoneIds = async () =>
@@ -341,14 +341,19 @@ describe('responses and reviews', () => {
       ).map((row) => row.thread_user_id)
 
     await expect(respond(tom, { todoId: todo.id, threadUserId: tom.userId })).rejects.toThrow(NotHandedInError)
-    // The sender answering in Tom's thread is not Tom handing in
+    // The sender answering in Tom's thread is not Tom sending his work
     await reply(tess, { threadId: message.id, threadUserId: tom.userId })
+    await expect(respond(tom, { todoId: todo.id, threadUserId: tom.userId })).rejects.toThrow(NotHandedInError)
+    // Sending work is not handing it in, so a chat in the thread never hands it in by mistake
     await reply(sam, { threadId: message.id, threadUserId: sam.userId })
+    expect(await readDoneIds()).toEqual([])
+
+    await respond(sam, { todoId: todo.id, threadUserId: sam.userId })
 
     expect(await readDoneIds()).toEqual([sam.userId])
   })
 
-  it('should hand in for a linked account from its main account, and let a closed task take replies', async () => {
+  it('should let a main account hand in for its linked account, and let a closed task take replies but not hand-ins', async () => {
     const { organisation, workspace, ownerActor, tess, sam, tom, sendTask, reply } = await setUp()
     const parent = await addTestWorkspaceMember(testDatabase.db, {
       organisationId: organisation.id,
@@ -368,13 +373,15 @@ describe('responses and reviews', () => {
           .execute()
       ).map((row) => row.thread_user_id)
 
+    // The work sent from Sam's main account counts as Sam's
     await reply(parentActor, { threadId: message.id, threadUserId: sam.userId })
+    expect(await readDoneIds()).toEqual([])
+    await respond(parentActor, { todoId: todo.id, threadUserId: sam.userId })
     expect(await readDoneIds()).toEqual([sam.userId])
-    // Sam's tick counts too, since the reply from Sam's main account handed it in
-    await respond(sam, { todoId: todo.id, threadUserId: sam.userId })
 
     await run((trx) => updateTodo(trx, tess, { todoId: todo.id, close: true }))
     await reply(tom, { threadId: message.id, threadUserId: tom.userId })
+    await expect(respond(tom, { todoId: todo.id, threadUserId: tom.userId })).rejects.toThrow(TodoClosedError)
     expect(await readDoneIds()).toEqual([sam.userId])
   })
 

@@ -13,8 +13,8 @@ type SetTaskDone = {
 }
 
 /**
- * Marks a task done or not done for someone. A hand-in task is handed in by a reply in its thread, which the backend
- * records, so use this only where answerActionOf says to mark it.
+ * Marks a task done or not done for someone: ticks or unticks it, or hands in or takes back a hand-in. The backend
+ * refuses a hand-in until they have sent something in their thread (`not_handed_in`).
  */
 const setTaskDone = async (db: Kysely<Database>, { todo, personId, userId, isDone }: SetTaskDone) => {
   const id = makeKeyedId('todo_response', todo.id, personId)

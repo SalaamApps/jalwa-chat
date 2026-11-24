@@ -23,6 +23,13 @@ const VERDICT_LABELS: Record<TodoReviewVerdict, string> = {
   [TodoReviewVerdict.returned]: 'Sent back',
 }
 
+const ACTION_LABELS: Record<NonNullable<ReturnType<typeof answerActionOf>>, string> = {
+  mark_done: 'Mark done',
+  mark_not_done: 'Mark not done',
+  hand_in: 'Hand in',
+  take_back: 'Take back',
+}
+
 const TaskCard = ({ todo, extras }: Props) => {
   const db = useClientDatabase()
   const { userId, nameOf, canInRoom, setPanel } = useRoom()
@@ -32,6 +39,7 @@ const TaskCard = ({ todo, extras }: Props) => {
   const isSender = todo.sender_user_id === userId
   const canReview = isSender || canInRoom('todo.review_any')
   const isClosed = Boolean(todo.closed_at)
+  const threadCounts = extras.threadCountsByRoot.get(todo.message_id) ?? []
   const needsHandIn = Boolean(todo.needs_hand_in)
   // The actor, and the linked accounts they look after, wherever the task asks them
   const actsFor = [userId, ...extras.linkedUserIds].filter((personId) =>
@@ -77,6 +85,8 @@ const TaskCard = ({ todo, extras }: Props) => {
 
       {actsFor.map((personId) => {
         const action = answerActionOf(needsHandIn, stateOf(personId))
+        // The backend counts only work from the person or their main account; any reply is close enough to offer it
+        const hasSentWork = threadCounts.some((thread) => thread.thread_user_id === personId)
         const openThread = () => {
           setPanel({ kind: 'thread', rootId: todo.message_id, threadUserId: personId })
         }
@@ -85,21 +95,19 @@ const TaskCard = ({ todo, extras }: Props) => {
             <span className='flex-1'>
               {personId === userId ? 'You' : nameOf(personId)}: {statusOf(personId)}
             </span>
-            {/* A hand-in is handed in by a reply in the thread, which the backend records */}
-            {!isClosed && action === 'hand_in' && <Button onClick={openThread}>Hand in</Button>}
-            {!isClosed && (action === 'mark_done' || action === 'mark_not_done') && (
+            {!isClosed && action !== null && (
               <Button
-                variant={action === 'mark_done' ? 'primary' : 'secondary'}
-                onClick={() => void handleDone(personId, action === 'mark_done')}
+                disabled={action === 'hand_in' && !hasSentWork}
+                title={action === 'hand_in' && !hasSentWork ? 'Send your work in the thread first' : undefined}
+                variant={action === 'mark_done' || action === 'hand_in' ? 'primary' : 'secondary'}
+                onClick={() => void handleDone(personId, action === 'mark_done' || action === 'hand_in')}
               >
-                {action === 'mark_done' ? 'Mark done' : 'Mark not done'}
+                {ACTION_LABELS[action]}
               </Button>
             )}
-            {(isClosed || action !== 'hand_in') && (
-              <Button variant='ghost' onClick={openThread}>
-                {personId === userId ? 'Your thread' : `${nameOf(personId)}’s thread`}
-              </Button>
-            )}
+            <Button variant='ghost' onClick={openThread}>
+              {personId === userId ? 'Your thread' : `${nameOf(personId)}’s thread`}
+            </Button>
           </div>
         )
       })}

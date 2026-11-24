@@ -24,7 +24,8 @@ type SetTodoResponse = {
 /**
  * Marks a task done for someone it asks. They may, and so may their main account. Its id is keyed by the task and the
  * person, so two devices that mark it done offline write one row, and the later time wins. Only while the task is open.
- * A task that needs handing in is done only once they, or their main account, have replied in their thread.
+ * A task that needs handing in is handed in only this way, never by a reply, and only once they, or their main account,
+ * have sent something in their thread.
  */
 const setTodoResponse = async (
   trx: Transaction<Database>,
@@ -41,7 +42,7 @@ const setTodoResponse = async (
   }
   if (todo.closed_at) throw new TodoClosedError()
   if (todo.needs_hand_in) {
-    const handedIn = await trx
+    const sentWork = await trx
       .selectFrom('sync.message')
       .select('id')
       .where('thread_id', '=', todo.message_id)
@@ -62,7 +63,7 @@ const setTodoResponse = async (
       )
       .where('deleted_at', 'is', null)
       .executeTakeFirst()
-    if (!handedIn) throw new NotHandedInError()
+    if (!sentWork) throw new NotHandedInError()
   }
 
   const keys = await findThreadOfTodo(trx, todo, threadUserId)
