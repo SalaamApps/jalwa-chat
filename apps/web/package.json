@@ -14,8 +14,8 @@
     "@journeyapps/wa-sqlite": "2.0.10",
     "@powersync/react": "2.2.1",
     "@powersync/web": "2.7.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-hook-form": "7.92.0"
   },
   "devDependencies": {
