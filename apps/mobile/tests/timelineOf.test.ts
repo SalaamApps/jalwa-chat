@@ -16,8 +16,9 @@ const message = (id: string, seq: number | null, author: string, at: Date) => ({
 const summaryOf = (items: ReturnType<typeof timelineOf>) =>
   items.map((item) => {
     if (item.type === 'day') return `day ${item.label}`
-    if (item.type === 'message')
-      {return `${item.key}${item.isFirstInRun ? ' first' : ''}${item.isLastInRun ? ' last' : ''}`}
+    if (item.type === 'message') {
+      return `${item.key}${item.isFirstInRun ? ' first' : ''}${item.isLastInRun ? ' last' : ''}`
+    }
     return item.type === 'event' ? `event ${item.key}` : 'unread'
   })
 

@@ -12,10 +12,11 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
  * toMessageContent('Hi @Sam', [{ user_id: id, name: 'Sam' }]) // 'Hi <@id>'
  */
 export const toMessageContent = (text: string, people: Person[]): string => {
-  let content = text.replace(/@all\b/g, MENTION_ALL).replace(/@important\b/g, MENTION_IMPORTANT)
+  // An @ counts only at the start or after a space, so an email address such as bob@all.com mentions nobody
+  let content = text.replace(/(?<!\S)@all\b/g, MENTION_ALL).replace(/(?<!\S)@important\b/g, MENTION_IMPORTANT)
   const named = people.filter((person) => person.name).sort((a, b) => (b.name ?? '').length - (a.name ?? '').length)
   for (const person of named) {
-    content = content.replace(new RegExp(`@${escapeRegExp(person.name ?? '')}(?!\\w)`, 'g'), `<@${person.user_id}>`)
+    content = content.replace(new RegExp(`(?<!\\S)@${escapeRegExp(person.name ?? '')}(?!\\w)`, 'g'), `<@${person.user_id}>`)
   }
   return content
 }

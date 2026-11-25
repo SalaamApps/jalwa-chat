@@ -30,7 +30,7 @@ import SwipeRow, { type SwipeAction } from '../components/SwipeRow.tsx'
 import { useOpenRoom, useSelectedRoomId } from '../shell/SplitView.tsx'
 import notSentOf from '../room/notSentOf.ts'
 import useTheme from '../theme/useTheme.ts'
-import { useTyping } from '../typing/TypingContext.tsx'
+import { useTypingUserIds } from '../typing/TypingContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -146,7 +146,7 @@ const RoomListContent = ({ search }: { search: string }) => {
   const support = useAction()
   const actions = useRoomActions()
   const userId = session?.userId ?? ''
-  const { typingUserIds } = useTyping()
+  const typingUserIds = useTypingUserIds()
   const { rejections } = useWriteRejections()
   const notSentRoomIds = useMemo(() => new Set(notSentOf(rejections).map((message) => message.roomId)), [rejections])
   const typingIn = (roomId: string) => {

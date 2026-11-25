@@ -1,3 +1,4 @@
+import { toEditableText } from '@jalwa/client/mentionText'
 import messagePreviewOf from '@jalwa/client/messagePreviewOf'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
@@ -22,7 +23,7 @@ import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import Composer, { type Quote } from './Composer.tsx'
@@ -36,8 +37,9 @@ import timelineOf from './timelineOf.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import colorOfPerson from '../components/colorOfPerson.ts'
 import Icon from '../components/Icon.tsx'
+import useKeyboardShown from '../components/useKeyboardShown.ts'
 import useTheme from '../theme/useTheme.ts'
-import { useTyping } from '../typing/TypingContext.tsx'
+import { useTypingUserIds } from '../typing/TypingContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 type Props = {
@@ -89,7 +91,9 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   const [mentionIndex, setMentionIndex] = useState(0)
   const [reactionsOf, setReactionsOf] = useState<string | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
-  const { typingUserIds } = useTyping()
+  const typingUserIds = useTypingUserIds()
+  // The keyboard covers the home indicator, so the space kept for it goes while the keyboard is up
+  const isKeyboardShown = useKeyboardShown()
   const { rejections } = useWriteRejections()
 
   const {
@@ -240,8 +244,8 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   return (
     <KeyboardAvoidingView
       style={[styles.screen, { backgroundColor: theme.chatBackground }]}
-      // Android's window shrinks for the keyboard by itself
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      // Padding on both: Expo's Android apps draw edge to edge, where the window no longer shrinks for the keyboard
+      behavior='padding'
     >
       <RoomHeader name={name} subtitle={subtitle} isTyping={typing.length > 0} onBack={onBack} />
       {pinned && (
@@ -312,14 +316,14 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
                   <View
                     style={[styles.notSentBubble, { borderColor: theme.danger, backgroundColor: theme.background }]}
                   >
-                    <Text style={{ color: theme.text }}>{message.text}</Text>
+                    <Text style={{ color: theme.text }}>{toEditableText(message.text, nameOf)}</Text>
                     <Text style={[styles.notSentReason, { color: theme.danger }]}>Not sent. {message.reason}</Text>
                   </View>
                   <View style={styles.notSentActions}>
                     <Pressable
                       accessibilityRole='button'
                       hitSlop={8}
-                      onPress={() => void Clipboard.setStringAsync(message.text)}
+                      onPress={() => void Clipboard.setStringAsync(toEditableText(message.text, nameOf))}
                     >
                       <Text style={[styles.notSentAction, { color: theme.accent }]}>Copy</Text>
                     </Pressable>
@@ -329,13 +333,17 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
                         accessibilityRole='button'
                         hitSlop={8}
                         onPress={() => {
-                          postMessage(db, { roomId, workspaceId: workspace.id, userId, content: message.text })
-                            .then(() => {
-                              dismiss(message.rejectionId)
-                            })
-                            .catch((error: unknown) => {
-                              console.error('[ROOM] Could not write the message again', error)
-                            })
+                          // Dismissed first, so a second tap finds nothing to send again
+                          dismiss(message.rejectionId)
+                          postMessage(db, {
+                            roomId,
+                            workspaceId: workspace.id,
+                            userId,
+                            content: message.text,
+                            replyToMessageId: message.replyToMessageId,
+                          }).catch((error: unknown) => {
+                            console.error('[ROOM] Could not write the message again', error)
+                          })
                         }}
                       >
                         <Text style={[styles.notSentAction, { color: theme.accent }]}>Try again</Text>
@@ -343,6 +351,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
                     )}
                     <Pressable
                       accessibilityRole='button'
+                      accessibilityLabel='Delete the unsent message'
                       hitSlop={8}
                       onPress={() => {
                         dismiss(message.rejectionId)
@@ -492,8 +501,9 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
         onClearQuote={() => {
           setQuote(null)
         }}
+        onRestoreQuote={setQuote}
       />
-      <View style={{ height: insets.bottom, backgroundColor: theme.background }} />
+      {!isKeyboardShown && <View style={{ height: insets.bottom, backgroundColor: theme.background }} />}
       <ReactionsSheet
         reactions={reactionsOf ? (extras.reactionsByMessage.get(reactionsOf) ?? []) : []}
         nameOf={nameOf}

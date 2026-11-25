@@ -15,3 +15,17 @@ export const insertMention = (text: string, cursor: number, name: string) => {
   const inserted = `@${name} `
   return { text: `${text.slice(0, start)}${inserted}${text.slice(cursor)}`, cursor: start + inserted.length }
 }
+
+type Person = { user_id: string; name: string | null }
+
+/**
+ * Who each "@Name" in a message means, for toMessageContent. Where two people share a name, only the one the person
+ * picked from the suggestions counts, and a name typed by hand mentions nobody rather than the wrong person.
+ */
+export const mentionablePeopleOf = (members: Person[], picked: ReadonlyMap<string, string>): Person[] => {
+  const counts = new Map<string, number>()
+  for (const member of members) if (member.name) counts.set(member.name, (counts.get(member.name) ?? 0) + 1)
+  return members.filter(
+    (member) => member.name && ((counts.get(member.name) ?? 0) === 1 || picked.get(member.name) === member.user_id),
+  )
+}

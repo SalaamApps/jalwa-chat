@@ -8,24 +8,32 @@ const rejection = (extra: Partial<Parameters<typeof notSentOf>[0][number]>) => (
   operation: 'PUT',
   row_id: 'm1',
   reason: 'Only admins can post in this room.',
-  content: JSON.stringify({ room_id: 'science', content: 'Hello' }),
+  content: JSON.stringify({ room_id: 'science', content: 'Hello', reply_to_message_id: 'q1', thread_id: null }),
   ...extra,
 })
 
 describe('notSentOf', () => {
   it("should give each refused new message's room, text and reason", () => {
     expect(notSentOf([rejection({})])).toEqual([
-      { rejectionId: 'r1', messageId: 'm1', roomId: 'science', text: 'Hello', reason: 'Only admins can post in this room.' },
+      {
+        rejectionId: 'r1',
+        messageId: 'm1',
+        roomId: 'science',
+        text: 'Hello',
+        replyToMessageId: 'q1',
+        reason: 'Only admins can post in this room.',
+      },
     ])
   })
 
-  it('should leave out other refused writes and ones it cannot read', () => {
+  it('should leave out other refused writes, thread replies, and ones it cannot read', () => {
     expect(
       notSentOf([
         rejection({ table_name: 'message_reaction' }),
         rejection({ operation: 'PATCH' }),
         rejection({ content: null }),
         rejection({ content: 'not json' }),
+        rejection({ content: JSON.stringify({ room_id: 'science', content: 'Hi', thread_id: 't1' }) }),
       ]),
     ).toEqual([])
   })

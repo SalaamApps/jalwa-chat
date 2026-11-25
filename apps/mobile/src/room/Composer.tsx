@@ -4,14 +4,14 @@ import postMessage from '@jalwa/client/writes/postMessage'
 import saveDraft from '@jalwa/client/writes/saveDraft'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useDraft from '@jalwa/hooks/useDraft'
-import { type ComponentRef, useEffect, useRef, useState } from 'react'
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
-import { insertMention, mentionQueryOf } from './mentionQuery.ts'
+import { insertMention, mentionablePeopleOf, mentionQueryOf } from './mentionQuery.ts'
 import Avatar from '../components/Avatar.tsx'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
-import { useTyping } from '../typing/TypingContext.tsx'
+import { useSendTyping } from '../typing/TypingContext.tsx'
 
 export type Quote = { messageId: string; authorName: string; authorColor: string; text: string }
 
@@ -26,6 +26,7 @@ type Props = {
   canMentionAll: boolean
   quote: Quote | null
   onClearQuote: () => void
+  onRestoreQuote: (quote: Quote) => void
 }
 
 // Saving the draft waits for a pause in typing
@@ -41,19 +42,26 @@ const Composer = (props: Props) => {
   const theme = useTheme()
   const db = useClientDatabase()
   const draft = useDraft(roomId)
-  const { sendTyping } = useTyping()
+  const sendTyping = useSendTyping()
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
   const [text, setText] = useState('')
   const [cursor, setCursor] = useState(0)
   // Set only to move the cursor, as after inserting a mention; the field keeps it the rest of the time, or it jumps
   const [movedCursor, setMovedCursor] = useState<number | null>(null)
   const [hasLoadedDraft, setLoadedDraft] = useState(false)
+  // Who each name picked from the suggestions means, for names two people share
+  const picked = useRef(new Map<string, string>())
+  // The text last saved as the draft, and the latest text, so leaving the room saves what is left
+  const savedText = useRef<string | null>(null)
+  const latestText = useRef(text)
+  latestText.current = text
 
   // The draft fills the field once, when it is first read
   if (!hasLoadedDraft && draft !== null) {
     setLoadedDraft(true)
     setText(draft)
     setCursor(draft.length)
+    savedText.current = draft
   }
 
   const moveCursor = (position: number) => {
@@ -65,17 +73,33 @@ const Composer = (props: Props) => {
     if (quote) inputRef.current?.focus()
   }, [quote])
 
-  useEffect(() => {
-    if (!hasLoadedDraft) return
-    const timer = setTimeout(() => {
-      saveDraft(db, { roomId, content: text }).catch((error: unknown) => {
+  const keepDraft = useCallback(
+    (content: string) => {
+      if (savedText.current === null || content === savedText.current) return
+      savedText.current = content
+      saveDraft(db, { roomId, content }).catch((error: unknown) => {
         console.warn('[COMPOSER] Could not keep the draft', error)
       })
+    },
+    [db, roomId],
+  )
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      keepDraft(text)
     }, DRAFT_SAVE_MS)
     return () => {
       clearTimeout(timer)
     }
-  }, [db, roomId, text, hasLoadedDraft])
+  }, [text, keepDraft])
+
+  // Leaving the room, or another room opening in its place, keeps what was typed since the last save
+  useEffect(
+    () => () => {
+      keepDraft(latestText.current)
+    },
+    [keepDraft],
+  )
 
   if (!props.canPost) {
     return (
@@ -121,20 +145,24 @@ const Composer = (props: Props) => {
   }
 
   const handleSend = () => {
-    const content = toMessageContent(
-      text.trim(),
-      members.map((member) => ({ user_id: member.user_id, name: member.name })),
-    )
+    const content = toMessageContent(text.trim(), mentionablePeopleOf(members, picked.current))
     if (!content) return
+    const sentText = text
+    const sentQuote = quote
     setText('')
     setCursor(0)
+    picked.current.clear()
     onClearQuote()
     postMessage(db, { roomId, workspaceId, userId, content, replyToMessageId: quote?.messageId ?? null })
-      .then(() => saveDraft(db, { roomId, content: '' }))
+      .then(() => {
+        keepDraft('')
+      })
       .catch((error: unknown) => {
-        // A failed write on the phone keeps the text, so nothing is lost
+        // A failed write on the phone puts the text back, unless something new was typed since
         console.error('[COMPOSER] Could not write the message', error)
-        setText(text)
+        if (latestText.current) return
+        setText(sentText)
+        if (sentQuote) props.onRestoreQuote(sentQuote)
       })
   }
 
@@ -149,6 +177,7 @@ const Composer = (props: Props) => {
               accessibilityRole='button'
               style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: theme.pressed }]}
               onPress={() => {
+                picked.current.set(person.name, person.key)
                 const inserted = insertMention(text, cursor, person.name)
                 setText(inserted.text)
                 moveCursor(inserted.cursor)

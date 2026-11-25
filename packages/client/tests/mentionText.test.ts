@@ -34,3 +34,11 @@ describe('toEditableText', () => {
     ).toBe(`@all @important ask @Sam <@${'-'.repeat(36)}>`)
   })
 })
+
+describe('toMessageContent in an email address', () => {
+  it('should mention nobody for an @ inside a word', () => {
+    expect(toMessageContent('Write to bob@all.com or ann@Sam.org', [{ user_id: 'sam', name: 'Sam' }])).toBe(
+      'Write to bob@all.com or ann@Sam.org',
+    )
+  })
+})
