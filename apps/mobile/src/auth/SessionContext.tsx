@@ -100,7 +100,8 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       setMe(loaded)
       await writeCachedMe(asked.userId, loaded)
     } catch (error) {
-      console.warn('[SESSION] Could not load the account', error)
+      // A session the server ended signs out on its own; anything else, such as being offline, is worth a warning
+      if (!endsSession(error)) console.warn('[SESSION] Could not load the account', error)
     }
   }, [signedInRequest])
 

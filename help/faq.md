@@ -97,3 +97,15 @@ Make sure you picked their name from the list after typing **@**. A name typed o
 ## My message says Not sent
 
 Jalwa couldn't send it, and says why, for example because only admins can post in that room. Tap **Copy** to keep your text, or **Try again**. See [Write a message](messages/write-a-message.md).
+
+## Can I see who read my message?
+
+Yes. Press and hold your message and tap **Message info**, or swipe it to the left. See [React to, copy, edit, forward or delete a message](messages/do-more-with-a-message.md).
+
+## Someone is upsetting me in a room. What can I do?
+
+Press and hold their message and tap **Report to admins**: your school's admins see it, and the writer isn't told. You can also **Hide this person**, so their messages fold away for you. See [React to, copy, edit, forward or delete a message](messages/do-more-with-a-message.md).
+
+## Why can't I forward a message?
+
+The room it's in doesn't allow forwarding, or it's a poll or a task, which stay in their room.

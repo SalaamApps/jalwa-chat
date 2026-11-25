@@ -41,6 +41,8 @@ From the prototype. Keep this list current when something new bites.
 - Date wheels tell their parent the picked row only once they are still. Reporting rows mid-fling makes the parent's answer arrive late and pull the wheel back.
 - Count days in calendar days, not 24-hour steps, or "Today" and "Tomorrow" go wrong on the two clock-change days.
 - Use Legend List for every long list, never FlashList, with one shared swipe row whose gestures never clash with scrolling.
+- A tap Maestro reports done that changes nothing is often a development warning's toast over the bottom of the screen. Fix the warning, and run flows with `EXPO_PUBLIC_E2E=1` (see [Running the app](../getting-started/mobile.md)).
+- After a long-press, `waitForAnimationToEnd` before tapping what it opened, as iOS ignores taps while a modal is still coming in.
 - Release builds embed their JavaScript, so a change needs a new build, not a Metro reload. A release APK for every processor is about 90 MB; one for arm64 alone is about 30 MB.
 - Hermes, the app's JavaScript engine, lacks some newer array methods: `toSorted`, `toReversed`, `toSpliced`, `with`, `findLast` and `findLastIndex`. ESLint refuses them in `apps/mobile` and `packages/`, which the app runs. Copy the array and sort the copy instead. Hermes also has no `Symbol.asyncIterator`, so read PowerSync's iterators with `next()` rather than `for await`.
 - Use one copy of React across the repository. React Native refuses to run when `react` and its own renderer differ even by a patch version, so the root `package.json` pins `react` and `react-dom` to the version the Expo SDK ships, with `overrides`. Move them with the SDK.

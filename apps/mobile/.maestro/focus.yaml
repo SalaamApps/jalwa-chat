@@ -1,0 +1,147 @@
+# Holding a message opens the focus view, as Tom: react, pick any emoji, save, edit, Message info, forward, report and delete
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: twoschools@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-Whole school
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-Whole school
+- extendedWaitUntil:
+    visible: '.*School closes early.*'
+    timeout: 10000
+
+# Someone else's message: a quick reaction, then any emoji from the picker in its place
+- longPressOn: '.*School closes early.*'
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: focus-action-report
+    timeout: 5000
+- takeScreenshot: help/images/message-focus
+- tapOn:
+    id: focus-react-👍
+- extendedWaitUntil:
+    visible: '👍 1, yours'
+    timeout: 5000
+- longPressOn: '.*School closes early.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-react-more
+- tapOn:
+    id: emoji-search
+- inputText: rocket
+- tapOn:
+    id: emoji-🚀
+- extendedWaitUntil:
+    visible: '🚀 1, yours'
+    timeout: 5000
+- hideKeyboard
+
+# Saving turns the action into Unsave
+- longPressOn: '.*School closes early.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-save
+    retryTapIfNoChange: true
+- longPressOn: '.*School closes early.*'
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Unsave'
+    timeout: 5000
+- tapOn:
+    id: focus-action-save
+    retryTapIfNoChange: true
+
+# Report it to the admins
+- longPressOn: '.*School closes early.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-report
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: report-send
+    timeout: 5000
+- tapOn:
+    id: report-send
+- extendedWaitUntil:
+    visible: '.*admins have it.*'
+    timeout: 10000
+- tapOn: 'Done'
+- waitForAnimationToEnd
+
+# Forward it, here to the same room, the only one Tom has in North
+- longPressOn: '.*School closes early.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-forward
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: forward-Whole school
+    timeout: 5000
+- tapOn:
+    id: forward-Whole school
+- tapOn:
+    id: forward-send
+- extendedWaitUntil:
+    notVisible:
+      id: forward-send
+    timeout: 10000
+
+# Tom's own message: edit it, look at who read it, then delete it
+- tapOn:
+    id: composer-input
+- inputText: 'Coats on for the walk'
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: '.*Coats on for the walk.*'
+    timeout: 10000
+- longPressOn: '.*Coats on for the walk.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-edit
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: composer-edit-cancel
+    timeout: 5000
+- tapOn:
+    id: composer-input
+- eraseText
+- inputText: 'Coats and hats on for the walk'
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: '.*Coats and hats on for the walk.*'
+    timeout: 10000
+- longPressOn: '.*Coats and hats on for the walk.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-info
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: 'Message info'
+    timeout: 5000
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd
+- longPressOn: '.*Coats and hats on for the walk.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-delete
+    retryTapIfNoChange: true
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    visible: '.*This message was deleted.*'
+    timeout: 10000

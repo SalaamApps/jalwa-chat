@@ -1,0 +1,32 @@
+---
+title: React to, copy, edit, forward or delete a message
+description: Press and hold a message to react, reply, copy, save, edit, forward, report or delete it.
+audience: [everyone]
+platforms: [ios, android]
+related: [messages/write-a-message, messages/read-messages]
+---
+
+# React to, copy, edit, forward or delete a message
+
+Press and hold a message. The room fades behind it, with reactions above and options below. You only see the options you can use.
+
+![Options for a message](../images/message-focus.png)
+
+## React
+
+Tap an emoji above the message, or **+** for any other. You have one reaction per message: picking another replaces it, and tapping yours under the message takes it away.
+
+**Double-tap** a message to react with the first of your quick reactions.
+
+## Options
+
+- **Reply** quotes the message in what you write next. You can also swipe it to the right.
+- **Copy** copies its text.
+- **Edit** changes your own message. Everyone sees it marked **edited**.
+- **Save** keeps it in your **Saved** tab. **Unsave** takes it out.
+- **Forward** sends a copy to up to five of your rooms. Some rooms don't allow forwarding.
+- **Pin** keeps it at the top of the room. Only admins can pin.
+- **Message info** shows who has read your message and who hasn't yet. You can also swipe your message to the left.
+- **Report to admins** tells your school's admins about a message that worries you. The writer isn't told. You can add a note, and the admins can reply under **Support** on your room list.
+- **Hide this person** folds their messages away for you, and they no longer notify you or count as unread. They aren't told. You can't hide the school's admins.
+- **Delete** removes your own message for everyone. Admins can delete anyone's.

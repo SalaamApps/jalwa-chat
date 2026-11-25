@@ -70,6 +70,7 @@ export const NATIVE_ICONS = {
   'close-circle': { sf: 'xmark.circle.fill', md: 'cancel' },
   'code-slash': { sf: 'chevron.left.forwardslash.chevron.right', md: 'code' },
   'copy-outline': { sf: 'doc.on.doc', md: 'content_copy' },
+  'create-outline': { sf: 'pencil', md: 'edit' },
   document: { sf: 'doc', md: 'description' },
   'document-attach': { sf: 'doc.text.fill', md: 'assignment' },
   'document-attach-outline': { sf: 'doc.text', md: 'assignment' },

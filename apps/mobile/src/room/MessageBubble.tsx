@@ -1,4 +1,6 @@
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
+import { toEditableText } from '@jalwa/client/mentionText'
+import { stripFormatting } from '@jalwa/shared/formatting'
 import { MENTION_IMPORTANT } from '@jalwa/shared/mentions'
 import { AttachmentKind } from '@jalwa/shared/messages'
 import { useState } from 'react'
@@ -36,6 +38,8 @@ export type BubbleProps = {
   onPressQuote: () => void
   onReact: (emoji: string) => void
   onShowReactions: () => void
+  // The focus view, for screen readers, which can't hold a message
+  onOpenActions?: () => void
 }
 
 // The importance colour, so readers see a reminder follows an @important message
@@ -179,6 +183,21 @@ const MessageBubble = (props: BubbleProps) => {
       <View style={[styles.column, isMine ? styles.end : styles.start]}>
         <View
           testID={`message-${message.id}`}
+          // One element for screen readers, read as who wrote what and when, with its menu and quote as actions
+          accessible
+          accessibilityLabel={`${isMine ? 'You' : author.name}: ${
+            isDeleted ? 'This message was deleted' : stripFormatting(toEditableText(message.content, props.nameOf))
+          }${attachments.length > 0 ? `, ${attachments.map((attachment) => attachmentLine(attachment).text).join(', ')}` : ''}${
+            props.pollQuestion !== null ? `, Poll: ${props.pollQuestion}` : ''
+          }, ${time}${props.tick ? `, ${TICK_WORDS[props.tick]}` : ''}`}
+          accessibilityActions={[
+            ...(props.onOpenActions ? [{ name: 'longpress', label: 'More' }] : []),
+            ...(repliedTo ? [{ name: 'quoted', label: `Go to ${repliedTo.authorName}'s message` }] : []),
+          ]}
+          onAccessibilityAction={({ nativeEvent }) => {
+            if (nativeEvent.actionName === 'longpress') props.onOpenActions?.()
+            if (nativeEvent.actionName === 'quoted') props.onPressQuote()
+          }}
           style={[
             styles.bubble,
             { backgroundColor: isMine ? theme.accent : theme.bubbleIn },

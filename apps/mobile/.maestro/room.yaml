@@ -32,7 +32,7 @@ appId: chat.jalwa.app
     id: room-jump-mentions
 - tapOn:
     id: room-pinned-bar
-- assertVisible: 'Lab safety rules for this term'
+- assertVisible: '.*Lab safety rules for this term.*'
 
 # Ali reacted to Mo's thanks with a thumbs up; Mo adds the same, then takes it back
 - scrollUntilVisible:

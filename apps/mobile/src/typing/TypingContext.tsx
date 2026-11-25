@@ -134,4 +134,3 @@ export const useTypingUserIds = () => {
   if (!typingUserIds) throw new Error('useTypingUserIds needs a TypingProvider')
   return typingUserIds
 }
-

@@ -1,0 +1,52 @@
+---
+title: The message focus view
+sidebar_position: 28
+---
+
+# The message focus view
+
+Holding a message opens `FocusOverlay` (`src/room/FocusOverlay.tsx`): the room blurs (`expo-blur`), the message lifts where it was, with the person's quick reactions above it and a menu of what they may do with it below. It moves only as far as needed for the menu to fit, and a message too tall for the screen scrolls inside. On a wide screen it stays over the room's pane, as it is placed over the row it came from.
+
+## The gestures on a message
+
+`MessageGestures` (`src/room/MessageGestures.tsx`) holds a message's gestures, racing so only one happens, with the rules from [The room list, lists and gestures](room-list.md):
+
+| Gesture                 | Does                                                                  |
+| ----------------------- | --------------------------------------------------------------------- |
+| Hold                    | The focus view, after 400 ms, failing once the finger moves 10 points |
+| Swipe right             | Quotes it in the composer                                             |
+| Swipe left, on your own | Message info                                                          |
+| Double-tap              | Reacts with the person's first quick reaction                         |
+
+Swipes start after 15 points sideways, fail on movement up or down, give one haptic tap at 60 points where letting go acts, and ignore touches in the left 24 points so the iPhone's back swipe still works.
+
+Screen readers hear each bubble as one element: who wrote it, the text without formatting, its files or poll, the time and, on the person's own, the ticks. Its actions are More, which opens the focus view in the middle of the screen, and going to the message it quotes.
+
+## The menu
+
+`messageActionsOf` (`src/room/messageActionsOf.ts`, tested in `tests/messageActionsOf.test.ts`) gives only what the person may do with the message. The server checks each again.
+
+| Action           | Shown when                                                                              | Does                                                              |
+| ---------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Reply            | They may post here (`message.post`, or in a broadcast room `message.post_in_broadcast`) | Quotes it in the composer                                         |
+| Copy             | It has text                                                                             | Copies it with names for mentions and no formatting               |
+| Edit             | Their own, with text, not a poll or task                                                | Puts it in the composer to change (`editMessage`)                 |
+| Save, Unsave     | Always                                                                                  | `saveMessage`, `unsaveMessage`                                    |
+| Forward          | The room allows forwarding, and it isn't a poll or task                                 | `ForwardSheet`: up to five rooms, `POST /messages/:id/forward`    |
+| Pin, Unpin       | `message.pin`                                                                           | `setPinned`                                                       |
+| Message info     | Their own                                                                               | `MessageInfoSheet`: who has read it and who hasn't                |
+| Report to admins | Someone else's                                                                          | `ReportSheet`, with an optional note, `POST /messages/:id/report` |
+| Hide this person | Someone else's, who doesn't run the room or workspace                                   | Asks first, then `setHidden`                                      |
+| Delete           | Their own, or `message.delete_any`                                                      | Asks first, then `deleteMessage`                                  |
+
+Reply in thread and Remind me join with the steps that build threads and the date and time sheet.
+
+Editing sets aside what the person was writing and puts it back after. The edit goes with the version it changes (`editBaseAt`), so one made elsewhere since is refused rather than lost. Mentions keep pointing at the same people, even where two share a name.
+
+## Reactions
+
+The quick reactions are the person's own (`usePreferences().quickReactions`), or the app's. The + opens `EmojiPicker` (`src/components/EmojiPicker.tsx`) in place of the menu: every emoji by group from `unicode-emoji-json`, with a search by name. `emojiRowsOf` leaves out emoji newer than Emoji 15.0, which iOS 16.4 can't draw. A person has one reaction per message: a new one replaces theirs, and choosing theirs again takes it away.
+
+## Testing it
+
+`.maestro/focus.yaml` holds Adam's message in Whole school as Tom: a quick reaction, an emoji from the picker in its place, save and unsave, report and forward. Then it writes a message of Tom's own, edits it, opens Message info, and deletes it.

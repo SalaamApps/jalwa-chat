@@ -1,0 +1,60 @@
+import type { IconName } from '../components/Icon.tsx'
+
+export type MessageActionId =
+  'quote' | 'copy' | 'edit' | 'save' | 'forward' | 'pin' | 'info' | 'report' | 'hide' | 'delete'
+
+export type MessageAction = { id: MessageActionId; label: string; icon: IconName; isDestructive?: boolean }
+
+type Context = {
+  isMine: boolean
+  hasText: boolean
+  // A poll or a task, which keep to their room
+  isPollOrTask: boolean
+  isPinned: boolean
+  isSaved: boolean
+  canPost: boolean
+  canPin: boolean
+  canDeleteAny: boolean
+  // The room lets its messages be forwarded
+  allowsForwarding: boolean
+  // The author runs the room or workspace, and can't be hidden
+  isAuthorAdmin: boolean
+}
+
+/**
+ * What the message focus view offers, only what this person may do with this message, as the server checks again.
+ * Reply in thread and Remind me join with the steps that build them.
+ */
+const messageActionsOf = (context: Context): MessageAction[] => {
+  const actions: MessageAction[] = []
+  const add = (isShown: boolean, action: MessageAction) => {
+    if (isShown) actions.push(action)
+  }
+
+  add(context.canPost, { id: 'quote', label: 'Reply', icon: 'arrow-undo-outline' })
+  add(context.hasText, { id: 'copy', label: 'Copy', icon: 'copy-outline' })
+  add(context.isMine && context.hasText && !context.isPollOrTask, { id: 'edit', label: 'Edit', icon: 'create-outline' })
+  add(true, {
+    id: 'save',
+    label: context.isSaved ? 'Unsave' : 'Save',
+    icon: context.isSaved ? 'bookmark' : 'bookmark-outline',
+  })
+  add(context.allowsForwarding && !context.isPollOrTask, {
+    id: 'forward',
+    label: 'Forward',
+    icon: 'arrow-redo-outline',
+  })
+  add(context.canPin, { id: 'pin', label: context.isPinned ? 'Unpin' : 'Pin', icon: 'pin-outline' })
+  add(context.isMine, { id: 'info', label: 'Message info', icon: 'information-circle-outline' })
+  add(!context.isMine, { id: 'report', label: 'Report to admins', icon: 'flag-outline' })
+  add(!context.isMine && !context.isAuthorAdmin, { id: 'hide', label: 'Hide this person', icon: 'eye-off-outline' })
+  add(context.isMine || context.canDeleteAny, {
+    id: 'delete',
+    label: 'Delete',
+    icon: 'trash-outline',
+    isDestructive: true,
+  })
+  return actions
+}
+
+export default messageActionsOf

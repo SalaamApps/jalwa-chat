@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+
+import messageActionsOf from '../src/room/messageActionsOf.ts'
+
+const CONTEXT = {
+  isMine: false,
+  hasText: true,
+  isPollOrTask: false,
+  isPinned: false,
+  isSaved: false,
+  canPost: true,
+  canPin: false,
+  canDeleteAny: false,
+  allowsForwarding: true,
+  isAuthorAdmin: false,
+}
+
+const idsOf = (context: Partial<typeof CONTEXT>) => messageActionsOf({ ...CONTEXT, ...context }).map(({ id }) => id)
+
+describe('messageActionsOf', () => {
+  it("should offer a member someone else's message to reply to, copy, save, forward, report and hide", () => {
+    expect(idsOf({})).toEqual(['quote', 'copy', 'save', 'forward', 'report', 'hide'])
+  })
+
+  it('should offer their own message to edit, look into and delete', () => {
+    expect(idsOf({ isMine: true })).toEqual(['quote', 'copy', 'edit', 'save', 'forward', 'info', 'delete'])
+  })
+
+  it('should give admins pin and delete, and keep polls, tasks and admins from what they may not have', () => {
+    expect(idsOf({ canPin: true, canDeleteAny: true, isAuthorAdmin: true })).toEqual([
+      'quote',
+      'copy',
+      'save',
+      'forward',
+      'pin',
+      'report',
+      'delete',
+    ])
+    expect(idsOf({ isMine: true, isPollOrTask: true, canPost: false, allowsForwarding: false })).toEqual([
+      'copy',
+      'save',
+      'info',
+      'delete',
+    ])
+  })
+})

@@ -4,7 +4,12 @@ import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import dismissWriteRejection from '@jalwa/client/writes/dismissWriteRejection'
 import postMessage from '@jalwa/client/writes/postMessage'
+import deleteMessage from '@jalwa/client/writes/deleteMessage'
+import saveMessage from '@jalwa/client/writes/saveMessage'
+import setHidden from '@jalwa/client/writes/setHidden'
+import setPinned from '@jalwa/client/writes/setPinned'
 import setReaction from '@jalwa/client/writes/setReaction'
+import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
 import useActor from '@jalwa/hooks/useActor'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useLabels from '@jalwa/hooks/useLabels'
@@ -16,27 +21,35 @@ import useRoomAndMembers from '@jalwa/hooks/useRoomAndMembers'
 import useRoomExtras from '@jalwa/hooks/useRoomExtras'
 import useRoomMessages from '@jalwa/hooks/useRoomMessages'
 import useWriteRejections from '@jalwa/hooks/useWriteRejections'
+import { stripFormatting } from '@jalwa/shared/formatting'
 import { findMentions } from '@jalwa/shared/mentions'
 import { RoomEventType } from '@jalwa/shared/messages'
 import can from '@jalwa/shared/permissions/can'
+import { RoomRole } from '@jalwa/shared/roles'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Alert, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import Composer, { type Quote } from './Composer.tsx'
-import MessageBubble from './MessageBubble.tsx'
+import Composer, { type Editing, type Quote } from './Composer.tsx'
+import FocusOverlay from './FocusOverlay.tsx'
+import ForwardSheet from './ForwardSheet.tsx'
+import messageActionsOf, { type MessageActionId } from './messageActionsOf.ts'
+import MessageBubble, { type BubbleProps } from './MessageBubble.tsx'
+import MessageGestures, { type BubbleRect } from './MessageGestures.tsx'
+import MessageInfoSheet from './MessageInfoSheet.tsx'
 import notSentOf from './notSentOf.ts'
 import ReactionsSheet from './ReactionsSheet.tsx'
+import ReportSheet from './ReportSheet.tsx'
 import RoomHeader from './RoomHeader.tsx'
-import SwipeToQuote from './SwipeToQuote.tsx'
 import tickOf from './tickOf.ts'
 import timelineOf from './timelineOf.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import colorOfPerson from '../components/colorOfPerson.ts'
 import Icon from '../components/Icon.tsx'
+import { afterSheetCloses } from '../components/Sheet.tsx'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useTypingUserIds } from '../typing/TypingContext.tsx'
@@ -91,6 +104,14 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   const [mentionIndex, setMentionIndex] = useState(0)
   const [reactionsOf, setReactionsOf] = useState<string | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
+  const [editing, setEditing] = useState<Editing | null>(null)
+  // The message held for its focus view, and where it was; no place for one opened by a screen reader
+  const [focused, setFocused] = useState<{
+    message: MessageRow
+    rect: BubbleRect | null
+    isFirstInRun: boolean
+  } | null>(null)
+  const [sheet, setSheet] = useState<{ kind: 'forward' | 'report' | 'info'; message: MessageRow } | null>(null)
   const typingUserIds = useTypingUserIds()
   // The keyboard covers the home indicator, so the space kept for it goes while the keyboard is up
   const isKeyboardShown = useKeyboardShown()
@@ -232,6 +253,154 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
       emoji: mine?.emoji === emoji ? null : emoji,
     }).catch((error: unknown) => {
       console.error('[ROOM] Could not react', error)
+    })
+  }
+
+  const bubblePropsOf = (message: MessageRow, isFirstInRun: boolean, isLastInRun: boolean): BubbleProps => {
+    const authorId = message.author_user_id
+    const member = membersById.get(authorId)
+    const repliedTo = message.reply_to_message_id ? messagesById.get(message.reply_to_message_id) : undefined
+    const forward = extras.forwardsByMessage.get(message.id)
+    const byEmoji = new Map<string, { emoji: string; count: number; isMine: boolean }>()
+    for (const reaction of extras.reactionsByMessage.get(message.id) ?? []) {
+      const entry = byEmoji.get(reaction.emoji) ?? { emoji: reaction.emoji, count: 0, isMine: false }
+      byEmoji.set(reaction.emoji, {
+        ...entry,
+        count: entry.count + 1,
+        isMine: entry.isMine || reaction.user_id === userId,
+      })
+    }
+    const isMine = authorId === userId
+
+    return {
+      message,
+      isMine,
+      isFirstInRun,
+      isLastInRun,
+      author: {
+        name: nameOf(authorId),
+        color: colorOfPerson(authorId),
+        labels: parseJsonColumn<string[]>(member?.label_ids ?? null, []).flatMap(
+          (labelId) => labelsById.get(labelId) ?? [],
+        ),
+      },
+      repliedTo: repliedTo
+        ? {
+            authorName: nameOf(repliedTo.author_user_id),
+            authorColor: colorOfPerson(repliedTo.author_user_id),
+            text: lineOf(repliedTo, nameOf),
+          }
+        : null,
+      forwardedFrom: forward ? (forward.original_author_name ?? 'someone') : null,
+      attachments: extras.attachmentsByMessage.get(message.id) ?? [],
+      pollQuestion: extras.pollsByMessage.get(message.id)?.question ?? null,
+      hasTask: extras.tasksByMessage.has(message.id),
+      reactions: [...byEmoji.values()],
+      threadReplies: (extras.threadCountsByRoot.get(message.id) ?? [])
+        .filter((row) => row.thread_user_id === null)
+        .reduce((sum, row) => sum + row.replies, 0),
+      tick: isMine ? tickOf(message.seq, { userId, receipts }) : null,
+      isAuthorHidden: extras.hiddenUserIds.has(authorId),
+      isHighlighted: highlightedId === message.id,
+      canReact,
+      nameOf,
+      onPressQuote: () => {
+        if (repliedTo) jumpTo(repliedTo.id)
+      },
+      onReact: (emoji) => {
+        handleReact(message.id, emoji)
+      },
+      onShowReactions: () => {
+        setReactionsOf(message.id)
+      },
+      onOpenActions: message.deleted_at
+        ? undefined
+        : () => {
+            setFocused({ message, rect: null, isFirstInRun })
+          },
+    }
+  }
+
+  const ids = (message: MessageRow) => ({ messageId: message.id, roomId, workspaceId: workspace.id, userId })
+  const logFailure = (what: string) => (error: unknown) => {
+    console.error(`[ROOM] Could not ${what}`, error)
+  }
+
+  const handleAction = (id: MessageActionId, message: MessageRow) => {
+    setFocused(null)
+    if (id === 'quote') {
+      setEditing(null)
+      setQuote({
+        messageId: message.id,
+        authorName: nameOf(message.author_user_id),
+        authorColor: colorOfPerson(message.author_user_id),
+        text: lineOf(message, nameOf),
+      })
+    }
+    if (id === 'copy') void Clipboard.setStringAsync(stripFormatting(toEditableText(message.content, nameOf)))
+    if (id === 'edit') {
+      setQuote(null)
+      setEditing({ messageId: message.id, content: message.content, editBaseAt: message.edited_at })
+    }
+    if (id === 'save') {
+      const write = extras.savedByMessage.has(message.id)
+        ? unsaveMessage(db, { messageId: message.id, userId })
+        : saveMessage(db, { messageId: message.id, roomId, userId, remindAt: null })
+      write.catch(logFailure('save the message'))
+    }
+    if (id === 'pin') {
+      setPinned(db, { ...ids(message), isPinned: !extras.pinnedIds.has(message.id) }).catch(logFailure('pin'))
+    }
+    // After the focus view goes, as iOS can't show a sheet while another view is still going away
+    if (id === 'forward' || id === 'report' || id === 'info') {
+      afterSheetCloses(() => {
+        setSheet({ kind: id, message })
+      })
+    }
+    if (id === 'hide') {
+      Alert.alert(
+        `Hide ${nameOf(message.author_user_id)}?`,
+        "Their messages fold away for you, and don't notify you or count as unread. They aren't told.",
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Hide',
+            style: 'destructive',
+            onPress: () => {
+              setHidden(db, { userId, hiddenUserId: message.author_user_id, isHidden: true }).catch(logFailure('hide'))
+            },
+          },
+        ],
+      )
+    }
+    if (id === 'delete') {
+      Alert.alert('Delete this message?', 'It is deleted for everyone in the room.', [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            deleteMessage(db, message.id).catch(logFailure('delete'))
+          },
+        },
+      ])
+    }
+  }
+
+  const actionsFor = (message: MessageRow) => {
+    const author = membersById.get(message.author_user_id)
+    return messageActionsOf({
+      isMine: message.author_user_id === userId,
+      hasText: message.content !== '',
+      isPollOrTask: extras.pollsByMessage.has(message.id) || extras.tasksByMessage.has(message.id),
+      isPinned: extras.pinnedIds.has(message.id),
+      isSaved: extras.savedByMessage.has(message.id),
+      canPost,
+      canPin: can(actor, 'message.pin', target),
+      canDeleteAny: can(actor, 'message.delete_any', target),
+      allowsForwarding: Boolean(room.allow_forwarding),
+      // The server refuses hiding someone who runs the room or workspace
+      isAuthorAdmin: author?.role === RoomRole.admin || Boolean(author?.runs_workspace),
     })
   }
 
@@ -393,79 +562,33 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
             }
 
             const { message } = item
-            const authorId = message.author_user_id
-            const member = membersById.get(authorId)
-            const repliedTo = message.reply_to_message_id ? messagesById.get(message.reply_to_message_id) : undefined
-            const forward = extras.forwardsByMessage.get(message.id)
-            const reactionRows = extras.reactionsByMessage.get(message.id) ?? []
-            const byEmoji = new Map<string, { emoji: string; count: number; isMine: boolean }>()
-            for (const reaction of reactionRows) {
-              const entry = byEmoji.get(reaction.emoji) ?? { emoji: reaction.emoji, count: 0, isMine: false }
-              byEmoji.set(reaction.emoji, {
-                ...entry,
-                count: entry.count + 1,
-                isMine: entry.isMine || reaction.user_id === userId,
-              })
-            }
-            const isMine = authorId === userId
-
+            const isMine = message.author_user_id === userId
             return (
-              <SwipeToQuote
-                enabled={canPost && !message.deleted_at}
+              <MessageGestures
+                canQuote={canPost && !message.deleted_at}
                 onQuote={() => {
-                  setQuote({
-                    messageId: message.id,
-                    authorName: nameOf(authorId),
-                    authorColor: colorOfPerson(authorId),
-                    text: lineOf(message, nameOf),
-                  })
+                  handleAction('quote', message)
                 }}
+                onInfo={
+                  isMine && !message.deleted_at
+                    ? () => {
+                        handleAction('info', message)
+                      }
+                    : undefined
+                }
+                onLongPress={(rect) => {
+                  if (!message.deleted_at) setFocused({ message, rect, isFirstInRun: item.isFirstInRun })
+                }}
+                onDoubleTap={
+                  canReact && !message.deleted_at && extras.quickReactions[0]
+                    ? () => {
+                        handleReact(message.id, extras.quickReactions[0] ?? '')
+                      }
+                    : undefined
+                }
               >
-                <MessageBubble
-                  message={message}
-                  isMine={isMine}
-                  isFirstInRun={item.isFirstInRun}
-                  isLastInRun={item.isLastInRun}
-                  author={{
-                    name: nameOf(authorId),
-                    color: colorOfPerson(authorId),
-                    labels: parseJsonColumn<string[]>(member?.label_ids ?? null, []).flatMap(
-                      (labelId) => labelsById.get(labelId) ?? [],
-                    ),
-                  }}
-                  repliedTo={
-                    repliedTo
-                      ? {
-                          authorName: nameOf(repliedTo.author_user_id),
-                          authorColor: colorOfPerson(repliedTo.author_user_id),
-                          text: lineOf(repliedTo, nameOf),
-                        }
-                      : null
-                  }
-                  forwardedFrom={forward ? (forward.original_author_name ?? 'someone') : null}
-                  attachments={extras.attachmentsByMessage.get(message.id) ?? []}
-                  pollQuestion={extras.pollsByMessage.get(message.id)?.question ?? null}
-                  hasTask={extras.tasksByMessage.has(message.id)}
-                  reactions={[...byEmoji.values()]}
-                  threadReplies={(extras.threadCountsByRoot.get(message.id) ?? [])
-                    .filter((row) => row.thread_user_id === null)
-                    .reduce((sum, row) => sum + row.replies, 0)}
-                  tick={isMine ? tickOf(message.seq, { userId, receipts }) : null}
-                  isAuthorHidden={extras.hiddenUserIds.has(authorId)}
-                  isHighlighted={highlightedId === message.id}
-                  canReact={canReact}
-                  nameOf={nameOf}
-                  onPressQuote={() => {
-                    if (repliedTo) jumpTo(repliedTo.id)
-                  }}
-                  onReact={(emoji) => {
-                    handleReact(message.id, emoji)
-                  }}
-                  onShowReactions={() => {
-                    setReactionsOf(message.id)
-                  }}
-                />
-              </SwipeToQuote>
+                <MessageBubble {...bubblePropsOf(message, item.isFirstInRun, item.isLastInRun)} />
+              </MessageGestures>
             )
           }}
         />
@@ -502,8 +625,52 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
           setQuote(null)
         }}
         onRestoreQuote={setQuote}
+        editing={editing}
+        onDoneEditing={() => {
+          setEditing(null)
+        }}
       />
       {!isKeyboardShown && <View style={{ height: insets.bottom, backgroundColor: theme.background }} />}
+      {focused && (
+        <FocusOverlay
+          bubble={bubblePropsOf(focused.message, focused.isFirstInRun, true)}
+          rect={focused.rect}
+          actions={actionsFor(focused.message)}
+          quickReactions={canReact ? extras.quickReactions : []}
+          onReact={(emoji) => {
+            handleReact(focused.message.id, emoji)
+            setFocused(null)
+          }}
+          onAction={(id) => {
+            handleAction(id, focused.message)
+          }}
+          onClose={() => {
+            setFocused(null)
+          }}
+        />
+      )}
+      <ForwardSheet
+        messageId={sheet?.kind === 'forward' ? sheet.message.id : null}
+        workspaceId={workspace.id}
+        onClose={() => {
+          setSheet(null)
+        }}
+      />
+      <ReportSheet
+        messageId={sheet?.kind === 'report' ? sheet.message.id : null}
+        onClose={() => {
+          setSheet(null)
+        }}
+      />
+      <MessageInfoSheet
+        message={sheet?.kind === 'info' ? sheet.message : null}
+        userId={userId}
+        members={members}
+        receipts={receipts}
+        onClose={() => {
+          setSheet(null)
+        }}
+      />
       <ReactionsSheet
         reactions={reactionsOf ? (extras.reactionsByMessage.get(reactionsOf) ?? []) : []}
         nameOf={nameOf}

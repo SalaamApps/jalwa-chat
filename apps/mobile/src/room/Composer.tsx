@@ -1,9 +1,11 @@
-import { toMessageContent } from '@jalwa/client/mentionText'
+import { toEditableText, toMessageContent } from '@jalwa/client/mentionText'
 import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
+import editMessage from '@jalwa/client/writes/editMessage'
 import postMessage from '@jalwa/client/writes/postMessage'
 import saveDraft from '@jalwa/client/writes/saveDraft'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useDraft from '@jalwa/hooks/useDraft'
+import { PERSON_PATTERN } from '@jalwa/shared/mentions'
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
@@ -14,6 +16,9 @@ import useTheme from '../theme/useTheme.ts'
 import { useSendTyping } from '../typing/TypingContext.tsx'
 
 export type Quote = { messageId: string; authorName: string; authorColor: string; text: string }
+
+// The person's own message being edited: its stored text, and the version the edit changes
+export type Editing = { messageId: string; content: string; editBaseAt: string | null }
 
 type Props = {
   roomId: string
@@ -27,6 +32,8 @@ type Props = {
   quote: Quote | null
   onClearQuote: () => void
   onRestoreQuote: (quote: Quote) => void
+  editing: Editing | null
+  onDoneEditing: () => void
 }
 
 // Saving the draft waits for a pause in typing
@@ -69,6 +76,30 @@ const Composer = (props: Props) => {
     setMovedCursor(position)
   }
 
+  // Editing sets aside what was being written, and puts it back after
+  const setAside = useRef<string | null>(null)
+  const { editing, onDoneEditing } = props
+  useEffect(() => {
+    if (!editing) return
+    const nameById = new Map(members.map((member) => [member.user_id, member.name ?? '']))
+    // The people the message mentions keep being the ones meant, even where two share a name
+    for (const [, personId = ''] of editing.content.matchAll(PERSON_PATTERN)) {
+      const name = nameById.get(personId.toLowerCase())
+      if (name) picked.current.set(name, personId.toLowerCase())
+    }
+    const editable = toEditableText(editing.content, (personId) => nameById.get(personId) ?? 'Someone')
+    setAside.current = latestText.current
+    setText(editable)
+    moveCursor(editable.length)
+    inputRef.current?.focus()
+  }, [editing?.messageId])
+
+  const stopEditing = () => {
+    setText(setAside.current ?? '')
+    setAside.current = null
+    onDoneEditing()
+  }
+
   useEffect(() => {
     if (quote) inputRef.current?.focus()
   }, [quote])
@@ -85,18 +116,20 @@ const Composer = (props: Props) => {
   )
 
   useEffect(() => {
+    // An edit's text is the message's, never the draft
+    if (editing) return
     const timer = setTimeout(() => {
       keepDraft(text)
     }, DRAFT_SAVE_MS)
     return () => {
       clearTimeout(timer)
     }
-  }, [text, keepDraft])
+  }, [text, keepDraft, editing])
 
   // Leaving the room, or another room opening in its place, keeps what was typed since the last save
   useEffect(
     () => () => {
-      keepDraft(latestText.current)
+      keepDraft(setAside.current ?? latestText.current)
     },
     [keepDraft],
   )
@@ -147,6 +180,17 @@ const Composer = (props: Props) => {
   const handleSend = () => {
     const content = toMessageContent(text.trim(), mentionablePeopleOf(members, picked.current))
     if (!content) return
+    if (editing) {
+      // The version it changes goes with it, so an edit made elsewhere since is refused rather than lost
+      editMessage(db, { messageId: editing.messageId, content, editBaseAt: editing.editBaseAt }).catch(
+        (error: unknown) => {
+          console.error('[COMPOSER] Could not edit the message', error)
+        },
+      )
+      picked.current.clear()
+      stopEditing()
+      return
+    }
     const sentText = text
     const sentQuote = quote
     setText('')
@@ -194,7 +238,23 @@ const Composer = (props: Props) => {
           ))}
         </ScrollView>
       )}
-      {quote && (
+      {editing && (
+        <View style={[styles.quote, { borderLeftColor: theme.accent, backgroundColor: theme.surface }]}>
+          <View style={styles.quoteText}>
+            <Text style={[styles.quoteName, { color: theme.accent }]}>Editing your message</Text>
+          </View>
+          <Pressable
+            testID='composer-edit-cancel'
+            accessibilityRole='button'
+            accessibilityLabel='Stop editing'
+            hitSlop={10}
+            onPress={stopEditing}
+          >
+            <Icon name='close' size={18} color={theme.textMuted} />
+          </Pressable>
+        </View>
+      )}
+      {!editing && quote && (
         <View style={[styles.quote, { borderLeftColor: quote.authorColor, backgroundColor: theme.surface }]}>
           <View style={styles.quoteText}>
             <Text style={[styles.quoteName, { color: quote.authorColor }]}>{quote.authorName}</Text>
@@ -232,12 +292,16 @@ const Composer = (props: Props) => {
         <Pressable
           testID='composer-send'
           accessibilityRole='button'
-          accessibilityLabel='Send'
+          accessibilityLabel={editing ? 'Save the change' : 'Send'}
           disabled={!text.trim()}
           style={[styles.send, { backgroundColor: text.trim() ? theme.accent : theme.surface }]}
           onPress={handleSend}
         >
-          <Icon name='arrow-up' size={20} color={text.trim() ? theme.onAccent : theme.textMuted} />
+          <Icon
+            name={editing ? 'checkmark' : 'arrow-up'}
+            size={20}
+            color={text.trim() ? theme.onAccent : theme.textMuted}
+          />
         </Pressable>
       </View>
     </View>
