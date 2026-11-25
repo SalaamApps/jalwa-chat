@@ -9,21 +9,21 @@ A poll or a task is part of its message. Both are written with the message in on
 
 ## Sending one
 
-The composer's ⊕ opens a sheet with Poll, and Task for those with `todo.create`. Polls need only `message.post`. The sheets are in `src/tasks/ComposeSheets.tsx`:
+The composer's ⊕ opens a sheet with Poll, and Task for those with `todo.create`. A poll is a message, so it needs what posting does: `message.post`, or `message.post_in_broadcast` in a broadcast room. A task that chooses people asks at most 500 (`TODO_CHOSEN_PEOPLE_MAX`); more ask everyone. The sheets are in `src/tasks/ComposeSheets.tsx`:
 
 - **Poll:** the question, two to ten answers (`pollProblemOf` checks them, tested in `tests/pollProblemOf.test.ts`), whether people may pick more than one, and when it closes, if ever.
 - **Task:** what to do, whether people hand something in (`needs_hand_in`), when it's due, and everyone in the room or chosen people. Due and closing times use the date and time sheet's chips and wheels (`DateTimePicker`), starting at tomorrow 09:00; a time gone by is refused with a sentence.
 
 ## A poll in a message
 
-The bubble shows "Poll" and the question in its readable part; `PollCard` (`src/room/PollCard.tsx`) shows the options under it, each with its votes as a bar and the person's own ticked. Tapping votes with `castVote`, using `pickPollOption`: tapping a choice again takes it back, and in a poll of one choice another moves it. Its author, or someone with `poll.close_any`, can close it. A closed poll keeps its results.
+The bubble shows "Poll" and the question in its readable part; `PollCard` (`src/room/PollCard.tsx`) shows the options under it, each with its votes as a bar and the person's own ticked. Voting needs `message.react`, so members of a broadcast room vote too. Tapping votes with `castVote`, using `pickPollOption`: tapping a choice again takes it back, and in a poll of one choice another moves it. Its author, or someone with `poll.close_any`, can close it. A closed poll keeps its results, and one reaching its closing time shows closed then (`useCallAt`).
 
 ## A task in a message
 
 `TaskCard` (`src/tasks/TaskCard.tsx`) shows what kind it is, when it's due, and, for each person the reader answers for (themselves and the accounts they look after), their status (`taskStatusOf`) and their button:
 
 - A plain task: Mark done, or Mark not done, with `setTaskDone`.
-- A hand-in task: their private thread. Work is sent there first, then handed in with the bar above that thread's composer (`TaskThreadBar`), which also takes a hand-in back until it's reviewed. The server takes a hand-in only once there's work in the thread.
+- A hand-in task: their private thread. Work is sent there first, then handed in with the bar above that thread's composer (`TaskThreadBar`). The server takes a hand-in only once the person, or the main account answering for them, has sent something there, so Hand in waits for that too. The bar offers Take it back until the work is reviewed; the server itself doesn't check that.
 
 Only the sender and those with `todo.review_any` see "2 of 4 handed in": others' phones hold only their own answers, so a count would be wrong. Tapping it opens `TaskProgressSheet`: everyone asked, with their status, Approve and Send back once they've answered (`reviewTask`), and each one's private thread. The due date can change there, and the task can be closed.
 

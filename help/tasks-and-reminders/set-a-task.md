@@ -1,12 +1,12 @@
 ---
-title: Set a task or a poll
-description: Ask people to do something or hand work in, see who has, and approve it; or ask a question with a poll.
+title: Set a task
+description: Ask people to do something or hand work in, see who has, and approve it.
 audience: [staff]
 platforms: [ios, android]
-related: [tasks-and-reminders/answer-a-task]
+related: [tasks-and-reminders/answer-a-task, messages/polls]
 ---
 
-# Set a task or a poll
+# Set a task
 
 ## Set a task
 
@@ -30,14 +30,3 @@ Under your task, tap **2 of 4 done** (or handed in). You see everyone you asked 
 Tap **Thread** to see what they sent you, privately. From the same place you can change the due date or close the task, so nobody can answer it any more.
 
 ![Who has handed in](../images/task-progress.png)
-
-## Ask a question with a poll
-
-1. Tap **⊕**, then **Poll**.
-2. Write the question and at least two answers.
-3. Choose whether people can pick more than one, and when the poll closes, if you like.
-4. Tap **Send poll**.
-
-People tap an answer to vote, and tap it again to take their vote back. You can **Close poll** at any time; the results stay.
-
-![A poll](../images/poll.png)

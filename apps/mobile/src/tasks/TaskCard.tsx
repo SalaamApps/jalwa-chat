@@ -91,6 +91,7 @@ const TaskCard = (props: Props) => {
               {action && !needsHandIn && (
                 <Pressable
                   testID={`task-${action}-${personId}`}
+                  accessibilityLabel={`${personId === userId ? '' : `${who}: `}${action === 'mark_done' ? 'Mark done' : 'Mark not done'}`}
                   style={[styles.button, { backgroundColor: isFilled ? accent : 'transparent', borderColor: accent }]}
                   accessibilityRole='button'
                   onPress={() => {

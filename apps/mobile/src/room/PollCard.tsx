@@ -1,7 +1,9 @@
 import { isPollClosed, pickPollOption, type PollResults } from '@jalwa/client/pollResults'
 import castVote from '@jalwa/client/writes/castVote'
 import closePoll from '@jalwa/client/writes/closePoll'
+import useCallAt from '@jalwa/hooks/useCallAt'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import { useCallback, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { formatWhen } from '../components/dateTime.ts'
@@ -27,7 +29,15 @@ type Props = {
  */
 const PollCard = ({ poll, roomId, workspaceId, userId, canClose, canVote, textColor, mutedColor, accent }: Props) => {
   const db = useClientDatabase()
-  const isClosed = isPollClosed(poll)
+  // A poll closing on time shows it without waiting for the rows to change
+  const [now, setNow] = useState(() => new Date())
+  useCallAt(
+    poll.closes_at ? new Date(poll.closes_at) : null,
+    useCallback(() => {
+      setNow(new Date())
+    }, []),
+  )
+  const isClosed = isPollClosed(poll, now)
   const total = poll.options.reduce((sum, option) => sum + option.votes, 0)
   const isOpenToVote = canVote && !isClosed
 

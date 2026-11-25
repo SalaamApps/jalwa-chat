@@ -193,7 +193,11 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   useEffect(() => {
     if (hasScrolled.current || isLoading) return
     const frame = requestAnimationFrame(() => {
-      void listRef.current?.scrollToIndex({ index: initialIndex, animated: false, viewPosition: unreadIndex >= 0 ? 0 : 1 })
+      void listRef.current?.scrollToIndex({
+        index: initialIndex,
+        animated: false,
+        viewPosition: unreadIndex >= 0 ? 0 : 1,
+      })
     })
     return () => {
       cancelAnimationFrame(frame)
@@ -313,7 +317,8 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
           roomId={roomId}
           workspaceId={workspace.id}
           userId={userId}
-          canVote={canPost}
+          // Voting is reacting to the poll, which members of a broadcast room may do too
+          canVote={canReact}
           canClose={message.author_user_id === userId || can(actor, 'poll.close_any', target)}
           {...colours}
         />
@@ -575,7 +580,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
               thread={{ rootId: thread.rootId, userId: thread.threadUserId }}
             />
           }
-          banner={(() => {
+          banner={(replies) => {
             const todo = thread.threadUserId ? extras.tasksByMessage.get(thread.rootId) : undefined
             return (
               todo &&
@@ -587,10 +592,11 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
                   userId={userId}
                   canReview={todo.sender_user_id === userId || can(actor, 'todo.review_any', target)}
                   nameOf={nameOf}
+                  replies={replies}
                 />
               )
             )
-          })()}
+          }}
         />
       ) : (
         <>
@@ -640,6 +646,9 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
               estimatedItemSize={64}
               initialScrollIndex={initialIndex}
               onScrollBeginDrag={() => {
+                hasScrolled.current = true
+              }}
+              onMomentumScrollBegin={() => {
                 hasScrolled.current = true
               }}
               alignItemsAtEnd

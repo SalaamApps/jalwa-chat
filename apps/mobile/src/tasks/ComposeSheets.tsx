@@ -2,7 +2,7 @@ import { toMessageContent } from '@jalwa/client/mentionText'
 import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
 import postMessage from '@jalwa/client/writes/postMessage'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
-import { POLL_OPTIONS_MAX } from '@jalwa/shared/limits'
+import { POLL_OPTIONS_MAX, TODO_CHOSEN_PEOPLE_MAX } from '@jalwa/shared/limits'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 
@@ -232,6 +232,10 @@ export const TaskSheet = ({ room, members, visible, onClose }: TaskSheetProps) =
     }
     if (!isEveryone && chosen.length === 0) {
       setProblem('Pick who it asks.')
+      return
+    }
+    if (!isEveryone && chosen.length > TODO_CHOSEN_PEOPLE_MAX) {
+      setProblem(`Pick up to ${TODO_CHOSEN_PEOPLE_MAX} people, or ask everyone in the room.`)
       return
     }
     postMessage(db, {

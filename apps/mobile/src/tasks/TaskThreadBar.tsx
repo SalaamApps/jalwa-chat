@@ -18,6 +18,8 @@ type Props = {
   userId: string
   canReview: boolean
   nameOf: (userId: string) => string
+  // The thread's replies, to tell whether there's work to hand in
+  replies: { author_user_id: string; deleted_at: string | null }[]
 }
 
 const ACTION_LABELS = {
@@ -32,7 +34,7 @@ const ACTION_LABELS = {
  * send their work in the thread, then hand it in here, and can take it back until it's reviewed. Whoever sent the task
  * approves or sends it back here.
  */
-const TaskThreadBar = ({ todo, personId, extras, userId, canReview, nameOf }: Props) => {
+const TaskThreadBar = ({ todo, personId, extras, userId, canReview, nameOf, replies }: Props) => {
   const theme = useTheme()
   const db = useClientDatabase()
   const needsHandIn = Boolean(todo.needs_hand_in)
@@ -43,9 +45,11 @@ const TaskThreadBar = ({ todo, personId, extras, userId, canReview, nameOf }: Pr
   )
   const isAnswerer = personId === userId || extras.linkedUserIds.includes(personId)
   const action = isAnswerer && !isClosed ? answerActionOf(needsHandIn, state) : null
-  // The server takes a hand-in only once there's work in the thread; any reply there is close enough to offer it
-  const hasSentWork = (extras.threadCountsByRoot.get(todo.message_id) ?? []).some(
-    (thread) => thread.thread_user_id === personId,
+  // The server takes a hand-in only once the person, or the main account answering for them, sent work in the thread
+  const hasSentWork = replies.some(
+    (reply) =>
+      !reply.deleted_at &&
+      (reply.author_user_id === personId || (personId !== userId && reply.author_user_id === userId)),
   )
   const canAct = action !== 'hand_in' || hasSentWork
   const hasAnswered = (extras.responsesByTask.get(todo.id) ?? []).some(
@@ -82,6 +86,7 @@ const TaskThreadBar = ({ todo, personId, extras, userId, canReview, nameOf }: Pr
           testID={`task-bar-${action}`}
           disabled={!canAct}
           accessibilityRole='button'
+          accessibilityLabel={`${personId === userId ? '' : `${nameOf(personId)}: `}${ACTION_LABELS[action]}`}
           accessibilityState={{ disabled: !canAct }}
           style={[styles.button, { backgroundColor: canAct ? theme.accent : theme.surface }]}
           onPress={answer}

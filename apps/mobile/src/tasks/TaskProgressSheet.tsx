@@ -39,6 +39,8 @@ const TaskProgressSheet = ({ todo, extras, userId, nameOf, onOpenThread, onClose
   const db = useClientDatabase()
   // The due date's sheet opens once this one has gone, as iOS shows one sheet at a time
   const [dueStep, setDueStep] = useState<'closing' | 'open' | null>(null)
+  // A task gone mid-way, such as its message deleted, leaves nothing to show the next one
+  if (todo === null && dueStep !== null) setDueStep(null)
   const recipients = todo ? (extras.recipientsByTask.get(todo.id) ?? []) : []
   const responses = todo ? (extras.responsesByTask.get(todo.id) ?? []) : []
   const reviews = todo ? (extras.reviewsByTask.get(todo.id) ?? []) : []
@@ -74,6 +76,7 @@ const TaskProgressSheet = ({ todo, extras, userId, nameOf, onOpenThread, onClose
                   <Pressable
                     testID={`task-approve-${name}`}
                     accessibilityRole='button'
+                    accessibilityLabel={`Approve ${name}`}
                     hitSlop={6}
                     onPress={() => {
                       reviewTask(db, { todo, personId, userId, verdict: TodoReviewVerdict.approved }).catch(
@@ -88,6 +91,7 @@ const TaskProgressSheet = ({ todo, extras, userId, nameOf, onOpenThread, onClose
                   <Pressable
                     testID={`task-return-${name}`}
                     accessibilityRole='button'
+                    accessibilityLabel={`Send ${name}'s back`}
                     hitSlop={6}
                     onPress={() => {
                       reviewTask(db, { todo, personId, userId, verdict: TodoReviewVerdict.returned }).catch(
