@@ -68,6 +68,7 @@ const PostMessageSchema = z
 
 const SetReadCursorSchema = z.object({
   threadId: IdSchema.nullable().optional(),
+  threadUserId: IdSchema.nullable().optional(),
   readSeq: z.number().int().nonnegative(),
   receivedSeq: z.number().int().nonnegative().optional(),
 })
@@ -206,12 +207,19 @@ const rooms = new Hono<ActorEnv>()
   })
   .put('/:roomId/read-cursor', async (c) => {
     const roomId = parseIdParam(c, 'roomId', 'room')
-    const { threadId = null, readSeq, receivedSeq = readSeq } = await parseJson(c, SetReadCursorSchema)
-    const id = makeReadCursorId(c.var.actor.userId, roomId, threadId)
+    const {
+      threadId = null,
+      threadUserId = null,
+      readSeq,
+      receivedSeq = readSeq,
+    } = await parseJson(c, SetReadCursorSchema)
+    const id = makeReadCursorId(c.var.actor.userId, roomId, threadId, threadUserId)
 
     await c.var.db
       .transaction()
-      .execute((trx) => setReadCursor(trx, c.var.actor, { id, roomId, threadId, readSeq, receivedSeq }))
+      .execute((trx) =>
+        setReadCursor(trx, c.var.actor, { id, roomId, threadId, threadUserId, readSeq, receivedSeq }),
+      )
 
     return c.body(null, 204)
   })

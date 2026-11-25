@@ -68,6 +68,8 @@ describe('the client schema', () => {
     // Local-only columns, which the device writes and the backend never sends
     const localOnly = new Set(['message.edit_base_at'])
     const declared = schema.tables
+      // Local-only tables, such as drafts, stay on the device and are never sent
+      .filter((table) => !table.localOnly)
       .flatMap((table) => table.columns.map((column) => `${table.name}.${column.name} ${column.type}`))
       .filter((name) => !localOnly.has(name.split(' ')[0] ?? ''))
       .toSorted()

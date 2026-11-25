@@ -1,4 +1,4 @@
-import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
+import makeReadCursorId from '@jalwa/shared/ids/makeReadCursorId'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import { sql, type Transaction } from 'kysely'
@@ -14,13 +14,13 @@ type SetReadCursor = {
   id: string
   roomId: string
   threadId?: string | null
+  // In a task's private thread, whose it is
+  threadUserId?: string | null
   readSeq: number
   receivedSeq: number
 }
 
-// The id of a person's cursor in a room, or in one thread of it
-export const makeReadCursorId = (userId: string, roomId: string, threadId: string | null = null): string =>
-  makeKeyedId('read_cursor', userId, roomId, threadId ?? 'room')
+export { default as makeReadCursorId } from '@jalwa/shared/ids/makeReadCursorId'
 
 /**
  * Moves a person's read and received positions forward. A cursor never moves back, so an update from a device that
@@ -30,10 +30,10 @@ export const makeReadCursorId = (userId: string, roomId: string, threadId: strin
 const setReadCursor = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { id, roomId, threadId = null, readSeq, receivedSeq }: SetReadCursor,
+  { id, roomId, threadId = null, threadUserId = null, readSeq, receivedSeq }: SetReadCursor,
   options: CanOptions = {},
 ) => {
-  if (id !== makeReadCursorId(actor.userId, roomId, threadId)) throw new InvalidIdError()
+  if (id !== makeReadCursorId(actor.userId, roomId, threadId, threadUserId)) throw new InvalidIdError()
 
   const { room, target } = await findRoomTargetOrFail(trx, roomId)
   assertCan(actor, 'room.read', target, options)
@@ -48,6 +48,7 @@ const setReadCursor = async (
       user_id: actor.userId,
       room_id: roomId,
       thread_id: threadId,
+      thread_user_id: threadUserId,
       read_seq: cappedReadSeq,
       received_seq: cappedReceivedSeq,
     })

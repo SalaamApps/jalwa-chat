@@ -51,6 +51,55 @@ const setUp = async () => {
 }
 
 describe('setReadCursor', () => {
+  it("should keep a task sender's cursor in each person's private thread apart, and refuse one keyed otherwise", async () => {
+    const { ownerActor, room, member, lastSeq } = await setUp()
+    const threadId = (
+      await testDatabase.db
+        .selectFrom('sync.message')
+        .select('id')
+        .where('room_id', '=', room.id)
+        .executeTakeFirstOrThrow()
+    ).id
+    const other = crypto.randomUUID()
+    const cursor = (threadUserId: string, readSeq: number) =>
+      run((trx) =>
+        setReadCursor(trx, ownerActor, {
+          id: makeReadCursorId(ownerActor.userId, room.id, threadId, threadUserId),
+          roomId: room.id,
+          threadId,
+          threadUserId,
+          readSeq,
+          receivedSeq: readSeq,
+        }),
+      )
+
+    await cursor(member.userId, lastSeq)
+    await cursor(other, lastSeq - 2)
+    const rows = await testDatabase.db
+      .selectFrom('sync.read_cursor')
+      .select(['thread_user_id', 'read_seq'])
+      .where('thread_id', '=', threadId)
+      .orderBy('read_seq')
+      .execute()
+
+    expect(rows).toEqual([
+      { thread_user_id: other, read_seq: lastSeq - 2 },
+      { thread_user_id: member.userId, read_seq: lastSeq },
+    ])
+    await expect(
+      run((trx) =>
+        setReadCursor(trx, ownerActor, {
+          id: makeReadCursorId(ownerActor.userId, room.id, threadId),
+          roomId: room.id,
+          threadId,
+          threadUserId: member.userId,
+          readSeq: 1,
+          receivedSeq: 1,
+        }),
+      ),
+    ).rejects.toThrow(InvalidIdError)
+  })
+
   it('should move a cursor forward and never back', async () => {
     const { jane, lastSeq, setCursor, readCursor } = await setUp()
 

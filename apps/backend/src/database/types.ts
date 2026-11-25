@@ -830,6 +830,8 @@ export type ReadCursorTable = {
   room_id: string
   // Null for the room itself
   thread_id: string | null
+  // In a task's private thread, whose it is
+  thread_user_id: string | null
 
   read_seq: Generated<number>
   received_seq: Generated<number>

@@ -174,9 +174,9 @@ Deleting a message removes its poll, the poll's votes and its pin, and its task 
 
 ## Reading
 
-`sync.read_cursor` records how far a person has read and received a room, or one thread in it. It is one table for both, by seq.
+`sync.read_cursor` records how far a person has read and received a room, one thread in it, or one person's private thread on a task, which the task's sender reads apart from everyone else's (`thread_user_id`). It is one table for all three, by seq.
 
-- A cursor's id is `makeKeyedId('read_cursor', userId, roomId, threadId ?? 'room')`.
+- A cursor's id is `makeReadCursorId(userId, roomId, threadId, threadUserId)` from `@jalwa/shared/ids`: `makeKeyedId('read_cursor', userId, roomId, threadId ?? 'room')`, with `threadUserId` added for a private task thread, so the ids of other cursors never change.
 - A cursor only moves forward. An update from a device that was offline cannot move it back.
 - Received is never behind read, since reading a message means it was received.
 - A position beyond the room's last message is held to it.

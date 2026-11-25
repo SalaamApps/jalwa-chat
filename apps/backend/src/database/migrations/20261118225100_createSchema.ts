@@ -1101,14 +1101,16 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('user_id', 'uuid', (column) => column.notNull().references('app.user.id'))
     .addColumn('room_id', 'uuid', (column) => column.notNull().references('app.room.id'))
     .addColumn('thread_id', 'uuid')
+    // In a task's private thread, whose it is, as the task's sender reads each person's apart
+    .addColumn('thread_user_id', 'uuid')
     .addColumn('read_seq', 'bigint', (column) => column.notNull().defaultTo(0))
     .addColumn('received_seq', 'bigint', (column) => column.notNull().defaultTo(0))
     .addColumn('updated_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .execute()
 
   await sql`
-    CREATE UNIQUE INDEX read_cursor_user_room_thread_unique ON sync.read_cursor (user_id, room_id, thread_id)
-    NULLS NOT DISTINCT
+    CREATE UNIQUE INDEX read_cursor_user_room_thread_unique
+    ON sync.read_cursor (user_id, room_id, thread_id, thread_user_id) NULLS NOT DISTINCT
   `.execute(db)
   await db.schema.createIndex('read_cursor_room_id').on('sync.read_cursor').column('room_id').execute()
 

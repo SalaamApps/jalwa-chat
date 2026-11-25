@@ -34,7 +34,7 @@ const ThreadView = (props: Props) => {
   const { roomId, rootId, threadUserId, userId, onBack } = props
   const theme = useTheme()
   const { root, replies, isLoading } = useThreadMessages({ threadId: rootId, threadUserId })
-  useMarkRead({ userId, roomId, threadId: rootId, newestSeq: newestSeqOf(replies) })
+  useMarkRead({ userId, roomId, threadId: rootId, threadUserId, newestSeq: newestSeqOf(replies) })
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {

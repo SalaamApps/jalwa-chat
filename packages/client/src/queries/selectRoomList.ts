@@ -60,7 +60,8 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
             UNION SELECT thread_id FROM message
               WHERE room_id = ${roomId} AND author_user_id = ${userId} AND thread_id IS NOT NULL)
           AND reply.seq > coalesce((SELECT read_seq FROM read_cursor
-            WHERE read_cursor.room_id = ${roomId} AND read_cursor.thread_id = reply.thread_id), 0))`.as(
+            WHERE read_cursor.room_id = ${roomId} AND read_cursor.thread_id = reply.thread_id
+              AND read_cursor.thread_user_id IS NULL), 0))`.as(
           'new_thread_replies',
         ),
         hasUnreadMention(roomId, userId).as('mentioned'),

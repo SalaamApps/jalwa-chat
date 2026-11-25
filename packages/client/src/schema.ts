@@ -66,6 +66,8 @@ const schema = new Schema({
     user_id: text,
     room_id: text,
     thread_id: text,
+    // In a task's private thread, whose it is
+    thread_user_id: text,
     read_seq: integer,
     received_seq: integer,
     updated_at: text,

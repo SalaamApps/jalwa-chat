@@ -39,7 +39,7 @@ const ThreadPanel = ({
 }) => {
   const { room, userId, nameOf, setPanel } = useRoom()
   const { root, replies, isLoading, error } = useThreadMessages({ threadId: rootId, threadUserId })
-  useMarkRead({ userId, roomId: room.room_id, threadId: rootId, newestSeq: newestSeqOf(replies) })
+  useMarkRead({ userId, roomId: room.room_id, threadId: rootId, threadUserId, newestSeq: newestSeqOf(replies) })
 
   return (
     <>

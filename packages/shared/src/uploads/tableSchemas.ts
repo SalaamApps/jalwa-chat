@@ -95,6 +95,7 @@ export const MessagePinPutSchema = z.object({
 export const ReadCursorPutSchema = z.object({
   room_id: Id,
   thread_id: Id.nullable().optional(),
+  thread_user_id: Id.nullable().optional(),
   read_seq: z.number().int().nonnegative(),
   received_seq: z.number().int().nonnegative().optional(),
 })
