@@ -21,11 +21,11 @@ const idsOf = (context: Partial<typeof CONTEXT>) => messageActionsOf({ ...CONTEX
 
 describe('messageActionsOf', () => {
   it("should offer a member someone else's message to reply to, copy, save, forward, report and hide", () => {
-    expect(idsOf({})).toEqual(['quote', 'copy', 'save', 'forward', 'report', 'hide'])
+    expect(idsOf({})).toEqual(['quote', 'copy', 'save', 'remind', 'forward', 'report', 'hide'])
   })
 
   it('should offer their own message to edit, look into and delete', () => {
-    expect(idsOf({ isMine: true })).toEqual(['quote', 'copy', 'edit', 'save', 'forward', 'info', 'delete'])
+    expect(idsOf({ isMine: true })).toEqual(['quote', 'copy', 'edit', 'save', 'remind', 'forward', 'info', 'delete'])
   })
 
   it('should give admins pin and delete, and keep polls, tasks and admins from what they may not have', () => {
@@ -33,6 +33,7 @@ describe('messageActionsOf', () => {
       'quote',
       'copy',
       'save',
+      'remind',
       'forward',
       'pin',
       'report',
@@ -43,6 +44,7 @@ describe('messageActionsOf', () => {
     expect(idsOf({ isMine: true, isPollOrTask: true, canPost: false, allowsForwarding: false })).toEqual([
       'copy',
       'save',
+      'remind',
       'info',
       'delete',
     ])

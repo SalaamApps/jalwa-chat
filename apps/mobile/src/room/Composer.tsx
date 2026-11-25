@@ -2,6 +2,7 @@ import { toEditableText, toMessageContent } from '@jalwa/client/mentionText'
 import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
 import editMessage from '@jalwa/client/writes/editMessage'
 import postMessage from '@jalwa/client/writes/postMessage'
+import scheduleMessage from '@jalwa/client/writes/scheduleMessage'
 import saveDraft from '@jalwa/client/writes/saveDraft'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useDraft from '@jalwa/hooks/useDraft'
@@ -9,8 +10,12 @@ import { PERSON_PATTERN } from '@jalwa/shared/mentions'
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
+import { useRouter } from 'expo-router'
+
 import { insertMention, mentionablePeopleOf, mentionQueryOf } from './mentionQuery.ts'
 import Avatar from '../components/Avatar.tsx'
+import { afterSheetCloses } from '../components/Sheet.tsx'
+import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
 import { useSendTyping } from '../typing/TypingContext.tsx'
@@ -56,6 +61,8 @@ const Composer = (props: Props) => {
   // Set only to move the cursor, as after inserting a mention; the field keeps it the rest of the time, or it jumps
   const [movedCursor, setMovedCursor] = useState<number | null>(null)
   const [hasLoadedDraft, setLoadedDraft] = useState(false)
+  const [isScheduling, setScheduling] = useState(false)
+  const router = useRouter()
   // Who each name picked from the suggestions means, for names two people share
   const picked = useRef(new Map<string, string>())
   // The text last saved as the draft, and the latest text, so leaving the room saves what is left
@@ -187,6 +194,31 @@ const Composer = (props: Props) => {
     if (next.trim()) sendTyping(roomId)
   }
 
+  const handleSchedule = (sendAt: Date) => {
+    const content = toMessageContent(text.trim(), mentionablePeopleOf(members, picked.current))
+    setScheduling(false)
+    if (!content) return
+    setText('')
+    setCursor(0)
+    picked.current.clear()
+    onClearQuote()
+    // The server posts it when it is due; until then it waits on the phone and in the Scheduled list
+    scheduleMessage(db, {
+      roomId,
+      workspaceId,
+      userId,
+      content,
+      replyToMessageId: quote?.messageId ?? null,
+      sendAt: sendAt.toISOString(),
+    })
+      .then(() => {
+        keepDraft('')
+      })
+      .catch((error: unknown) => {
+        console.error('[COMPOSER] Could not schedule the message', error)
+      })
+  }
+
   const handleSend = () => {
     const content = toMessageContent(text.trim(), mentionablePeopleOf(members, picked.current))
     if (!content) return
@@ -303,6 +335,15 @@ const Composer = (props: Props) => {
           testID='composer-send'
           accessibilityRole='button'
           accessibilityLabel={editing ? 'Save the change' : 'Send'}
+          accessibilityHint={editing ? undefined : 'Hold to send later'}
+          delayLongPress={400}
+          onLongPress={
+            editing || !text.trim()
+              ? undefined
+              : () => {
+                  setScheduling(true)
+                }
+          }
           disabled={!text.trim()}
           style={[styles.send, { backgroundColor: text.trim() ? theme.accent : theme.surface }]}
           onPress={handleSend}
@@ -314,6 +355,30 @@ const Composer = (props: Props) => {
           />
         </Pressable>
       </View>
+      <DateTimeSheet
+        visible={isScheduling}
+        title='Schedule message'
+        verb='Send'
+        onPick={handleSchedule}
+        onClose={() => {
+          setScheduling(false)
+        }}
+        footer={
+          <Pressable
+            testID='composer-see-scheduled'
+            accessibilityRole='link'
+            style={styles.scheduledLink}
+            onPress={() => {
+              setScheduling(false)
+              afterSheetCloses(() => {
+                router.push('/scheduled')
+              })
+            }}
+          >
+            <Text style={{ color: theme.accent, fontWeight: '600' }}>See scheduled messages</Text>
+          </Pressable>
+        }
+      />
     </View>
   )
 }
@@ -356,6 +421,7 @@ const styles = StyleSheet.create({
   },
   suggestionName: { fontSize: 15, fontWeight: '500' },
   suggestionDetail: { fontSize: 13, flexShrink: 1 },
+  scheduledLink: { alignItems: 'center', paddingVertical: 6 },
   closed: {
     flexDirection: 'row',
     alignItems: 'center',

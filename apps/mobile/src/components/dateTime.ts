@@ -1,0 +1,49 @@
+const HOUR_MS = 60 * 60 * 1000
+
+// Calendar days from now's day to time's, not 24-hour steps, as a day around a clock change is 23 or 25 hours long
+export const daysFrom = (now: Date, time: Date) =>
+  Math.round(
+    (new Date(time.getFullYear(), time.getMonth(), time.getDate()).getTime() -
+      new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
+      (24 * HOUR_MS),
+  )
+
+export const formatClock = (time: Date) => time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+// The hour after this one, on the hour: where the wheels start
+export const nextHour = (now: Date) => new Date(new Date(now.getTime() + HOUR_MS).setMinutes(0, 0, 0))
+
+// The time on another day, counted in calendar days from now's
+export const withDay = (time: Date, dayIndex: number, now: Date) => {
+  const day = new Date(now)
+  day.setDate(now.getDate() + dayIndex)
+  const moved = new Date(time)
+  moved.setFullYear(day.getFullYear(), day.getMonth(), day.getDate())
+  return moved
+}
+
+export const withClock = (time: Date, hour: number, minute: number) =>
+  new Date(new Date(time).setHours(hour, minute, 0, 0))
+
+/** The chips above the wheels: in an hour, this evening while it is still to come, tomorrow and next Monday morning. */
+export const suggestedTimes = (now: Date) => {
+  const evening = withClock(now, 18, 0)
+  const tomorrow = withClock(withDay(now, 1, now), 9, 0)
+  // Sunday is 0, so this is 1 to 7 days ahead, never today
+  const nextMonday = withClock(withDay(now, (8 - now.getDay()) % 7 || 7, now), 9, 0)
+  return [
+    { label: 'In an hour', time: new Date(now.getTime() + HOUR_MS) },
+    ...(evening > now ? [{ label: 'This evening, 18:00', time: evening }] : []),
+    { label: 'Tomorrow, 09:00', time: tomorrow },
+    { label: 'Next Monday, 09:00', time: nextMonday },
+  ]
+}
+
+/** "today at 17:00", "tomorrow at 09:00", or "on Friday 27 November at 09:00" for a later day. */
+export const formatWhen = (time: Date, now: Date) => {
+  const days = daysFrom(now, time)
+  let day = `on ${time.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`
+  if (days === 0) day = 'today'
+  if (days === 1) day = 'tomorrow'
+  return `${day} at ${formatClock(time)}`
+}

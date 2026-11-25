@@ -109,3 +109,7 @@ Press and hold their message and tap **Report to admins**: your school's admins 
 ## Why can't I forward a message?
 
 The room it's in doesn't allow forwarding, or it's a poll or a task, which stay in their room.
+
+## Will a scheduled message send if my phone is off?
+
+Yes, as long as your phone was online at some point after you scheduled it. Jalwa then sends it at the time you chose, whether or not your phone is on. See [Send a message later, or get a reminder](messages/send-later-and-reminders.md).

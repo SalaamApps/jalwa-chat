@@ -48,6 +48,7 @@ import tickOf from './tickOf.ts'
 import timelineOf from './timelineOf.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import colorOfPerson from '../components/colorOfPerson.ts'
+import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import { afterSheetCloses } from '../components/Sheet.tsx'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
@@ -111,7 +112,9 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
     rect: BubbleRect | null
     isFirstInRun: boolean
   } | null>(null)
-  const [sheet, setSheet] = useState<{ kind: 'forward' | 'report' | 'info'; message: MessageRow } | null>(null)
+  const [sheet, setSheet] = useState<{ kind: 'forward' | 'report' | 'info' | 'remind'; message: MessageRow } | null>(
+    null,
+  )
   const typingUserIds = useTypingUserIds()
   // The keyboard covers the home indicator, so the space kept for it goes while the keyboard is up
   const isKeyboardShown = useKeyboardShown()
@@ -353,7 +356,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
       setPinned(db, { ...ids(message), isPinned: !extras.pinnedIds.has(message.id) }).catch(logFailure('pin'))
     }
     // After the focus view goes, as iOS can't show a sheet while another view is still going away
-    if (id === 'forward' || id === 'report' || id === 'info') {
+    if (id === 'forward' || id === 'report' || id === 'info' || id === 'remind') {
       afterSheetCloses(() => {
         setSheet({ kind: id, message })
       })
@@ -686,6 +689,27 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
       <ForwardSheet
         messageId={sheet?.kind === 'forward' ? sheet.message.id : null}
         workspaceId={workspace.id}
+        onClose={() => {
+          setSheet(null)
+        }}
+      />
+      <DateTimeSheet
+        visible={sheet?.kind === 'remind'}
+        title='Remind me'
+        verb='Remind me'
+        initial={(() => {
+          const remindAt = sheet && extras.savedByMessage.get(sheet.message.id)?.remind_at
+          return remindAt && new Date(remindAt) > new Date() ? new Date(remindAt) : undefined
+        })()}
+        onPick={(time) => {
+          if (sheet) {
+            // A reminder saves the message too, and setting it again moves it
+            saveMessage(db, { messageId: sheet.message.id, roomId, userId, remindAt: time.toISOString() }).catch(
+              logFailure('set the reminder'),
+            )
+          }
+          setSheet(null)
+        }}
         onClose={() => {
           setSheet(null)
         }}

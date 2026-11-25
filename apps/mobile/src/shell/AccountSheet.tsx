@@ -1,4 +1,5 @@
 import useUserProfile from '@jalwa/hooks/useUserProfile'
+import { useRouter } from 'expo-router'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { useSession } from '../auth/SessionContext.tsx'
@@ -19,6 +20,7 @@ const AccountSheet = ({ visible, onClose }: Props) => {
   const { session } = useSession()
   const { profile } = useUserProfile(session?.userId ?? '')
   const signOut = useSignOut()
+  const router = useRouter()
   const name = profile?.preferred_name ?? profile?.name ?? ''
 
   return (
@@ -30,6 +32,17 @@ const AccountSheet = ({ visible, onClose }: Props) => {
         </Text>
         {profile?.email && <Text style={{ color: theme.textMuted }}>{profile.email}</Text>}
       </View>
+      <SheetAction
+        testID='account-scheduled'
+        icon='time-outline'
+        label='Scheduled messages'
+        onPress={() => {
+          onClose()
+          afterSheetCloses(() => {
+            router.push('/scheduled')
+          })
+        }}
+      />
       <SheetAction
         testID='account-sign-out'
         icon='log-out-outline'

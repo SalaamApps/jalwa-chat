@@ -1,7 +1,7 @@
 import type { IconName } from '../components/Icon.tsx'
 
 export type MessageActionId =
-  'quote' | 'copy' | 'edit' | 'save' | 'forward' | 'pin' | 'info' | 'report' | 'hide' | 'delete'
+  'quote' | 'copy' | 'edit' | 'save' | 'remind' | 'forward' | 'pin' | 'info' | 'report' | 'hide' | 'delete'
 
 export type MessageAction = { id: MessageActionId; label: string; icon: IconName; isDestructive?: boolean }
 
@@ -27,7 +27,7 @@ type Context = {
 
 /**
  * What the message focus view offers, only what this person may do with this message, as the server checks again.
- * Reply in thread and Remind me join with the steps that build them.
+ * Reply in thread joins with the step that builds threads.
  */
 const messageActionsOf = (context: Context): MessageAction[] => {
   const actions: MessageAction[] = []
@@ -48,6 +48,7 @@ const messageActionsOf = (context: Context): MessageAction[] => {
     label: context.isSaved ? 'Unsave' : 'Save',
     icon: context.isSaved ? 'bookmark' : 'bookmark-outline',
   })
+  add(true, { id: 'remind', label: 'Remind me', icon: 'alarm-outline' })
   add(context.allowsForwarding && !context.isPollOrTask, {
     id: 'forward',
     label: 'Forward',

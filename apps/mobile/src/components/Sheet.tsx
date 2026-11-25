@@ -1,5 +1,5 @@
 import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet'
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 import { Platform, StyleSheet, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -26,13 +26,19 @@ const Sheet = ({ visible, onClose, children }: Props) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
+  // The sheet says it closed once its animation ends, which can be after the app moved on to another sheet. Only a
+  // close while it is still meant to be open, such as a swipe down, is passed on
+  const isVisible = useRef(visible)
+  isVisible.current = visible
 
   return (
     <BottomSheet
       index={visible ? 0 : -1}
       enablePanDownToClose
       backgroundStyle={{ backgroundColor: theme.surfaceRaised }}
-      onClose={onClose}
+      onClose={() => {
+        if (isVisible.current) onClose()
+      }}
     >
       <BottomSheetView
         // The library lays content out at the window's width, which spills past a wide screen's narrower sheet

@@ -1,0 +1,96 @@
+# Holding Send schedules a message, the Scheduled list changes or cancels it, and Remind me sets a reminder
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: twoschools@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-Whole school
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-Whole school
+- extendedWaitUntil:
+    visible:
+      id: composer-input
+    timeout: 10000
+
+# Hold Send to send tomorrow morning
+- tapOn:
+    id: composer-input
+- inputText: 'Sports day kit list'
+- longPressOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible:
+      id: when-Tomorrow, 09:00
+    timeout: 5000
+- tapOn:
+    id: when-Tomorrow, 09:00
+- takeScreenshot: help/images/schedule-message
+- tapOn:
+    id: when-pick
+- waitForAnimationToEnd
+
+# Remind me on Adam's message
+- longPressOn: '.*School closes early.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-remind
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: when-In an hour
+    timeout: 5000
+- tapOn:
+    id: when-In an hour
+- tapOn:
+    id: when-pick
+- waitForAnimationToEnd
+- longPressOn: '.*School closes early.*'
+- waitForAnimationToEnd
+- assertVisible: 'Unsave'
+- tapOn:
+    point: 50%,10%
+- waitForAnimationToEnd
+
+# The message waits under Scheduled messages, where its time changes and it can be cancelled
+- tapOn:
+    id: room-back
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-scheduled
+- extendedWaitUntil:
+    visible: '.*Sports day kit list.*'
+    timeout: 10000
+- assertVisible: '.*tomorrow at 09:00.*'
+- tapOn: '.*Sports day kit list.*'
+- tapOn:
+    id: scheduled-change-time
+- extendedWaitUntil:
+    visible:
+      id: when-In an hour
+    timeout: 5000
+- tapOn:
+    id: when-In an hour
+- tapOn:
+    id: when-pick
+- extendedWaitUntil:
+    visible: '.*today at.*'
+    timeout: 10000
+- tapOn: '.*Sports day kit list.*'
+- tapOn:
+    id: scheduled-cancel
+- extendedWaitUntil:
+    visible: "Don't send"
+    timeout: 5000
+- tapOn: "Don't send"
+- extendedWaitUntil:
+    visible: 'Nothing waiting to send.*'
+    timeout: 10000

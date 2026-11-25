@@ -1,0 +1,35 @@
+---
+title: Send a message later, or get a reminder
+description: Schedule a message to send at a time you choose, and set a reminder to come back to a message.
+audience: [everyone]
+platforms: [ios, android]
+related: [messages/write-a-message, messages/do-more-with-a-message]
+---
+
+# Send a message later, or get a reminder
+
+## Send a message later
+
+1. Write your message.
+2. Press and hold the send arrow.
+3. Pick a time: tap a suggestion, such as **Tomorrow, 09:00**, or turn the day, hour and minute wheels.
+4. Tap **Send** with the time shown, such as **Send tomorrow at 09:00**.
+
+![Choosing when to send](../images/schedule-message.png)
+
+Jalwa sends it at that time, even if your phone is off then. It just needs to have been online once after you scheduled it, so Jalwa has it.
+
+To see your messages waiting to send, tap your picture at the top right of Rooms, then **Scheduled messages**, or tap **See scheduled messages** when choosing a time. Tap one to:
+
+- **Send now**
+- **Change the time**
+- **Change the message**
+- **Don't send it**
+
+## Get a reminder about a message
+
+1. Press and hold the message.
+2. Tap **Remind me**.
+3. Pick a time, then tap **Remind me** with the time shown.
+
+Jalwa saves the message and reminds you then. To change the time, do the same again.
