@@ -10,7 +10,7 @@ related: [tasks-and-reminders/answer-a-task, messages/polls]
 
 ## Set a task
 
-1. In a room, tap **⊕** next to where you write.
+1. In a room, tap the paperclip next to where you write.
 2. Tap **Task**.
 3. Write what to do.
 4. Turn on **People hand something in** if they should send you work, such as a photo.

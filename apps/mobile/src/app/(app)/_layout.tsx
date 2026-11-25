@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router'
 
+import { FileUploads } from '../../attachments/useFileUploads.ts'
 import { useSession } from '../../auth/SessionContext.tsx'
 import StartGate from '../../start/StartGate.tsx'
 import DatabaseProvider from '../../sync/DatabaseProvider.tsx'
@@ -13,6 +14,7 @@ const SignedInLayout = () => {
 
   return (
     <DatabaseProvider>
+      <FileUploads />
       <StartGate userId={session.userId}>
         <WorkspaceProvider userId={session.userId}>
           <TypingProvider token={session.token}>

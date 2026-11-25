@@ -5,7 +5,7 @@ sidebar_position: 27
 
 # Writing in a room
 
-`Composer` (`src/room/Composer.tsx`) is the bar at the bottom of a room. This step has the message field, Send, @ mentions, quoting, drafts and typing. The emoji picker, attachments, the camera, voice notes and scheduling come in later steps, each adding its own button.
+`Composer` (`src/room/Composer.tsx`) is the bar at the bottom of a room. It has the message field, Send, @ mentions, quoting, drafts and typing. After the field come the paperclip, which opens the attachment sheet, and the camera, which gives way to Send once there's text; see [Photos and files](files.md). Voice notes come in a later step.
 
 ## Sending
 

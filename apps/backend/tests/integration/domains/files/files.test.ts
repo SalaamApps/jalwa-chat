@@ -207,10 +207,19 @@ describe('addAttachment', () => {
     await expect(attach(ownerActor, fileId, { messageId: ownersMessage.id })).resolves.toBeDefined()
   })
 
-  it('should refuse a file no one asked to upload', async () => {
+  it('should wait for a file whose upload URL is not asked for yet, as a phone writes its message offline', async () => {
     const { jane, attach } = await setUp()
 
-    await expect(attach(jane, crypto.randomUUID())).rejects.toThrow(FileNotYoursError)
+    await expect(attach(jane, crypto.randomUUID())).rejects.toThrow(FileNotUploadedError)
+  })
+
+  it('should reject a file still not asked for a week after its message was written', async () => {
+    const { jane, attach, message } = await setUp()
+    await sql`update sync.message set client_created_at = now() - interval '8 days' where id = ${message.id}`.execute(
+      testDatabase.db,
+    )
+
+    await expect(attach(jane, crypto.randomUUID())).rejects.toThrow(FileNeverUploadedError)
   })
 
   it('should attach a file once', async () => {

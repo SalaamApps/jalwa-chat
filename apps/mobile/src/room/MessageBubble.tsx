@@ -8,6 +8,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import MessageText from './MessageText.tsx'
 import { timeOf } from './timelineOf.ts'
+import { formatDuration } from '../attachments/pickedFiles.ts'
 import Avatar from '../components/Avatar.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
 import LabelChips, { type ChipLabel } from '../rooms/LabelChips.tsx'
@@ -44,24 +45,22 @@ export type BubbleProps = {
   onOpenThread?: () => void
   // The poll or task the message carries, drawn under its text
   card?: ReactNode
+  // Its photos, videos and files, drawn above its text, with screen readers opening them from the message's actions
+  media?: ReactNode
+  mediaActions?: { name: string; label: string; run: () => void }[]
 }
 
 // The importance colour, so readers see a reminder follows an @important message
 const IMPORTANT = '#d97706'
 
-const formatDuration = (durationMs: number) => {
-  const seconds = Math.round(durationMs / 1000)
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
-
-// shortcut: files show as a line each until photos, files and voice notes get their own views (build steps 14 and 15)
+// shortcut: a voice note shows as a line until it gets its player (build step 15)
 const attachmentLine = (attachment: Attachment): { icon: IconName; text: string } => {
   if (attachment.kind === AttachmentKind.image) return { icon: 'image-outline', text: 'Photo' }
   if (attachment.kind === AttachmentKind.video) return { icon: 'videocam', text: 'Video' }
   if (attachment.kind === AttachmentKind.audio) {
     return { icon: 'mic', text: `Voice note · ${formatDuration(attachment.duration_ms ?? 0)}` }
   }
-  return { icon: 'document', text: attachment.name ?? 'File' }
+  return { icon: 'document', text: `File: ${attachment.name ?? 'untitled'}` }
 }
 
 const TickIcon = ({ tick, color, readColor }: { tick: Tick; color: string; readColor: string }) => {
@@ -126,6 +125,7 @@ const MessageBubble = (props: BubbleProps) => {
         </View>
       )}
       {forwardedFrom && <Text style={[styles.forwarded, { color: mutedColor }]}>Forwarded from {forwardedFrom}</Text>}
+      {props.media}
       {repliedTo && (
         <Pressable
           accessibilityRole='button'
@@ -147,17 +147,19 @@ const MessageBubble = (props: BubbleProps) => {
           </Text>
         </Pressable>
       )}
-      {attachments.map((attachment) => {
-        const line = attachmentLine(attachment)
-        return (
-          <View key={attachment.id} style={styles.attachment}>
-            <Icon name={line.icon} size={22} color={isMine ? textColor : theme.accent} />
-            <Text style={[styles.attachmentText, { color: textColor }]} numberOfLines={1}>
-              {line.text}
-            </Text>
-          </View>
-        )
-      })}
+      {attachments
+        .filter((attachment) => attachment.kind === AttachmentKind.audio)
+        .map((attachment) => {
+          const line = attachmentLine(attachment)
+          return (
+            <View key={attachment.id} style={styles.attachment}>
+              <Icon name={line.icon} size={22} color={isMine ? textColor : theme.accent} />
+              <Text style={[styles.attachmentText, { color: textColor }]} numberOfLines={1}>
+                {line.text}
+              </Text>
+            </View>
+          )
+        })}
       {props.pollQuestion !== null && (
         <View style={styles.poll}>
           <View style={styles.attachment}>
@@ -208,10 +210,12 @@ const MessageBubble = (props: BubbleProps) => {
               ...(props.onOpenActions ? [{ name: 'longpress', label: 'More' }] : []),
               ...(repliedTo ? [{ name: 'quoted', label: `Go to ${repliedTo.authorName}'s message` }] : []),
               ...(link ? [{ name: 'link', label: 'Open the link' }] : []),
+              ...(props.mediaActions ?? []).map(({ name, label }) => ({ name, label })),
             ]}
             onAccessibilityAction={({ nativeEvent }) => {
               if (nativeEvent.actionName === 'longpress') props.onOpenActions?.()
               if (nativeEvent.actionName === 'quoted') props.onPressQuote()
+              props.mediaActions?.find((action) => action.name === nativeEvent.actionName)?.run()
               if (nativeEvent.actionName === 'link' && link) {
                 Linking.openURL(link).catch((error: unknown) => {
                   console.warn('[ROOM] Could not open the link', error)

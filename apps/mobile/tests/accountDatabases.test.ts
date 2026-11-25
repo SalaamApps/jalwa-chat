@@ -52,6 +52,11 @@ vi.mock('expo-file-system', () => {
   return { Directory, File }
 })
 
+vi.mock('../src/attachments/files.ts', () => ({
+  deletePendingFiles: (userId: string) => fake.events.push(`delete pending files of ${userId}`),
+  deletePendingFilesExcept: () => undefined,
+}))
+
 vi.mock('@powersync/react-native', () => ({
   PowerSyncDatabase: class {
     readonly name: string
@@ -109,7 +114,7 @@ describe('accountDatabases', () => {
     await closeAccountDatabase('maya')
   })
 
-  it('should delete the file, the files beside it and the key, after closing', async () => {
+  it('should delete the file, the files beside it, the files waiting to upload and the key, after closing', async () => {
     await openAccountDatabase('mo')
     fake.files.add('/library/jalwa-mo.db-wal')
 
@@ -118,6 +123,7 @@ describe('accountDatabases', () => {
     expect(fake.files.size).toBe(0)
     expect(fake.keychain.size).toBe(0)
     expect(fake.events.indexOf('close jalwa-mo.db')).toBeLessThan(fake.events.indexOf('delete jalwa-mo.db'))
+    expect(fake.events).toContain('delete pending files of mo')
   })
 
   it('should delete the file even when its key is already gone', async () => {

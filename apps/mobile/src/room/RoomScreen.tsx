@@ -23,7 +23,7 @@ import useRoomMessages from '@jalwa/hooks/useRoomMessages'
 import useWriteRejections from '@jalwa/hooks/useWriteRejections'
 import { stripFormatting } from '@jalwa/shared/formatting'
 import { findMentions } from '@jalwa/shared/mentions'
-import { RoomEventType } from '@jalwa/shared/messages'
+import { AttachmentKind, RoomEventType } from '@jalwa/shared/messages'
 import can from '@jalwa/shared/permissions/can'
 import { RoomRole } from '@jalwa/shared/roles'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
@@ -48,12 +48,18 @@ import RoomHeader from './RoomHeader.tsx'
 import ThreadView from './ThreadView.tsx'
 import tickOf from './tickOf.ts'
 import timelineOf from './timelineOf.ts'
+import AttachmentSheet from '../attachments/AttachmentSheet.tsx'
+import CameraScreen from '../attachments/CameraScreen.tsx'
+import MediaViewer from '../attachments/MediaViewer.tsx'
+import MessageAttachments, { isMedia, openFile } from '../attachments/MessageAttachments.tsx'
+import type { PickedFile } from '../attachments/pickedFiles.ts'
+import sendFiles from '../attachments/sendFiles.ts'
+import SendFilesScreen from '../attachments/SendFilesScreen.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
 import colorOfPerson from '../components/colorOfPerson.ts'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
-import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
-import SheetAction from '../components/SheetAction.tsx'
+import { afterSheetCloses } from '../components/Sheet.tsx'
 import { PollSheet, TaskSheet } from '../tasks/ComposeSheets.tsx'
 import TaskCard from '../tasks/TaskCard.tsx'
 import TaskProgressSheet from '../tasks/TaskProgressSheet.tsx'
@@ -127,7 +133,16 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
   }, [])
   // The message whose task's progress is open
   const [progressOf, setProgressOf] = useState<string | null>(null)
-  const [attaching, setAttaching] = useState<'menu' | 'poll' | 'task' | null>(null)
+  const [attaching, setAttaching] = useState<'menu' | 'camera' | 'poll' | 'task' | null>(null)
+  // Which composer the photos and files go from: the room's, or the open thread's
+  const [attachTo, setAttachTo] = useState<{ threadId: string | null; threadUserId: string | null }>({
+    threadId: null,
+    threadUserId: null,
+  })
+  // Photos, videos or files picked, on the send screen
+  const [picked, setPicked] = useState<PickedFile[] | null>(null)
+  // A message's photos and videos open full screen, at one of them
+  const [viewing, setViewing] = useState<{ messageId: string; index: number } | null>(null)
   const closeThread = useCallback(() => {
     setThread(null)
     setEditing(null)
@@ -208,6 +223,24 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
     }
   }, [initialIndex, unreadIndex, isLoading])
 
+  // Sending takes the person to the bottom, where their message is, wherever they had scrolled to. Only a message
+  // written since the room opened, so one still waiting from before doesn't move a room opened at a message
+  const openedAt = useRef(new Date().toISOString())
+  const newest = messages.at(-1)
+  const scrolledToSent = useRef<string | null>(null)
+  useEffect(() => {
+    if (!newest || newest.author_user_id !== userId || newest.seq !== null) return
+    if (newest.client_created_at < openedAt.current || scrolledToSent.current === newest.id) return
+    scrolledToSent.current = newest.id
+    hasScrolled.current = true
+    const frame = requestAnimationFrame(() => {
+      void listRef.current?.scrollToEnd({ animated: true })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+    }
+  }, [newest, userId])
+
   useEffect(() => {
     if (!highlightedId) return
     const timer = setTimeout(() => {
@@ -283,6 +316,9 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
   const canReact = can(actor, 'message.react', target)
   const isBroadcastRoom = room.post_permission === RoomPostPermission.admins
   const canPost = can(actor, isBroadcastRoom ? 'message.post_in_broadcast' : 'message.post', target)
+  // The backend gives upload URLs only to those who may upload, so the others are offered no photos or files
+  const canSendFiles =
+    canPost && can(actor, 'file.upload', { type: 'organisation', organisationId: room.organisation_id })
   const notSent = notSentOf(rejections).filter((message) => message.roomId === roomId)
   const notSaved = editsNotSavedOf(rejections).filter((edit) => messagesById.has(edit.messageId))
   const typing = typingUserIds(roomId).filter((typingId) => typingId !== userId)
@@ -314,6 +350,49 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
     }).catch((error: unknown) => {
       console.error('[ROOM] Could not react', error)
     })
+  }
+
+  // A message's photos, videos and files, in the bubble's colours, with screen readers opening them from its actions
+  const mediaOf = (message: MessageRow, isMine: boolean): Pick<BubbleProps, 'media' | 'mediaActions'> => {
+    const attachments = (extras.attachmentsByMessage.get(message.id) ?? []).filter(
+      (attachment) => attachment.kind !== AttachmentKind.audio,
+    )
+    if (message.deleted_at || attachments.length === 0) return {}
+    const open = (index: number) => {
+      setViewing({ messageId: message.id, index })
+    }
+    const hasMedia = attachments.some(isMedia)
+    return {
+      media: (
+        <MessageAttachments
+          attachments={attachments}
+          textColor={isMine ? theme.onAccent : theme.text}
+          mutedColor={isMine ? `${theme.onAccent}b3` : theme.textMuted}
+          accent={isMine ? theme.onAccent : theme.accent}
+          onOpenMedia={open}
+        />
+      ),
+      mediaActions: [
+        ...(hasMedia
+          ? [
+              {
+                name: 'media',
+                label: 'Open the photos and videos',
+                run: () => {
+                  open(0)
+                },
+              },
+            ]
+          : []),
+        ...attachments
+          .filter((attachment) => !isMedia(attachment))
+          .map((attachment) => ({
+            name: `file:${attachment.id}`,
+            label: `Open ${attachment.name}`,
+            run: () => void openFile(request, attachment),
+          })),
+      ],
+    }
   }
 
   // A poll or task drawn in the bubble's colours: the accent's own on the person's messages
@@ -425,6 +504,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
               openThread(message.id)
             },
       card: cardOf(message, isMine),
+      ...mediaOf(message, isMine),
       onOpenActions: message.deleted_at
         ? undefined
         : () => {
@@ -593,6 +673,22 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
                 setEditing(null)
               }}
               thread={{ rootId: thread.rootId, userId: thread.threadUserId }}
+              onAttach={
+                canSendFiles
+                  ? () => {
+                      setAttachTo({ threadId: thread.rootId, threadUserId: thread.threadUserId })
+                      setAttaching('menu')
+                    }
+                  : undefined
+              }
+              onCamera={
+                canSendFiles
+                  ? () => {
+                      setAttachTo({ threadId: thread.rootId, threadUserId: thread.threadUserId })
+                      setAttaching('camera')
+                    }
+                  : undefined
+              }
             />
           }
           banner={(replies) => {
@@ -842,7 +938,16 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
             onAttach={
               canPost
                 ? () => {
+                    setAttachTo({ threadId: null, threadUserId: null })
                     setAttaching('menu')
+                  }
+                : undefined
+            }
+            onCamera={
+              canSendFiles
+                ? () => {
+                    setAttachTo({ threadId: null, threadUserId: null })
+                    setAttaching('camera')
                   }
                 : undefined
             }
@@ -880,37 +985,60 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
           setProgressOf(null)
         }}
       />
-      <Sheet
+      <AttachmentSheet
         visible={attaching === 'menu'}
+        canSendTasks={!attachTo.threadId && can(actor, 'todo.create', target)}
+        canSendPolls={!attachTo.threadId}
+        canSendFiles={canSendFiles}
         onClose={() => {
           setAttaching(null)
         }}
-      >
-        <SheetAction
-          testID='attach-poll'
-          icon='stats-chart'
-          label='Poll'
-          onPress={() => {
+        onPick={setPicked}
+        onChoose={setAttaching}
+      />
+      {attaching === 'camera' && (
+        <CameraScreen
+          onCapture={(file) => {
             setAttaching(null)
-            afterSheetCloses(() => {
-              setAttaching('poll')
-            })
+            setPicked([file])
+          }}
+          onClose={() => {
+            setAttaching(null)
           }}
         />
-        {can(actor, 'todo.create', target) && (
-          <SheetAction
-            testID='attach-task'
-            icon='checkbox-outline'
-            label='Task'
-            onPress={() => {
-              setAttaching(null)
-              afterSheetCloses(() => {
-                setAttaching('task')
-              })
-            }}
-          />
-        )}
-      </Sheet>
+      )}
+      {picked && (
+        <SendFilesScreen
+          files={picked}
+          onChangeFiles={setPicked}
+          onSend={async (caption, isHd) => {
+            await sendFiles(db, {
+              roomId,
+              workspaceId: workspace.id,
+              organisationId: workspace.organisationId,
+              userId,
+              caption,
+              threadId: attachTo.threadId,
+              threadUserId: attachTo.threadUserId,
+              files: picked,
+              isHd,
+            })
+            setPicked(null)
+          }}
+          onClose={() => {
+            setPicked(null)
+          }}
+        />
+      )}
+      {viewing && (
+        <MediaViewer
+          media={(extras.attachmentsByMessage.get(viewing.messageId) ?? []).filter(isMedia)}
+          startIndex={viewing.index}
+          onClose={() => {
+            setViewing(null)
+          }}
+        />
+      )}
       <PollSheet
         room={{ roomId, workspaceId: workspace.id, userId }}
         visible={attaching === 'poll'}

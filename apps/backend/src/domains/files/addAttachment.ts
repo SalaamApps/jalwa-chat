@@ -17,7 +17,7 @@ import type { FileStorage } from '../../infra/storage/FileStorage.ts'
 import assertCanPost from '../messages/assertCanPost.ts'
 import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
 import assertCanReplyInThread from '../todos/assertCanReplyInThread.ts'
-import { FILE_UPLOAD_WAIT_MS } from '../../limits.ts'
+import { FILE_REQUEST_WAIT_MS, FILE_UPLOAD_WAIT_MS } from '../../limits.ts'
 import getStorageKey from './getStorageKey.ts'
 
 export type AddAttachment = {
@@ -40,7 +40,8 @@ export type AddAttachment = {
  * attached only by whoever uploaded it, and only once. The same file on the same message again counts as a replay.
  * A file that has not finished uploading fails with FileNotUploadedError, which the upload layer retries rather than
  * rejects. An hour after the upload URL was first asked for, it fails with FileNeverUploadedError instead, which is
- * rejected, so a file the device gave up on does not hold up the rest of its queue.
+ * rejected, so a file the device gave up on does not hold up the rest of its queue. A file whose upload URL nobody has
+ * asked for yet waits too, as a phone writes its message offline and asks later, until a week after the message.
  */
 const addAttachment = async (
   trx: Transaction<Database>,
@@ -94,7 +95,13 @@ const addAttachment = async (
     .where('id', '=', storedFileId)
     .forUpdate()
     .executeTakeFirst()
-  if (!upload || upload.user_id !== actor.userId || upload.organisation_id !== target.organisationId) {
+  if (!upload) {
+    // A phone writes a message with its files before it asks for their upload URLs, as it may be offline then, so a
+    // file nobody has asked for yet waits like one still uploading, until long after the message was written
+    if (Date.now() - message.client_created_at.getTime() > FILE_REQUEST_WAIT_MS) throw new FileNeverUploadedError()
+    throw new FileNotUploadedError()
+  }
+  if (upload.user_id !== actor.userId || upload.organisation_id !== target.organisationId) {
     throw new FileNotYoursError()
   }
 

@@ -13,8 +13,18 @@ type PostMessage = {
   threadId?: string | null
   // In a task's thread, whose private thread it is
   threadUserId?: string | null
-  // Files already uploaded to storage, in the order they show
-  attachments?: { storedFileId: string; kind: AttachmentKind; name: string; contentType: string; sizeBytes: number }[]
+  // Files in the order they show. Their bytes may still be on their way to storage, as the backend waits for them.
+  attachments?: {
+    storedFileId: string
+    kind: AttachmentKind
+    name: string
+    contentType: string
+    sizeBytes: number
+    width?: number | null
+    height?: number | null
+    durationMs?: number | null
+    thumbhash?: string | null
+  }[]
   poll?: { question: string; options: string[]; allowsMultiple: boolean; closesAt: string | null }
   task?: { chosenUserIds: string[]; dueAt: string | null; needsHandIn: boolean }
 }
@@ -55,6 +65,10 @@ const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
           name: attachment.name,
           content_type: attachment.contentType,
           size_bytes: attachment.sizeBytes,
+          width: attachment.width ?? null,
+          height: attachment.height ?? null,
+          duration_ms: attachment.durationMs ?? null,
+          thumbhash: attachment.thumbhash ?? null,
         })
         .execute()
     }

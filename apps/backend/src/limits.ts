@@ -34,6 +34,8 @@ export const BLOCKED_WORD_MAX_LENGTH = 50
 // How long after asking for an upload URL a device has to finish uploading, before an attachment naming the file is
 // rejected rather than tried again
 export const FILE_UPLOAD_WAIT_MS = 60 * 60 * 1000 // 1 hour
+// How long after a message was written its file may still have no upload URL asked for, as the phone wrote it offline
+export const FILE_REQUEST_WAIT_MS = 7 * 24 * 60 * 60 * 1000 // 1 week
 export const FILE_UPLOADS_PER_USER = { limit: 300, windowMs: 60 * 60 * 1000 } // 300 an hour
 
 // A local transaction that fails unexpectedly this often, over at least this long, is parked as a rejected write

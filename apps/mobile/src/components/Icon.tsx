@@ -78,6 +78,7 @@ export const NATIVE_ICONS = {
   'ellipse-outline': { sf: 'circle', md: 'radio_button_unchecked' },
   'eye-off': { sf: 'eye.slash', md: 'visibility_off' },
   'flag-outline': { sf: 'flag', md: 'flag' },
+  flash: { sf: 'bolt.fill', md: 'flash_on' },
   'flash-off': { sf: 'bolt.slash', md: 'flash_off' },
   'id-card-outline': { sf: 'person.text.rectangle', md: 'badge' },
   images: { sf: 'photo.on.rectangle', md: 'photo_library' },

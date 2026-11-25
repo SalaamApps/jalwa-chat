@@ -21,8 +21,7 @@ appId: chat.jalwa.app
     timeout: 10000
 
 # A poll
-- tapOn:
-    id: composer-attach
+- runFlow: subflows/openAttachmentSheet.yaml
 - tapOn:
     id: attach-poll
 - extendedWaitUntil:
@@ -47,8 +46,7 @@ appId: chat.jalwa.app
 
 # A task that Ali and Maya hand something in for
 - waitForAnimationToEnd
-- tapOn:
-    id: composer-attach
+- runFlow: subflows/openAttachmentSheet.yaml
 - tapOn:
     id: attach-task
 - extendedWaitUntil:

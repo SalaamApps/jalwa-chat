@@ -332,6 +332,12 @@ const schema = new Schema({
   ),
   // What the person started writing in a room and has not sent, kept on this device only and never uploaded
   draft: new Table({ room_id: text, content: text, updated_at: text }, { localOnly: true }),
+  // A file a message on this device attaches, waiting to go to storage; its id is the stored file's. Never uploaded as a
+  // row: the bytes go up with a signed URL, and the attachment row waits for them.
+  pending_file: new Table(
+    { organisation_id: text, name: text, content_type: text, size_bytes: integer, created_at: text },
+    { localOnly: true },
+  ),
 })
 
 export type Database = (typeof schema)['types']

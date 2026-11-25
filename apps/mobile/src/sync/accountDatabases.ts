@@ -5,6 +5,8 @@ import { Directory, File } from 'expo-file-system'
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
+import { deletePendingFiles, deletePendingFilesExcept } from '../attachments/files.ts'
+
 // 32 random bytes, as hex: SQLCipher's key for one account's database
 const KEY_BYTES = 32
 
@@ -102,13 +104,14 @@ export const deleteAccountDatabase = async (userId: string) => {
   try {
     await closeAccountDatabase(userId)
     deleteFiles(userId)
+    deletePendingFiles(userId)
   } finally {
     await SecureStore.deleteItemAsync(keyNameOf(userId))
   }
 }
 
 /**
- * Deletes the database files of every account but these, at launch. Catches files a sign-out left behind when the
+ * Deletes the database files of every account but these, and their files waiting to upload, at launch. Catches files a sign-out left behind when the
  * app was closed part way through it. Their keys stay in the keychain, but without the files they open nothing.
  */
 export const deleteAccountDatabasesExcept = (userIds: string[]) => {
@@ -119,4 +122,5 @@ export const deleteAccountDatabasesExcept = (userIds: string[]) => {
     const userId = FILE_PATTERN.exec(entry.name)?.[1]
     if (entry instanceof File && userId && !userIds.includes(userId)) entry.delete()
   }
+  deletePendingFilesExcept(userIds)
 }

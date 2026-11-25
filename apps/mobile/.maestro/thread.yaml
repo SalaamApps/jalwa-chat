@@ -54,6 +54,11 @@ appId: chat.jalwa.app
     direction: DOWN
     centerElement: true
     timeout: 20000
+# Maestro counts it seen even under the pinned bar, so the list moves down a little for the press to land on it
+- swipe:
+    start: 50%, 45%
+    end: 50%, 70%
+- waitForAnimationToEnd
 - longPressOn: '.*It is all about.*'
 - waitForAnimationToEnd
 - tapOn:

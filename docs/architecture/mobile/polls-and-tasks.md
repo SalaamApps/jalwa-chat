@@ -9,7 +9,7 @@ A poll or a task is part of its message. Both are written with the message in on
 
 ## Sending one
 
-The composer's ⊕ opens a sheet with Poll, and Task for those with `todo.create`. A poll is a message, so it needs what posting does: `message.post`, or `message.post_in_broadcast` in a broadcast room. A task that chooses people asks at most 500 (`TODO_CHOSEN_PEOPLE_MAX`); more ask everyone. The sheets are in `src/tasks/ComposeSheets.tsx`:
+The composer's paperclip opens the attachment sheet, which has Poll, and Task for those with `todo.create`, in a room but not in a thread. A poll is a message, so it needs what posting does: `message.post`, or `message.post_in_broadcast` in a broadcast room. A task that chooses people asks at most 500 (`TODO_CHOSEN_PEOPLE_MAX`); more ask everyone. The sheets are in `src/tasks/ComposeSheets.tsx`:
 
 - **Poll:** the question, two to ten answers (`pollProblemOf` checks them, tested in `tests/pollProblemOf.test.ts`), whether people may pick more than one, and when it closes, if ever.
 - **Task:** what to do, whether people hand something in (`needs_hand_in`), when it's due, and everyone in the room or chosen people. Due and closing times use the date and time sheet's chips and wheels (`DateTimePicker`), starting at tomorrow 09:00; a time gone by is refused with a sentence.

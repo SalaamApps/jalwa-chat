@@ -30,6 +30,7 @@ const findReactableMessageOrFail = async (trx: Transaction<Database>, actor: Act
       'thread_user_id',
       'todo_sender_id',
       'deleted_at',
+      'client_created_at',
     ])
     .where('id', '=', messageId)
     .forShare()

@@ -41,8 +41,10 @@ type Props = {
   onDoneEditing: () => void
   // Writing in a thread: its first message, and whose private task thread it is, if one
   thread?: { rootId: string; userId: string | null }
-  // Opens the attach sheet, for a poll or a task; none where they can't be sent, such as in a thread
+  // Opens the attach sheet, for photos, files, a poll or a task; none where the person can't post
   onAttach?: () => void
+  // Opens the camera straight away
+  onCamera?: () => void
 }
 
 // Saving the draft waits for a pause in typing
@@ -341,18 +343,6 @@ const Composer = (props: Props) => {
         </View>
       )}
       <View style={styles.row}>
-        {props.onAttach && !editing && (
-          <Pressable
-            testID='composer-attach'
-            accessibilityRole='button'
-            accessibilityLabel='Attach a poll or a task'
-            hitSlop={6}
-            style={styles.attach}
-            onPress={props.onAttach}
-          >
-            <Icon name='add-circle-outline' size={28} color={theme.accent} />
-          </Pressable>
-        )}
         <TextInput
           ref={inputRef}
           testID='composer-input'
@@ -368,6 +358,31 @@ const Composer = (props: Props) => {
             setMovedCursor(null)
           }}
         />
+        {props.onAttach && !editing && (
+          <Pressable
+            testID='composer-attach'
+            accessibilityRole='button'
+            accessibilityLabel='Attach a photo, file, poll or task'
+            hitSlop={6}
+            style={styles.attach}
+            onPress={props.onAttach}
+          >
+            <Icon name='attach' size={26} color={theme.accent} />
+          </Pressable>
+        )}
+        {/* The camera gives way to Send once there's text, as in WhatsApp */}
+        {props.onCamera && !editing && !text.trim() && (
+          <Pressable
+            testID='composer-camera'
+            accessibilityRole='button'
+            accessibilityLabel='Camera'
+            hitSlop={6}
+            style={styles.attach}
+            onPress={props.onCamera}
+          >
+            <Icon name='camera-outline' size={26} color={theme.accent} />
+          </Pressable>
+        )}
         <Pressable
           testID='composer-send'
           accessibilityRole='button'

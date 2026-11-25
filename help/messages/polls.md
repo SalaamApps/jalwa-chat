@@ -16,7 +16,7 @@ Tap an answer. Tap it again to take your vote back, or tap another to change it.
 
 ## Send a poll
 
-1. In a room, tap **⊕** next to where you write, then **Poll**.
+1. In a room, tap the paperclip next to where you write, then **Poll**.
 2. Write the question and at least two answers, up to ten.
 3. Choose whether people can pick more than one, and when the poll closes, if you like.
 4. Tap **Send poll**.

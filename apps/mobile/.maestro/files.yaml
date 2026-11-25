@@ -1,0 +1,75 @@
+# Photos and files: a file in a message, sending two photos from the attachment sheet, which upload and open full screen
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-7B Science
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+
+# Tara's lab safety rules come with a PDF
+- scrollUntilVisible:
+    element: '.*Lab safety rules.*File: lab-safety.pdf.*'
+    direction: UP
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 20000
+
+# The attachment sheet: pick two of the newest photos
+- runFlow: subflows/openAttachmentSheet.yaml
+- extendedWaitUntil:
+    visible:
+      id: attach-recent-1
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: help/images/attachment-sheet
+- tapOn:
+    id: attach-recent-0
+- tapOn:
+    id: attach-recent-1
+- tapOn:
+    id: attach-add
+- extendedWaitUntil:
+    visible:
+      id: send-files-send
+    timeout: 10000
+- takeScreenshot: help/images/send-photos
+- tapOn:
+    id: send-files-send
+
+# They show as an album, and once both reach storage the message is sent
+- extendedWaitUntil:
+    visible: 'You: , Photo, Photo, .*, Sent'
+    timeout: 60000
+- takeScreenshot: help/images/photos-in-a-message
+
+# Tapping the album opens them full screen
+- tapOn: 'You: , Photo, Photo, .*'
+- extendedWaitUntil:
+    visible:
+      id: viewer-close
+    timeout: 10000
+- assertVisible: '1 of 2'
+- swipe:
+    direction: LEFT
+- extendedWaitUntil:
+    visible: '2 of 2'
+    timeout: 5000
+- tapOn:
+    id: viewer-close
+- assertVisible:
+    id: room-title
