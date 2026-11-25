@@ -217,9 +217,7 @@ const rooms = new Hono<ActorEnv>()
 
     await c.var.db
       .transaction()
-      .execute((trx) =>
-        setReadCursor(trx, c.var.actor, { id, roomId, threadId, threadUserId, readSeq, receivedSeq }),
-      )
+      .execute((trx) => setReadCursor(trx, c.var.actor, { id, roomId, threadId, threadUserId, readSeq, receivedSeq }))
 
     return c.body(null, 204)
   })

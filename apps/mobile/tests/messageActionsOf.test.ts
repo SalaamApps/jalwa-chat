@@ -26,7 +26,17 @@ describe('messageActionsOf', () => {
   })
 
   it('should offer their own message to edit, look into and delete', () => {
-    expect(idsOf({ isMine: true })).toEqual(['thread', 'quote', 'copy', 'edit', 'save', 'remind', 'forward', 'info', 'delete'])
+    expect(idsOf({ isMine: true })).toEqual([
+      'thread',
+      'quote',
+      'copy',
+      'edit',
+      'save',
+      'remind',
+      'forward',
+      'info',
+      'delete',
+    ])
   })
 
   it('should give admins pin and delete, and keep polls, tasks and admins from what they may not have', () => {

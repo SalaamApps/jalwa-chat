@@ -16,7 +16,10 @@ export const toMessageContent = (text: string, people: Person[]): string => {
   let content = text.replace(/(?<!\S)@all\b/g, MENTION_ALL).replace(/(?<!\S)@important\b/g, MENTION_IMPORTANT)
   const named = people.filter((person) => person.name).sort((a, b) => (b.name ?? '').length - (a.name ?? '').length)
   for (const person of named) {
-    content = content.replace(new RegExp(`(?<!\\S)@${escapeRegExp(person.name ?? '')}(?!\\w)`, 'g'), `<@${person.user_id}>`)
+    content = content.replace(
+      new RegExp(`(?<!\\S)@${escapeRegExp(person.name ?? '')}(?!\\w)`, 'g'),
+      `<@${person.user_id}>`,
+    )
   }
   return content
 }
