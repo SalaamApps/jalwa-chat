@@ -26,7 +26,7 @@ Screens pushed over the tabs, such as a room, go beside `(tabs)` in `(app)/`. Gr
 
 Rooms, Tasks, Reminders and Saved, in that order, from `TABS` in `src/shell/tabs.ts`. There is no You tab: your accounts, settings and, for admins, the admin screens are under your avatar in the header.
 
-`(tabs)/_layout.tsx` uses `NativeTabs` from `expo-router/native-tabs`: `UITabBarController` on iPhone, with Liquid Glass on iOS 26, and the Material 3 navigation bar on Android. Each tab's icon is its SF Symbol and Material Symbol pair from `Icon.tsx`. The Rooms tab shows how many rooms have something unread in the open workspace, and Tasks how many tasks wait on the person (`useTabBadges`).
+`(tabs)/_layout.tsx` uses `NativeTabs` from `expo-router/native-tabs`: `UITabBarController` on iPhone, with Liquid Glass on iOS 26, and the Material 3 navigation bar on Android. Each tab's icon is its SF Symbol and Material Symbol pair from `Icon.tsx`. The Rooms tab shows how many rooms have something unread in the open workspace, Tasks how many tasks wait on the person, and Reminders how many reminders are due, in every workspace (`useTabBadges`). See [Tasks, Reminders and Saved](lists.md).
 
 ## The tab header
 
@@ -50,7 +50,7 @@ Screens read it with `useWorkspace()`.
 
 ## Wide screens
 
-On a screen at least 700 points wide, which means a tablet, an open foldable or a phone on its side, `SplitView` (`src/shell/SplitView.tsx`) puts the tab's list in a sidebar on the left, up to 360 points or 40% of the width, with the tabs under it (`SidebarTabBar`). The open room fills the right: `useOpenRoom()` opens a room there on a wide screen, and pushes `room/[roomId]` on a phone. See [The room list](room-list.md). The native tab bar is hidden, so it doesn't run under the room. Folding the phone or turning it upright brings the phone layout back, since `useIsWide` follows the window's size. Both layouts render the same view tree, so turning the screen keeps the list's scroll position and any open sheet.
+On a screen at least 700 points wide, which means a tablet, an open foldable or a phone on its side, `SplitView` (`src/shell/SplitView.tsx`) puts the tab's list in a sidebar on the left, up to 360 points or 40% of the width, with the tabs under it (`SidebarTabBar`). The open room fills the right: `useOpenRoom()` opens a room there on a wide screen, and pushes `room/[roomId]` on a phone. It can open a room at a message, and in its thread (`RoomPlace`), as the Tasks, Reminders and Saved tabs do: on a phone these go as the route's `messageId`, `threadRootId` and `threadUserId` params, and beside the list a room opened at a message starts afresh, so opening the same room again at another message goes there. A room in another workspace switches to that workspace first. See [The room list](room-list.md). The native tab bar is hidden, so it doesn't run under the room. Folding the phone or turning it upright brings the phone layout back, since `useIsWide` follows the window's size. Both layouts render the same view tree, so turning the screen keeps the list's scroll position and any open sheet.
 
 ## Adding a tab's screen
 

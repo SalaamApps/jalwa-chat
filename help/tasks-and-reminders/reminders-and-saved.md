@@ -1,0 +1,32 @@
+---
+title: Reminders and saved messages
+description: Come back to messages you saved, get reminded about them, snooze a reminder, and mark it done.
+audience: [everyone]
+platforms: [ios, android]
+related: [messages/send-later-and-reminders, messages/do-more-with-a-message]
+---
+
+# Reminders and saved messages
+
+## Reminders
+
+The **Reminders** tab lists messages you asked Jalwa to remind you about, by day: **Overdue**, **Today**, **Tomorrow**, then later dates. Done ones go to the bottom. The number on the tab is how many are due.
+
+![The Reminders tab](../images/reminders.png)
+
+- **Done:** swipe a reminder right and tap **Done**.
+- **Snooze:** swipe it left and tap **1 hour**, **Tomorrow** (at 09:00) or **Next week** (Monday at 09:00).
+- **Another time:** press and hold it, then pick a time, or tap **Take the reminder off**.
+
+To set a reminder, press and hold a message in a room and tap **Remind me**.
+
+## Saved messages
+
+The **Saved** tab lists every message you saved, the newest first. Tap **Has a reminder**, or a room's name, at the top to see only those.
+
+![The Saved tab](../images/saved.png)
+
+- **Unsave:** swipe a message left and tap **Unsave**.
+- **Add a reminder:** press and hold it, then pick a time.
+
+Tap any reminder or saved message to go to it in its room. If you've left the room, it says the message is no longer on this device.

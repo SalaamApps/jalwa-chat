@@ -1,8 +1,8 @@
-import type { AttachmentKind } from '@jalwa/shared/messages'
 import type { RoomKind } from '@jalwa/shared/rooms'
 import { type Kysely, type NotNull, sql } from 'kysely'
 
 import type { Database } from '../schema.ts'
+import previewColumnsOf from './previewColumns.ts'
 import { countUnread, hasUnreadMention, visibleMessagesIn } from './unread.ts'
 
 type SelectRoomList = { userId: string; workspaceId: string }
@@ -61,9 +61,7 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
               WHERE room_id = ${roomId} AND author_user_id = ${userId} AND thread_id IS NOT NULL)
           AND reply.seq > coalesce((SELECT read_seq FROM read_cursor
             WHERE read_cursor.room_id = ${roomId} AND read_cursor.thread_id = reply.thread_id
-              AND read_cursor.thread_user_id IS NULL), 0))`.as(
-          'new_thread_replies',
-        ),
+              AND read_cursor.thread_user_id IS NULL), 0))`.as('new_thread_replies'),
         hasUnreadMention(roomId, userId).as('mentioned'),
         'last.id as last_message_id',
         'last.author_user_id as last_author_user_id',
@@ -72,24 +70,7 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         sql<string | null>`coalesce(last.created_at, last.client_created_at)`.as('last_created_at'),
         // What marking the room read reads up to: the newest message the backend has, as one still on its way has no seq
         sql<number | null>`(SELECT max(seq) FROM message WHERE ${visibleMessagesIn(roomId)})`.as('newest_seq'),
-        sql<AttachmentKind | null>`(SELECT kind FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
-          'last_attachment_kind',
-        ),
-        sql<number>`(SELECT count(*) FROM attachment WHERE attachment.message_id = last.id)`.as(
-          'last_attachment_count',
-        ),
-        sql<
-          string | null
-        >`(SELECT name FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
-          'last_attachment_name',
-        ),
-        sql<
-          number | null
-        >`(SELECT duration_ms FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
-          'last_attachment_duration_ms',
-        ),
-        sql<string | null>`(SELECT question FROM poll WHERE poll.message_id = last.id)`.as('last_poll_question'),
-        sql<number>`EXISTS (SELECT 1 FROM todo WHERE todo.message_id = last.id)`.as('last_has_task'),
+        ...previewColumnsOf(sql`last.id`, 'last_'),
       ])
       .where('user_room.workspace_id', '=', workspaceId)
       .orderBy(sql`coalesce(room_preference.pinned, 0)`, 'desc')

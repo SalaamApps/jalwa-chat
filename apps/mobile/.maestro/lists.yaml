@@ -1,0 +1,133 @@
+# The Tasks, Reminders and Saved tabs: sections, swipes, snoozing, chips, and opening a message where it is
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+
+# Tasks: the volcano diagram waits to be handed in; the goggles are done
+- tapOn: 'Tasks'
+- extendedWaitUntil:
+    visible:
+      id: 'task-row-Hand in your volcano diagram as a photo'
+    timeout: 10000
+- assertVisible: '(?i)to hand in'
+- assertVisible:
+    id: 'task-row-Bring your goggles on Friday'
+# Swiping a done task right marks it not done, which puts it back under To do
+- swipe:
+    from:
+      id: 'task-row-Bring your goggles on Friday'
+    direction: RIGHT
+- tapOn:
+    id: 'task-row-Bring your goggles on Friday-mark_not_done'
+- extendedWaitUntil:
+    visible: '(?i)to do'
+    timeout: 5000
+- takeScreenshot: help/images/tasks-tab
+- swipe:
+    from:
+      id: 'task-row-Bring your goggles on Friday'
+    direction: RIGHT
+- tapOn:
+    id: 'task-row-Bring your goggles on Friday-mark_done'
+- extendedWaitUntil:
+    notVisible: '(?i)to do'
+    timeout: 5000
+
+# A hand-in opens its private thread, where Hand in waits for work
+- tapOn:
+    id: 'task-row-Hand in your volcano diagram as a photo'
+- extendedWaitUntil:
+    visible:
+      id: task-bar-hand_in
+    timeout: 10000
+- tapOn:
+    id: room-back
+- tapOn:
+    id: room-back
+
+# Reminders: the mention came due an hour ago, the poll is tomorrow, and the rules are done
+- tapOn: 'Reminders'
+- extendedWaitUntil:
+    visible:
+      id: 'saved-row-@Mo Rahman could you bring the spare goggles.'
+    timeout: 10000
+- assertVisible: '(?i)done'
+- assertVisible:
+    id: 'saved-row-Poll: Which day suits the lab visit.'
+- takeScreenshot: help/images/reminders
+# Swipe right for Done
+- swipe:
+    from:
+      id: 'saved-row-@Mo Rahman could you bring the spare goggles.'
+    direction: RIGHT
+- tapOn:
+    id: 'saved-row-@Mo Rahman could you bring the spare goggles.-done'
+- extendedWaitUntil:
+    visible:
+      id: 'saved-row-@Mo Rahman could you bring the spare goggles.'
+    timeout: 5000
+# Swipe left to snooze the poll until tomorrow morning
+- swipe:
+    from:
+      id: 'saved-row-Poll: Which day suits the lab visit.'
+    direction: LEFT
+- tapOn:
+    id: 'saved-row-Poll: Which day suits the lab visit.-snooze-tomorrow'
+# Each row reads as one, with its time last
+- extendedWaitUntil:
+    visible: '.*lab visit.*09:00'
+    timeout: 5000
+
+# Saved: every saved message, with chips; one without a reminder gets one from a long-press
+- tapOn: 'Saved'
+- extendedWaitUntil:
+    visible:
+      id: 'saved-row-Yes! 4pm on the top field'
+    timeout: 10000
+- tapOn:
+    id: 'saved-filter-Has a reminder'
+- assertNotVisible:
+    id: 'saved-row-Yes! 4pm on the top field'
+- tapOn:
+    id: 'saved-filter-Has a reminder'
+- longPressOn:
+    id: 'saved-row-Yes! 4pm on the top field'
+- extendedWaitUntil:
+    visible: 'Remind me'
+    timeout: 5000
+- tapOn: 'Tomorrow, 09:00'
+- tapOn:
+    id: when-pick
+- extendedWaitUntil:
+    visible: '.*Reminder tomorrow at 09:00.*'
+    timeout: 5000
+- takeScreenshot: help/images/saved
+# Swipe left to unsave
+- swipe:
+    from:
+      id: 'saved-row-Lab safety rules for this term'
+    direction: LEFT
+- tapOn:
+    id: 'saved-row-Lab safety rules for this term-unsave'
+- assertNotVisible:
+    id: 'saved-row-Lab safety rules for this term'
+
+# Tapping a saved message opens its room there
+- tapOn:
+    id: 'saved-row-Yes! 4pm on the top field'
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+- assertVisible: '.*Yes! 4pm on the top field.*'

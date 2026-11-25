@@ -14,21 +14,46 @@ const SIDEBAR_MAX_WIDTH = 360
 // On a small open foldable the room still needs most of the width
 const SIDEBAR_MAX_SHARE = 0.4
 
-type OpenRoom = { selectedRoomId: string | null; openRoom: (roomId: string) => void }
+// Where in a room to open, such as from a task or a saved message: a message to go to, and the thread it is in
+export type RoomPlace = { messageId: string; threadRootId?: string | null; threadUserId?: string | null }
+
+// A room in another workspace switches to it first
+type OpenOptions = { place?: RoomPlace; workspaceId?: string }
+
+type OpenRoom = { selectedRoomId: string | null; openRoom: (roomId: string, options?: OpenOptions) => void }
 
 const OpenRoomContext = createContext<OpenRoom | null>(null)
 
-/** Opens a room beside the list on a wide screen, or as its own screen on a phone. */
+/**
+ * Opens a room beside the list on a wide screen, or as its own screen on a phone, at a message if given. A room in
+ * another workspace switches to that workspace first.
+ */
 export const useOpenRoom = () => {
   const router = useRouter()
   const split = useContext(OpenRoomContext)
+  const { workspace, setWorkspaceId } = useWorkspace()
 
   return useCallback(
-    (roomId: string) => {
-      if (split) split.openRoom(roomId)
-      else router.push({ pathname: '/room/[roomId]', params: { roomId } })
+    (roomId: string, options: OpenOptions = {}) => {
+      if (options.workspaceId && options.workspaceId !== workspace.id) setWorkspaceId(options.workspaceId)
+      if (split) {
+        split.openRoom(roomId, options)
+        return
+      }
+      const { place } = options
+      router.push({
+        pathname: '/room/[roomId]',
+        params: {
+          roomId,
+          ...(place && {
+            messageId: place.messageId,
+            ...(place.threadRootId && { threadRootId: place.threadRootId }),
+            ...(place.threadUserId && { threadUserId: place.threadUserId }),
+          }),
+        },
+      })
     },
-    [split, router],
+    [split, router, workspace.id, setWorkspaceId],
   )
 }
 
@@ -45,7 +70,13 @@ const SplitView = ({ children }: { children: ReactNode }) => {
   const isWide = useIsWide()
   const { width } = useWindowDimensions()
   const { workspace } = useWorkspace()
-  const [chosen, setChosen] = useState<{ workspaceId: string; roomId: string } | null>(null)
+  // Each open is its own, so opening the room already shown at another message goes there afresh
+  const [chosen, setChosen] = useState<{
+    workspaceId: string
+    roomId: string
+    place?: RoomPlace
+    openedAt: number
+  } | null>(null)
   // A switch of workspace closes the room, which is no longer this list's to show
   if (chosen && chosen.workspaceId !== workspace.id) setChosen(null)
   const selectedRoomId = chosen?.workspaceId === workspace.id ? chosen.roomId : null
@@ -54,8 +85,14 @@ const SplitView = ({ children }: { children: ReactNode }) => {
       isWide
         ? {
             selectedRoomId,
-            openRoom: (roomId: string) => {
-              setChosen({ workspaceId: workspace.id, roomId })
+            openRoom: (roomId: string, options: OpenOptions = {}) => {
+              const workspaceId = options.workspaceId ?? workspace.id
+              // Opening the room already shown, at no message, leaves it as it is, draft and thread and all
+              setChosen((current) =>
+                current?.roomId === roomId && current.workspaceId === workspaceId && !options.place
+                  ? current
+                  : { workspaceId, roomId, place: options.place, openedAt: Date.now() },
+              )
             },
           }
         : null,
@@ -85,7 +122,12 @@ const SplitView = ({ children }: { children: ReactNode }) => {
         {isWide &&
           (selectedRoomId ? (
             <View style={[styles.main, { paddingRight: insets.right }]}>
-              <RoomScreen key={selectedRoomId} roomId={selectedRoomId} />
+              <RoomScreen
+                // A plain open keeps the room as it is; one at a message starts it afresh there
+                key={chosen?.place ? `${selectedRoomId}:${chosen.openedAt}` : selectedRoomId}
+                roomId={selectedRoomId}
+                place={chosen?.place}
+              />
             </View>
           ) : (
             <View

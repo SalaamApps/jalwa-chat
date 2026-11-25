@@ -14,7 +14,7 @@ type Props = {
 
 type ChipProps = { testID: string; label: string; isSelected: boolean; onPress: () => void }
 
-const Chip = ({ testID, label, isSelected, onPress }: ChipProps) => {
+export const Chip = ({ testID, label, isSelected, onPress }: ChipProps) => {
   const theme = useTheme()
   return (
     <Pressable

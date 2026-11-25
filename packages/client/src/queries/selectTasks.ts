@@ -20,6 +20,7 @@ const selectTaskColumns = (db: Kysely<Database>) =>
       'todo.id',
       'todo.message_id',
       'todo.room_id',
+      'todo.workspace_id',
       'todo.sender_user_id',
       'todo.due_at',
       'todo.closed_at',
@@ -34,18 +35,40 @@ const selectTaskColumns = (db: Kysely<Database>) =>
     .orderBy(sql`todo.due_at IS NULL`)
     .orderBy('todo.due_at')
     // The backend always sets these on a task
-    .$narrowType<{ id: NotNull; message_id: NotNull; room_id: NotNull; sender_user_id: NotNull }>()
+    .$narrowType<{
+      id: NotNull
+      message_id: NotNull
+      room_id: NotNull
+      workspace_id: NotNull
+      sender_user_id: NotNull
+    }>()
 
 type SelectTasks = { userId: string; workspaceId: string }
 
 /**
- * The tasks that ask the person, or a linked account they look after, with who each one asks. A task that asks both
- * comes once for each.
+ * The tasks that ask the person, or a linked account they look after, with who each one asks and where they are with
+ * it: their answer and its review, for taskStateOf. A task that asks both comes once for each.
  */
 export const selectTasksAsked = (db: Kysely<Database>, { userId, workspaceId }: SelectTasks) =>
   selectTaskColumns(db)
     .innerJoin('todo_recipient', 'todo_recipient.todo_id', 'todo.id')
-    .select('todo_recipient.user_id as for_user_id')
+    .leftJoin('todo_response', (join) =>
+      join
+        .onRef('todo_response.todo_id', '=', 'todo.id')
+        .onRef('todo_response.thread_user_id', '=', 'todo_recipient.user_id'),
+    )
+    .leftJoin('todo_review', (join) =>
+      join
+        .onRef('todo_review.todo_id', '=', 'todo.id')
+        .onRef('todo_review.thread_user_id', '=', 'todo_recipient.user_id'),
+    )
+    .select([
+      'todo_recipient.user_id as for_user_id',
+      'todo_response.submitted_at',
+      sql<TodoReviewVerdict | null>`todo_review.verdict`.as('verdict'),
+      'todo_review.reviewed_at',
+    ])
+    .$narrowType<{ for_user_id: NotNull }>()
     .where('todo.workspace_id', '=', workspaceId)
     .where((eb) =>
       eb.or([
@@ -67,3 +90,4 @@ export const selectTasksSent = (db: Kysely<Database>, { userId, workspaceId }: S
   selectTaskColumns(db).where('todo.workspace_id', '=', workspaceId).where('todo.sender_user_id', '=', userId)
 
 export type TaskRow = Awaited<ReturnType<ReturnType<typeof selectTasksSent>['execute']>>[number]
+export type TaskAskedRow = Awaited<ReturnType<ReturnType<typeof selectTasksAsked>['execute']>>[number]

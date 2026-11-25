@@ -9,7 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import pollProblemOf from './pollProblemOf.ts'
 import Button from '../components/Button.tsx'
 import { DateTimePicker } from '../components/DateTimeSheet.tsx'
-import { formatWhen, withClock, withDay } from '../components/dateTime.ts'
+import { formatWhen, tomorrowMorning } from '../components/dateTime.ts'
 import ErrorText from '../components/ErrorText.tsx'
 import Icon from '../components/Icon.tsx'
 import Sheet from '../components/Sheet.tsx'
@@ -17,8 +17,6 @@ import TextField from '../components/TextField.tsx'
 import useTheme from '../theme/useTheme.ts'
 
 type Room = { roomId: string; workspaceId: string; userId: string }
-
-const tomorrowMorning = () => withClock(withDay(new Date(), 1, new Date()), 9, 0)
 
 const SwitchRow = ({
   testID,
@@ -66,7 +64,7 @@ const TimeSwitch = ({
         label={time ? `${label} ${formatWhen(time, new Date())}` : label}
         value={time !== null}
         onChange={(isOn) => {
-          onChange(isOn ? tomorrowMorning() : null)
+          onChange(isOn ? tomorrowMorning(new Date()) : null)
         }}
       />
       {time && (

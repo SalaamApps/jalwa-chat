@@ -1,0 +1,22 @@
+---
+title: See your tasks
+description: Find what you've been asked to do, tick it off, and see how the tasks you set are going.
+audience: [everyone]
+platforms: [ios, android]
+related: [tasks-and-reminders/answer-a-task, tasks-and-reminders/set-a-task]
+---
+
+# See your tasks
+
+The **Tasks** tab lists every task in your school, soonest due first. The number on the tab is how many wait on you.
+
+![The Tasks tab](../images/tasks-tab.png)
+
+- **To do:** tasks to tick off. Swipe one right and tap **Done**. Swipe again for **Not done** if you change your mind.
+- **To hand in:** tasks that ask for work. Tap one to open your private thread, send your work there, then tap **Hand in**.
+- **Done:** what you've done or handed in, and tasks that are closed.
+- **You sent:** tasks you set, with how many have answered.
+
+A due time turns red once it has passed. Tap any task to go to it in its room.
+
+If you look after a child's account, their tasks show here too, marked **For** and their name. You can tick them off for them.

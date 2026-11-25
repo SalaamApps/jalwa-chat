@@ -14,7 +14,8 @@ appId: chat.jalwa.app
 
 # Every tab has the same header
 - tapOn: 'Tasks'
-- assertVisible: 'Tasks asked of you, and those you sent, will show here.'
+- assertVisible:
+    id: tab-header-search
 - assertVisible:
     id: tab-header-workspace
 - tapOn: 'Rooms'

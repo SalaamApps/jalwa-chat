@@ -18,6 +18,7 @@ import saveMessage from '../src/writes/saveMessage.ts'
 import setHidden from '../src/writes/setHidden.ts'
 import setPinned from '../src/writes/setPinned.ts'
 import setReaction from '../src/writes/setReaction.ts'
+import setReminder from '../src/writes/setReminder.ts'
 import setSavedMessageDone from '../src/writes/setSavedMessageDone.ts'
 import setTaskDone from '../src/writes/setTaskDone.ts'
 import setTaskDue from '../src/writes/setTaskDue.ts'
@@ -146,7 +147,7 @@ describe('setTaskDone, reviewTask, setTaskDue and closeTask', () => {
   })
 })
 
-describe('setSavedMessageDone, unsaveMessage, setPinned and setHidden', () => {
+describe('setSavedMessageDone, setReminder, unsaveMessage, setPinned and setHidden', () => {
   it('should set each to the state asked for, and undo it', async () => {
     const { db } = createTestDatabase()
     const message = { messageId: 'hello', roomId: 'science', workspaceId: 'north', userId: 'sam' }
@@ -159,6 +160,13 @@ describe('setSavedMessageDone, unsaveMessage, setPinned and setHidden', () => {
     expect(await completedAt()).not.toBeNull()
     await setSavedMessageDone(db, savedId, false)
     expect(await completedAt()).toBeNull()
+    // A snooze moves the reminder and undoes done
+    await setSavedMessageDone(db, savedId, true)
+    await setReminder(db, savedId, '2026-11-26T09:00:00.000Z')
+    expect(await db.selectFrom('saved_message').select(['remind_at', 'completed_at']).executeTakeFirst()).toEqual({
+      remind_at: '2026-11-26T09:00:00.000Z',
+      completed_at: null,
+    })
     await unsaveMessage(db, message)
     expect(await db.selectFrom('saved_message').select('id').execute()).toEqual([])
 
@@ -278,4 +286,3 @@ describe('updateScheduledMessage', () => {
     ])
   })
 })
-

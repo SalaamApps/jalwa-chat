@@ -1,9 +1,8 @@
-import TabScreen, { EmptyTab } from '../../../shell/TabScreen.tsx'
+import RemindersList from '../../../saved/RemindersList.tsx'
+import TabScreen from '../../../shell/TabScreen.tsx'
 
 const RemindersTab = () => (
-  <TabScreen searchLabel='Search reminders'>
-    {() => <EmptyTab icon='alarm-outline' text='Messages you asked to be reminded about will show here.' />}
-  </TabScreen>
+  <TabScreen searchLabel='Search reminders'>{(search) => <RemindersList search={search} />}</TabScreen>
 )
 
 export default RemindersTab

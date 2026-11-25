@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-// A longer delay than setTimeout can hold (about 24 days) would fire at once, so it waits the most it can
+// A longer delay than setTimeout can hold (about 24 days) would fire at once, so it waits the most it can, then again
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
 
 /**
@@ -12,7 +12,12 @@ const useCallAt = (time: Date | null, callback: () => void) => {
 
   useEffect(() => {
     if (at === null) return
-    const timer = setTimeout(callback, Math.min(Math.max(at - Date.now(), 0), MAX_TIMEOUT_MS))
+    let timer: ReturnType<typeof setTimeout>
+    const wait = () => {
+      const left = at - Date.now()
+      timer = setTimeout(left > MAX_TIMEOUT_MS ? wait : callback, Math.min(Math.max(left, 0), MAX_TIMEOUT_MS))
+    }
+    wait()
     return () => {
       clearTimeout(timer)
     }

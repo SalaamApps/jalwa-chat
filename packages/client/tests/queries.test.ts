@@ -15,6 +15,7 @@ import selectSavedMessages from '../src/queries/selectSavedMessages.ts'
 import selectSupportInbox from '../src/queries/selectSupportInbox.ts'
 import { selectTasksAsked, selectTasksSent } from '../src/queries/selectTasks.ts'
 import selectThreadReplies from '../src/queries/selectThreadReplies.ts'
+import selectWaitingReminders from '../src/queries/selectWaitingReminders.ts'
 import createTestDatabase from './createTestDatabase.ts'
 
 const ME = 'me'
@@ -259,12 +260,20 @@ describe('selectTasksAsked and selectTasksSent', () => {
     })
 
     expect(
-      all(selectTasksAsked(db, { userId: ME, workspaceId: WORKSPACE })).map(({ for_user_id, answered, asked }) => ({
-        for_user_id,
-        answered,
-        asked,
-      })),
-    ).toEqual([{ for_user_id: 'ali', answered: 1, asked: 3 }])
+      all(selectTasksAsked(db, { userId: ME, workspaceId: WORKSPACE })).map(
+        ({ for_user_id, answered, asked, submitted_at, verdict }) => ({
+          for_user_id,
+          answered,
+          asked,
+          submitted_at,
+          verdict,
+        }),
+      ),
+    ).toEqual([{ for_user_id: 'ali', answered: 1, asked: 3, submitted_at: '2026-11-20T10:00:00.000Z', verdict: null }])
+    // Sam's own row carries the review that sent theirs back
+    expect(all(selectTasksAsked(db, { userId: SAM, workspaceId: WORKSPACE }))[0]?.verdict).toBe(
+      TodoReviewVerdict.returned,
+    )
     expect(all(selectTasksSent(db, { userId: 'tara', workspaceId: WORKSPACE })).map((row) => row.id)).toEqual([todo])
   })
 })
@@ -294,15 +303,39 @@ describe('selectRoomReactions, selectPinnedMessages and selectSavedMessages', ()
     insert('message_pin', { room_id: 'Science', message_id: 'gone', pinned_at: '2026-11-20T12:00:00.000Z' })
     insert('saved_message', { room_id: 'Science', message_id: second, saved_at: '2026-11-20T10:00:00.000Z' })
     insert('saved_message', { room_id: 'Left', message_id: 'gone', saved_at: '2026-11-20T11:00:00.000Z' })
+    insert('saved_message', {
+      room_id: 'Science',
+      message_id: first,
+      remind_at: '2026-11-21T09:00:00.000Z',
+      completed_at: '2026-11-21T09:00:00.000Z',
+      saved_at: '2026-11-20T09:00:00.000Z',
+    })
+    insert('saved_message', {
+      room_id: 'Science',
+      message_id: elsewhere,
+      remind_at: '2026-11-22T09:00:00.000Z',
+      saved_at: '2026-11-20T08:00:00.000Z',
+    })
 
     expect(all(selectRoomReactions(db, { roomId: 'Science' }))).toEqual([
       { message_id: first, user_id: SAM, emoji: '👍' },
     ])
     expect(all(selectPinnedMessages(db, { roomId: 'Science' })).map((row) => row.content)).toEqual(['Second', 'First'])
-    expect(all(selectSavedMessages(db)).map(({ content, room_name }) => ({ content, room_name }))).toEqual([
-      { content: null, room_name: null },
-      { content: 'Second', room_name: 'Science' },
+    expect(
+      all(selectSavedMessages(db)).map(({ content, room_name, workspace_id, attachment_count }) => ({
+        content,
+        room_name,
+        workspace_id,
+        attachment_count,
+      })),
+    ).toEqual([
+      { content: null, room_name: null, workspace_id: null, attachment_count: 0 },
+      { content: 'Second', room_name: 'Science', workspace_id: WORKSPACE, attachment_count: 0 },
+      { content: 'First', room_name: 'Science', workspace_id: WORKSPACE, attachment_count: 0 },
+      { content: 'Elsewhere', room_name: 'Science', workspace_id: WORKSPACE, attachment_count: 0 },
     ])
+    // Only reminders not done count for the badge
+    expect(all(selectWaitingReminders(db)).map((row) => row.remind_at)).toEqual(['2026-11-22T09:00:00.000Z'])
   })
 })
 

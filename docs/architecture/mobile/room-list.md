@@ -5,7 +5,7 @@ sidebar_position: 25
 
 # The room list, lists and gestures
 
-The Rooms tab is `RoomList` (`src/rooms/RoomList.tsx`). It shows the open workspace's rooms as a conversation list, as in WhatsApp, grouped by labels, with swipes and a long-press for what can be done to a room. Its rows use `SwipeRow`, which the Tasks, Reminders and Saved lists will use too.
+The Rooms tab is `RoomList` (`src/rooms/RoomList.tsx`). It shows the open workspace's rooms as a conversation list, as in WhatsApp, grouped by labels, with swipes and a long-press for what can be done to a room. Its rows use `SwipeRow`, which the [Tasks, Reminders and Saved](lists.md) lists use too.
 
 ## Where the data comes from
 

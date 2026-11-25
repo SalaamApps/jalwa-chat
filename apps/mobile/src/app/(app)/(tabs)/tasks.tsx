@@ -1,9 +1,6 @@
-import TabScreen, { EmptyTab } from '../../../shell/TabScreen.tsx'
+import TabScreen from '../../../shell/TabScreen.tsx'
+import TasksList from '../../../tasks/TasksList.tsx'
 
-const TasksTab = () => (
-  <TabScreen searchLabel='Search tasks'>
-    {() => <EmptyTab icon='checkbox-outline' text='Tasks asked of you, and those you sent, will show here.' />}
-  </TabScreen>
-)
+const TasksTab = () => <TabScreen searchLabel='Search tasks'>{(search) => <TasksList search={search} />}</TabScreen>
 
 export default TasksTab

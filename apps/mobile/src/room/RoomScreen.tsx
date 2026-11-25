@@ -58,6 +58,7 @@ import { PollSheet, TaskSheet } from '../tasks/ComposeSheets.tsx'
 import TaskCard from '../tasks/TaskCard.tsx'
 import TaskProgressSheet from '../tasks/TaskProgressSheet.tsx'
 import TaskThreadBar from '../tasks/TaskThreadBar.tsx'
+import type { RoomPlace } from '../shell/SplitView.tsx'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useTypingUserIds } from '../typing/TypingContext.tsx'
@@ -65,6 +66,8 @@ import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 type Props = {
   roomId: string
+  // Where to open, rather than at what the person hasn't read
+  place?: RoomPlace
   // Shown on a phone, where the room is its own screen; beside the list there is nothing to go back to
   onBack?: () => void
 }
@@ -98,7 +101,7 @@ const durationOf = (hours: number) => {
 
 const newestSeqOf = (messages: MessageRow[]) => Math.max(0, ...messages.map((message) => message.seq ?? 0))
 
-const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number }) => {
+const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen: number }) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const db = useClientDatabase()
@@ -189,7 +192,8 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   const initialIndex = unreadIndex >= 0 ? unreadIndex : Math.max(0, timeline.length - 1)
   // Until the reader scrolls, the room keeps to where it opens as messages arrive and rows find their heights, which
   // the list only estimates at first, such as right after signing in, while messages are still syncing
-  const hasScrolled = useRef(false)
+  // Opened at a message, the jump to it takes the opening's place
+  const hasScrolled = useRef(Boolean(place))
   useEffect(() => {
     if (hasScrolled.current || isLoading) return
     const frame = requestAnimationFrame(() => {
@@ -235,6 +239,17 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
     lengthAtLoad.current = messages.length
     loadOlder()
   }, [jumpingTo, timeline, messages.length, hasOlder, loadOlder])
+
+  // Opened at a message: it goes there once the first page is in, and opens the thread it is in
+  const isPlaceShown = useRef(false)
+  useEffect(() => {
+    if (!place || isLoading || isPlaceShown.current) return
+    isPlaceShown.current = true
+    if (place.threadRootId) openThread(place.threadRootId, place.threadUserId ?? null)
+    hasScrolled.current = true
+    lengthAtLoad.current = null
+    setJumpingTo(place.threadRootId ?? place.messageId)
+  }, [place, isLoading, openThread])
 
   const jumpTo = (messageId: string) => {
     hasScrolled.current = true
@@ -970,7 +985,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
  * A room, for reading: its header and pinned messages, then its messages and events, opening at the first one the
  * person hasn't read. Reading marks it read.
  */
-const RoomScreen = ({ roomId, onBack }: Props) => {
+const RoomScreen = ({ roomId, onBack, place }: Props) => {
   const theme = useTheme()
   const { session } = useSession()
   const { readSeq, isLoading } = useReadCursor({ userId: session?.userId ?? '', roomId, threadId: null })
@@ -979,7 +994,7 @@ const RoomScreen = ({ roomId, onBack }: Props) => {
   if (readSeqAtOpen === null && !isLoading) setReadSeqAtOpen(readSeq)
 
   if (readSeqAtOpen === null) return <View style={[styles.screen, { backgroundColor: theme.chatBackground }]} />
-  return <Room roomId={roomId} onBack={onBack} readSeqAtOpen={readSeqAtOpen} />
+  return <Room roomId={roomId} onBack={onBack} place={place} readSeqAtOpen={readSeqAtOpen} />
 }
 
 export default RoomScreen

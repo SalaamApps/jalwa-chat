@@ -25,18 +25,39 @@ export const withDay = (time: Date, dayIndex: number, now: Date) => {
 export const withClock = (time: Date, hour: number, minute: number) =>
   new Date(new Date(time).setHours(hour, minute, 0, 0))
 
+export const inAnHour = (now: Date) => new Date(now.getTime() + HOUR_MS)
+
+export const tomorrowMorning = (now: Date) => withClock(withDay(now, 1, now), 9, 0)
+
+// Sunday is 0, so this is 1 to 7 days ahead, never today
+export const nextMondayMorning = (now: Date) => withClock(withDay(now, (8 - now.getDay()) % 7 || 7, now), 9, 0)
+
 /** The chips above the wheels: in an hour, this evening while it is still to come, tomorrow and next Monday morning. */
 export const suggestedTimes = (now: Date) => {
   const evening = withClock(now, 18, 0)
-  const tomorrow = withClock(withDay(now, 1, now), 9, 0)
-  // Sunday is 0, so this is 1 to 7 days ahead, never today
-  const nextMonday = withClock(withDay(now, (8 - now.getDay()) % 7 || 7, now), 9, 0)
   return [
-    { label: 'In an hour', time: new Date(now.getTime() + HOUR_MS) },
+    { label: 'In an hour', time: inAnHour(now) },
     ...(evening > now ? [{ label: 'This evening, 18:00', time: evening }] : []),
-    { label: 'Tomorrow, 09:00', time: tomorrow },
-    { label: 'Next Monday, 09:00', time: nextMonday },
+    { label: 'Tomorrow, 09:00', time: tomorrowMorning(now) },
+    { label: 'Next Monday, 09:00', time: nextMondayMorning(now) },
   ]
+}
+
+/** For a list row's corner: "17:00" today, "Tomorrow 09:00", "Fri 09:00" within a week either way, else "27 Nov 09:00". */
+export const formatShortWhen = (time: Date, now: Date) => {
+  const days = daysFrom(now, time)
+  if (days === 0) return formatClock(time)
+  if (days === 1) return `Tomorrow ${formatClock(time)}`
+  if (days === -1) return `Yesterday ${formatClock(time)}`
+  const day =
+    Math.abs(days) < 7
+      ? time.toLocaleDateString('en-GB', { weekday: 'short' })
+      : time.toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'short',
+          ...(time.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+        })
+  return `${day} ${formatClock(time)}`
 }
 
 /** "today at 17:00", "tomorrow at 09:00", or "on Friday 27 November at 09:00" for a later day. */

@@ -14,6 +14,8 @@ const saveMessage = async (db: Kysely<Database>, { messageId, roomId, userId, re
       message_id: messageId,
       room_id: roomId,
       remind_at: remindAt,
+      // Setting a reminder again undoes done, as the backend does for a new time
+      completed_at: null,
       saved_at: new Date().toISOString(),
     }),
   )
