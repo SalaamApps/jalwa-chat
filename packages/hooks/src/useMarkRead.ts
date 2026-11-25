@@ -1,9 +1,8 @@
-import selectReadCursor from '@jalwa/client/queries/selectReadCursor'
 import markRead from '@jalwa/client/writes/markRead'
-import { useQuery } from '@powersync/react'
 import { useEffect } from 'react'
 
 import useClientDatabase from './useClientDatabase.ts'
+import useReadCursor from './useReadCursor.ts'
 
 type UseMarkRead = {
   userId: string
@@ -17,9 +16,7 @@ type UseMarkRead = {
 // Moves the person's read cursor up to the newest message they see while it shows, a room's or one thread's
 const useMarkRead = ({ userId, roomId, threadId, newestSeq }: UseMarkRead) => {
   const db = useClientDatabase()
-  const { data } = useQuery(selectReadCursor(db, { userId, roomId, threadId }))
-  const cursor = data.find((row) => row.room_id === roomId && row.thread_id === threadId)
-  const readSeq = cursor?.read_seq ?? 0
+  const { readSeq } = useReadCursor({ userId, roomId, threadId })
 
   useEffect(() => {
     if (newestSeq <= readSeq) return

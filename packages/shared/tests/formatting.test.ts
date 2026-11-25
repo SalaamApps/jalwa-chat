@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { stripFormatting } from '../src/formatting.ts'
+import { formattedPiecesOf, stripFormatting } from '../src/formatting.ts'
 
 describe('stripFormatting', () => {
   it('should take out bold, italic, strike, code and quote markers', () => {
@@ -30,3 +30,28 @@ describe('stripFormatting', () => {
     )
   })
 })
+
+describe('formattedPiecesOf', () => {
+  it('should give each piece its formatting, inside one another too', () => {
+    expect(formattedPiecesOf('*Trip* is _on_, *_~both~_* see https://x.com/_a_')).toEqual([
+      { text: 'Trip', bold: true },
+      { text: ' is ' },
+      { text: 'on', italic: true },
+      { text: ', ' },
+      { text: 'both', bold: true, italic: true, strike: true },
+      { text: ' see ' },
+      { text: 'https://x.com/_a_', link: true },
+    ])
+  })
+
+  it('should keep code as written, and leave markers not around a word alone', () => {
+    expect(formattedPiecesOf('Use `*x*`\n```\nline_1\n```\nsnake_case')).toEqual([
+      { text: 'Use ' },
+      { text: '*x*', code: 'inline' },
+      { text: '\n' },
+      { text: 'line_1', code: 'block' },
+      { text: '\nsnake_case' },
+    ])
+  })
+})
+

@@ -35,3 +35,48 @@ const strip = (text: string, depth: number): string =>
  * The text without its formatting markers, for places that show plain text, such as a push. List dashes stay.
  */
 export const stripFormatting = (text: string) => strip(text, 1).replace(QUOTE, '')
+
+export type FormattedPiece = {
+  text: string
+  bold?: boolean
+  italic?: boolean
+  strike?: boolean
+  // Inline code, or a block of code between lines of three backticks
+  code?: 'inline' | 'block'
+  link?: boolean
+}
+
+type Style = Omit<FormattedPiece, 'text'>
+
+const piecesOf = (text: string, style: Style, depth: number): FormattedPiece[] => {
+  const pieces: FormattedPiece[] = []
+  let last = 0
+  for (const match of text.matchAll(FORMATTED)) {
+    const [found] = match
+    if (match.index > last) pieces.push({ ...style, text: text.slice(last, match.index) })
+    last = match.index + found.length
+
+    if (found.startsWith('http')) pieces.push({ ...style, text: found, link: true })
+    else if (found.startsWith('```')) {
+      pieces.push({ ...style, text: found.slice(3, -3).replace(/^\s*\n|\n\s*$/g, ''), code: 'block' })
+    } else if (found.startsWith('`')) pieces.push({ ...style, text: found.slice(1, -1), code: 'inline' })
+    else {
+      const marker = { '*': 'bold', _: 'italic', '~': 'strike' }[found[0] ?? ''] as 'bold' | 'italic' | 'strike'
+      const inside = found.slice(1, -1)
+      const inner = { ...style, [marker]: true }
+      pieces.push(...(depth < NESTING_MAX ? piecesOf(inside, inner, depth + 1) : [{ ...inner, text: inside }]))
+    }
+  }
+  if (last < text.length) pieces.push({ ...style, text: text.slice(last) })
+  return pieces
+}
+
+/**
+ * A message's text as pieces to draw, each with its formatting, by the same rules stripFormatting follows. Quote and
+ * list markers stay in the text, as they apply to whole lines.
+ *
+ * @example
+ * formattedPiecesOf('*Trip* on') // [{ text: 'Trip', bold: true }, { text: ' on' }]
+ */
+export const formattedPiecesOf = (text: string): FormattedPiece[] => piecesOf(text, {}, 1)
+
