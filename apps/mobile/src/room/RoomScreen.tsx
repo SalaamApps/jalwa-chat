@@ -86,6 +86,8 @@ type Props = {
 }
 
 const PAGE_SIZE = 50
+// How long after a jump it scrolls again, once rows have found their heights
+const SETTLE_SCROLL_MS = 350
 // How long a message jumped to stays outlined
 const HIGHLIGHT_MS = 1500
 
@@ -267,12 +269,24 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
 
   // A message to go to: one older than the pages shown brings in pages until it is among them
   const [jumpingTo, setJumpingTo] = useState<string | null>(null)
+  // The jump's second scroll, called off if the reader scrolls first or leaves
+  const settleScroll = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (settleScroll.current) clearTimeout(settleScroll.current)
+    },
+    [],
+  )
   const lengthAtLoad = useRef<number | null>(null)
   useEffect(() => {
     if (!jumpingTo) return
     const index = timeline.findIndex((item) => item.type === 'message' && item.message.id === jumpingTo)
     if (index >= 0) {
-      void listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 })
+      const scroll = () => void listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 })
+      // Once the list has drawn, and again once rows have found their heights, as a room just opened at a message
+      // still has estimated ones, which leave the first scroll short
+      requestAnimationFrame(scroll)
+      settleScroll.current = setTimeout(scroll, SETTLE_SCROLL_MS)
       setHighlightedId(jumpingTo)
       setJumpingTo(null)
       return
@@ -836,6 +850,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
               estimatedItemSize={64}
               initialScrollIndex={initialIndex}
               onScrollBeginDrag={() => {
+                if (settleScroll.current) clearTimeout(settleScroll.current)
                 hasScrolled.current = true
               }}
               onMomentumScrollBegin={() => {

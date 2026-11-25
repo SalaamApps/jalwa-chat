@@ -14,13 +14,14 @@ type Props = {
   searchLabel: string
   search: string
   onSearch: (search: string) => void
+  onSearchFocus?: (isFocused: boolean) => void
 }
 
 /**
  * The same bar on every tab, as in Slack and Gmail: the workspace, a search of this tab, then you. It sits above the
  * list rather than in it, so it stays put while the list scrolls.
  */
-const TabHeader = ({ searchLabel, search, onSearch }: Props) => {
+const TabHeader = ({ searchLabel, search, onSearch, onSearchFocus }: Props) => {
   const theme = useTheme()
   const { session } = useSession()
   const { workspace, workspaces, unread } = useWorkspace()
@@ -64,6 +65,8 @@ const TabHeader = ({ searchLabel, search, onSearch }: Props) => {
           clearButtonMode='while-editing'
           value={search}
           onChangeText={onSearch}
+          onFocus={() => onSearchFocus?.(true)}
+          onBlur={() => onSearchFocus?.(false)}
         />
       </View>
       <Pressable

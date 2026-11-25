@@ -52,6 +52,9 @@ vi.mock('expo-file-system', () => {
   return { Directory, File }
 })
 
+vi.mock('../src/search/setupMessageSearch.ts', () => ({ default: () => Promise.resolve() }))
+vi.mock('../src/search/useRecentSearches.ts', () => ({ deleteRecentSearches: () => Promise.resolve() }))
+
 vi.mock('../src/attachments/files.ts', () => ({
   deletePendingFiles: (userId: string) => fake.events.push(`delete pending files of ${userId}`),
   deletePendingFilesExcept: () => undefined,

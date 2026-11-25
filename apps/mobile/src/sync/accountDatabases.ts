@@ -6,6 +6,8 @@ import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
 import { deletePendingFiles, deletePendingFilesExcept } from '../attachments/files.ts'
+import setupMessageSearch from '../search/setupMessageSearch.ts'
+import { deleteRecentSearches } from '../search/useRecentSearches.ts'
 
 // 32 random bytes, as hex: SQLCipher's key for one account's database
 const KEY_BYTES = 32
@@ -50,6 +52,7 @@ const open = async (userId: string) => {
   const db = create(userId, encryptionKey)
   try {
     await db.waitForReady()
+    await setupMessageSearch(db)
     return db
   } catch (error) {
     // The server holds everything, so an unreadable file is replaced and synced again
@@ -58,6 +61,7 @@ const open = async (userId: string) => {
     deleteFiles(userId)
     const fresh = create(userId, encryptionKey)
     await fresh.waitForReady()
+    await setupMessageSearch(fresh)
     return fresh
   }
 }
@@ -106,6 +110,7 @@ export const deleteAccountDatabase = async (userId: string) => {
     deleteFiles(userId)
     deletePendingFiles(userId)
   } finally {
+    await deleteRecentSearches(userId).catch(() => undefined)
     await SecureStore.deleteItemAsync(keyNameOf(userId))
   }
 }

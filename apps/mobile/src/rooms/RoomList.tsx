@@ -10,7 +10,7 @@ import useSupportInbox from '@jalwa/hooks/useSupportInbox'
 import useWriteRejections from '@jalwa/hooks/useWriteRejections'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { LegendList } from '@legendapp/list/react-native'
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, type ReactElement, useCallback, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import RoomActionsSheet from './RoomActionsSheet.tsx'
@@ -136,7 +136,15 @@ const SwipeableRoom = memo(
 )
 SwipeableRoom.displayName = 'SwipeableRoom'
 
-const RoomListContent = ({ search }: { search: string }) => {
+type Props = {
+  search: string
+  // Above the rooms, such as recent searches
+  top?: ReactElement
+  // Below the rooms a search finds: the people and messages it finds too
+  searchFooter?: (rooms: RoomListRow[]) => ReactElement
+}
+
+const RoomListContent = ({ search, top, searchFooter }: Props) => {
   const theme = useTheme()
   const { session, request } = useSession()
   const { workspace } = useWorkspace()
@@ -288,8 +296,11 @@ const RoomListContent = ({ search }: { search: string }) => {
         estimatedItemSize={76}
         scrollEnabled={scrollEnabled}
         keyboardDismissMode='on-drag'
+        // A tap on a search result or a recent search acts at once, rather than only putting the keyboard away
+        keyboardShouldPersistTaps='handled'
         ListHeaderComponent={
           <View>
+            {top}
             <RoomBanners />
             <RoomFilters
               filter={shownFilter}
@@ -300,7 +311,7 @@ const RoomListContent = ({ search }: { search: string }) => {
             />
           </View>
         }
-        ListFooterComponent={footer || null}
+        ListFooterComponent={(isSectioned ? footer : searchFooter?.(rooms.data)) || null}
         ListEmptyComponent={empty || null}
         renderItem={({ item }) => {
           if (item.type === 'header') {
@@ -356,9 +367,9 @@ const RoomListContent = ({ search }: { search: string }) => {
  * The open workspace's rooms, as in WhatsApp: banners, filter chips, then the rooms in sections that fold. Swipe a room
  * for read, pin, mute and hide; long-press it for everything else.
  */
-const RoomList = ({ search }: { search: string }) => (
+const RoomList = (props: Props) => (
   <SwipeListProvider>
-    <RoomListContent search={search} />
+    <RoomListContent {...props} />
   </SwipeListProvider>
 )
 

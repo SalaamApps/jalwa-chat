@@ -1,0 +1,38 @@
+---
+title: Search
+sidebar_position: 36
+---
+
+# Search
+
+The Rooms tab's search finds rooms, people and messages in the open workspace, on the phone, so it works offline. `RoomsWithSearch` (`src/search/RoomsWithSearch.tsx`) decides what the tab shows:
+
+- **Nothing typed:** the rooms, with the person's recent searches above them while the search is focused.
+- **Words:** the rooms whose names have them, as before, then, below, the people whose names have them and the messages that do (`SearchResults`).
+- **A filter with no words**, such as after tapping a person: that filter's messages alone.
+
+## Messages: full-text search
+
+Messages are found with SQLite's FTS5, which `package.json` turns on in OP-SQLite's build (`"op-sqlite": { "fts5": true }`), alongside SQLCipher. The index follows PowerSync's own guide (`messageSearchSetupOf` in `packages/client/src/messageSearch.ts`):
+
+- `message_search` is an FTS5 table of each message's text, keyed by the rowid of the row in `ps_data__message`, where PowerSync keeps the messages as JSON (`POWERSYNC_MESSAGES`). Accents and case fold away, so "cafe" finds "Café". `@` and `-` are part of a word, so a mention, such as `<@3fa8…>` or `<@all>`, is one word starting with `@`, which typed words never match; so is a hyphened word, so "off" doesn't find "kick-off".
+- Triggers on `ps_data__message` add each message as it syncs or is written, and follow edits and deletes made on the phone. Sync writes a changed row with `REPLACE INTO`, which gives it a new rowid and fires no delete trigger, so the old words stay under the old rowid. A search joins back to the row by rowid and id together, so they never match.
+- `setupMessageSearch` (`src/search/setupMessageSearch.ts`) creates it when an account's database opens, before anything reads it, fills it the first time, and empties and fills it again when its count has drifted from the messages', as those old rows do. A failure is caught, so the app still opens, and search says it isn't working.
+
+What is typed becomes an FTS5 query by `ftsQueryOf` once typing pauses for 200 ms and there are two letters, as one matches nearly every message: each word a quoted prefix, every one needed, so results come while typing and punctuation can't break the query. `selectMessageSearch` joins the matches to the messages and their rooms, leaving out deleted ones, other workspaces and people the person hid, picks the newest 50, then works out a `snippet` of the matched words for those alone, which the app draws in bold. Mentions show as names. `useMessageSearch` keeps the results live.
+
+Mentions are indexed as written, by the person's id, so searching a name finds the person rather than the messages that mention them.
+
+## Filters
+
+Chips above the messages narrow them: **In a room** and **From someone**, each picked from a sheet; **Photos**, **Files** and **Voice notes**, messages with that kind of attachment; and each room label, messages in rooms with it. Tapping a person in the results clears the words and shows everything they sent, as their name was how to find them, not a word in their messages. Changing workspace, or leaving the tab, clears the filters. Hidden people are left out of People and From someone.
+
+## Opening a result
+
+A message opens its room at it (`useOpenRoom` with a place), highlighted, or its thread for a reply. The jump scrolls once the list has drawn and again once rows have found their heights, as a room just opened at a message still has estimated ones; the second is called off if the reader scrolls first.
+
+## Recent searches
+
+The last eight searches that opened something, newest first, are kept for each account in secure storage, as they can say what someone was looking for (`useRecentSearches`). Signing out deletes them with the account's database. Tapping one searches it again; Clear forgets them.
+
+Lists keep taps while the keyboard is up (`keyboardShouldPersistTaps`), so a tap on a result, a chip or a recent search acts at once rather than only putting the keyboard away.

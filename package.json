@@ -33,6 +33,7 @@
     "react-native-worklets": "0.13.0"
   },
   "op-sqlite": {
-    "sqlcipher": true
+    "sqlcipher": true,
+    "fts5": true
   }
 }

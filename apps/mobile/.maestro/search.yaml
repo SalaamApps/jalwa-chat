@@ -1,0 +1,70 @@
+# Search: messages found by their words open the room at them; recent searches; a person's messages; filters
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: teacher@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+
+# Words find the rooms and messages that have them, the matched words in bold
+- tapOn:
+    id: tab-header-search
+- inputText: volc
+- extendedWaitUntil:
+    visible: '.*volcano diagram.*'
+    timeout: 10000
+- hideKeyboard
+- takeScreenshot: help/images/search
+- tapOn: '.*volcano diagram.*'
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+- assertVisible: '.*Hand in your volcano diagram.*'
+- tapOn:
+    id: room-back
+
+# The search comes back from recent searches
+- tapOn:
+    id: tab-header-search
+- eraseText
+- extendedWaitUntil:
+    visible:
+      id: search-recent-volc
+    timeout: 5000
+- tapOn:
+    id: search-recent-volc
+- extendedWaitUntil:
+    visible: '.*volcano diagram.*'
+    timeout: 5000
+
+# A filter narrows it: no photo of a volcano was sent in a room
+- tapOn:
+    id: search-filter-image
+- extendedWaitUntil:
+    visible: 'No messages on this phone match.'
+    timeout: 5000
+- tapOn:
+    id: search-filter-image
+
+# A person shows their messages
+- eraseText
+- inputText: sam
+- extendedWaitUntil:
+    visible:
+      id: search-person-Sam Patel
+    timeout: 5000
+- tapOn:
+    id: search-person-Sam Patel
+- extendedWaitUntil:
+    visible: '.*Can someone explain question 2.*'
+    timeout: 5000
+- assertVisible: 'From Sam Patel'

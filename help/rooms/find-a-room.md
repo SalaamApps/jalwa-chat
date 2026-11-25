@@ -3,7 +3,7 @@ title: Find a room
 description: How your rooms are listed, and how to filter, search and fold them to find the one you want.
 audience: [everyone]
 platforms: [ios, android]
-related: [rooms/pin-mute-and-hide-rooms, rooms/switch-workspaces, getting-started/find-your-way-around]
+related: [rooms/pin-mute-and-hide-rooms, rooms/switch-workspaces, getting-started/find-your-way-around, messages/search]
 ---
 
 # Find a room
@@ -39,7 +39,7 @@ Tap the chosen button again to go back to all rooms.
 
 ## Search
 
-Type a room's name in **Search rooms** at the top. Search also finds rooms you've hidden.
+Type in **Search rooms and messages** at the top to find rooms by name, including rooms you've hidden, and people and messages too. See [Search your messages](../messages/search.md).
 
 ## Message the admins
 
