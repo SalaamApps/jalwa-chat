@@ -21,7 +21,8 @@ const SidebarTabBar = () => {
       style={[styles.bar, { paddingBottom: insets.bottom + 4, borderTopColor: theme.line }]}
     >
       {TABS.map((tab) => {
-        const isActive = pathname === tab.href
+        // A tab stays selected on the screens under it; Rooms holds every path no other tab does
+        const isActive = tab === (TABS.find(($tab) => $tab.href !== '/' && pathname.startsWith($tab.href)) ?? TABS[0])
         const color = isActive ? theme.accent : theme.textMuted
         const badge = badges[tab.key] ?? 0
 

@@ -7,17 +7,19 @@ import Icon, { type IconName } from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {
+  // What the header's search looks through, such as "Search rooms"
+  searchLabel: string
   // The tab's list, given what the person typed in the header's search
   children: (search: string) => ReactNode
 }
 
 // A tab: the shared header over its list, beside the open room on a wide screen
-const TabScreen = ({ children }: Props) => {
+const TabScreen = ({ searchLabel, children }: Props) => {
   const [search, setSearch] = useState('')
 
   return (
     <SplitView>
-      <TabHeader search={search} onSearch={setSearch} />
+      <TabHeader searchLabel={searchLabel} search={search} onSearch={setSearch} />
       <View style={styles.list}>{children(search)}</View>
     </SplitView>
   )

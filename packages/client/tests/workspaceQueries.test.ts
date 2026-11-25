@@ -10,6 +10,7 @@ import selectRoomGrouping from '../src/queries/selectRoomGrouping.ts'
 import selectThreadCounts from '../src/queries/selectThreadCounts.ts'
 import selectWorkspaceRooms from '../src/queries/selectWorkspaceRooms.ts'
 import selectWorkspaceUnread from '../src/queries/selectWorkspaceUnread.ts'
+import workspaceUnreadOf from '../src/workspaceUnreadOf.ts'
 import createTestDatabase from './createTestDatabase.ts'
 
 const ME = 'me'
@@ -36,44 +37,67 @@ describe('countTasksWaiting', () => {
 })
 
 describe('selectWorkspaceUnread', () => {
-  const NOW = '2026-11-24T12:00:00.000Z'
-
-  it('should count rooms with something unread in each workspace, leaving out muted and hidden rooms', async () => {
+  it('should give each room with something unread, leaving out hidden rooms and messages that do not count', async () => {
     const { db, insert } = createTestDatabase()
-    let rooms = 0
-    const room = (workspaceId: string, preference: Record<string, unknown> = {}) => {
-      const roomId = `room-${++rooms}`
-      insert('user_room', { room_id: roomId, workspace_id: workspaceId, name: 'Room', kind: RoomKind.room, joined: 1 })
+    const room = (roomId: string, preference: Record<string, unknown> = {}, message: Record<string, unknown> = {}) => {
+      insert('user_room', { room_id: roomId, workspace_id: 'north', name: 'Room', kind: RoomKind.room, joined: 1 })
       insert('room_preference', { room_id: roomId, ...preference })
-      insert('message', { room_id: roomId, author_user_id: 'someone', seq: 1, content: 'Hello' })
-      return roomId
+      insert('message', { room_id: roomId, author_user_id: 'someone', seq: 1, content: 'Hello', ...message })
     }
-    room('north')
-    room('north', { muted_until: '2026-11-25T12:00:00.000Z' })
-    room('north', { hidden: 1 })
-    room('north', { muted_until: '2026-11-23T12:00:00.000Z' })
-    const read = room('north')
-    insert('read_cursor', { room_id: read, read_seq: 1 })
-    const mentioned = 'room-south'
-    insert('user_room', { room_id: mentioned, workspace_id: 'south', name: 'Room', kind: RoomKind.room, joined: 1 })
-    insert('message', { room_id: mentioned, author_user_id: 'someone', seq: 1, content: `Hi <@${ME}>` })
+    room('unread')
+    room('muted', { muted_until: '2026-11-25T12:00:00.000Z' })
+    room('hidden', { hidden: 1 })
+    room('read')
+    insert('read_cursor', { room_id: 'read', read_seq: 1 })
+    room('in-a-thread', {}, { thread_id: 'thread' })
+    room('own', {}, { author_user_id: ME })
+    room('deleted', {}, { deleted_at: '2026-11-24T10:00:00.000Z' })
+    room('from-hidden-person', {}, { author_user_id: 'blocked' })
+    insert('hidden_person', { hidden_user_id: 'blocked' })
+    room('marked-unread', { marked_unread: 1 }, { author_user_id: ME })
+    insert('user_room', { room_id: 'south', workspace_id: 'south', name: 'Room', kind: RoomKind.room, joined: 1 })
+    insert('message', { room_id: 'south', author_user_id: 'someone', seq: 1, content: `Hi <@${ME}>` })
 
-    const rows = await selectWorkspaceUnread(db, { userId: ME, now: NOW }).orderBy('workspace_id').execute()
+    const rows = await selectWorkspaceUnread(db, { userId: ME })
+      .select('user_room.room_id')
+      .orderBy('user_room.room_id')
+      .execute()
 
     expect(rows).toEqual([
-      { workspace_id: 'north', unread_rooms: 2, mentioned: 0 },
-      { workspace_id: 'south', unread_rooms: 1, mentioned: 1 },
+      { room_id: 'marked-unread', workspace_id: 'north', muted_until: null, mentioned: 0 },
+      { room_id: 'muted', workspace_id: 'north', muted_until: '2026-11-25T12:00:00.000Z', mentioned: 0 },
+      { room_id: 'south', workspace_id: 'south', muted_until: null, mentioned: 1 },
+      { room_id: 'unread', workspace_id: 'north', muted_until: null, mentioned: 0 },
     ])
   })
+})
 
-  it('should count a room marked unread with nothing new in it', async () => {
-    const { db, insert } = createTestDatabase()
-    insert('user_room', { room_id: 'room-1', workspace_id: 'north', name: 'Room', kind: RoomKind.room, joined: 1 })
-    insert('room_preference', { room_id: 'room-1', marked_unread: 1 })
+describe('workspaceUnreadOf', () => {
+  it('should sum rooms by workspace, leaving out those still muted, and say when the next mute runs out', () => {
+    const room = (workspaceId: string, mutedUntil: string | null = null, mentioned = 0) => ({
+      workspace_id: workspaceId,
+      muted_until: mutedUntil,
+      mentioned,
+    })
+    const rooms = [
+      room('north'),
+      room('north', '2026-11-23T12:00:00.000Z'),
+      room('north', '2026-11-26T12:00:00.000Z', 1),
+      room('north', '2026-11-25T12:00:00.000Z'),
+      room('south', null, 1),
+    ]
 
-    expect(await selectWorkspaceUnread(db, { userId: ME, now: NOW }).execute()).toEqual([
-      { workspace_id: 'north', unread_rooms: 1, mentioned: 0 },
-    ])
+    expect(workspaceUnreadOf(rooms, new Date('2026-11-24T12:00:00.000Z'))).toEqual({
+      byWorkspace: new Map([
+        ['north', { unreadRooms: 2, mentioned: false }],
+        ['south', { unreadRooms: 1, mentioned: true }],
+      ]),
+      nextMuteEnd: new Date('2026-11-25T12:00:00.000Z'),
+    })
+    expect(workspaceUnreadOf(rooms, new Date('2026-11-27T12:00:00.000Z')).byWorkspace.get('north')).toEqual({
+      unreadRooms: 4,
+      mentioned: true,
+    })
   })
 })
 

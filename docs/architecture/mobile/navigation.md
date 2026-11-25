@@ -31,8 +31,8 @@ Rooms, Tasks, Reminders and Saved, in that order, from `TABS` in `src/shell/tabs
 
 Every tab is a `TabScreen` (`src/shell/TabScreen.tsx`): the shared `TabHeader` over the tab's list. The header is outside the list, so it stays put while the list scrolls. It holds:
 
-- **The workspace's avatar**, a rounded square, on the left. With more than one workspace it opens `WorkspaceSheet`, which lists every workspace by organisation with its unread rooms and mentions, from `useWorkspaceUnread`. A dot on the avatar says another workspace has unread rooms.
-- **Search**, which filters the tab it is on. `TabScreen` passes what was typed to the tab's list.
+- **The workspace's avatar**, a rounded square, on the left. With more than one workspace it opens `WorkspaceSheet`, which lists every workspace by organisation with its unread rooms and mentions. `WorkspaceProvider` reads these once with `useWorkspaceUnread`, for the sheet, the dot and the Rooms badge. Muted rooms don't count: the query gives each unread room with its `muted_until`, and `workspaceUnreadOf` checks it against the clock, again when the next mute runs out. A dot on the avatar says another workspace has unread rooms.
+- **Search**, which filters the tab it is on and says so, as in "Search rooms". `TabScreen` passes what was typed to the tab's list.
 - **Your avatar**, which opens `AccountSheet`: who you are, and Sign out. Later steps add switching accounts, settings, new rooms and the admin screens here.
 
 Avatars are initials, tinted, from `Avatar.tsx`: a circle for people and rooms, a rounded square for workspaces. There are no profile photos.
@@ -42,18 +42,18 @@ Avatars are initials, tinted, from `Avatar.tsx`: a circle for people and rooms, 
 Rooms belong to a workspace, so the app shows one at a time. `WorkspaceProvider` in `src/workspace/WorkspaceContext.tsx` holds it:
 
 - Which workspaces the person is in comes from their synced `workspace_member` rows, through `useActor`, so it works offline.
-- Their names come from `GET /me`, which the session keeps in `me-<userId>.json` in the app's documents, since names never sync and the app must show them offline. It holds names only, and is deleted on sign-out with the account's database.
+- Their names come from `GET /me`, which the session keeps in `me-<userId>.json` in the app's documents, since names never sync and the app must show them offline. It holds names and the person's email, and is deleted on sign-out with the account's database. At launch, any other account's file left by an interrupted sign-out is deleted too.
 - The chosen workspace is remembered for each account, under `jalwa.workspace.<userId>` in secure storage. A workspace the person has left falls back to their first.
 
 Screens read it with `useWorkspace()`.
 
 ## Wide screens
 
-On a screen at least 700 points wide, which means a tablet, an open foldable or a phone on its side, `SplitView` (`src/shell/SplitView.tsx`) puts the tab's list in a sidebar on the left, up to 360 points or 40% of the width, with the tabs under it (`SidebarTabBar`). The open room fills the right. The native tab bar is hidden, so it doesn't run under the room. Folding the phone or turning it upright brings the phone layout back, since `useIsWide` follows the window's size.
+On a screen at least 700 points wide, which means a tablet, an open foldable or a phone on its side, `SplitView` (`src/shell/SplitView.tsx`) puts the tab's list in a sidebar on the left, up to 360 points or 40% of the width, with the tabs under it (`SidebarTabBar`). The open room fills the right. The native tab bar is hidden, so it doesn't run under the room. Folding the phone or turning it upright brings the phone layout back, since `useIsWide` follows the window's size. Both layouts render the same view tree, so turning the screen keeps the list's scroll position and any open sheet.
 
 ## Adding a tab's screen
 
 1. Put its list in a component that takes the search text.
-2. Wrap it in `TabScreen`: `<TabScreen>{(search) => <MyList search={search} />}</TabScreen>`.
+2. Wrap it in `TabScreen`: `<TabScreen searchLabel='Search things'>{(search) => <MyList search={search} />}</TabScreen>`.
 3. Read the workspace with `useWorkspace()` and the person with `useSession()`, and data through `@jalwa/hooks`.
 4. Give its controls `testID`s and add its steps to a Maestro flow.

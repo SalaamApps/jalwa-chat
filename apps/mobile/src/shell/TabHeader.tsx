@@ -1,5 +1,4 @@
 import useUserProfile from '@jalwa/hooks/useUserProfile'
-import useWorkspaceUnread from '@jalwa/hooks/useWorkspaceUnread'
 import { useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 
@@ -12,6 +11,7 @@ import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 type Props = {
+  searchLabel: string
   search: string
   onSearch: (search: string) => void
 }
@@ -20,12 +20,11 @@ type Props = {
  * The same bar on every tab, as in Slack and Gmail: the workspace, a search of this tab, then you. It sits above the
  * list rather than in it, so it stays put while the list scrolls.
  */
-const TabHeader = ({ search, onSearch }: Props) => {
+const TabHeader = ({ searchLabel, search, onSearch }: Props) => {
   const theme = useTheme()
   const { session } = useSession()
-  const { workspace, workspaces } = useWorkspace()
+  const { workspace, workspaces, unread } = useWorkspace()
   const { profile } = useUserProfile(session?.userId ?? '')
-  const unread = useWorkspaceUnread(session?.userId ?? '')
   const [shown, setShown] = useState<'workspaces' | 'account' | null>(null)
   const canSwitch = workspaces.length > 1
   const hasUnreadElsewhere = workspaces.some(
@@ -57,9 +56,9 @@ const TabHeader = ({ search, onSearch }: Props) => {
         <Icon name='search' size={16} color={theme.textMuted} />
         <TextInput
           testID='tab-header-search'
-          accessibilityLabel='Search'
+          accessibilityLabel={searchLabel}
           style={[styles.searchInput, { color: theme.text }]}
-          placeholder='Search'
+          placeholder={searchLabel}
           placeholderTextColor={theme.textMuted}
           returnKeyType='search'
           clearButtonMode='while-editing'

@@ -1,10 +1,8 @@
-import type { Href } from 'expo-router'
-
 import type { IconName } from '../components/Icon.tsx'
 
 export type TabKey = 'index' | 'tasks' | 'reminders' | 'saved'
 
-export type Tab = { key: TabKey; label: string; icon: IconName; activeIcon: IconName; href: Href }
+export type Tab = { key: TabKey; label: string; icon: IconName; activeIcon: IconName; href: string }
 
 // The four tabs, in order. Your accounts and settings are under your avatar in the tab header, not a tab
 export const TABS: readonly Tab[] = [

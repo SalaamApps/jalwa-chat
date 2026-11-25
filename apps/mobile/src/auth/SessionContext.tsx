@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { readSession, type Session, writeSession } from './sessionStorage.ts'
 import endsSession from './endsSession.ts'
-import { deleteCachedMe, readCachedMe, writeCachedMe } from './meCache.ts'
+import { deleteCachedMe, deleteCachedMeExcept, readCachedMe, writeCachedMe } from './meCache.ts'
 import { deleteAccountDatabase, deleteAccountDatabasesExcept } from '../sync/accountDatabases.ts'
 import request from '../api/request.ts'
 
@@ -48,6 +48,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
         setSession(stored)
         if (stored) setMe(readCachedMe(stored.userId))
         deleteAccountDatabasesExcept(stored ? [stored.userId] : [])
+        deleteCachedMeExcept(stored ? [stored.userId] : [])
       } catch (error) {
         console.warn('[SESSION] Could not read the stored session', error)
       } finally {

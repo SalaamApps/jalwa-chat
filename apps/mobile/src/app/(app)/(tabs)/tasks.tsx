@@ -1,7 +1,7 @@
 import TabScreen, { EmptyTab } from '../../../shell/TabScreen.tsx'
 
 const TasksTab = () => (
-  <TabScreen>
+  <TabScreen searchLabel='Search tasks'>
     {() => <EmptyTab icon='checkbox-outline' text='Tasks asked of you, and those you sent, will show here.' />}
   </TabScreen>
 )

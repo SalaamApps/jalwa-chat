@@ -21,26 +21,33 @@ const SplitView = ({ children }: { children: ReactNode }) => {
   const isWide = useIsWide()
   const { width } = useWindowDimensions()
 
-  if (!isWide) return children
-
   const sidebarWidth = Math.min(SIDEBAR_MAX_WIDTH, Math.round(width * SIDEBAR_MAX_SHARE))
 
+  // The same tree either way, so turning the screen keeps the list's scroll and any open sheet
   return (
     <View style={styles.row}>
       <View
-        testID='sidebar'
-        style={[
-          styles.sidebar,
-          { width: sidebarWidth + insets.left, paddingLeft: insets.left, borderRightColor: theme.line },
-        ]}
+        testID={isWide ? 'sidebar' : undefined}
+        style={
+          isWide
+            ? [
+                styles.sidebar,
+                { width: sidebarWidth + insets.left, paddingLeft: insets.left, borderRightColor: theme.line },
+              ]
+            : styles.main
+        }
       >
         <View style={styles.main}>{children}</View>
-        <SidebarTabBar />
+        {isWide && <SidebarTabBar />}
       </View>
-      <View style={[styles.main, styles.empty, { paddingRight: insets.right, backgroundColor: theme.chatBackground }]}>
-        <Icon name='chatbubbles-outline' size={48} color={theme.textMuted} />
-        <Text style={[styles.emptyText, { color: theme.textMuted }]}>Pick a room to read it here.</Text>
-      </View>
+      {isWide && (
+        <View
+          style={[styles.main, styles.empty, { paddingRight: insets.right, backgroundColor: theme.chatBackground }]}
+        >
+          <Icon name='chatbubbles-outline' size={48} color={theme.textMuted} />
+          <Text style={[styles.emptyText, { color: theme.textMuted }]}>Pick a room to read it here.</Text>
+        </View>
+      )}
     </View>
   )
 }

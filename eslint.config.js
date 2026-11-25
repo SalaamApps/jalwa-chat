@@ -50,12 +50,13 @@ export default tseslint.config(
     },
   },
   {
-    // Hermes, the app's JavaScript engine, lacks these newer array methods, so code the app runs must not use them
+    // Hermes, the app's JavaScript engine, lacks these newer array methods, so code the app runs must not use them.
+    // Array's `with` is left out, as Kysely's `with` (a CTE) has the same name
     files: ['apps/mobile/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-properties': [
         'error',
-        ...['toSorted', 'toReversed', 'toSpliced', 'with', 'findLast', 'findLastIndex'].map((property) => ({
+        ...['toSorted', 'toReversed', 'toSpliced', 'findLast', 'findLastIndex'].map((property) => ({
           property,
           message: 'Hermes lacks this. Copy the array and change the copy, or loop, instead.',
         })),

@@ -25,7 +25,7 @@ const RoomNames = ({ search }: { search: string }) => {
   )
 }
 
-const RoomsTab = () => <TabScreen>{(search) => <RoomNames search={search} />}</TabScreen>
+const RoomsTab = () => <TabScreen searchLabel='Search rooms'>{(search) => <RoomNames search={search} />}</TabScreen>
 
 export default RoomsTab
 

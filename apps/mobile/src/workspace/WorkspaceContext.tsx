@@ -1,4 +1,5 @@
 import useActor from '@jalwa/hooks/useActor'
+import useWorkspaceUnread, { type WorkspaceUnread } from '@jalwa/hooks/useWorkspaceUnread'
 import type { WorkspaceRole } from '@jalwa/shared/roles'
 import * as SecureStore from 'expo-secure-store'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
@@ -18,6 +19,8 @@ type WorkspaceContextValue = {
   // Every workspace the person is in, by organisation then name
   workspaces: Workspace[]
   setWorkspaceId: (workspaceId: string) => void
+  // What waits unread in each workspace, by id; one with nothing unread is missing
+  unread: Map<string, WorkspaceUnread>
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null)
@@ -31,7 +34,9 @@ const keyNameOf = (userId: string) => `jalwa.workspace.${userId}`
 export const WorkspaceProvider = ({ userId, children }: { userId: string; children: ReactNode }) => {
   const { me } = useSession()
   const actor = useActor(userId)
-  const [chosenId, setChosenId] = useState<string | null>(null)
+  const unread = useWorkspaceUnread(userId)
+  // Undefined until read, so the first workspace doesn't show for a moment before the remembered one
+  const [chosenId, setChosenId] = useState<string | null>()
 
   useEffect(() => {
     const load = async () => {
@@ -39,6 +44,7 @@ export const WorkspaceProvider = ({ userId, children }: { userId: string; childr
     }
     load().catch((error: unknown) => {
       console.warn('[WORKSPACE] Could not read the last workspace', error)
+      setChosenId(null)
     })
   }, [userId])
 
@@ -72,12 +78,12 @@ export const WorkspaceProvider = ({ userId, children }: { userId: string; childr
 
   const workspace = workspaces.find(($workspace) => $workspace.id === chosenId) ?? workspaces[0]
   const value = useMemo(
-    () => workspace && { workspace, workspaces, setWorkspaceId },
-    [workspace, workspaces, setWorkspaceId],
+    () => workspace && { workspace, workspaces, setWorkspaceId, unread },
+    [workspace, workspaces, setWorkspaceId, unread],
   )
 
   // The start screens make sure there is a workspace before the app opens
-  if (!value) return null
+  if (chosenId === undefined || !value) return null
 
   return <WorkspaceContext value={value}>{children}</WorkspaceContext>
 }
