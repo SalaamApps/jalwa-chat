@@ -3,7 +3,7 @@ title: Find your way around Jalwa
 description: The four tabs, the bar at the top of each, and where your account and settings are.
 audience: [everyone]
 platforms: [ios, android]
-related: [rooms/switch-workspaces, getting-started/sign-in]
+related: [rooms/find-a-room, rooms/switch-workspaces, getting-started/sign-in]
 ---
 
 # Find your way around Jalwa

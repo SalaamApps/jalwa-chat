@@ -18,6 +18,7 @@ Expo Router turns the files in `src/app/` into routes:
 | `(app)/_layout.tsx`        | Every signed-in screen: the account's database, the start gate and the workspace, then a stack. |
 | `(app)/(tabs)/_layout.tsx` | The four tabs, in the platform's own tab bar.                                                   |
 | `(app)/(tabs)/index.tsx` … | Rooms, Tasks, Reminders and Saved.                                                              |
+| `(app)/room/[roomId].tsx`  | A room, pushed over the tabs on a phone. On a wide screen it opens beside the list instead.     |
 
 Screens pushed over the tabs, such as a room, go beside `(tabs)` in `(app)/`. Groups in brackets add no part to the URL, so the Rooms tab is `/` and Tasks is `/tasks`.
 
@@ -49,7 +50,7 @@ Screens read it with `useWorkspace()`.
 
 ## Wide screens
 
-On a screen at least 700 points wide, which means a tablet, an open foldable or a phone on its side, `SplitView` (`src/shell/SplitView.tsx`) puts the tab's list in a sidebar on the left, up to 360 points or 40% of the width, with the tabs under it (`SidebarTabBar`). The open room fills the right. The native tab bar is hidden, so it doesn't run under the room. Folding the phone or turning it upright brings the phone layout back, since `useIsWide` follows the window's size. Both layouts render the same view tree, so turning the screen keeps the list's scroll position and any open sheet.
+On a screen at least 700 points wide, which means a tablet, an open foldable or a phone on its side, `SplitView` (`src/shell/SplitView.tsx`) puts the tab's list in a sidebar on the left, up to 360 points or 40% of the width, with the tabs under it (`SidebarTabBar`). The open room fills the right: `useOpenRoom()` opens a room there on a wide screen, and pushes `room/[roomId]` on a phone. See [The room list](room-list.md). The native tab bar is hidden, so it doesn't run under the room. Folding the phone or turning it upright brings the phone layout back, since `useIsWide` follows the window's size. Both layouts render the same view tree, so turning the screen keeps the list's scroll position and any open sheet.
 
 ## Adding a tab's screen
 

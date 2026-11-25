@@ -141,6 +141,10 @@ const Icon = ({ name, size = 24, color, style }: Props) => {
 
   return (
     <SymbolView
+      // Decorative: the control around an icon carries the words, or a symbol's name would be read out before them
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility='no-hide-descendants'
       name={{ ios: sf, android: md }}
       // Filled on Android where iOS fills it, so states such as saved or selected show on both
       weight={{ ios: 'regular', android: sf.includes('.fill') ? FILLED : OUTLINED }}

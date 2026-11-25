@@ -1,39 +1,24 @@
 import usePendingInvites from '@jalwa/hooks/usePendingInvites'
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
 
 import CreateOrganisation from './CreateOrganisation.tsx'
-import inviteSummary from './inviteSummary.ts'
-import useAction from '../api/useAction.ts'
+import InviteCard from './InviteCard.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'
-import ErrorText from '../components/ErrorText.tsx'
 import FormScreen from '../components/FormScreen.tsx'
 import useSignOut from '../sync/useSignOut.ts'
-import useTheme from '../theme/useTheme.ts'
 
 // For someone in no workspace yet: the invites waiting for them, or a new organisation where the server allows one
 const StartScreen = () => {
-  const theme = useTheme()
-  const { me, request, reloadMe } = useSession()
+  const { me, reloadMe } = useSession()
   const signOut = useSignOut()
   const { invites } = usePendingInvites()
-  const { run, busy, error } = useAction()
   const [creating, setCreating] = useState(false)
-  const [joining, setJoining] = useState<string | null>(null)
 
   // Whether this server allows a new organisation comes from /me, which may have failed on a weak connection at launch
   useEffect(() => {
     if (!me) void reloadMe()
   }, [me, reloadMe])
-
-  // The new membership syncs, and the gate moves on to the app by itself
-  const handleJoin = (inviteId: string) => {
-    setJoining(inviteId)
-    void run(async () => {
-      await request(`/invites/${inviteId}/accept`, { method: 'POST' })
-    })
-  }
 
   if (creating) {
     return (
@@ -65,23 +50,8 @@ const StartScreen = () => {
       }
     >
       {invites.map((invite) => (
-        <View key={invite.id} style={[styles.invite, { backgroundColor: theme.surface }]}>
-          <Text style={[styles.inviteName, { color: theme.text }]}>
-            {invite.workspace_name} at {invite.organisation_name}
-          </Text>
-          <Text style={[styles.inviteSummary, { color: theme.textMuted }]}>{inviteSummary(invite, now)}</Text>
-          <Button
-            testID={`invite-join-${invite.workspace_name}`}
-            label='Join'
-            busy={busy && joining === invite.id}
-            disabled={busy}
-            onPress={() => {
-              handleJoin(invite.id)
-            }}
-          />
-        </View>
+        <InviteCard key={invite.id} invite={invite} now={now} />
       ))}
-      <ErrorText message={error} />
       {me?.canCreateOrganisation && (
         <Button
           testID='start-create-organisation'
@@ -98,9 +68,3 @@ const StartScreen = () => {
 }
 
 export default StartScreen
-
-const styles = StyleSheet.create({
-  invite: { borderRadius: 14, padding: 16, gap: 6 },
-  inviteName: { fontSize: 17, fontWeight: '600' },
-  inviteSummary: { fontSize: 15, marginBottom: 8 },
-})

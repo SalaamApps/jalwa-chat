@@ -1,0 +1,118 @@
+# The room list: sections that fold, filter chips, search finding a hidden room, the long-press sheet, a swipe, and
+# opening a room
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+
+# Mo pinned 7B Science, and the rest are grouped by year; the Year 8 trip is hidden
+- assertVisible:
+    id: rooms-section-pinned
+- assertVisible:
+    id: room-Football club
+- assertNotVisible:
+    id: room-Year 8 trip
+- takeScreenshot: help/images/room-list
+
+# A section folds to its header
+- tapOn:
+    id: rooms-section-pinned
+- assertNotVisible:
+    id: room-7B Science
+- tapOn:
+    id: rooms-section-pinned
+- assertVisible:
+    id: room-7B Science
+
+# Mo keeps Clubs as a chip; tapping it again goes back to all rooms
+- tapOn: '.*Clubs'
+- assertVisible:
+    id: room-Football club
+- assertNotVisible:
+    id: room-7B Science
+- tapOn: '.*Clubs'
+- assertVisible:
+    id: room-7B Science
+
+# Football club is marked unread, so it is under Unread
+- tapOn:
+    id: rooms-filter-unread
+- assertVisible:
+    id: room-Football club
+- tapOn:
+    id: rooms-filter-all
+
+# Search finds a hidden room
+- tapOn:
+    id: tab-header-search
+- inputText: trip
+- assertVisible:
+    id: room-Year 8 trip
+- eraseText
+- hideKeyboard
+
+# Long-press for the room's options: pin Whole school, then unpin it
+- longPressOn:
+    id: room-Whole school
+- extendedWaitUntil:
+    visible:
+      id: room-action-pin
+    timeout: 10000
+- takeScreenshot: help/images/room-actions
+- tapOn:
+    id: room-action-pin
+- extendedWaitUntil:
+    notVisible:
+      id: room-action-pin
+    timeout: 10000
+- longPressOn:
+    id: room-Whole school
+- extendedWaitUntil:
+    visible:
+      id: room-action-pin
+    timeout: 10000
+- tapOn:
+    id: room-action-pin
+- extendedWaitUntil:
+    notVisible:
+      id: room-action-pin
+    timeout: 10000
+
+# Swipe left to hide a room, then get it back from the long-press sheet
+- swipe:
+    from:
+      id: room-Whole school
+    direction: LEFT
+- tapOn:
+    id: room-Whole school-hide
+- assertNotVisible:
+    id: room-Whole school
+- tapOn:
+    id: tab-header-search
+- inputText: whole
+- longPressOn:
+    id: room-Whole school
+- tapOn: 'Show in my list'
+- eraseText
+- hideKeyboard
+- assertVisible:
+    id: room-Whole school
+
+# Tapping a room opens it
+- tapOn:
+    id: room-7B Science
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+- assertVisible: '7B Science'
+- tapOn:
+    id: room-back
+- assertVisible:
+    id: room-7B Science

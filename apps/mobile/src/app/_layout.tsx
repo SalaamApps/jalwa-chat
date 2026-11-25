@@ -5,7 +5,8 @@ import { useFonts } from 'expo-font'
 import { SplashScreen, Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
-import { Platform } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { SessionProvider, useSession } from '../auth/SessionContext.tsx'
 import { MATERIAL_SYMBOL_FONTS } from '../components/Icon.tsx'
@@ -51,10 +52,16 @@ const RootLayout = () => {
   useFonts(Platform.OS === 'android' ? MATERIAL_SYMBOL_FONTS : {})
 
   return (
-    <SessionProvider>
-      <RootStack />
-    </SessionProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SessionProvider>
+        <RootStack />
+      </SessionProvider>
+    </GestureHandlerRootView>
   )
 }
 
 export default RootLayout
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+})

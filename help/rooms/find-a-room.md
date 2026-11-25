@@ -1,0 +1,50 @@
+---
+title: Find a room
+description: How your rooms are listed, and how to filter, search and fold them to find the one you want.
+audience: [everyone]
+platforms: [ios, android]
+related: [rooms/pin-mute-and-hide-rooms, rooms/switch-workspaces, getting-started/find-your-way-around]
+---
+
+# Find a room
+
+**Rooms** is the first tab. It lists the rooms of the workspace you're in, newest first, with your pinned rooms at the top.
+
+![The room list](../images/room-list.png)
+
+Each room shows:
+
+- **Who wrote last and what they said.** A poll, a task, a voice note or a photo says so in words, such as "Poll: Which day suits?".
+- **When it came**: the time today, "Yesterday", the day of the week, then the date.
+- **How many messages you haven't read.** An **@** beside the number means one of them mentions you, everyone in the room, or is marked important. The number is grey while the room is muted.
+- **Its labels**, such as a year group, as small tags under the message.
+- Small signs after the name: a **megaphone** for a room where only admins post, a **timer** for a room whose messages delete themselves after a while, and a **bell with a line through it** for a muted room. "Deletes on" says when a room will be deleted.
+
+## Sections
+
+Your school may group rooms by a set of labels, such as year groups. Each group is a section, with a heading. Tap a heading to fold the section away; a folded section shows how many of its rooms have something unread. Tap it again to open it.
+
+Rooms in none of the groups are under **Other rooms**. **Support** holds your conversation with your school's admins, and **Rooms you have not joined** lists rooms open to everyone that you can join.
+
+## Filters
+
+The buttons above the list narrow it down:
+
+- **All** shows every room.
+- **Unread** shows rooms with something you haven't read.
+- **@ Mentions** shows rooms where an unread message mentions you.
+- Any label your school or you chose to keep there, such as **Clubs**, shows rooms with that label.
+
+Tap the chosen button again to go back to all rooms.
+
+## Search
+
+Type a room's name in **Search rooms** at the top. Search also finds rooms you've hidden.
+
+## Message the admins
+
+At the bottom of the list, **Message the admins** starts a private conversation with your school's admins. Once it exists, it's under **Support**.
+
+## On a tablet
+
+On a tablet, a phone on its side or an open foldable, your rooms stay on the left and the room you open shows on the right.

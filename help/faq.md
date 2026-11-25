@@ -65,3 +65,19 @@ Tap your initials at the top right of any tab. See [Find your way around Jalwa](
 ## I can't find a room I know I'm in
 
 It may be in another workspace. Tap the square at the top left to switch. See [Switch between workspaces](rooms/switch-workspaces.md).
+
+## A room has gone from my list
+
+You may have hidden it. Tap **Show hidden** at the bottom of your rooms, or search for it by name, then press and hold it and tap **Show in my list**. If it isn't there either, an admin may have removed you from it, or deleted it. See [Pin, mute and hide rooms](rooms/pin-mute-and-hide-rooms.md).
+
+## Why is a room's unread number grey?
+
+The room is muted. Its messages still arrive, but it doesn't notify you, and it doesn't count towards the number on the Rooms tab. See [Pin, mute and hide rooms](rooms/pin-mute-and-hide-rooms.md).
+
+## What does the @ next to a room mean?
+
+An unread message in that room mentions you, everyone in the room, or is marked important. Tap **@ Mentions** above your rooms to see only those rooms. See [Find a room](rooms/find-a-room.md).
+
+## I can't find a room someone told me about
+
+Make sure you're in the right workspace: tap the square at the top left to switch. Then search for it. If it's open to everyone, it's under **Rooms you have not joined**. Otherwise, ask the room's admin to add you.
