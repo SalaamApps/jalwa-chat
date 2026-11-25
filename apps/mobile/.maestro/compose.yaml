@@ -1,0 +1,74 @@
+# Writing in a room: an @ offers people, Send posts, a swipe right quotes a message, and an unsent draft stays
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-Football club
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-Football club
+- extendedWaitUntil:
+    visible:
+      id: composer-input
+    timeout: 10000
+
+# Typing @Sa offers Sam, and picking him writes his name
+- tapOn:
+    id: composer-input
+- inputText: 'Who has the @Sa'
+- extendedWaitUntil:
+    visible:
+      id: mention-Sam Patel
+    timeout: 5000
+- tapOn:
+    id: mention-Sam Patel
+- inputText: 'cones?'
+- takeScreenshot: help/images/write-message
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: '.*Who has the @Sam Patel cones\?.*'
+    timeout: 10000
+
+# Swiping a message right quotes it in the reply
+- swipe:
+    from: '.*Who has the @Sam Patel cones\?.*'
+    direction: RIGHT
+- extendedWaitUntil:
+    visible:
+      id: composer-quote-clear
+    timeout: 5000
+- tapOn:
+    id: composer-input
+- inputText: 'Never mind, found them'
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: '.*Never mind, found them.*'
+    timeout: 10000
+- assertNotVisible:
+    id: composer-quote-clear
+
+# Something written and not sent stays as a draft, shown on the room list
+- tapOn:
+    id: composer-input
+- inputText: 'Half written'
+- hideKeyboard
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible: '.*Draft: Half written.*'
+    timeout: 10000
+- tapOn:
+    id: room-Football club
+- extendedWaitUntil:
+    visible: 'Half written'
+    timeout: 10000

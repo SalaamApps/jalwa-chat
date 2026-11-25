@@ -15,7 +15,7 @@ appId: chat.jalwa.app
     notVisible:
       id: rooms-banner-syncing
     timeout: 30000
-- assertVisible: '7B Science, 2 unread, mentions you'
+- assertVisible: '7B Science, 2 unread, mentions you\..*'
 - tapOn:
     id: room-7B Science
 - extendedWaitUntil:
@@ -52,6 +52,7 @@ appId: chat.jalwa.app
 - tapOn:
     id: room-back
 - extendedWaitUntil:
-    visible: '7B Science'
+    visible:
+      id: room-7B Science
     timeout: 10000
 - assertNotVisible: '7B Science, 2 unread.*'

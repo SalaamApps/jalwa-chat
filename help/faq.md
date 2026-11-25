@@ -89,3 +89,11 @@ A clock means it's still sending. One tick means it's sent, two ticks that someo
 ## Why does a room open in the middle and not at the bottom?
 
 It opens at the first message you haven't read, under a **New messages** line, so you don't miss anything. Scroll down for the newest.
+
+## Someone said they'd been mentioned, but nothing happened
+
+Make sure you picked their name from the list after typing **@**. A name typed out without picking it is plain text. See [Write a message](messages/write-a-message.md).
+
+## My message says Not sent
+
+Jalwa couldn't send it, and says why, for example because only admins can post in that room. Tap **Copy** to keep your text, or **Try again**. See [Write a message](messages/write-a-message.md).

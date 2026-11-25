@@ -26,7 +26,8 @@ appId: chat.jalwa.app
 - tapOn:
     id: invite-join-North
 - extendedWaitUntil:
-    visible: 'Football club'
+    visible:
+      id: room-Football club
     timeout: 30000
 
 # Someone with no invite can start an organisation, on a server with open sign-up

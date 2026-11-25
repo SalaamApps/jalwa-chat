@@ -8,11 +8,13 @@ import useTheme from '../theme/useTheme.ts'
 type Props = {
   name: string
   subtitle: string
+  // Someone is typing, which the subtitle says in the accent colour
+  isTyping?: boolean
   onBack?: () => void
 }
 
 // Back, then the room's avatar and name, as in WhatsApp. Room details open from here in a later step
-const RoomHeader = ({ name, subtitle, onBack }: Props) => {
+const RoomHeader = ({ name, subtitle, isTyping = false, onBack }: Props) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
 
@@ -33,7 +35,7 @@ const RoomHeader = ({ name, subtitle, onBack }: Props) => {
         <Text testID='room-title' style={[styles.title, { color: theme.text }]} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={[styles.subtitle, { color: theme.textMuted }]} numberOfLines={1}>
+        <Text style={[styles.subtitle, { color: isTyping ? theme.accent : theme.textMuted }]} numberOfLines={1}>
           {subtitle}
         </Text>
       </View>

@@ -1,6 +1,8 @@
 import messagePreviewOf from '@jalwa/client/messagePreviewOf'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
+import dismissWriteRejection from '@jalwa/client/writes/dismissWriteRejection'
+import postMessage from '@jalwa/client/writes/postMessage'
 import setReaction from '@jalwa/client/writes/setReaction'
 import useActor from '@jalwa/hooks/useActor'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
@@ -12,24 +14,30 @@ import useReadReceipts from '@jalwa/hooks/useReadReceipts'
 import useRoomAndMembers from '@jalwa/hooks/useRoomAndMembers'
 import useRoomExtras from '@jalwa/hooks/useRoomExtras'
 import useRoomMessages from '@jalwa/hooks/useRoomMessages'
+import useWriteRejections from '@jalwa/hooks/useWriteRejections'
 import { findMentions } from '@jalwa/shared/mentions'
 import { RoomEventType } from '@jalwa/shared/messages'
 import can from '@jalwa/shared/permissions/can'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
+import * as Clipboard from 'expo-clipboard'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import Composer, { type Quote } from './Composer.tsx'
 import MessageBubble from './MessageBubble.tsx'
+import notSentOf from './notSentOf.ts'
 import ReactionsSheet from './ReactionsSheet.tsx'
 import RoomHeader from './RoomHeader.tsx'
+import SwipeToQuote from './SwipeToQuote.tsx'
 import tickOf from './tickOf.ts'
 import timelineOf from './timelineOf.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import colorOfPerson from '../components/colorOfPerson.ts'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
+import { useTyping } from '../typing/TypingContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 type Props = {
@@ -41,6 +49,29 @@ type Props = {
 const PAGE_SIZE = 50
 // How long a message jumped to stays outlined
 const HIGHLIGHT_MS = 1500
+
+// One line of a message with no files, poll or task looked up, for a quote
+const lineOf = (message: MessageRow, nameOf: (userId: string) => string) =>
+  message.deleted_at
+    ? 'This message was deleted'
+    : messagePreviewOf(
+        {
+          content: message.content,
+          attachmentKind: null,
+          attachmentCount: 0,
+          attachmentName: null,
+          attachmentDurationMs: null,
+          pollQuestion: null,
+          hasTask: false,
+        },
+        nameOf,
+      ) || 'A message'
+
+// A whole number of days reads as days, as rooms are usually set to delete after a week or so
+const durationOf = (hours: number) => {
+  if (hours % 24 !== 0) return hours === 1 ? '1 hour' : `${hours} hours`
+  return hours === 24 ? '1 day' : `${hours / 24} days`
+}
 
 const newestSeqOf = (messages: MessageRow[]) => Math.max(0, ...messages.map((message) => message.seq ?? 0))
 
@@ -57,6 +88,9 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   const [pinIndex, setPinIndex] = useState(0)
   const [mentionIndex, setMentionIndex] = useState(0)
   const [reactionsOf, setReactionsOf] = useState<string | null>(null)
+  const [quote, setQuote] = useState<Quote | null>(null)
+  const { typingUserIds } = useTyping()
+  const { rejections } = useWriteRejections()
 
   const {
     room,
@@ -163,10 +197,23 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
     roomId,
   } as const
   const canReact = can(actor, 'message.react', target)
+  const isBroadcastRoom = room.post_permission === RoomPostPermission.admins
+  const canPost = can(actor, isBroadcastRoom ? 'message.post_in_broadcast' : 'message.post', target)
+  const notSent = notSentOf(rejections).filter((message) => message.roomId === roomId)
+  const typing = typingUserIds(roomId).filter((typingId) => typingId !== userId)
   const name = supportUserId ? `${nameOf(supportUserId)} messaged the admins` : room.name
   const isBroadcast = room.post_permission === RoomPostPermission.admins
   let subtitle = members.length === 1 ? '1 member' : `${members.length} members`
   if (isBroadcast) subtitle = `Only admins post · ${subtitle}`
+  if (typing.length > 0) {
+    subtitle = `${typing.map((typingId) => nameOf(typingId).split(' ')[0]).join(', ')} ${typing.length === 1 ? 'is' : 'are'} typing…`
+  }
+
+  const dismiss = (rejectionId: string) => {
+    dismissWriteRejection(db, rejectionId).catch((error: unknown) => {
+      console.error('[ROOM] Could not dismiss the refused message', error)
+    })
+  }
   const pinned = extras.pinned[pinIndex % Math.max(1, extras.pinned.length)]
 
   const handleReact = (messageId: string, emoji: string) => {
@@ -185,14 +232,18 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   }
 
   const notes = [
-    room.auto_delete_hours !== null && `Messages here delete themselves after ${room.auto_delete_hours} hours.`,
+    room.auto_delete_hours !== null && `Messages here delete themselves after ${durationOf(room.auto_delete_hours)}.`,
     room.delete_at &&
       `This room is deleted on ${new Date(room.delete_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`,
   ].filter(Boolean)
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.chatBackground }]}>
-      <RoomHeader name={name} subtitle={subtitle} onBack={onBack} />
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: theme.chatBackground }]}
+      // Android's window shrinks for the keyboard by itself
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <RoomHeader name={name} subtitle={subtitle} isTyping={typing.length > 0} onBack={onBack} />
       {pinned && (
         <Pressable
           testID='room-pinned-bar'
@@ -254,7 +305,56 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
               )}
             </View>
           }
-          ListFooterComponent={<View style={{ height: 12 }} />}
+          ListFooterComponent={
+            <View style={styles.footer}>
+              {notSent.map((message) => (
+                <View key={message.rejectionId} testID='room-not-sent' style={styles.notSent}>
+                  <View
+                    style={[styles.notSentBubble, { borderColor: theme.danger, backgroundColor: theme.background }]}
+                  >
+                    <Text style={{ color: theme.text }}>{message.text}</Text>
+                    <Text style={[styles.notSentReason, { color: theme.danger }]}>Not sent. {message.reason}</Text>
+                  </View>
+                  <View style={styles.notSentActions}>
+                    <Pressable
+                      accessibilityRole='button'
+                      hitSlop={8}
+                      onPress={() => void Clipboard.setStringAsync(message.text)}
+                    >
+                      <Text style={[styles.notSentAction, { color: theme.accent }]}>Copy</Text>
+                    </Pressable>
+                    {canPost && (
+                      <Pressable
+                        testID='room-not-sent-retry'
+                        accessibilityRole='button'
+                        hitSlop={8}
+                        onPress={() => {
+                          postMessage(db, { roomId, workspaceId: workspace.id, userId, content: message.text })
+                            .then(() => {
+                              dismiss(message.rejectionId)
+                            })
+                            .catch((error: unknown) => {
+                              console.error('[ROOM] Could not write the message again', error)
+                            })
+                        }}
+                      >
+                        <Text style={[styles.notSentAction, { color: theme.accent }]}>Try again</Text>
+                      </Pressable>
+                    )}
+                    <Pressable
+                      accessibilityRole='button'
+                      hitSlop={8}
+                      onPress={() => {
+                        dismiss(message.rejectionId)
+                      }}
+                    >
+                      <Text style={[styles.notSentAction, { color: theme.textMuted }]}>Delete</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </View>
+          }
           renderItem={({ item }) => {
             if (item.type === 'day') {
               return (
@@ -301,63 +401,62 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
             const isMine = authorId === userId
 
             return (
-              <MessageBubble
-                message={message}
-                isMine={isMine}
-                isFirstInRun={item.isFirstInRun}
-                isLastInRun={item.isLastInRun}
-                author={{
-                  name: nameOf(authorId),
-                  color: colorOfPerson(authorId),
-                  labels: parseJsonColumn<string[]>(member?.label_ids ?? null, []).flatMap(
-                    (labelId) => labelsById.get(labelId) ?? [],
-                  ),
+              <SwipeToQuote
+                enabled={canPost && !message.deleted_at}
+                onQuote={() => {
+                  setQuote({
+                    messageId: message.id,
+                    authorName: nameOf(authorId),
+                    authorColor: colorOfPerson(authorId),
+                    text: lineOf(message, nameOf),
+                  })
                 }}
-                repliedTo={
-                  repliedTo
-                    ? {
-                        authorName: nameOf(repliedTo.author_user_id),
-                        authorColor: colorOfPerson(repliedTo.author_user_id),
-                        text: repliedTo.deleted_at
-                          ? 'This message was deleted'
-                          : messagePreviewOf(
-                              {
-                                content: repliedTo.content,
-                                attachmentKind: null,
-                                attachmentCount: 0,
-                                attachmentName: null,
-                                attachmentDurationMs: null,
-                                pollQuestion: null,
-                                hasTask: false,
-                              },
-                              nameOf,
-                            ),
-                      }
-                    : null
-                }
-                forwardedFrom={forward ? (forward.original_author_name ?? 'someone') : null}
-                attachments={extras.attachmentsByMessage.get(message.id) ?? []}
-                pollQuestion={extras.pollsByMessage.get(message.id)?.question ?? null}
-                hasTask={extras.tasksByMessage.has(message.id)}
-                reactions={[...byEmoji.values()]}
-                threadReplies={(extras.threadCountsByRoot.get(message.id) ?? [])
-                  .filter((row) => row.thread_user_id === null)
-                  .reduce((sum, row) => sum + row.replies, 0)}
-                tick={isMine ? tickOf(message.seq, { userId, receipts }) : null}
-                isAuthorHidden={extras.hiddenUserIds.has(authorId)}
-                isHighlighted={highlightedId === message.id}
-                canReact={canReact}
-                nameOf={nameOf}
-                onPressQuote={() => {
-                  if (repliedTo) jumpTo(repliedTo.id)
-                }}
-                onReact={(emoji) => {
-                  handleReact(message.id, emoji)
-                }}
-                onShowReactions={() => {
-                  setReactionsOf(message.id)
-                }}
-              />
+              >
+                <MessageBubble
+                  message={message}
+                  isMine={isMine}
+                  isFirstInRun={item.isFirstInRun}
+                  isLastInRun={item.isLastInRun}
+                  author={{
+                    name: nameOf(authorId),
+                    color: colorOfPerson(authorId),
+                    labels: parseJsonColumn<string[]>(member?.label_ids ?? null, []).flatMap(
+                      (labelId) => labelsById.get(labelId) ?? [],
+                    ),
+                  }}
+                  repliedTo={
+                    repliedTo
+                      ? {
+                          authorName: nameOf(repliedTo.author_user_id),
+                          authorColor: colorOfPerson(repliedTo.author_user_id),
+                          text: lineOf(repliedTo, nameOf),
+                        }
+                      : null
+                  }
+                  forwardedFrom={forward ? (forward.original_author_name ?? 'someone') : null}
+                  attachments={extras.attachmentsByMessage.get(message.id) ?? []}
+                  pollQuestion={extras.pollsByMessage.get(message.id)?.question ?? null}
+                  hasTask={extras.tasksByMessage.has(message.id)}
+                  reactions={[...byEmoji.values()]}
+                  threadReplies={(extras.threadCountsByRoot.get(message.id) ?? [])
+                    .filter((row) => row.thread_user_id === null)
+                    .reduce((sum, row) => sum + row.replies, 0)}
+                  tick={isMine ? tickOf(message.seq, { userId, receipts }) : null}
+                  isAuthorHidden={extras.hiddenUserIds.has(authorId)}
+                  isHighlighted={highlightedId === message.id}
+                  canReact={canReact}
+                  nameOf={nameOf}
+                  onPressQuote={() => {
+                    if (repliedTo) jumpTo(repliedTo.id)
+                  }}
+                  onReact={(emoji) => {
+                    handleReact(message.id, emoji)
+                  }}
+                  onShowReactions={() => {
+                    setReactionsOf(message.id)
+                  }}
+                />
+              </SwipeToQuote>
             )
           }}
         />
@@ -382,7 +481,19 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
           </Pressable>
         </View>
       )}
-      <View style={{ height: insets.bottom }} />
+      <Composer
+        roomId={roomId}
+        workspaceId={workspace.id}
+        userId={userId}
+        members={members}
+        canPost={canPost}
+        canMentionAll={can(actor, 'message.mention_all', target)}
+        quote={quote}
+        onClearQuote={() => {
+          setQuote(null)
+        }}
+      />
+      <View style={{ height: insets.bottom, backgroundColor: theme.background }} />
       <ReactionsSheet
         reactions={reactionsOf ? (extras.reactionsByMessage.get(reactionsOf) ?? []) : []}
         nameOf={nameOf}
@@ -391,7 +502,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
           setReactionsOf(null)
         }}
       />
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
@@ -442,6 +553,19 @@ const styles = StyleSheet.create({
   unreadLine: { flex: 1, height: StyleSheet.hairlineWidth * 2 },
   unreadText: { fontSize: 12, fontWeight: '700' },
   event: { fontSize: 12, textAlign: 'center', marginVertical: 6 },
+  footer: { paddingBottom: 12 },
+  notSent: { alignItems: 'flex-end', paddingHorizontal: 10, marginTop: 8, gap: 4 },
+  notSentBubble: {
+    maxWidth: '80%',
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    gap: 4,
+  },
+  notSentReason: { fontSize: 12 },
+  notSentActions: { flexDirection: 'row', gap: 16, paddingHorizontal: 6 },
+  notSentAction: { fontSize: 14, fontWeight: '600' },
   chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
   chip: {
     flexDirection: 'row',

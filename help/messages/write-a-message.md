@@ -1,0 +1,52 @@
+---
+title: Write a message
+description: Send a message, mention someone, quote a message in your reply, and find a message you didn't finish.
+audience: [everyone]
+platforms: [ios, android]
+related: [messages/read-messages, rooms/find-a-room]
+---
+
+# Write a message
+
+1. Open a room.
+2. Tap **Message** at the bottom and write.
+3. Tap the arrow to send.
+
+![Writing a message](../images/write-message.png)
+
+Your message shows straight away with a clock, which turns into a tick once it's sent. If you're offline, it's sent when you're back.
+
+In some rooms only admins post, such as announcements to parents. There you'll see "Only admins can post here" instead.
+
+## Mention someone
+
+Type **@** and the start of their name, then tap them in the list. They get a notification, unless they muted the room.
+
+Admins can also mention **@all** to tell everyone in the room, or **@important** for something everyone must read: Jalwa reminds anyone who hasn't read it.
+
+## Quote a message in your reply
+
+Swipe the message to the right until it jumps. It shows above where you type. Write your reply and send. To stop quoting, tap ✕.
+
+## Formatting
+
+Put stars, underscores or tildes around words, as on WhatsApp:
+
+| Write        | Shows as   |
+| ------------ | ---------- |
+| `*bold*`     | **bold**   |
+| `_italic_`   | _italic_   |
+| `~strike~`   | ~~strike~~ |
+| `` `code` `` | `code`     |
+
+## A message you didn't finish
+
+If you leave a room halfway through writing, what you wrote stays there for next time, and the room says **Draft:** in red on your room list. It's kept on this phone only.
+
+## A message that wasn't sent
+
+If Jalwa couldn't send a message, for example because you were taken out of the room, it shows in red with **Not sent** and the reason. Tap **Copy** to keep the text, **Try again** to send it again, or **Delete** to clear it. Your room list says **Not sent** next to that room.
+
+## See who's typing
+
+When someone in the room is typing, their name shows under the room's name, and on your room list in place of the last message.

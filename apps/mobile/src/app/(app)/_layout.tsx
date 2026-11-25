@@ -3,6 +3,7 @@ import { Stack } from 'expo-router'
 import { useSession } from '../../auth/SessionContext.tsx'
 import StartGate from '../../start/StartGate.tsx'
 import DatabaseProvider from '../../sync/DatabaseProvider.tsx'
+import { TypingProvider } from '../../typing/TypingContext.tsx'
 import { WorkspaceProvider } from '../../workspace/WorkspaceContext.tsx'
 
 // Every signed-in screen reads the account's database on the phone, which this opens and keeps syncing
@@ -14,7 +15,9 @@ const SignedInLayout = () => {
     <DatabaseProvider>
       <StartGate userId={session.userId}>
         <WorkspaceProvider userId={session.userId}>
-          <Stack screenOptions={{ headerShown: false }} />
+          <TypingProvider token={session.token}>
+            <Stack screenOptions={{ headerShown: false }} />
+          </TypingProvider>
         </WorkspaceProvider>
       </StartGate>
     </DatabaseProvider>

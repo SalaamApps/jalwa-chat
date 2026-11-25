@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+
+import notSentOf from '../src/room/notSentOf.ts'
+
+const rejection = (extra: Partial<Parameters<typeof notSentOf>[0][number]>) => ({
+  id: 'r1',
+  table_name: 'message',
+  operation: 'PUT',
+  row_id: 'm1',
+  reason: 'Only admins can post in this room.',
+  content: JSON.stringify({ room_id: 'science', content: 'Hello' }),
+  ...extra,
+})
+
+describe('notSentOf', () => {
+  it("should give each refused new message's room, text and reason", () => {
+    expect(notSentOf([rejection({})])).toEqual([
+      { rejectionId: 'r1', messageId: 'm1', roomId: 'science', text: 'Hello', reason: 'Only admins can post in this room.' },
+    ])
+  })
+
+  it('should leave out other refused writes and ones it cannot read', () => {
+    expect(
+      notSentOf([
+        rejection({ table_name: 'message_reaction' }),
+        rejection({ operation: 'PATCH' }),
+        rejection({ content: null }),
+        rejection({ content: 'not json' }),
+      ]),
+    ).toEqual([])
+  })
+})

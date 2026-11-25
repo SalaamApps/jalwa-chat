@@ -7,14 +7,16 @@ appId: chat.jalwa.app
     env:
       EMAIL: member@jalwa.test
 - extendedWaitUntil:
-    visible: '7B Science'
+    visible:
+      id: room-7B Science
     timeout: 30000
 
 # A relaunch opens on the rooms already on the phone
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: '7B Science'
+    visible:
+      id: room-7B Science
     timeout: 10000
 
 # Signing out deletes Mo's database; Tara's rooms come from her own
@@ -27,5 +29,6 @@ appId: chat.jalwa.app
     env:
       EMAIL: teacher@jalwa.test
 - extendedWaitUntil:
-    visible: 'Football club'
+    visible:
+      id: room-Football club
     timeout: 30000

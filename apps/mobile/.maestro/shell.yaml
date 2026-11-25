@@ -28,12 +28,14 @@ appId: chat.jalwa.app
 - takeScreenshot: help/images/switch-workspace
 - tapOn: 'South, .*'
 - extendedWaitUntil:
-    visible: 'South staff'
+    visible:
+      id: room-South staff
     timeout: 10000
 - tapOn:
     id: tab-header-search
 - inputText: nothing like this
-- assertNotVisible: 'South staff'
+- assertNotVisible:
+    id: room-South staff
 - eraseText
 
 # Your avatar opens the account sheet, where you sign out

@@ -7,6 +7,7 @@ import usePreferences from '@jalwa/hooks/usePreferences'
 import useRoomGrouping from '@jalwa/hooks/useRoomGrouping'
 import useRoomList from '@jalwa/hooks/useRoomList'
 import useSupportInbox from '@jalwa/hooks/useSupportInbox'
+import useWriteRejections from '@jalwa/hooks/useWriteRejections'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { LegendList } from '@legendapp/list/react-native'
 import { memo, useCallback, useMemo, useState } from 'react'
@@ -16,7 +17,7 @@ import RoomActionsSheet from './RoomActionsSheet.tsx'
 import RoomBanners from './RoomBanners.tsx'
 import RoomFilters from './RoomFilters.tsx'
 import { isMutedAt } from './mutes.ts'
-import RoomRow from './RoomRow.tsx'
+import RoomRow, { previewTextOf } from './RoomRow.tsx'
 import roomListItemsOf, { hasUnread, type RoomFilter } from './roomListItemsOf.ts'
 import SupportRow from './SupportRow.tsx'
 import useRoomActions from './useRoomActions.ts'
@@ -27,7 +28,9 @@ import Icon from '../components/Icon.tsx'
 import { SwipeListProvider, useListScrollEnabled, useSwipeList } from '../components/SwipeListContext.tsx'
 import SwipeRow, { type SwipeAction } from '../components/SwipeRow.tsx'
 import { useOpenRoom, useSelectedRoomId } from '../shell/SplitView.tsx'
+import notSentOf from '../room/notSentOf.ts'
 import useTheme from '../theme/useTheme.ts'
+import { useTyping } from '../typing/TypingContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -45,80 +48,92 @@ type RowProps = {
   labelsById: Map<string, { id: string; name: string; color: string | null }>
   now: Date
   actions: ReturnType<typeof useRoomActions>
+  typing: string | null
+  isNotSent: boolean
   onShowActions: (room: RoomListRow) => void
 }
 
 // Memoised, so locking the scroll during a swipe, which re-renders the list, leaves the rows alone
-const SwipeableRoom = memo(({ room, userId, nameOf, labelsById, now, actions, onShowActions }: RowProps) => {
-  const theme = useTheme()
-  const openRoom = useOpenRoom()
-  const isSelected = useSelectedRoomId() === room.room_id
-  const isUnread = hasUnread(room)
-  const isMuted = isMutedAt(room, now)
-  const labels = parseJsonColumn<string[]>(room.label_ids, []).flatMap((labelId) => labelsById.get(labelId) ?? [])
+const SwipeableRoom = memo(
+  ({ room, userId, nameOf, labelsById, now, actions, typing, isNotSent, onShowActions }: RowProps) => {
+    const theme = useTheme()
+    const openRoom = useOpenRoom()
+    const isSelected = useSelectedRoomId() === room.room_id
+    const isUnread = hasUnread(room)
+    const isMuted = isMutedAt(room, now)
+    const labels = parseJsonColumn<string[]>(room.label_ids, []).flatMap((labelId) => labelsById.get(labelId) ?? [])
 
-  const leftActions: SwipeAction[] = [
-    {
-      key: 'read',
-      label: isUnread ? 'Read' : 'Unread',
-      icon: isUnread ? 'mail-open-outline' : 'mail-unread-outline',
-      color: theme.accent,
-      onPress: () => {
-        if (isUnread) actions.markRead(room)
-        else actions.markUnread(room)
+    const leftActions: SwipeAction[] = [
+      {
+        key: 'read',
+        label: isUnread ? 'Read' : 'Unread',
+        icon: isUnread ? 'mail-open-outline' : 'mail-unread-outline',
+        color: theme.accent,
+        onPress: () => {
+          if (isUnread) actions.markRead(room)
+          else actions.markUnread(room)
+        },
       },
-    },
-    {
-      key: 'pin',
-      label: room.pinned ? 'Unpin' : 'Pin',
-      icon: 'pin',
-      color: '#868e96',
-      onPress: () => {
-        actions.setPinned(room, !room.pinned)
+      {
+        key: 'pin',
+        label: room.pinned ? 'Unpin' : 'Pin',
+        icon: 'pin',
+        color: '#868e96',
+        onPress: () => {
+          actions.setPinned(room, !room.pinned)
+        },
       },
-    },
-  ]
-  const rightActions: SwipeAction[] = [
-    {
-      key: 'mute',
-      label: isMuted ? 'Unmute' : 'Mute',
-      icon: isMuted ? 'notifications' : 'notifications-off',
-      color: '#f08c00',
-      onPress: () => {
-        actions.muteUntil(room, isMuted ? null : new Date(Date.now() + SWIPE_MUTE_MS).toISOString())
+    ]
+    const rightActions: SwipeAction[] = [
+      {
+        key: 'mute',
+        label: isMuted ? 'Unmute' : 'Mute',
+        icon: isMuted ? 'notifications' : 'notifications-off',
+        color: '#f08c00',
+        onPress: () => {
+          actions.muteUntil(room, isMuted ? null : new Date(Date.now() + SWIPE_MUTE_MS).toISOString())
+        },
       },
-    },
-    {
-      key: 'hide',
-      label: room.hidden ? 'Show' : 'Hide',
-      icon: 'eye-off',
-      color: '#495057',
-      onPress: () => {
-        actions.setHidden(room, !room.hidden)
+      {
+        key: 'hide',
+        label: room.hidden ? 'Show' : 'Hide',
+        icon: 'eye-off',
+        color: '#495057',
+        onPress: () => {
+          actions.setHidden(room, !room.hidden)
+        },
       },
-    },
-  ]
+    ]
 
-  let unreadText = isUnread ? ', unread' : ''
-  if (room.unread > 0) unreadText = `, ${room.unread} unread${room.mentioned ? ', mentions you' : ''}`
-  return (
-    <SwipeRow
-      testID={`room-${room.name}`}
-      accessibilityLabel={`${room.name}${unreadText}${isMuted ? ', muted' : ''}`}
-      background={isSelected ? `${theme.accent}1f` : theme.background}
-      leftActions={leftActions}
-      rightActions={rightActions}
-      onPress={() => {
-        openRoom(room.room_id)
-      }}
-      onLongPress={() => {
-        onShowActions(room)
-      }}
-    >
-      <RoomRow room={room} userId={userId} nameOf={nameOf} labels={labels} now={now} />
-    </SwipeRow>
-  )
-})
+    let unreadText = isUnread ? ', unread' : ''
+    if (room.unread > 0) unreadText = `, ${room.unread} unread${room.mentioned ? ', mentions you' : ''}`
+    return (
+      <SwipeRow
+        testID={`room-${room.name}`}
+        accessibilityLabel={`${room.name}${unreadText}${isMuted ? ', muted' : ''}. ${previewTextOf({ room, userId, nameOf, typing, isNotSent })}`}
+        background={isSelected ? `${theme.accent}1f` : theme.background}
+        leftActions={leftActions}
+        rightActions={rightActions}
+        onPress={() => {
+          openRoom(room.room_id)
+        }}
+        onLongPress={() => {
+          onShowActions(room)
+        }}
+      >
+        <RoomRow
+          room={room}
+          userId={userId}
+          nameOf={nameOf}
+          labels={labels}
+          now={now}
+          typing={typing}
+          isNotSent={isNotSent}
+        />
+      </SwipeRow>
+    )
+  },
+)
 SwipeableRoom.displayName = 'SwipeableRoom'
 
 const RoomListContent = ({ search }: { search: string }) => {
@@ -131,6 +146,15 @@ const RoomListContent = ({ search }: { search: string }) => {
   const support = useAction()
   const actions = useRoomActions()
   const userId = session?.userId ?? ''
+  const { typingUserIds } = useTyping()
+  const { rejections } = useWriteRejections()
+  const notSentRoomIds = useMemo(() => new Set(notSentOf(rejections).map((message) => message.roomId)), [rejections])
+  const typingIn = (roomId: string) => {
+    const typing = typingUserIds(roomId).filter((typingId) => typingId !== userId)
+    if (typing.length === 0) return null
+    const names = typing.map((typingId) => nameOf(typingId).split(' ')[0]).join(', ')
+    return `${names} ${typing.length === 1 ? 'is' : 'are'} typing…`
+  }
 
   const rooms = useRoomList({ userId, workspaceId: workspace.id })
   const inbox = useSupportInbox({ userId, workspaceId: workspace.id })
@@ -193,6 +217,11 @@ const RoomListContent = ({ search }: { search: string }) => {
       : []),
   ]
 
+  const rowData = useMemo(
+    () => ({ now, nameOf, labelsById, typingUserIds, notSentRoomIds, actions }),
+    [now, nameOf, labelsById, typingUserIds, notSentRoomIds, actions],
+  )
+
   const handleToggleSection = (key: string) => {
     setCollapsed((current) => {
       const next = new Set(current)
@@ -254,6 +283,8 @@ const RoomListContent = ({ search }: { search: string }) => {
         keyExtractor={(item) => item.key}
         // Rows keep their own swipe state; a recycled row would show another room half open
         recycleItems={false}
+        // Rows are cached by their item, so what else they draw from must redraw them when it changes
+        extraData={rowData}
         estimatedItemSize={76}
         scrollEnabled={scrollEnabled}
         keyboardDismissMode='on-drag'
@@ -303,6 +334,8 @@ const RoomListContent = ({ search }: { search: string }) => {
               labelsById={labelsById}
               now={now}
               actions={actions}
+              typing={typingIn(item.room.room_id)}
+              isNotSent={notSentRoomIds.has(item.room.room_id)}
               onShowActions={setActionsFor}
             />
           )

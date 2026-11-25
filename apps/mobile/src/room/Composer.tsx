@@ -1,0 +1,265 @@
+import { toMessageContent } from '@jalwa/client/mentionText'
+import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
+import postMessage from '@jalwa/client/writes/postMessage'
+import saveDraft from '@jalwa/client/writes/saveDraft'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import useDraft from '@jalwa/hooks/useDraft'
+import { type ComponentRef, useEffect, useRef, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+
+import { insertMention, mentionQueryOf } from './mentionQuery.ts'
+import Avatar from '../components/Avatar.tsx'
+import Icon from '../components/Icon.tsx'
+import useTheme from '../theme/useTheme.ts'
+import { useTyping } from '../typing/TypingContext.tsx'
+
+export type Quote = { messageId: string; authorName: string; authorColor: string; text: string }
+
+type Props = {
+  roomId: string
+  workspaceId: string
+  userId: string
+  members: RoomMemberRow[]
+  // Whether the person may post here; in a broadcast room only admins do
+  canPost: boolean
+  // Whether @all and @important are offered, which only admins may use
+  canMentionAll: boolean
+  quote: Quote | null
+  onClearQuote: () => void
+}
+
+// Saving the draft waits for a pause in typing
+const DRAFT_SAVE_MS = 400
+const SUGGESTIONS_MAX = 6
+
+/**
+ * The bar at the bottom of a room: the message field and Send. Typing @ offers the room's people. The quoted message
+ * shows above the field. What is written is kept as a draft on the phone until sent.
+ */
+const Composer = (props: Props) => {
+  const { roomId, workspaceId, userId, members, quote, onClearQuote } = props
+  const theme = useTheme()
+  const db = useClientDatabase()
+  const draft = useDraft(roomId)
+  const { sendTyping } = useTyping()
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
+  const [text, setText] = useState('')
+  const [cursor, setCursor] = useState(0)
+  // Set only to move the cursor, as after inserting a mention; the field keeps it the rest of the time, or it jumps
+  const [movedCursor, setMovedCursor] = useState<number | null>(null)
+  const [hasLoadedDraft, setLoadedDraft] = useState(false)
+
+  // The draft fills the field once, when it is first read
+  if (!hasLoadedDraft && draft !== null) {
+    setLoadedDraft(true)
+    setText(draft)
+    setCursor(draft.length)
+  }
+
+  const moveCursor = (position: number) => {
+    setCursor(position)
+    setMovedCursor(position)
+  }
+
+  useEffect(() => {
+    if (quote) inputRef.current?.focus()
+  }, [quote])
+
+  useEffect(() => {
+    if (!hasLoadedDraft) return
+    const timer = setTimeout(() => {
+      saveDraft(db, { roomId, content: text }).catch((error: unknown) => {
+        console.warn('[COMPOSER] Could not keep the draft', error)
+      })
+    }, DRAFT_SAVE_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [db, roomId, text, hasLoadedDraft])
+
+  if (!props.canPost) {
+    return (
+      <View style={[styles.closed, { borderTopColor: theme.line, backgroundColor: theme.background }]}>
+        <Icon name='megaphone-outline' size={16} color={theme.textMuted} />
+        <Text style={[styles.closedText, { color: theme.textMuted }]}>Only admins can post here.</Text>
+      </View>
+    )
+  }
+
+  const query = mentionQueryOf(text, cursor)
+  const people = [
+    ...(props.canMentionAll
+      ? [
+          { key: 'all', name: 'all', label: '@all', detail: 'Everyone in the room' },
+          { key: 'important', name: 'important', label: '@important', detail: 'Everyone, with reminders' },
+        ]
+      : []),
+    ...members
+      .filter((member) => member.user_id !== userId && member.name)
+      .map((member) => ({
+        key: member.user_id,
+        name: member.name ?? '',
+        label: member.name ?? '',
+        detail: member.title,
+      })),
+  ]
+  const suggestions =
+    query === null
+      ? []
+      : people
+          .filter((person) =>
+            person.name
+              .toLowerCase()
+              .split(/\s+/)
+              .some((word) => word.startsWith(query.toLowerCase())),
+          )
+          .slice(0, SUGGESTIONS_MAX)
+
+  const handleChange = (next: string) => {
+    setText(next)
+    if (next.trim()) sendTyping(roomId)
+  }
+
+  const handleSend = () => {
+    const content = toMessageContent(
+      text.trim(),
+      members.map((member) => ({ user_id: member.user_id, name: member.name })),
+    )
+    if (!content) return
+    setText('')
+    setCursor(0)
+    onClearQuote()
+    postMessage(db, { roomId, workspaceId, userId, content, replyToMessageId: quote?.messageId ?? null })
+      .then(() => saveDraft(db, { roomId, content: '' }))
+      .catch((error: unknown) => {
+        // A failed write on the phone keeps the text, so nothing is lost
+        console.error('[COMPOSER] Could not write the message', error)
+        setText(text)
+      })
+  }
+
+  return (
+    <View style={[styles.bar, { borderTopColor: theme.line, backgroundColor: theme.background }]}>
+      {suggestions.length > 0 && (
+        <ScrollView style={styles.suggestions} keyboardShouldPersistTaps='always'>
+          {suggestions.map((person) => (
+            <Pressable
+              key={person.key}
+              testID={`mention-${person.label}`}
+              accessibilityRole='button'
+              style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: theme.pressed }]}
+              onPress={() => {
+                const inserted = insertMention(text, cursor, person.name)
+                setText(inserted.text)
+                moveCursor(inserted.cursor)
+              }}
+            >
+              <Avatar name={person.name} size={30} />
+              <Text style={[styles.suggestionName, { color: theme.text }]}>{person.label}</Text>
+              {person.detail && (
+                <Text style={[styles.suggestionDetail, { color: theme.textMuted }]} numberOfLines={1}>
+                  {person.detail}
+                </Text>
+              )}
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+      {quote && (
+        <View style={[styles.quote, { borderLeftColor: quote.authorColor, backgroundColor: theme.surface }]}>
+          <View style={styles.quoteText}>
+            <Text style={[styles.quoteName, { color: quote.authorColor }]}>{quote.authorName}</Text>
+            <Text style={{ color: theme.textMuted }} numberOfLines={1}>
+              {quote.text}
+            </Text>
+          </View>
+          <Pressable
+            testID='composer-quote-clear'
+            accessibilityRole='button'
+            accessibilityLabel='Stop quoting'
+            hitSlop={10}
+            onPress={onClearQuote}
+          >
+            <Icon name='close' size={18} color={theme.textMuted} />
+          </Pressable>
+        </View>
+      )}
+      <View style={styles.row}>
+        <TextInput
+          ref={inputRef}
+          testID='composer-input'
+          style={[styles.input, { color: theme.text, backgroundColor: theme.surface }]}
+          placeholder='Message'
+          placeholderTextColor={theme.textMuted}
+          multiline
+          value={text}
+          selection={movedCursor === null ? undefined : { start: movedCursor, end: movedCursor }}
+          onChangeText={handleChange}
+          onSelectionChange={({ nativeEvent }) => {
+            setCursor(nativeEvent.selection.end)
+            setMovedCursor(null)
+          }}
+        />
+        <Pressable
+          testID='composer-send'
+          accessibilityRole='button'
+          accessibilityLabel='Send'
+          disabled={!text.trim()}
+          style={[styles.send, { backgroundColor: text.trim() ? theme.accent : theme.surface }]}
+          onPress={handleSend}
+        >
+          <Icon name='arrow-up' size={20} color={text.trim() ? theme.onAccent : theme.textMuted} />
+        </Pressable>
+      </View>
+    </View>
+  )
+}
+
+export default Composer
+
+const styles = StyleSheet.create({
+  bar: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 10, paddingVertical: 8, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  input: {
+    flex: 1,
+    minHeight: 38,
+    maxHeight: 140,
+    borderRadius: 19,
+    paddingHorizontal: 14,
+    paddingTop: 9,
+    paddingBottom: 9,
+    fontSize: 16,
+  },
+  send: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  quote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderLeftWidth: 3,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  quoteText: { flex: 1, minWidth: 0 },
+  quoteName: { fontWeight: '600', fontSize: 13 },
+  suggestions: { maxHeight: 220 },
+  suggestion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  suggestionName: { fontSize: 15, fontWeight: '500' },
+  suggestionDetail: { fontSize: 13, flexShrink: 1 },
+  closed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    padding: 14,
+  },
+  closedText: { fontSize: 14 },
+})

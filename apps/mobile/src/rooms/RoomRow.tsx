@@ -19,6 +19,10 @@ type Props = {
   // The room's labels, in its order
   labels: ChipLabel[]
   now: Date
+  // "Priya is typing…" while someone types here, in place of the last message
+  typing: string | null
+  // A message the person wrote here was refused
+  isNotSent: boolean
 }
 
 const firstNameOf = (name: string) => name.split(/\s+/)[0] ?? name
@@ -47,7 +51,16 @@ const previewOf = ({ room, userId, nameOf }: Pick<Props, 'room' | 'userId' | 'na
  * A room as the list shows it, as in WhatsApp: its avatar, name and marks, when the last message came, who wrote it
  * and what it says, the room's labels, and what is unread.
  */
-const RoomRow = ({ room, userId, nameOf, labels, now }: Props) => {
+// The row's preview as one line, for screen readers, which hear the row as one label
+export const previewTextOf = (props: Pick<Props, 'room' | 'userId' | 'nameOf' | 'typing' | 'isNotSent'>) => {
+  if (props.typing) return props.typing
+  const notSent = props.isNotSent ? 'Not sent. ' : ''
+  if (props.room.draft) return `${notSent}Draft: ${props.room.draft}`
+  const preview = previewOf(props)
+  return `${notSent}${preview.sender ? `${preview.sender}: ` : ''}${preview.text}`
+}
+
+const RoomRow = ({ room, userId, nameOf, labels, now, typing, isNotSent }: Props) => {
   const theme = useTheme()
   const isMuted = isMutedAt(room, now)
   const isUnread = hasUnread(room)
@@ -75,10 +88,26 @@ const RoomRow = ({ room, userId, nameOf, labels, now }: Props) => {
         </View>
         <View style={styles.line}>
           <View style={styles.previewColumn}>
-            <Text style={[styles.preview, { color: theme.textMuted }]} numberOfLines={2}>
-              {preview.sender && <Text style={{ color: theme.text }}>{preview.sender}: </Text>}
-              {preview.text}
-            </Text>
+            {typing ? (
+              <Text style={[styles.preview, styles.typing, { color: theme.accent }]} numberOfLines={1}>
+                {typing}
+              </Text>
+            ) : (
+              <Text style={[styles.preview, { color: theme.textMuted }]} numberOfLines={2}>
+                {isNotSent && <Text style={{ color: theme.danger }}>Not sent · </Text>}
+                {room.draft ? (
+                  <>
+                    <Text style={{ color: theme.danger }}>Draft: </Text>
+                    {room.draft}
+                  </>
+                ) : (
+                  <>
+                    {preview.sender && <Text style={{ color: theme.text }}>{preview.sender}: </Text>}
+                    {preview.text}
+                  </>
+                )}
+              </Text>
+            )}
             {(labels.length > 0 || deletesOn) && (
               <View style={styles.labels}>
                 <LabelChips labels={labels} />
@@ -123,6 +152,7 @@ const styles = StyleSheet.create({
   time: { fontSize: 13 },
   previewColumn: { flex: 1, minWidth: 0, gap: 4 },
   preview: { fontSize: 14, lineHeight: 19 },
+  typing: { fontStyle: 'italic' },
   labels: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   deletes: { fontSize: 11 },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 2 },
