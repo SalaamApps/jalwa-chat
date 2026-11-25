@@ -109,6 +109,12 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   // The thread open over the room, if any
   const [thread, setThread] = useState<{ rootId: string; threadUserId: string | null } | null>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
+  // Opening a thread leaves quoting and editing in the room behind, as the thread's composer is its own
+  const openThread = useCallback((rootId: string) => {
+    setQuote(null)
+    setEditing(null)
+    setThread({ rootId, threadUserId: null })
+  }, [])
   const closeThread = useCallback(() => {
     setThread(null)
     setEditing(null)
@@ -330,7 +336,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
         thread || message.thread_id
           ? undefined
           : () => {
-              setThread({ rootId: message.id, threadUserId: null })
+              openThread(message.id)
             },
       onOpenActions: message.deleted_at
         ? undefined
@@ -347,11 +353,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
 
   const handleAction = (id: MessageActionId, message: MessageRow) => {
     setFocused(null)
-    if (id === 'thread') {
-      setQuote(null)
-      setEditing(null)
-      setThread({ rootId: message.id, threadUserId: null })
-    }
+    if (id === 'thread') openThread(message.id)
     if (id === 'quote') {
       setEditing(null)
       setQuote({
@@ -425,7 +427,8 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
       canDeleteAny: can(actor, 'message.delete_any', target),
       canDeleteOwn: can(actor, 'message.delete_own', { type: 'organisation', organisationId: room.organisation_id }),
       allowsForwarding: Boolean(room.allow_forwarding),
-      isInThread: Boolean(message.thread_id),
+      // In an open thread, its first message too, whose own thread_id is null
+      isInThread: Boolean(thread || message.thread_id),
       // The server refuses hiding someone who runs the room or workspace
       isAuthorAdmin: author?.role === RoomRole.admin || Boolean(author?.runs_workspace),
     })
@@ -436,7 +439,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
     const isMine = message.author_user_id === userId
     return (
       <MessageGestures
-        canQuote={canPost && !message.deleted_at && !message.thread_id}
+        canQuote={canPost && !message.deleted_at && !thread}
         onQuote={() => {
           handleAction('quote', message)
         }}

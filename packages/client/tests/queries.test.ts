@@ -130,6 +130,11 @@ describe('selectRoomList', () => {
     post('Science', ME, 'I answered', { thread_id: joined })
     post('Science', SAM, 'Thanks', { thread_id: joined })
     insert('read_cursor', { room_id: 'Science', thread_id: mine, read_seq: 2 })
+    // None of these count: a deleted reply, one from someone hidden, and one in a private task thread
+    post('Science', SAM, 'Deleted', { thread_id: mine, deleted_at: '2026-11-20T10:00:00.000Z' })
+    post('Science', 'gina', 'From someone hidden', { thread_id: mine })
+    insert('hidden_person', { hidden_user_id: 'gina' })
+    post('Science', SAM, 'Private', { thread_id: mine, thread_user_id: SAM })
 
     expect(all(selectRoomList(db, { userId: ME, workspaceId: WORKSPACE }))[0]?.new_thread_replies).toBe(2)
   })
