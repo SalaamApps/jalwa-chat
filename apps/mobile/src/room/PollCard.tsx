@@ -1,0 +1,124 @@
+import { isPollClosed, pickPollOption, type PollResults } from '@jalwa/client/pollResults'
+import castVote from '@jalwa/client/writes/castVote'
+import closePoll from '@jalwa/client/writes/closePoll'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+
+import { formatWhen } from '../components/dateTime.ts'
+import Icon from '../components/Icon.tsx'
+
+type Props = {
+  poll: PollResults
+  roomId: string
+  workspaceId: string
+  userId: string
+  // Its author or an admin, who may close it early
+  canClose: boolean
+  canVote: boolean
+  // The bubble's colours, as a card sits inside the bubble
+  textColor: string
+  mutedColor: string
+  accent: string
+}
+
+/**
+ * A poll's options in its message, under the question the bubble shows: each option with its votes as a bar, the person's own ticked. Tapping votes, tapping their
+ * choice again takes it back, and in a poll of one choice another moves it. A closed poll keeps its results.
+ */
+const PollCard = ({ poll, roomId, workspaceId, userId, canClose, canVote, textColor, mutedColor, accent }: Props) => {
+  const db = useClientDatabase()
+  const isClosed = isPollClosed(poll)
+  const total = poll.options.reduce((sum, option) => sum + option.votes, 0)
+  const isOpenToVote = canVote && !isClosed
+
+  let ending = poll.allows_multiple ? 'Pick any' : 'Pick one'
+  if (isClosed) ending = 'Closed'
+  else if (poll.closes_at) ending = `${ending}. Closes ${formatWhen(new Date(poll.closes_at), new Date())}`
+
+  return (
+    <View style={styles.card}>
+      {poll.options.map((option) => {
+        const isMine = poll.myOptionIds.includes(option.id)
+        const share = total > 0 ? option.votes / total : 0
+        return (
+          <Pressable
+            key={option.id}
+            testID={`poll-option-${option.text}`}
+            style={styles.option}
+            accessibilityRole={poll.allows_multiple ? 'checkbox' : 'radio'}
+            accessibilityState={{ checked: isMine, disabled: !isOpenToVote }}
+            accessibilityLabel={`${option.text}, ${option.votes === 1 ? '1 vote' : `${option.votes} votes`}`}
+            disabled={!isOpenToVote}
+            onPress={() => {
+              castVote(db, {
+                pollId: poll.id,
+                roomId,
+                workspaceId,
+                userId,
+                optionIds: pickPollOption(Boolean(poll.allows_multiple), poll.myOptionIds, option.id),
+              }).catch((error: unknown) => {
+                console.error('[POLL] Could not vote', error)
+              })
+            }}
+          >
+            <View style={styles.line}>
+              <Icon
+                name={isMine ? 'checkmark-circle' : 'ellipse-outline'}
+                size={18}
+                color={isMine ? accent : mutedColor}
+              />
+              <Text style={[styles.optionText, { color: textColor, fontWeight: isMine ? '700' : '400' }]}>
+                {option.text}
+              </Text>
+              <Text style={{ color: mutedColor }}>{option.votes}</Text>
+            </View>
+            <View style={[styles.track, { backgroundColor: `${mutedColor}33` }]}>
+              <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: accent }]} />
+            </View>
+          </Pressable>
+        )
+      })}
+      <View style={styles.footer}>
+        <Text style={[styles.hint, { color: mutedColor }]}>
+          {ending}. {total === 1 ? '1 vote' : `${total} votes`}
+        </Text>
+        {canClose && !isClosed && (
+          <Pressable
+            testID='poll-close'
+            accessibilityRole='button'
+            hitSlop={8}
+            onPress={() => {
+              Alert.alert('Close this poll?', 'Nobody can vote once it is closed. The results stay.', [
+                { text: 'Keep it open', style: 'cancel' },
+                {
+                  text: 'Close',
+                  onPress: () => {
+                    closePoll(db, poll.id).catch((error: unknown) => {
+                      console.error('[POLL] Could not close it', error)
+                    })
+                  },
+                },
+              ])
+            }}
+          >
+            <Text style={[styles.hint, styles.action, { color: accent }]}>Close poll</Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  )
+}
+
+export default PollCard
+
+const styles = StyleSheet.create({
+  card: { gap: 8, marginTop: 4, minWidth: 220 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  option: { gap: 4, paddingVertical: 2 },
+  optionText: { flex: 1, fontSize: 15 },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  hint: { fontSize: 12 },
+  action: { fontWeight: '600' },
+})

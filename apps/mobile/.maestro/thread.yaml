@@ -24,12 +24,8 @@ appId: chat.jalwa.app
 - scrollUntilVisible:
     element: '2 replies'
     direction: UP
+    centerElement: true
     timeout: 20000
-# A short drag down moves it clear of the pinned bar at the top
-- swipe:
-    start: 50%, 45%
-    end: 50%, 60%
-    duration: 400
 - tapOn: '2 replies'
 - extendedWaitUntil:
     visible: 'Thread'
@@ -56,6 +52,7 @@ appId: chat.jalwa.app
 - scrollUntilVisible:
     element: '.*It is all about.*'
     direction: DOWN
+    centerElement: true
     timeout: 20000
 - longPressOn: '.*It is all about.*'
 - waitForAnimationToEnd

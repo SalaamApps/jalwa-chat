@@ -1,0 +1,102 @@
+# A teacher sends a poll and a task from the attach menu, and approves work handed in
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: teacher@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-7B Science
+- extendedWaitUntil:
+    visible:
+      id: composer-attach
+    timeout: 10000
+
+# A poll
+- tapOn:
+    id: composer-attach
+- tapOn:
+    id: attach-poll
+- extendedWaitUntil:
+    visible:
+      id: poll-question
+    timeout: 5000
+- tapOn:
+    id: poll-question
+- inputText: 'Bring a packed lunch?'
+- tapOn:
+    id: poll-answer-1
+- inputText: 'Yes'
+- tapOn:
+    id: poll-answer-2
+- inputText: 'No'
+- hideKeyboard
+- tapOn:
+    id: poll-send
+- extendedWaitUntil:
+    visible: '.*Poll: Bring a packed lunch.*'
+    timeout: 10000
+
+# A task that Ali and Maya hand something in for
+- waitForAnimationToEnd
+- tapOn:
+    id: composer-attach
+- tapOn:
+    id: attach-task
+- extendedWaitUntil:
+    visible:
+      id: task-text
+    timeout: 5000
+- tapOn:
+    id: task-text
+- inputText: 'Photograph your rock sample'
+- hideKeyboard
+- tapOn:
+    id: task-hand-in
+- tapOn:
+    id: task-everyone
+- tapOn:
+    id: task-person-Ali Khan
+- tapOn:
+    id: task-person-Maya Khan
+- takeScreenshot: help/images/new-task
+- scrollUntilVisible:
+    element:
+      id: task-send
+    direction: DOWN
+    centerElement: true
+    visibilityPercentage: 50
+- tapOn:
+    id: task-send
+- extendedWaitUntil:
+    visible: '.*Photograph your rock sample.*'
+    timeout: 10000
+- assertVisible: '0 of 2 handed in'
+
+# Sam was sent back on the volcano diagram; Tara approves it from the progress
+- scrollUntilVisible:
+    element: '.*of 4 handed in'
+    direction: UP
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 20000
+- tapOn: '.*of 4 handed in'
+- extendedWaitUntil:
+    visible:
+      id: task-approve-Sam Patel
+    timeout: 5000
+- takeScreenshot: help/images/task-progress
+- tapOn:
+    id: task-approve-Sam Patel
+- extendedWaitUntil:
+    notVisible:
+      id: task-approve-Sam Patel
+    timeout: 5000

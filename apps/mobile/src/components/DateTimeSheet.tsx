@@ -211,6 +211,14 @@ const Suggestions = ({ value, onChange }: PickerProps) => {
   )
 }
 
+/** The chips above the day, hour and minute wheels, for a form that holds its own time, such as a task's due date. */
+export const DateTimePicker = ({ value, onChange }: PickerProps) => (
+  <View style={styles.picker}>
+    <Suggestions value={value} onChange={onChange} />
+    <Wheels value={value} onChange={onChange} />
+  </View>
+)
+
 type ChooserProps = {
   title: string
   // The button reads "<verb> today at 17:00"
@@ -241,10 +249,7 @@ const DateTimeChooser = ({ title, verb, initial, onPick, footer }: ChooserProps)
   return (
     <View style={styles.chooser}>
       <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
-      <View style={styles.picker}>
-        <Suggestions value={time} onChange={setTime} />
-        <Wheels value={time} onChange={setTime} />
-      </View>
+      <DateTimePicker value={time} onChange={setTime} />
       <Pressable
         testID='when-pick'
         style={[styles.primary, { backgroundColor: hasPassed ? theme.surface : theme.accent }]}

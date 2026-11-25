@@ -3,7 +3,7 @@ import { toEditableText } from '@jalwa/client/mentionText'
 import { formattedPiecesOf, stripFormatting } from '@jalwa/shared/formatting'
 import { MENTION_IMPORTANT } from '@jalwa/shared/mentions'
 import { AttachmentKind } from '@jalwa/shared/messages'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import MessageText from './MessageText.tsx'
@@ -42,6 +42,8 @@ export type BubbleProps = {
   onOpenActions?: () => void
   // Opens the thread from its reply count; none inside a thread
   onOpenThread?: () => void
+  // The poll or task the message carries, drawn under its text
+  card?: ReactNode
 }
 
 // The importance colour, so readers see a reminder follows an @important message
@@ -92,6 +94,8 @@ const MessageBubble = (props: BubbleProps) => {
   const isImportant = !isDeleted && message.content.includes(MENTION_IMPORTANT)
   // The first link, which screen readers open from the bubble's actions, as its text is one element with the rest
   const link = isDeleted ? undefined : formattedPiecesOf(message.content).find((piece) => piece.link)?.text
+  let kindText = props.hasTask ? ', Task' : ''
+  if (props.pollQuestion !== null) kindText = `, Poll: ${props.pollQuestion}`
   const time = timeOf(message).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
   if (props.isAuthorHidden && !isRevealed) {
@@ -155,15 +159,12 @@ const MessageBubble = (props: BubbleProps) => {
         )
       })}
       {props.pollQuestion !== null && (
-        <View style={styles.attachment}>
-          <Icon name='stats-chart' size={20} color={isMine ? textColor : theme.accent} />
-          <Text style={[styles.attachmentText, { color: textColor }]}>Poll: {props.pollQuestion}</Text>
-        </View>
-      )}
-      {props.hasTask && (
-        <View style={styles.attachment}>
-          <Icon name='checkbox-outline' size={20} color={isMine ? textColor : theme.accent} />
-          <Text style={[styles.attachmentText, { color: textColor }]}>Task</Text>
+        <View style={styles.poll}>
+          <View style={styles.attachment}>
+            <Icon name='stats-chart' size={16} color={isMine ? textColor : theme.accent} />
+            <Text style={[styles.pollKind, { color: isMine ? textColor : theme.accent }]}>Poll</Text>
+          </View>
+          <Text style={[styles.pollQuestion, { color: textColor }]}>{props.pollQuestion}</Text>
         </View>
       )}
       {message.content !== '' && (
@@ -187,27 +188,6 @@ const MessageBubble = (props: BubbleProps) => {
       <View style={[styles.column, isMine ? styles.end : styles.start]}>
         <View
           testID={`message-${message.id}`}
-          // One element for screen readers, read as who wrote what and when, with its menu and quote as actions
-          accessible
-          accessibilityLabel={`${isMine ? 'You' : author.name}: ${
-            isDeleted ? 'This message was deleted' : stripFormatting(toEditableText(message.content, props.nameOf))
-          }${attachments.length > 0 ? `, ${attachments.map((attachment) => attachmentLine(attachment).text).join(', ')}` : ''}${
-            props.pollQuestion !== null ? `, Poll: ${props.pollQuestion}` : ''
-          }, ${time}${props.tick ? `, ${TICK_WORDS[props.tick]}` : ''}`}
-          accessibilityActions={[
-            ...(props.onOpenActions ? [{ name: 'longpress', label: 'More' }] : []),
-            ...(repliedTo ? [{ name: 'quoted', label: `Go to ${repliedTo.authorName}'s message` }] : []),
-            ...(link ? [{ name: 'link', label: 'Open the link' }] : []),
-          ]}
-          onAccessibilityAction={({ nativeEvent }) => {
-            if (nativeEvent.actionName === 'longpress') props.onOpenActions?.()
-            if (nativeEvent.actionName === 'quoted') props.onPressQuote()
-            if (nativeEvent.actionName === 'link' && link) {
-              Linking.openURL(link).catch((error: unknown) => {
-                console.warn('[ROOM] Could not open the link', error)
-              })
-            }
-          }}
           style={[
             styles.bubble,
             { backgroundColor: isMine ? theme.accent : theme.bubbleIn },
@@ -218,16 +198,41 @@ const MessageBubble = (props: BubbleProps) => {
             props.isHighlighted && { borderWidth: 2, borderColor: theme.text },
           ]}
         >
-          {!isMine && isFirstInRun && (
-            <View style={styles.author}>
-              <Text style={[styles.authorName, { color: author.color }]} numberOfLines={1}>
-                {author.name}
-              </Text>
-              <LabelChips labels={author.labels} />
-            </View>
-          )}
-          {content}
-          <View style={styles.meta}>
+          <View
+            // One element for screen readers, read as who wrote what and when, with its menu and quote as actions
+            accessible
+            accessibilityLabel={`${isMine ? 'You' : author.name}: ${
+              isDeleted ? 'This message was deleted' : stripFormatting(toEditableText(message.content, props.nameOf))
+            }${attachments.length > 0 ? `, ${attachments.map((attachment) => attachmentLine(attachment).text).join(', ')}` : ''}${kindText}, ${time}${props.tick ? `, ${TICK_WORDS[props.tick]}` : ''}`}
+            accessibilityActions={[
+              ...(props.onOpenActions ? [{ name: 'longpress', label: 'More' }] : []),
+              ...(repliedTo ? [{ name: 'quoted', label: `Go to ${repliedTo.authorName}'s message` }] : []),
+              ...(link ? [{ name: 'link', label: 'Open the link' }] : []),
+            ]}
+            onAccessibilityAction={({ nativeEvent }) => {
+              if (nativeEvent.actionName === 'longpress') props.onOpenActions?.()
+              if (nativeEvent.actionName === 'quoted') props.onPressQuote()
+              if (nativeEvent.actionName === 'link' && link) {
+                Linking.openURL(link).catch((error: unknown) => {
+                  console.warn('[ROOM] Could not open the link', error)
+                })
+              }
+            }}
+          >
+            {!isMine && isFirstInRun && (
+              <View style={styles.author}>
+                <Text style={[styles.authorName, { color: author.color }]} numberOfLines={1}>
+                  {author.name}
+                </Text>
+                <LabelChips labels={author.labels} />
+              </View>
+            )}
+            {content}
+          </View>
+          {/* Its own elements, so screen readers reach its options and buttons */}
+          {props.card}
+          {/* The time and ticks are read in the message's label */}
+          <View style={styles.meta} accessibilityElementsHidden importantForAccessibility='no-hide-descendants'>
             {Boolean(message.edited_at) && !isDeleted && (
               <Text style={[styles.metaText, { color: mutedColor }]}>edited</Text>
             )}
@@ -310,6 +315,9 @@ const styles = StyleSheet.create({
   quote: { borderLeftWidth: 3, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
   quoteName: { fontWeight: '600', fontSize: 13 },
   attachment: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  poll: { gap: 4 },
+  pollKind: { fontWeight: '700' },
+  pollQuestion: { fontSize: 16, fontWeight: '600' },
   attachmentText: { fontSize: 15, fontWeight: '500', flexShrink: 1 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginTop: 2 },
   metaText: { fontSize: 11 },

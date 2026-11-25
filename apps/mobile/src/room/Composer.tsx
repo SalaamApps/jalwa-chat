@@ -41,6 +41,8 @@ type Props = {
   onDoneEditing: () => void
   // Writing in a thread: its first message, and whose private task thread it is, if one
   thread?: { rootId: string; userId: string | null }
+  // Opens the attach sheet, for a poll or a task; none where they can't be sent, such as in a thread
+  onAttach?: () => void
 }
 
 // Saving the draft waits for a pause in typing
@@ -339,6 +341,18 @@ const Composer = (props: Props) => {
         </View>
       )}
       <View style={styles.row}>
+        {props.onAttach && !editing && (
+          <Pressable
+            testID='composer-attach'
+            accessibilityRole='button'
+            accessibilityLabel='Attach a poll or a task'
+            hitSlop={6}
+            style={styles.attach}
+            onPress={props.onAttach}
+          >
+            <Icon name='add-circle-outline' size={28} color={theme.accent} />
+          </Pressable>
+        )}
         <TextInput
           ref={inputRef}
           testID='composer-input'
@@ -425,6 +439,7 @@ const styles = StyleSheet.create({
     paddingBottom: 9,
     fontSize: 16,
   },
+  attach: { height: 38, justifyContent: 'center' },
   send: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   quote: {
     flexDirection: 'row',

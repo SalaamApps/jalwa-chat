@@ -20,6 +20,8 @@ type Props = {
   renderMessage: (message: MessageRow, isFirstInRun: boolean, isLastInRun: boolean) => ReactNode
   // Redraws the rows when what they draw from changes, as the room's list does
   rowData: unknown
+  // Above the composer, such as a private task thread's Hand in
+  banner?: ReactNode
   composer: ReactNode
   onBack: () => void
 }
@@ -88,6 +90,7 @@ const ThreadView = (props: Props) => {
         />
       )}
       {isLoading && <View style={styles.list} />}
+      {props.banner}
       {props.composer}
     </View>
   )

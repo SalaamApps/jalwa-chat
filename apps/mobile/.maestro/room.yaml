@@ -38,12 +38,8 @@ appId: chat.jalwa.app
 - scrollUntilVisible:
     element: '👍 1'
     direction: UP
+    centerElement: true
     timeout: 20000
-# A short drag down moves it clear of the pinned bar at the top
-- swipe:
-    start: 50%, 45%
-    end: 50%, 60%
-    duration: 400
 - tapOn: '👍 1'
 - extendedWaitUntil:
     visible: '👍 2, yours'

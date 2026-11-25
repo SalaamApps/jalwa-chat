@@ -40,6 +40,7 @@ import messageActionsOf, { type MessageActionId } from './messageActionsOf.ts'
 import MessageBubble, { type BubbleProps } from './MessageBubble.tsx'
 import MessageGestures, { type BubbleRect } from './MessageGestures.tsx'
 import MessageInfoSheet from './MessageInfoSheet.tsx'
+import PollCard from './PollCard.tsx'
 import notSentOf, { editsNotSavedOf } from './notSentOf.ts'
 import ReactionsSheet from './ReactionsSheet.tsx'
 import ReportSheet from './ReportSheet.tsx'
@@ -51,7 +52,12 @@ import { useSession } from '../auth/SessionContext.tsx'
 import colorOfPerson from '../components/colorOfPerson.ts'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
-import { afterSheetCloses } from '../components/Sheet.tsx'
+import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
+import SheetAction from '../components/SheetAction.tsx'
+import { PollSheet, TaskSheet } from '../tasks/ComposeSheets.tsx'
+import TaskCard from '../tasks/TaskCard.tsx'
+import TaskProgressSheet from '../tasks/TaskProgressSheet.tsx'
+import TaskThreadBar from '../tasks/TaskThreadBar.tsx'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useTypingUserIds } from '../typing/TypingContext.tsx'
@@ -110,11 +116,15 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   const [thread, setThread] = useState<{ rootId: string; threadUserId: string | null } | null>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
   // Opening a thread leaves quoting and editing in the room behind, as the thread's composer is its own
-  const openThread = useCallback((rootId: string) => {
+  // A task's private thread is one person's: threadUserId says whose
+  const openThread = useCallback((rootId: string, threadUserId: string | null = null) => {
     setQuote(null)
     setEditing(null)
-    setThread({ rootId, threadUserId: null })
+    setThread({ rootId, threadUserId })
   }, [])
+  // The message whose task's progress is open
+  const [progressOf, setProgressOf] = useState<string | null>(null)
+  const [attaching, setAttaching] = useState<'menu' | 'poll' | 'task' | null>(null)
   const closeThread = useCallback(() => {
     setThread(null)
     setEditing(null)
@@ -177,6 +187,18 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   // Opens at the "New messages" line, or at the newest message. The list reads it only when it first draws
   const unreadIndex = timeline.findIndex((item) => item.type === 'unread')
   const initialIndex = unreadIndex >= 0 ? unreadIndex : Math.max(0, timeline.length - 1)
+  // Until the reader scrolls, the room keeps to where it opens as messages arrive and rows find their heights, which
+  // the list only estimates at first, such as right after signing in, while messages are still syncing
+  const hasScrolled = useRef(false)
+  useEffect(() => {
+    if (hasScrolled.current || isLoading) return
+    const frame = requestAnimationFrame(() => {
+      void listRef.current?.scrollToIndex({ index: initialIndex, animated: false, viewPosition: unreadIndex >= 0 ? 0 : 1 })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+    }
+  }, [initialIndex, unreadIndex, isLoading])
 
   useEffect(() => {
     if (!highlightedId) return
@@ -211,6 +233,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   }, [jumpingTo, timeline, messages.length, hasOlder, loadOlder])
 
   const jumpTo = (messageId: string) => {
+    hasScrolled.current = true
     lengthAtLoad.current = null
     setJumpingTo(messageId)
   }
@@ -272,6 +295,49 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
     }).catch((error: unknown) => {
       console.error('[ROOM] Could not react', error)
     })
+  }
+
+  // A poll or task drawn in the bubble's colours: the accent's own on the person's messages
+  const cardOf = (message: MessageRow, isMine: boolean) => {
+    if (message.deleted_at) return undefined
+    const colours = {
+      textColor: isMine ? theme.onAccent : theme.text,
+      mutedColor: isMine ? `${theme.onAccent}b3` : theme.textMuted,
+      accent: isMine ? theme.onAccent : theme.accent,
+    }
+    const poll = extras.pollsByMessage.get(message.id)
+    if (poll) {
+      return (
+        <PollCard
+          poll={poll}
+          roomId={roomId}
+          workspaceId={workspace.id}
+          userId={userId}
+          canVote={canPost}
+          canClose={message.author_user_id === userId || can(actor, 'poll.close_any', target)}
+          {...colours}
+        />
+      )
+    }
+    const todo = extras.tasksByMessage.get(message.id)
+    if (!todo) return undefined
+    return (
+      <TaskCard
+        todo={todo}
+        extras={extras}
+        userId={userId}
+        nameOf={nameOf}
+        canReview={todo.sender_user_id === userId || can(actor, 'todo.review_any', target)}
+        onOpenThread={(personId) => {
+          openThread(message.id, personId)
+        }}
+        onShowProgress={() => {
+          setProgressOf(message.id)
+        }}
+        fillTextColor={isMine ? theme.accent : theme.onAccent}
+        {...colours}
+      />
+    )
   }
 
   const bubblePropsOf = (message: MessageRow, isFirstInRun: boolean, isLastInRun: boolean): BubbleProps => {
@@ -338,6 +404,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
           : () => {
               openThread(message.id)
             },
+      card: cardOf(message, isMine),
       onOpenActions: message.deleted_at
         ? undefined
         : () => {
@@ -508,6 +575,22 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
               thread={{ rootId: thread.rootId, userId: thread.threadUserId }}
             />
           }
+          banner={(() => {
+            const todo = thread.threadUserId ? extras.tasksByMessage.get(thread.rootId) : undefined
+            return (
+              todo &&
+              thread.threadUserId && (
+                <TaskThreadBar
+                  todo={todo}
+                  personId={thread.threadUserId}
+                  extras={extras}
+                  userId={userId}
+                  canReview={todo.sender_user_id === userId || can(actor, 'todo.review_any', target)}
+                  nameOf={nameOf}
+                />
+              )
+            )
+          })()}
         />
       ) : (
         <>
@@ -556,6 +639,9 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
               keyExtractor={(item) => item.key}
               estimatedItemSize={64}
               initialScrollIndex={initialIndex}
+              onScrollBeginDrag={() => {
+                hasScrolled.current = true
+              }}
               alignItemsAtEnd
               maintainScrollAtEnd
               maintainVisibleContentPosition
@@ -729,6 +815,13 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
             onDoneEditing={() => {
               setEditing(null)
             }}
+            onAttach={
+              canPost
+                ? () => {
+                    setAttaching('menu')
+                  }
+                : undefined
+            }
           />
         </>
       )}
@@ -751,6 +844,64 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
           }}
         />
       )}
+      <TaskProgressSheet
+        todo={progressOf ? (extras.tasksByMessage.get(progressOf) ?? null) : null}
+        extras={extras}
+        userId={userId}
+        nameOf={nameOf}
+        onOpenThread={(personId) => {
+          if (progressOf) openThread(progressOf, personId)
+        }}
+        onClose={() => {
+          setProgressOf(null)
+        }}
+      />
+      <Sheet
+        visible={attaching === 'menu'}
+        onClose={() => {
+          setAttaching(null)
+        }}
+      >
+        <SheetAction
+          testID='attach-poll'
+          icon='stats-chart'
+          label='Poll'
+          onPress={() => {
+            setAttaching(null)
+            afterSheetCloses(() => {
+              setAttaching('poll')
+            })
+          }}
+        />
+        {can(actor, 'todo.create', target) && (
+          <SheetAction
+            testID='attach-task'
+            icon='checkbox-outline'
+            label='Task'
+            onPress={() => {
+              setAttaching(null)
+              afterSheetCloses(() => {
+                setAttaching('task')
+              })
+            }}
+          />
+        )}
+      </Sheet>
+      <PollSheet
+        room={{ roomId, workspaceId: workspace.id, userId }}
+        visible={attaching === 'poll'}
+        onClose={() => {
+          setAttaching(null)
+        }}
+      />
+      <TaskSheet
+        room={{ roomId, workspaceId: workspace.id, userId }}
+        members={members}
+        visible={attaching === 'task'}
+        onClose={() => {
+          setAttaching(null)
+        }}
+      />
       <ForwardSheet
         messageId={sheet?.kind === 'forward' ? sheet.message.id : null}
         workspaceId={workspace.id}

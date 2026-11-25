@@ -1,13 +1,29 @@
 #!/bin/sh
-# Runs Maestro flows (all of .maestro, or the ones named), then copies the screenshots they took for help articles
-# into help/images. Set MAESTRO_DEVICE to pick a simulator or emulator when more than one is running.
+# Runs Maestro flows (all of .maestro, or the ones named) one at a time, reseeding the backend before each, so every
+# flow starts from the same people and messages whatever ran before it. Then copies the screenshots they took for help
+# articles into help/images. Set MAESTRO_DEVICE to pick a simulator or emulator when more than one is running.
 cd "$(dirname "$0")/.." || exit 1
 output=$(mktemp -d)
+flows=${*:-$(ls .maestro/*.yaml)}
+failed=''
 
-maestro ${MAESTRO_DEVICE:+--device "$MAESTRO_DEVICE"} test --test-output-dir "$output" "${@:-.maestro}"
-status=$?
+for flow in $flows; do
+  npm run seed --silent -w @jalwa/backend > /dev/null || { echo "Seeding failed"; exit 1; }
+  if maestro ${MAESTRO_DEVICE:+--device "$MAESTRO_DEVICE"} test --test-output-dir "$output/$(basename "$flow" .yaml)" "$flow"; then
+    echo "[Passed] $flow"
+  else
+    echo "[Failed] $flow"
+    failed="$failed $flow"
+  fi
+done
 
 find "$output" -path '*/takeScreenshot/help/images/*.png' -exec cp {} ../../help/images/ \;
 # A failed run keeps Maestro's screenshots and view hierarchy, to see what was on screen
-if [ $status -eq 0 ]; then rm -rf "$output"; else echo "Debug output: $output"; fi
-exit $status
+if [ -z "$failed" ]; then
+  rm -rf "$output"
+  echo 'Every flow passed'
+else
+  echo "Failed:$failed"
+  echo "Debug output: $output"
+  exit 1
+fi

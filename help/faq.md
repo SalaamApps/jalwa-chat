@@ -117,3 +117,11 @@ Yes, as long as your phone was online at some point after you scheduled it. Jalw
 ## Where did the replies to a message go?
 
 They're in its thread. Tap **2 replies** (or however many) under the message. See [Reply in a thread](messages/reply-in-a-thread.md).
+
+## Why can't I tap Hand in?
+
+Send your work in your task thread first, then tap **Hand in**. See [Answer a task or hand in work](tasks-and-reminders/answer-a-task.md).
+
+## Who can see what I hand in?
+
+Only you, the teacher who set the task, and your school's admins. If a parent's account is linked to yours, they can see it too.
