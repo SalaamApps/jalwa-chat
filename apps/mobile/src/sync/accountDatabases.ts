@@ -37,6 +37,13 @@ const deleteFiles = (userId: string) => {
   }
 }
 
+/** How much room the account's database takes on the phone, in bytes, with the files SQLite keeps beside it. */
+export const databaseSizeOf = (userId: string) =>
+  FILE_SUFFIXES.reduce((total, suffix) => {
+    const file = new File(databaseDirectory(), `${fileNameOf(userId)}${suffix}`)
+    return total + (file.exists ? file.size : 0)
+  }, 0)
+
 const create = (userId: string, encryptionKey: string) =>
   new PowerSyncDatabase({ schema, database: { dbFilename: fileNameOf(userId), sqliteOptions: { encryptionKey } } })
 

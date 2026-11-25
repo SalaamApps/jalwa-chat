@@ -12,6 +12,7 @@ import findPendingInvites from '../../domains/members/findPendingInvites.ts'
 import setUserPreference from '../../domains/preferences/setUserPreference.ts'
 import parseJson from '../parseJson.ts'
 import requireActor from '../requireActor.ts'
+import ManagedAccountError from '../../errors/ManagedAccountError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import { SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
@@ -107,6 +108,14 @@ me.put('/profile', async (c) => {
 
 me.post('/email/code', async (c) => {
   const { email } = await parseJson(c, EmailSchema)
+  // A managed account signs in with its slip, not an email, so nothing is sent for one, as changing it is refused
+  const user = await c.var.db
+    .selectFrom('app.user')
+    .select('email')
+    .where('id', '=', c.var.session.userId)
+    .executeTakeFirst()
+  if (!user?.email)
+    throw new ManagedAccountError('Your organisation manages this account, so it has no email to change.')
   await consumeRateLimit(c.var.db, `change_email:user:${c.var.session.userId}`, SIGN_IN_CODE_REQUESTS_PER_EMAIL)
 
   await requestSignInCode(c.var.db, c.var.mailer, {

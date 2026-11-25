@@ -1,0 +1,44 @@
+---
+title: Change your settings and profile
+description: Change your name and email, how Jalwa tells you about messages, your quick reactions, hidden people, storage, and your account.
+audience: [everyone]
+platforms: [ios, android]
+related: [rooms/pin-mute-and-hide-rooms, rooms/room-details]
+---
+
+# Change your settings and profile
+
+Tap your picture at the top right of any tab, then **Settings**.
+
+![Settings](../images/settings.png)
+
+## Your profile and email
+
+Tap **Profile and email** to change your name, the name you go by, and your title, then tap **Save**. If your school manages your account, it sets these for you.
+
+To change the email you sign in with, type the new one and tap **Send a code**, then type the code from that email and tap **Change email**.
+
+## Notifications
+
+- **Notify me about:** every message, only mentions, or nothing, for rooms where you haven't chosen otherwise.
+- **Quiet from** and **Until:** times when Jalwa holds back notifications, except reminders you set.
+- **Email of unread messages:** a daily email of what you haven't read.
+- **Muted rooms:** tap a room to unmute it.
+
+These follow you to your other phones and computers.
+
+## Messages
+
+- **Quick reactions:** the reactions that show first when you hold a message. Tap one to move it up or remove it, or **Add a reaction**.
+- **Group rooms by:** how your room list is grouped, such as by year group.
+- **Hidden people:** tap someone to show their messages again.
+- **Changes not saved:** anything you changed that couldn't be saved, with why.
+
+## Storage
+
+**Storage** shows how much room Jalwa takes on your phone. **Clear downloads** frees up the photos and files you've opened; they download again when you open them. Turn on **Download photos and videos on Wi-Fi only** to save mobile data: photos show blurred until you open them.
+
+## Your account
+
+- **Sign out on other devices** keeps this phone signed in and signs you out everywhere else.
+- **Delete your account** can't be undone. Your messages stay in your rooms. If your school manages your account, ask them instead.

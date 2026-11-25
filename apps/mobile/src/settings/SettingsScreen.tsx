@@ -1,0 +1,323 @@
+import useIsManagedAccount from '@jalwa/hooks/useIsManagedAccount'
+import useLabels from '@jalwa/hooks/useLabels'
+import usePreferences from '@jalwa/hooks/usePreferences'
+import useUserProfile from '@jalwa/hooks/useUserProfile'
+import useWriteRejections from '@jalwa/hooks/useWriteRejections'
+import { LabelAppliesTo } from '@jalwa/shared/labels'
+import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
+import Constants from 'expo-constants'
+import { useRouter } from 'expo-router'
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native'
+
+import usePreferenceChange from './usePreferenceChange.ts'
+import { API_URL } from '../api/request.ts'
+import { useSession } from '../auth/SessionContext.tsx'
+import Avatar from '../components/Avatar.tsx'
+import ScreenBar from '../components/ScreenBar.tsx'
+import SettingsView, { type SettingSection } from '../components/SettingsView.tsx'
+import useSignOut from '../sync/useSignOut.ts'
+import useTheme from '../theme/useTheme.ts'
+import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
+
+// Hours from 00:00 to 23:00, for quiet hours, as the backend takes them
+const HOURS = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, '0')}:00`)
+// The hours, with a time set elsewhere, such as 22:30 on the web, so it still shows
+const hoursWith = (time: string | null) => (time && !HOURS.includes(time) ? [...HOURS, time].sort() : HOURS)
+// shortcut: no privacy policy page exists yet, so its row shows only once one is set in the app's environment
+const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL
+
+/**
+ * Settings, from your avatar's sheet: you, how you're told about messages, your messages and the people you hid,
+ * the phone's storage, and your account. Drawn in the platform's own controls (SettingsView). What syncs is a
+ * preference on the person; storage is this phone's.
+ */
+const SettingsScreen = () => {
+  const theme = useTheme()
+  const router = useRouter()
+  const { session, request, signOut: forgetSession } = useSession()
+  const { workspace } = useWorkspace()
+  const userId = session?.userId ?? ''
+  const { profile } = useUserProfile(userId)
+  const { preferences, groupingGroupIds } = usePreferences()
+  const { groups } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
+  const { rejections } = useWriteRejections()
+  const change = usePreferenceChange()
+  const signOut = useSignOut()
+  const { isManaged, isLoading: isLoadingManaged } = useIsManagedAccount(userId)
+  // A managed account's organisation looks after it, so it has no email to change and can't delete itself
+  const isOwnAccount = !isManaged && !isLoadingManaged
+  const name = profile?.preferred_name ?? profile?.name ?? ''
+  const roomGroups = groups.filter((group) => group.applies_to === LabelAppliesTo.rooms && !group.archived_at)
+  const quietStart = preferences?.quiet_hours_start ?? null
+  const quietEnd = preferences?.quiet_hours_end ?? null
+
+  const page = (path: string) => () => {
+    router.push(`/settings/${path}`)
+  }
+
+  const confirmed = (title: string, message: string, verb: string, run: () => Promise<void>) => {
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: verb,
+        style: 'destructive',
+        onPress: () => {
+          run().catch((error: unknown) => {
+            Alert.alert('That didn’t work', error instanceof Error ? error.message : 'Try again.')
+          })
+        },
+      },
+    ])
+  }
+
+  const sections: SettingSection[] = [
+    {
+      key: 'you',
+      title: 'You',
+      rows: [
+        {
+          type: 'link',
+          key: 'profile',
+          icon: 'person-outline',
+          label: 'Profile and email',
+          detail: profile?.email ?? undefined,
+          onPress: page('profile'),
+        },
+      ],
+    },
+    {
+      key: 'notifications',
+      title: 'Notifications',
+      footer: 'Quiet hours hold back pushes, except reminders. These sync to your other devices.',
+      rows: [
+        {
+          type: 'picker',
+          key: 'level',
+          icon: 'notifications-outline',
+          label: 'Notify me about',
+          value: preferences?.default_notification_level ?? NotificationLevel.all,
+          options: [
+            { label: 'Every message', value: NotificationLevel.all },
+            { label: 'Mentions only', value: NotificationLevel.mentions },
+            { label: 'Nothing', value: NotificationLevel.none },
+          ],
+          onChange: (value) => {
+            change({
+              defaultNotificationLevel:
+                Object.values(NotificationLevel).find((level: string) => level === value) ?? NotificationLevel.all,
+            })
+          },
+        },
+        {
+          type: 'picker',
+          key: 'quiet-start',
+          icon: 'moon-outline',
+          label: 'Quiet from',
+          value: quietStart ?? 'off',
+          options: [
+            { label: 'Off', value: 'off' },
+            ...hoursWith(quietStart).map((hour) => ({ label: hour, value: hour })),
+          ],
+          onChange: (value) => {
+            // Quiet hours take a start and an end together
+            if (value === 'off') change({ quietHoursStart: null, quietHoursEnd: null })
+            else change({ quietHoursStart: value, quietHoursEnd: quietEnd ?? '07:00' })
+          },
+        },
+        ...(quietStart
+          ? [
+              {
+                type: 'picker' as const,
+                key: 'quiet-end',
+                icon: 'alarm-outline' as const,
+                label: 'Until',
+                value: quietEnd ?? '07:00',
+                options: hoursWith(quietEnd).map((hour) => ({ label: hour, value: hour })),
+                onChange: (value: string) => {
+                  change({ quietHoursEnd: value })
+                },
+              },
+            ]
+          : []),
+        {
+          type: 'picker',
+          key: 'digest',
+          icon: 'mail-outline',
+          label: 'Email of unread messages',
+          value: preferences?.digest ?? DigestFrequency.off,
+          options: [
+            { label: 'Off', value: DigestFrequency.off },
+            { label: 'Daily', value: DigestFrequency.daily },
+          ],
+          onChange: (value) => {
+            change({
+              digest:
+                Object.values(DigestFrequency).find((frequency: string) => frequency === value) ?? DigestFrequency.off,
+            })
+          },
+        },
+        { type: 'link', key: 'muted', icon: 'notifications-off-outline', label: 'Muted rooms', onPress: page('muted') },
+      ],
+    },
+    {
+      key: 'messages',
+      title: 'Messages',
+      rows: [
+        {
+          type: 'link',
+          key: 'scheduled',
+          icon: 'time-outline',
+          label: 'Scheduled messages',
+          onPress: () => {
+            router.push('/scheduled')
+          },
+        },
+        { type: 'link', key: 'reactions', icon: 'happy-outline', label: 'Quick reactions', onPress: page('reactions') },
+        ...(roomGroups.length > 0
+          ? [
+              {
+                type: 'picker' as const,
+                key: 'grouping',
+                icon: 'options-outline' as const,
+                label: 'Group rooms by',
+                // One archived since it was chosen falls back to the default
+                value: roomGroups.some((group) => group.id === groupingGroupIds[0])
+                  ? (groupingGroupIds[0] ?? 'default')
+                  : 'default',
+                options: [
+                  { label: 'The workspace’s default', value: 'default' },
+                  ...roomGroups.map((group) => ({ label: group.name, value: group.id })),
+                ],
+                onChange: (value: string) => {
+                  change({ groupingGroupIds: value === 'default' ? [] : [value] })
+                },
+              },
+            ]
+          : []),
+        { type: 'link', key: 'hidden', icon: 'eye-off-outline', label: 'Hidden people', onPress: page('hidden') },
+        ...(rejections.length > 0
+          ? [
+              {
+                type: 'link' as const,
+                key: 'not-sent',
+                icon: 'information-circle-outline' as const,
+                label: 'Changes not saved',
+                detail: rejections.length === 1 ? '1 refused' : `${rejections.length} refused`,
+                onPress: page('not-sent'),
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      key: 'phone',
+      title: 'This phone',
+      rows: [
+        { type: 'link', key: 'storage', icon: 'phone-portrait-outline', label: 'Storage', onPress: page('storage') },
+      ],
+    },
+    {
+      key: 'about',
+      title: 'About',
+      rows: [
+        {
+          type: 'link',
+          key: 'version',
+          icon: 'information-circle-outline',
+          label: 'Version',
+          detail: Constants.expoConfig?.version ?? 'Unknown',
+        },
+        { type: 'link', key: 'server', icon: 'link-outline', label: 'Server', detail: API_URL },
+        ...(PRIVACY_URL
+          ? [
+              {
+                type: 'link' as const,
+                key: 'privacy',
+                icon: 'lock-closed-outline' as const,
+                label: 'Privacy policy',
+                onPress: () => void Linking.openURL(PRIVACY_URL),
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      key: 'account',
+      title: 'Account',
+      rows: [
+        {
+          type: 'link',
+          key: 'sign-out',
+          icon: 'log-out-outline',
+          label: 'Sign out',
+          onPress: () => {
+            signOut().catch((error: unknown) => {
+              console.error('[SETTINGS] Could not sign out', error)
+            })
+          },
+        },
+        {
+          type: 'link',
+          key: 'sign-out-others',
+          icon: 'exit-outline',
+          label: 'Sign out on other devices',
+          onPress: () => {
+            confirmed('Sign out everywhere else?', 'This phone stays signed in.', 'Sign out', async () => {
+              await request('/auth/sign-out-others', { method: 'POST' })
+              Alert.alert('Signed out everywhere else')
+            })
+          },
+        },
+        ...(isOwnAccount
+          ? [
+              {
+                type: 'link' as const,
+                key: 'delete',
+                icon: 'trash-outline' as const,
+                label: 'Delete your account',
+                destructive: true,
+                onPress: () => {
+                  confirmed(
+                    'Delete your account?',
+                    'Your messages stay in your rooms under your name, but you can’t sign in again. This can’t be undone.',
+                    'Delete',
+                    async () => {
+                      await request('/me', { method: 'DELETE' })
+                      // Gone on the server with every session, so nothing left to upload can go: no need to ask
+                      await forgetSession()
+                    },
+                  )
+                },
+              },
+            ]
+          : []),
+      ],
+    },
+  ]
+
+  return (
+    <View style={[styles.screen, { backgroundColor: theme.surface }]}>
+      <ScreenBar testID='settings-back' title='Settings' onBack={router.back} />
+      <SettingsView
+        sections={sections}
+        header={
+          <View style={styles.header}>
+            <Avatar name={name} size={72} />
+            <Text testID='settings-name' style={[styles.name, { color: theme.text }]}>
+              {name}
+            </Text>
+            {profile?.email && <Text style={{ color: theme.textMuted }}>{profile.email}</Text>}
+          </View>
+        }
+      />
+    </View>
+  )
+}
+
+export default SettingsScreen
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { alignItems: 'center', gap: 4, paddingVertical: 12 },
+  name: { fontSize: 22, fontWeight: '700' },
+})

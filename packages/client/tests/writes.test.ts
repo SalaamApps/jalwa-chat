@@ -187,7 +187,7 @@ describe('setSavedMessageDone, setReminder, unsaveMessage, setPinned and setHidd
 })
 
 describe('updatePreferences', () => {
-  it('should store lists as JSON, and empty ones as null so the defaults apply', async () => {
+  it('should store lists as JSON, empty ones as null so the defaults apply, and change only what it is given', async () => {
     const { db } = createTestDatabase()
     const preferences = {
       defaultNotificationLevel: NotificationLevel.mentions,
@@ -213,6 +213,22 @@ describe('updatePreferences', () => {
         grouping_group_ids: '["clubs"]',
       },
     ])
+
+    // A change of one field keeps the rest, read in the same transaction
+    await updatePreferences(db, 'sam', { digest: DigestFrequency.off })
+    await updatePreferences(db, 'sam', { quietHoursStart: null })
+    expect(
+      await db
+        .selectFrom('user_preference')
+        .select(['default_notification_level', 'digest', 'quiet_hours_start', 'quiet_hours_end', 'grouping_group_ids'])
+        .executeTakeFirst(),
+    ).toEqual({
+      default_notification_level: NotificationLevel.mentions,
+      digest: DigestFrequency.off,
+      quiet_hours_start: null,
+      quiet_hours_end: '07:00',
+      grouping_group_ids: '["clubs"]',
+    })
   })
 })
 

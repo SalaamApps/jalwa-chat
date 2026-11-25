@@ -5,6 +5,7 @@ import endsSession from './endsSession.ts'
 import { deleteCachedMe, deleteCachedMeExcept, readCachedMe, writeCachedMe } from './meCache.ts'
 import { deleteAccountDatabase, deleteAccountDatabasesExcept } from '../sync/accountDatabases.ts'
 import request from '../api/request.ts'
+import { clearDownloads } from '../attachments/files.ts'
 
 export type Me = {
   user: { id: string; email: string | null; name: string | null; preferred_name: string | null; title: string | null }
@@ -69,6 +70,8 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       if (forgotten) {
         deleteCachedMe(forgotten.userId)
         await deleteAccountDatabase(forgotten.userId)
+        // What they opened, so the next person to sign in on this phone can't
+        await clearDownloads()
       }
     } catch (error) {
       console.error('[SESSION] Could not delete the database on the phone', error)

@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { downloadFile } from './files.ts'
 import useFileSource, { fileUrlOf } from './useFileSource.ts'
+import { markDownloaded } from '../settings/mediaDownloads.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
 
@@ -33,7 +34,11 @@ type Props = {
 }
 
 const PhotoPage = ({ attachment, width, height }: { attachment: AttachmentRow; width: number; height: number }) => {
-  const source = useFileSource(attachment.stored_file_id)
+  const source = useFileSource(attachment.stored_file_id, { isOpened: true })
+  // The room's blurred copy shows the photo once it's here
+  useEffect(() => {
+    if (source) markDownloaded()
+  }, [source])
   const image = (
     <Image
       style={{ width, height }}

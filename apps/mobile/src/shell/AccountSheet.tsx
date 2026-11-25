@@ -44,6 +44,17 @@ const AccountSheet = ({ visible, onClose }: Props) => {
         }}
       />
       <SheetAction
+        testID='account-settings'
+        icon='settings-outline'
+        label='Settings'
+        onPress={() => {
+          onClose()
+          afterSheetCloses(() => {
+            router.push('/settings')
+          })
+        }}
+      />
+      <SheetAction
         testID='account-sign-out'
         icon='log-out-outline'
         label='Sign out'

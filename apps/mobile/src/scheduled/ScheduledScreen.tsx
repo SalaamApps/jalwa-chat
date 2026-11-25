@@ -13,6 +13,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import Button from '../components/Button.tsx'
+import ScreenBar from '../components/ScreenBar.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import { formatWhen } from '../components/dateTime.ts'
 import Icon from '../components/Icon.tsx'
@@ -59,20 +60,7 @@ const ScheduledScreen = ({ onBack }: { onBack: () => void }) => {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 4, borderBottomColor: theme.line }]}>
-        <Pressable
-          testID='scheduled-back'
-          accessibilityRole='button'
-          accessibilityLabel='Back'
-          hitSlop={8}
-          onPress={onBack}
-        >
-          <Icon name='chevron-back' size={28} color={theme.accent} />
-        </Pressable>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole='header'>
-          Scheduled messages
-        </Text>
-      </View>
+      <ScreenBar testID='scheduled-back' title='Scheduled messages' onBack={onBack} />
       {!isLoading && scheduled.length === 0 ? (
         <View style={styles.empty}>
           <Icon name='time-outline' size={44} color={theme.textMuted} />
@@ -202,15 +190,6 @@ export default ScheduledScreen
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  title: { fontSize: 20, fontWeight: '700' },
   row: { paddingHorizontal: 16, paddingVertical: 12, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   when: { fontSize: 13, fontWeight: '600' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },

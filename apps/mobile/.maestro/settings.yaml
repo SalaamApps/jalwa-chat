@@ -1,0 +1,83 @@
+# Settings: from your avatar, preferences that sync, your profile, hidden people, storage and quick reactions
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-name
+    timeout: 10000
+- assertVisible: 'Notify me about'
+- waitForAnimationToEnd
+- takeScreenshot: help/images/settings
+
+# Profile: the name you go by
+- tapOn: 'Profile and email'
+- extendedWaitUntil:
+    visible:
+      id: profile-preferred-name
+    timeout: 5000
+- tapOn:
+    id: profile-preferred-name
+- eraseText
+- inputText: 'Mo R'
+- hideKeyboard
+- tapOn:
+    id: profile-save
+- tapOn:
+    id: profile-back
+- extendedWaitUntil:
+    visible:
+      text: 'Mo R'
+      id: settings-name
+    timeout: 10000
+# And back, as the name is shared with the other flows
+- tapOn: 'Profile and email'
+- tapOn:
+    id: profile-preferred-name
+- eraseText
+- hideKeyboard
+- tapOn:
+    id: profile-save
+- tapOn:
+    id: profile-back
+
+# Mo hid Gina; showing her again
+- scrollUntilVisible:
+    element: 'Hidden people'
+    direction: DOWN
+    timeout: 10000
+- tapOn: 'Hidden people'
+- extendedWaitUntil:
+    visible: 'Gina Garcia'
+    timeout: 5000
+- tapOn: 'Gina Garcia'
+- tapOn: 'Show again'
+- extendedWaitUntil:
+    visible: '.*haven’t hidden anyone.*'
+    timeout: 5000
+- tapOn:
+    id: settings-page-back
+
+# Storage, with photos and videos on Wi-Fi only
+- scrollUntilVisible:
+    element: 'Storage'
+    direction: DOWN
+    timeout: 10000
+- tapOn: 'Storage'
+- extendedWaitUntil:
+    visible: 'Your messages'
+    timeout: 5000
+- tapOn: 'Download photos and videos on Wi-Fi only'
+- tapOn:
+    id: settings-page-back

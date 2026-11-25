@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system'
+import { Image } from 'expo-image'
 
 /**
  * Where a person's files wait on the phone until they reach storage, kept apart per account and deleted with its
@@ -64,4 +65,22 @@ export const sizeOf = (uri: string) => {
   } catch {
     return null
   }
+}
+
+// What a folder holds, in bytes, with everything in folders within it
+const sizeOfDirectory = (directory: Directory): number =>
+  directory.exists
+    ? directory
+        .list()
+        .reduce((total, entry) => total + (entry instanceof Directory ? sizeOfDirectory(entry) : entry.size), 0)
+    : 0
+
+/** How much room downloaded files take, which the system may clear and which download again when opened. */
+export const downloadsSize = () => sizeOfDirectory(new Directory(Paths.cache, 'files'))
+
+/** Clears downloaded files, and the photos and videos kept to show, which download again when next seen. */
+export const clearDownloads = async () => {
+  const directory = new Directory(Paths.cache, 'files')
+  if (directory.exists) directory.delete()
+  await Image.clearDiskCache()
 }

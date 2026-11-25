@@ -27,6 +27,21 @@ describe('changing an email address over HTTP', () => {
     expect(mailer.findLastTo('old-address@example.com')?.subject).toBe('Your Jalwa email address was changed')
   })
 
+  it('should send no code for a managed account, which signs in without an email', async () => {
+    const { request, signIn, mailer } = createTestApp(testDatabase)
+    const token = await signIn('managed-to-be@example.com')
+    await testDatabase.db
+      .updateTable('app.user')
+      .set({ email: null })
+      .where('email', '=', 'managed-to-be@example.com')
+      .execute()
+
+    const response = await request('POST', '/me/email/code', { token, body: { email: 'anyone@example.com' } })
+
+    expect(response.status).toBe(403)
+    expect(mailer.findLastTo('anyone@example.com')).toBeUndefined()
+  })
+
   it('should refuse an address another account has', async () => {
     const { request, signIn, mailer } = createTestApp(testDatabase)
     const token = await signIn('mover@example.com')
