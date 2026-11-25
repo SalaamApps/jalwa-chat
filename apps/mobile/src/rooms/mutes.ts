@@ -1,3 +1,5 @@
+import { NotificationLevel } from '@jalwa/shared/preferences'
+
 // Far enough ahead to mean "until I turn it back on", and still a date every database and phone can hold
 export const MUTED_FOREVER = '9999-12-31T00:00:00.000Z'
 
@@ -15,3 +17,30 @@ export const mutedText = (mutedUntil: string, now: Date) => {
   if (date.toDateString() === now.toDateString()) return `Muted until ${time}`
   return `Muted until ${date.toLocaleDateString('en-GB', { weekday: 'short' })} ${time}`
 }
+
+const HOUR_MS = 60 * 60 * 1000
+// "Until tomorrow" ends at the start of the school day
+const TOMORROW_HOUR = 8
+
+const tomorrowMorning = () => {
+  const date = new Date()
+  date.setDate(date.getDate() + 1)
+  date.setHours(TOMORROW_HOUR, 0, 0, 0)
+  return date
+}
+
+// The lengths a room mutes for, in the long-press sheet and room details
+export const MUTE_CHOICES = [
+  { key: 'hour', label: 'For 1 hour', until: () => new Date(Date.now() + HOUR_MS).toISOString() },
+  { key: 'eight-hours', label: 'For 8 hours', until: () => new Date(Date.now() + 8 * HOUR_MS).toISOString() },
+  { key: 'tomorrow', label: 'Until tomorrow morning', until: () => tomorrowMorning().toISOString() },
+  { key: 'always', label: 'Until I turn it back on', until: () => MUTED_FOREVER },
+]
+
+// What a person can ask to be told about in a room, null following their own default
+export const NOTIFY_CHOICES = [
+  { level: null, label: 'Your default' },
+  { level: NotificationLevel.all, label: 'Every message' },
+  { level: NotificationLevel.mentions, label: 'Mentions only' },
+  { level: NotificationLevel.none, label: 'Nothing' },
+]

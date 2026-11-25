@@ -1,0 +1,50 @@
+---
+title: See a room's details and settings
+description: Change how a room tells you about messages, find its photos and files, see who is in it, and leave it.
+audience: [everyone]
+platforms: [ios, android]
+related: [rooms/pin-mute-and-hide-rooms, messages/photos-and-files]
+---
+
+# See a room's details and settings
+
+In a room, tap its name at the top.
+
+![A room's details](../images/room-details.png)
+
+## Your settings
+
+Only you see these:
+
+- **Notify me about:** every message, only mentions, or nothing. **Your default** follows your own settings.
+- **Mute:** for an hour, eight hours, until tomorrow morning, or until you turn it back on.
+- **Pin to the top of my list** and **Hide from my list**.
+
+## Photos, files and voice notes
+
+Tap **Photos, files and voice notes** to see what's been sent in the room, the newest first, as far as your phone has it. Switch between photos and videos, files, and voice notes at the top.
+
+## Pinned messages
+
+Tap **Pinned messages**, then one, to go to it in the room.
+
+## Who is in the room
+
+The members list shows everyone in the room, with the room's admins first.
+
+## Leave the room
+
+Scroll down and tap **Leave room**. If you were added because of a label, such as Pupil, you can't leave: an admin has to take the label off the room.
+
+## For room admins
+
+Room admins and workspace admins can also:
+
+- Change the room's name and description.
+- Choose who can post: everyone in it, or only room admins.
+- Turn forwarding on or off.
+- Have messages deleted after a day, a week, 30 or 90 days. This turns forwarding off.
+- Delete the whole room on a day you choose (workspace admins).
+- Change the room's labels, which sort everyone's room list.
+- **Add people**, and choose whether they see messages from before they joined. Workspace admins can also **Bring in everyone with a label**, such as everyone in Year 7.
+- Tap someone to make them a room admin, or to remove them. Each person's row says why they're in the room, such as **Came with the Pupil label**. People who came with a label, or are there because the whole workspace is, can't be removed one by one: take the label off the room instead.

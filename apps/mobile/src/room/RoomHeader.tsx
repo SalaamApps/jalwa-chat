@@ -13,10 +13,12 @@ type Props = {
   // Whose initials the avatar shows, the room's in a thread; the name's when not given
   avatarName?: string
   onBack?: () => void
+  // Opens the room's details, from its avatar and name; none in a thread
+  onOpenDetails?: () => void
 }
 
-// Back, then the room's avatar and name, as in WhatsApp. Room details open from here in a later step
-const RoomHeader = ({ name, subtitle, isTyping = false, avatarName = name, onBack }: Props) => {
+// Back, then the room's avatar and name, as in WhatsApp, which open its details
+const RoomHeader = ({ name, subtitle, isTyping = false, avatarName = name, onBack, onOpenDetails }: Props) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
 
@@ -32,15 +34,24 @@ const RoomHeader = ({ name, subtitle, isTyping = false, avatarName = name, onBac
           <Icon name='chevron-back' size={28} color={theme.accent} />
         </Pressable>
       )}
-      <Avatar name={avatarName} size={36} />
-      <View style={styles.text} accessible accessibilityRole='header'>
-        <Text testID='room-title' style={[styles.title, { color: theme.text }]} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={[styles.subtitle, { color: isTyping ? theme.accent : theme.textMuted }]} numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
+      <Pressable
+        testID='room-details'
+        style={styles.identity}
+        disabled={!onOpenDetails}
+        accessibilityRole={onOpenDetails ? 'button' : 'header'}
+        accessibilityHint={onOpenDetails ? 'Opens the room’s details' : undefined}
+        onPress={onOpenDetails}
+      >
+        <Avatar name={avatarName} size={36} />
+        <View style={styles.text}>
+          <Text testID='room-title' style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={[styles.subtitle, { color: isTyping ? theme.accent : theme.textMuted }]} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        </View>
+      </Pressable>
     </View>
   )
 }
@@ -56,6 +67,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   text: { flex: 1, minWidth: 0 },
   title: { fontSize: 17, fontWeight: '600' },
   subtitle: { fontSize: 13 },

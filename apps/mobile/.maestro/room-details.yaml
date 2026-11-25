@@ -1,0 +1,72 @@
+# Room details: from the room's name, its media pages, a pinned message, and an admin making someone a room admin
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: teacher@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-7B Science
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+
+# Tapping the name opens the details
+- tapOn:
+    id: room-details
+- extendedWaitUntil:
+    visible: 'Your settings'
+    timeout: 10000
+- assertVisible: 'Notify me about'
+- takeScreenshot: help/images/room-details
+
+# Its photos, files and voice notes
+- tapOn: 'Photos, files and voice notes'
+- tapOn:
+    id: media-tab-files
+- extendedWaitUntil:
+    visible: '.*lab-safety.pdf.*'
+    timeout: 5000
+- tapOn:
+    id: media-tab-voice
+- assertVisible: '.*Play.*'
+- tapOn:
+    id: media-back
+
+# Sam is a member; an admin makes them a room admin
+- scrollUntilVisible:
+    element: 'Sam Patel.*'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Sam Patel.*'
+- extendedWaitUntil:
+    visible:
+      id: details-member-admin
+    timeout: 5000
+- tapOn:
+    id: details-member-admin
+- extendedWaitUntil:
+    visible: '.*Room admin.*'
+    timeout: 10000
+
+# A pinned message goes to it in the room
+- scrollUntilVisible:
+    element: 'Pinned messages'
+    direction: UP
+    timeout: 20000
+- tapOn: 'Pinned messages'
+- tapOn: 'Lab safety rules for this term'
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 5000
+- assertNotVisible: 'Your settings'

@@ -1,9 +1,8 @@
 import type { RoomListRow } from '@jalwa/client/queries/selectRoomList'
-import { NotificationLevel } from '@jalwa/shared/preferences'
 import { useState } from 'react'
 import { StyleSheet, Text } from 'react-native'
 
-import { isMutedAt, MUTED_FOREVER, mutedText } from './mutes.ts'
+import { isMutedAt, MUTE_CHOICES, mutedText, NOTIFY_CHOICES } from './mutes.ts'
 import { hasUnread } from './roomListItemsOf.ts'
 import useRoomActions from './useRoomActions.ts'
 import Sheet from '../components/Sheet.tsx'
@@ -14,31 +13,6 @@ type Props = {
   room: RoomListRow | null
   onClose: () => void
 }
-
-const HOUR_MS = 60 * 60 * 1000
-// "Until tomorrow" ends at the start of the school day
-const TOMORROW_HOUR = 8
-
-const tomorrowMorning = () => {
-  const date = new Date()
-  date.setDate(date.getDate() + 1)
-  date.setHours(TOMORROW_HOUR, 0, 0, 0)
-  return date
-}
-
-const MUTE_CHOICES = [
-  { key: 'hour', label: 'For 1 hour', until: () => new Date(Date.now() + HOUR_MS).toISOString() },
-  { key: 'eight-hours', label: 'For 8 hours', until: () => new Date(Date.now() + 8 * HOUR_MS).toISOString() },
-  { key: 'tomorrow', label: 'Until tomorrow morning', until: () => tomorrowMorning().toISOString() },
-  { key: 'always', label: 'Until I turn it back on', until: () => MUTED_FOREVER },
-]
-
-const NOTIFY_CHOICES = [
-  { level: null, label: 'Your default' },
-  { level: NotificationLevel.all, label: 'Every message' },
-  { level: NotificationLevel.mentions, label: 'Mentions only' },
-  { level: NotificationLevel.none, label: 'Nothing' },
-]
 
 // A room's long-press sheet: its name, then mark read, pin, mute, what to be told about, and hide
 const RoomActionsSheet = ({ room, onClose }: Props) => {

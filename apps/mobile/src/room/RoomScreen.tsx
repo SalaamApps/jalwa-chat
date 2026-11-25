@@ -31,7 +31,7 @@ import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Alert, Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import Composer, { type Editing, type Quote } from './Composer.tsx'
@@ -57,6 +57,7 @@ import type { PickedFile } from '../attachments/pickedFiles.ts'
 import sendFiles from '../attachments/sendFiles.ts'
 import SendFilesScreen from '../attachments/SendFilesScreen.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
+import RoomDetails from '../roomDetails/RoomDetails.tsx'
 import colorOfPerson from '../components/colorOfPerson.ts'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
@@ -149,6 +150,11 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
   const [picked, setPicked] = useState<PickedFile[] | null>(null)
   // A message's photos and videos open full screen, at one of them
   const [viewing, setViewing] = useState<{ messageId: string; index: number } | null>(null)
+  // The room's details, over the room, which keeps its place beneath
+  const [isDetailsShown, setDetailsShown] = useState(false)
+  const closeDetails = useCallback(() => {
+    setDetailsShown(false)
+  }, [])
   const closeThread = useCallback(() => {
     setThread(null)
     setEditing(null)
@@ -306,6 +312,19 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
   if (!room) {
     return (
       <View style={[styles.screen, styles.center, { backgroundColor: theme.chatBackground }]}>
+        {/* Such as after leaving it, so there's always a way back */}
+        {onBack && (
+          <Pressable
+            testID='room-back'
+            style={[styles.missingBack, { top: insets.top + 8 }]}
+            accessibilityRole='button'
+            accessibilityLabel='Back'
+            hitSlop={8}
+            onPress={onBack}
+          >
+            <Icon name='chevron-back' size={28} color={theme.accent} />
+          </Pressable>
+        )}
         {!isLoadingRoom && (
           <Text style={[styles.note, { color: theme.textMuted }]}>
             This room isn&apos;t on this phone. It may have been deleted, or you were taken out of it.
@@ -760,7 +779,16 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
         />
       ) : (
         <>
-          <RoomHeader name={name} subtitle={subtitle} isTyping={typing.length > 0} onBack={onBack} />
+          <RoomHeader
+            name={name}
+            subtitle={subtitle}
+            isTyping={typing.length > 0}
+            onBack={onBack}
+            onOpenDetails={() => {
+              Keyboard.dismiss()
+              setDetailsShown(true)
+            }}
+          />
           {/* Beside the list on a wide screen, the tab's own shows it */}
           {!isWide && <MiniPlayer />}
           {pinned && (
@@ -1157,6 +1185,34 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
           setReactionsOf(null)
         }}
       />
+      {isDetailsShown && (
+        <View style={StyleSheet.absoluteFill}>
+          <RoomDetails
+            room={room}
+            members={members}
+            userId={userId}
+            canInRoom={(action) => can(actor, action, target)}
+            extras={extras}
+            nameOf={nameOf}
+            authorNameOf={(messageId) => nameOf(messagesById.get(messageId)?.author_user_id ?? '')}
+            canManageLabels={can(actor, 'label.manage', {
+              type: 'workspace',
+              organisationId: room.organisation_id,
+              workspaceId: room.workspace_id,
+            })}
+            onBack={closeDetails}
+            // Gone from the person's rooms, so back to the list, or the empty pane beside it
+            onLeft={() => {
+              closeDetails()
+              onBack?.()
+            }}
+            onJumpTo={(messageId) => {
+              setDetailsShown(false)
+              jumpTo(messageId)
+            }}
+          />
+        </View>
+      )}
     </KeyboardAvoidingView>
   )
 }
@@ -1182,6 +1238,7 @@ export default RoomScreen
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center', padding: 32 },
+  missingBack: { position: 'absolute', left: 12 },
   list: { flex: 1 },
   pinned: {
     flexDirection: 'row',
