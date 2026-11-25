@@ -47,3 +47,17 @@ const notSentOf = (rejections: Rejection[]): NotSent[] =>
   })
 
 export default notSentOf
+
+export type NotSaved = { rejectionId: string; messageId: string; text: string; reason: string }
+
+/**
+ * The person's edits the server refused, such as one made after the message was changed elsewhere: which message and
+ * what they wrote, so the change isn't lost. An edit sends only what changed, so its room is the message's.
+ */
+export const editsNotSavedOf = (rejections: Rejection[]): NotSaved[] =>
+  rejections.flatMap((rejection) => {
+    if (rejection.table_name !== 'message' || rejection.operation !== 'PATCH' || !rejection.row_id) return []
+    const sent = parseJsonColumn<{ content?: unknown }>(rejection.content, {})
+    if (typeof sent.content !== 'string') return []
+    return [{ rejectionId: rejection.id, messageId: rejection.row_id, text: sent.content, reason: rejection.reason }]
+  })

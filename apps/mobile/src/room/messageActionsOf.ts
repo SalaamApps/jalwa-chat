@@ -10,11 +10,15 @@ type Context = {
   hasText: boolean
   // A poll or a task, which keep to their room
   isPollOrTask: boolean
+  // A forwarded copy, whose text belongs to the original's author
+  isForward: boolean
   isPinned: boolean
   isSaved: boolean
   canPost: boolean
   canPin: boolean
   canDeleteAny: boolean
+  // May delete their own messages, which a read-only organisation takes away
+  canDeleteOwn: boolean
   // The room lets its messages be forwarded
   allowsForwarding: boolean
   // The author runs the room or workspace, and can't be hidden
@@ -33,7 +37,12 @@ const messageActionsOf = (context: Context): MessageAction[] => {
 
   add(context.canPost, { id: 'quote', label: 'Reply', icon: 'arrow-undo-outline' })
   add(context.hasText, { id: 'copy', label: 'Copy', icon: 'copy-outline' })
-  add(context.isMine && context.hasText && !context.isPollOrTask, { id: 'edit', label: 'Edit', icon: 'create-outline' })
+  // The server takes an edit only from someone who may still post here
+  add(context.isMine && context.hasText && !context.isPollOrTask && !context.isForward && context.canPost, {
+    id: 'edit',
+    label: 'Edit',
+    icon: 'create-outline',
+  })
   add(true, {
     id: 'save',
     label: context.isSaved ? 'Unsave' : 'Save',
@@ -48,7 +57,7 @@ const messageActionsOf = (context: Context): MessageAction[] => {
   add(context.isMine, { id: 'info', label: 'Message info', icon: 'information-circle-outline' })
   add(!context.isMine, { id: 'report', label: 'Report to admins', icon: 'flag-outline' })
   add(!context.isMine && !context.isAuthorAdmin, { id: 'hide', label: 'Hide this person', icon: 'eye-off-outline' })
-  add(context.isMine || context.canDeleteAny, {
+  add((context.isMine && context.canDeleteOwn) || context.canDeleteAny, {
     id: 'delete',
     label: 'Delete',
     icon: 'trash-outline',

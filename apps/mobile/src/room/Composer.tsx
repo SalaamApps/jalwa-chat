@@ -80,7 +80,15 @@ const Composer = (props: Props) => {
   const setAside = useRef<string | null>(null)
   const { editing, onDoneEditing } = props
   useEffect(() => {
-    if (!editing) return
+    if (!editing) {
+      // Editing ended from outside, such as by choosing Reply: what was being written comes back
+      if (setAside.current !== null) {
+        setText(setAside.current)
+        setAside.current = null
+        picked.current.clear()
+      }
+      return
+    }
     const nameById = new Map(members.map((member) => [member.user_id, member.name ?? '']))
     // The people the message mentions keep being the ones meant, even where two share a name
     for (const [, personId = ''] of editing.content.matchAll(PERSON_PATTERN)) {
@@ -88,7 +96,8 @@ const Composer = (props: Props) => {
       if (name) picked.current.set(name, personId.toLowerCase())
     }
     const editable = toEditableText(editing.content, (personId) => nameById.get(personId) ?? 'Someone')
-    setAside.current = latestText.current
+    // Editing another message while editing keeps what was set aside the first time
+    setAside.current ??= latestText.current
     setText(editable)
     moveCursor(editable.length)
     inputRef.current?.focus()
@@ -97,6 +106,7 @@ const Composer = (props: Props) => {
   const stopEditing = () => {
     setText(setAside.current ?? '')
     setAside.current = null
+    picked.current.clear()
     onDoneEditing()
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import notSentOf from '../src/room/notSentOf.ts'
+import notSentOf, { editsNotSavedOf } from '../src/room/notSentOf.ts'
 
 const rejection = (extra: Partial<Parameters<typeof notSentOf>[0][number]>) => ({
   id: 'r1',
@@ -36,5 +36,19 @@ describe('notSentOf', () => {
         rejection({ content: JSON.stringify({ room_id: 'science', content: 'Hi', thread_id: 't1' }) }),
       ]),
     ).toEqual([])
+  })
+})
+
+describe('editsNotSavedOf', () => {
+  it("should give each refused edit's message, text and reason, and nothing else", () => {
+    const edit = rejection({
+      operation: 'PATCH',
+      reason: 'It was changed elsewhere.',
+      content: JSON.stringify({ content: 'Fixed', edit_base_at: null }),
+    })
+
+    expect(editsNotSavedOf([edit, rejection({})])).toEqual([
+      { rejectionId: 'r1', messageId: 'm1', text: 'Fixed', reason: 'It was changed elsewhere.' },
+    ])
   })
 })

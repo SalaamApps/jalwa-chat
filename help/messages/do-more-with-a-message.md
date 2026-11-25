@@ -22,9 +22,9 @@ Tap an emoji above the message, or **+** for any other. You have one reaction pe
 
 - **Reply** quotes the message in what you write next. You can also swipe it to the right.
 - **Copy** copies its text.
-- **Edit** changes your own message. Everyone sees it marked **edited**.
+- **Edit** changes your own message. Everyone sees it marked **edited**. If someone changed it on another device first, Jalwa keeps your change for you to copy, and says it wasn't saved.
 - **Save** keeps it in your **Saved** tab. **Unsave** takes it out.
-- **Forward** sends a copy to up to five of your rooms. Some rooms don't allow forwarding.
+- **Forward** sends a copy to up to five of your rooms. Some rooms don't allow forwarding, and messages in your conversation with the admins can't be forwarded.
 - **Pin** keeps it at the top of the room. Only admins can pin.
 - **Message info** shows who has read your message and who hasn't yet. You can also swipe your message to the left.
 - **Report to admins** tells your school's admins about a message that worries you. The writer isn't told. You can add a note, and the admins can reply under **Support** on your room list.

@@ -10,7 +10,9 @@ import setPinned from '@jalwa/client/writes/setPinned'
 import setReaction from '@jalwa/client/writes/setReaction'
 import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import can from '@jalwa/shared/permissions/can'
 import { RoomRole } from '@jalwa/shared/roles'
+import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
@@ -154,6 +156,7 @@ const SaveForm = ({ onSave, onDone }: { onSave: (remindAt: string | null) => Pro
 const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlighted = false }: Props) => {
   const db = useClientDatabase()
   const { room, members, userId, nameOf, canInRoom, setPanel, setQuoting } = useRoom()
+  const { actor } = useNavigation()
   const [mode, setMode] = useState<Mode>(null)
   const [showHidden, setShowHidden] = useState(false)
 
@@ -173,6 +176,14 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlight
   const isDeleted = Boolean(message.deleted_at)
   const isHiddenAuthor = extras.hiddenUserIds.has(message.author_user_id) && !showHidden
   const myReaction = reactions.find((reaction) => reaction.user_id === userId)
+  // As the server allows: an edit only of a message of one's own that isn't a forwarded copy, poll or task, while one
+  // may still post here, and deleting one's own only while the organisation isn't read-only
+  const canPost =
+    room.post_permission === RoomPostPermission.admins
+      ? canInRoom('message.post_in_broadcast')
+      : canInRoom('message.post')
+  const canEdit = isMine && Boolean(message.content) && !forward && !poll && !todo && canPost
+  const canDeleteOwn = can(actor, 'message.delete_own', { type: 'organisation', organisationId: room.organisation_id })
 
   const emojiCounts = new Map<string, number>()
   for (const reaction of reactions) emojiCounts.set(reaction.emoji, (emojiCounts.get(reaction.emoji) ?? 0) + 1)
@@ -348,7 +359,7 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlight
               Quote
             </Button>
           )}
-          {isMine && (
+          {canEdit && (
             <Button
               variant='ghost'
               onClick={() => {
@@ -404,7 +415,7 @@ const MessageItem = ({ message, extras, repliedTo, inThread = false, isHighlight
               )}
             </>
           )}
-          {(isMine || canInRoom('message.delete_any')) && (
+          {((isMine && canDeleteOwn) || canInRoom('message.delete_any')) && (
             <Button variant='ghost' className='text-red-700 hover:text-red-800' onClick={() => void handleDelete()}>
               Delete
             </Button>

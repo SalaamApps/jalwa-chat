@@ -36,6 +36,7 @@ type Props = {
 const REACTION_BAR_HEIGHT = 52
 const MENU_ROW_HEIGHT = 44
 const GAP = 8
+const MIN_BUBBLE_HEIGHT = 60
 
 /**
  * The message focus view, from holding a message: the room blurs, the message lifts where it was, with quick reactions
@@ -48,11 +49,13 @@ const FocusOverlay = ({ bubble, rect: heldAt, actions, quickReactions, onReact, 
   const rect = heldAt ?? { x: 0, y: screenHeight / 3, width: screenWidth, height: 120 }
   const [isPicking, setPicking] = useState(false)
 
-  const menuHeight = actions.length * MENU_ROW_HEIGHT
   const reactionsHeight = quickReactions.length > 0 ? REACTION_BAR_HEIGHT + GAP : 0
   const minTop = insets.top + reactionsHeight + GAP
+  const room = screenHeight - minTop - insets.bottom - GAP * 3
+  // On a short screen, such as a phone on its side, the menu scrolls rather than run off the bottom
+  const menuHeight = Math.min(actions.length * MENU_ROW_HEIGHT, Math.max(MENU_ROW_HEIGHT * 2, room - MIN_BUBBLE_HEIGHT))
   // A tall message keeps to what fits, scrolling inside, so the menu always shows
-  const bubbleHeight = Math.min(rect.height, screenHeight - minTop - menuHeight - insets.bottom - GAP * 3)
+  const bubbleHeight = Math.max(MIN_BUBBLE_HEIGHT, Math.min(rect.height, room - menuHeight))
   const maxTop = screenHeight - insets.bottom - menuHeight - bubbleHeight - GAP * 2
   const top = Math.max(minTop, Math.min(rect.y, maxTop))
 
@@ -64,7 +67,15 @@ const FocusOverlay = ({ bubble, rect: heldAt, actions, quickReactions, onReact, 
   const side = bubble.isMine ? styles.end : styles.start
 
   return (
-    <Modal visible transparent animationType='fade' onRequestClose={onClose}>
+    <Modal
+      visible
+      transparent
+      animationType='fade'
+      // Android's modal starts under the status bar unless it draws behind it, which would put the message too low
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+    >
       <BlurView style={StyleSheet.absoluteFill} intensity={40} tint={theme.isDark ? 'dark' : 'light'} />
       <Pressable
         style={[StyleSheet.absoluteFill, { backgroundColor: theme.scrim }]}
@@ -120,7 +131,10 @@ const FocusOverlay = ({ bubble, rect: heldAt, actions, quickReactions, onReact, 
             </ScrollView>
           </Animated.View>
 
-          <Animated.View style={[styles.menu, { backgroundColor: theme.surfaceRaised }]}>
+          <ScrollView
+            style={[styles.menu, { maxHeight: menuHeight, backgroundColor: theme.surfaceRaised }]}
+            scrollEnabled={actions.length * MENU_ROW_HEIGHT > menuHeight}
+          >
             {actions.map((action, index) => (
               <Pressable
                 key={action.id}
@@ -141,7 +155,7 @@ const FocusOverlay = ({ bubble, rect: heldAt, actions, quickReactions, onReact, 
                 <Icon name={action.icon} size={19} color={action.isDestructive ? theme.danger : theme.text} />
               </Pressable>
             ))}
-          </Animated.View>
+          </ScrollView>
         </View>
       )}
 
@@ -150,7 +164,7 @@ const FocusOverlay = ({ bubble, rect: heldAt, actions, quickReactions, onReact, 
         <KeyboardAvoidingView behavior='padding' style={styles.picker} pointerEvents='box-none'>
           <View style={{ paddingBottom: insets.bottom, backgroundColor: theme.surfaceRaised }}>
             <EmojiPicker
-              height={screenHeight * 0.5}
+              height={Math.min(screenHeight * 0.5, 420)}
               onPick={(emoji) => {
                 onReact(emoji)
               }}

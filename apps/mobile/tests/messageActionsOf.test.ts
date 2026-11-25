@@ -6,11 +6,13 @@ const CONTEXT = {
   isMine: false,
   hasText: true,
   isPollOrTask: false,
+  isForward: false,
   isPinned: false,
   isSaved: false,
   canPost: true,
   canPin: false,
   canDeleteAny: false,
+  canDeleteOwn: true,
   allowsForwarding: true,
   isAuthorAdmin: false,
 }
@@ -36,6 +38,8 @@ describe('messageActionsOf', () => {
       'report',
       'delete',
     ])
+    expect(idsOf({ isMine: true, isForward: true })).not.toContain('edit')
+    expect(idsOf({ isMine: true, canDeleteOwn: false })).not.toContain('delete')
     expect(idsOf({ isMine: true, isPollOrTask: true, canPost: false, allowsForwarding: false })).toEqual([
       'copy',
       'save',

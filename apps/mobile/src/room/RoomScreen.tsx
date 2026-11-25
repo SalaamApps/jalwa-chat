@@ -40,7 +40,7 @@ import messageActionsOf, { type MessageActionId } from './messageActionsOf.ts'
 import MessageBubble, { type BubbleProps } from './MessageBubble.tsx'
 import MessageGestures, { type BubbleRect } from './MessageGestures.tsx'
 import MessageInfoSheet from './MessageInfoSheet.tsx'
-import notSentOf from './notSentOf.ts'
+import notSentOf, { editsNotSavedOf } from './notSentOf.ts'
 import ReactionsSheet from './ReactionsSheet.tsx'
 import ReportSheet from './ReportSheet.tsx'
 import RoomHeader from './RoomHeader.tsx'
@@ -225,6 +225,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
   const isBroadcastRoom = room.post_permission === RoomPostPermission.admins
   const canPost = can(actor, isBroadcastRoom ? 'message.post_in_broadcast' : 'message.post', target)
   const notSent = notSentOf(rejections).filter((message) => message.roomId === roomId)
+  const notSaved = editsNotSavedOf(rejections).filter((edit) => messagesById.has(edit.messageId))
   const typing = typingUserIds(roomId).filter((typingId) => typingId !== userId)
   const name = supportUserId ? `${nameOf(supportUserId)} messaged the admins` : room.name
   const isBroadcast = room.post_permission === RoomPostPermission.admins
@@ -393,11 +394,13 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
       isMine: message.author_user_id === userId,
       hasText: message.content !== '',
       isPollOrTask: extras.pollsByMessage.has(message.id) || extras.tasksByMessage.has(message.id),
+      isForward: extras.forwardsByMessage.has(message.id),
       isPinned: extras.pinnedIds.has(message.id),
       isSaved: extras.savedByMessage.has(message.id),
       canPost,
       canPin: can(actor, 'message.pin', target),
       canDeleteAny: can(actor, 'message.delete_any', target),
+      canDeleteOwn: can(actor, 'message.delete_own', { type: 'organisation', organisationId: room.organisation_id }),
       allowsForwarding: Boolean(room.allow_forwarding),
       // The server refuses hiding someone who runs the room or workspace
       isAuthorAdmin: author?.role === RoomRole.admin || Boolean(author?.runs_workspace),
@@ -480,6 +483,37 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
           }
           ListFooterComponent={
             <View style={styles.footer}>
+              {notSaved.map((edit) => (
+                <View key={edit.rejectionId} testID='room-not-saved' style={styles.notSent}>
+                  <View
+                    style={[styles.notSentBubble, { borderColor: theme.danger, backgroundColor: theme.background }]}
+                  >
+                    <Text style={{ color: theme.text }}>{toEditableText(edit.text, nameOf)}</Text>
+                    <Text style={[styles.notSentReason, { color: theme.danger }]}>
+                      Your change wasn&apos;t saved. {edit.reason}
+                    </Text>
+                  </View>
+                  <View style={styles.notSentActions}>
+                    <Pressable
+                      accessibilityRole='button'
+                      hitSlop={8}
+                      onPress={() => void Clipboard.setStringAsync(toEditableText(edit.text, nameOf))}
+                    >
+                      <Text style={[styles.notSentAction, { color: theme.accent }]}>Copy</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole='button'
+                      accessibilityLabel='Delete the change that was not saved'
+                      hitSlop={8}
+                      onPress={() => {
+                        dismiss(edit.rejectionId)
+                      }}
+                    >
+                      <Text style={[styles.notSentAction, { color: theme.textMuted }]}>Delete</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
               {notSent.map((message) => (
                 <View key={message.rejectionId} testID='room-not-sent' style={styles.notSent}>
                   <View

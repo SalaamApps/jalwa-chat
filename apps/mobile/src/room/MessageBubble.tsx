@@ -1,10 +1,10 @@
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import { toEditableText } from '@jalwa/client/mentionText'
-import { stripFormatting } from '@jalwa/shared/formatting'
+import { formattedPiecesOf, stripFormatting } from '@jalwa/shared/formatting'
 import { MENTION_IMPORTANT } from '@jalwa/shared/mentions'
 import { AttachmentKind } from '@jalwa/shared/messages'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import MessageText from './MessageText.tsx'
 import { timeOf } from './timelineOf.ts'
@@ -88,6 +88,8 @@ const MessageBubble = (props: BubbleProps) => {
   const mutedColor = isMine ? `${theme.onAccent}b3` : theme.textMuted
   const isDeleted = Boolean(message.deleted_at)
   const isImportant = !isDeleted && message.content.includes(MENTION_IMPORTANT)
+  // The first link, which screen readers open from the bubble's actions, as its text is one element with the rest
+  const link = isDeleted ? undefined : formattedPiecesOf(message.content).find((piece) => piece.link)?.text
   const time = timeOf(message).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
   if (props.isAuthorHidden && !isRevealed) {
@@ -193,10 +195,16 @@ const MessageBubble = (props: BubbleProps) => {
           accessibilityActions={[
             ...(props.onOpenActions ? [{ name: 'longpress', label: 'More' }] : []),
             ...(repliedTo ? [{ name: 'quoted', label: `Go to ${repliedTo.authorName}'s message` }] : []),
+            ...(link ? [{ name: 'link', label: 'Open the link' }] : []),
           ]}
           onAccessibilityAction={({ nativeEvent }) => {
             if (nativeEvent.actionName === 'longpress') props.onOpenActions?.()
             if (nativeEvent.actionName === 'quoted') props.onPressQuote()
+            if (nativeEvent.actionName === 'link' && link) {
+              Linking.openURL(link).catch((error: unknown) => {
+                console.warn('[ROOM] Could not open the link', error)
+              })
+            }
           }}
           style={[
             styles.bubble,
