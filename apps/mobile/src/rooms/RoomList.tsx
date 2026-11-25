@@ -9,13 +9,14 @@ import useRoomList from '@jalwa/hooks/useRoomList'
 import useSupportInbox from '@jalwa/hooks/useSupportInbox'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { LegendList } from '@legendapp/list/react-native'
-import { useCallback, useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import RoomActionsSheet from './RoomActionsSheet.tsx'
 import RoomBanners from './RoomBanners.tsx'
 import RoomFilters from './RoomFilters.tsx'
-import RoomRow, { isMutedAt } from './RoomRow.tsx'
+import { isMutedAt } from './mutes.ts'
+import RoomRow from './RoomRow.tsx'
 import roomListItemsOf, { hasUnread, type RoomFilter } from './roomListItemsOf.ts'
 import SupportRow from './SupportRow.tsx'
 import useRoomActions from './useRoomActions.ts'
@@ -43,12 +44,13 @@ type RowProps = {
   nameOf: (userId: string) => string
   labelsById: Map<string, { id: string; name: string; color: string | null }>
   now: Date
+  actions: ReturnType<typeof useRoomActions>
   onShowActions: (room: RoomListRow) => void
 }
 
-const SwipeableRoom = ({ room, userId, nameOf, labelsById, now, onShowActions }: RowProps) => {
+// Memoised, so locking the scroll during a swipe, which re-renders the list, leaves the rows alone
+const SwipeableRoom = memo(({ room, userId, nameOf, labelsById, now, actions, onShowActions }: RowProps) => {
   const theme = useTheme()
-  const actions = useRoomActions()
   const openRoom = useOpenRoom()
   const isSelected = useSelectedRoomId() === room.room_id
   const isUnread = hasUnread(room)
@@ -103,7 +105,6 @@ const SwipeableRoom = ({ room, userId, nameOf, labelsById, now, onShowActions }:
     <SwipeRow
       testID={`room-${room.name}`}
       accessibilityLabel={`${room.name}${unreadText}${isMuted ? ', muted' : ''}`}
-      resetKey={room.room_id}
       background={isSelected ? `${theme.accent}1f` : theme.background}
       leftActions={leftActions}
       rightActions={rightActions}
@@ -117,7 +118,8 @@ const SwipeableRoom = ({ room, userId, nameOf, labelsById, now, onShowActions }:
       <RoomRow room={room} userId={userId} nameOf={nameOf} labels={labels} now={now} />
     </SwipeRow>
   )
-}
+})
+SwipeableRoom.displayName = 'SwipeableRoom'
 
 const RoomListContent = ({ search }: { search: string }) => {
   const theme = useTheme()
@@ -127,6 +129,7 @@ const RoomListContent = ({ search }: { search: string }) => {
   const swipeList = useSwipeList()
   const scrollEnabled = useListScrollEnabled()
   const support = useAction()
+  const actions = useRoomActions()
   const userId = session?.userId ?? ''
 
   const rooms = useRoomList({ userId, workspaceId: workspace.id })
@@ -299,6 +302,7 @@ const RoomListContent = ({ search }: { search: string }) => {
               nameOf={nameOf}
               labelsById={labelsById}
               now={now}
+              actions={actions}
               onShowActions={setActionsFor}
             />
           )

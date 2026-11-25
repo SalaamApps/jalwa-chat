@@ -46,7 +46,8 @@ const SplitView = ({ children }: { children: ReactNode }) => {
   const { width } = useWindowDimensions()
   const { workspace } = useWorkspace()
   const [chosen, setChosen] = useState<{ workspaceId: string; roomId: string } | null>(null)
-  // A room from before a switch of workspace is no longer this list's to show
+  // A switch of workspace closes the room, which is no longer this list's to show
+  if (chosen && chosen.workspaceId !== workspace.id) setChosen(null)
   const selectedRoomId = chosen?.workspaceId === workspace.id ? chosen.roomId : null
   const openRoom = useMemo(
     () =>

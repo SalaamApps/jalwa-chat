@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native'
 
 import formatListTime from './formatListTime.ts'
 import LabelChips, { type ChipLabel } from './LabelChips.tsx'
+import { isMutedAt } from './mutes.ts'
 import { hasUnread } from './roomListItemsOf.ts'
 import UnreadBadges from './UnreadBadges.tsx'
 import Avatar from '../components/Avatar.tsx'
@@ -19,9 +20,6 @@ type Props = {
   labels: ChipLabel[]
   now: Date
 }
-
-export const isMutedAt = (room: { muted_until: string | null }, now: Date) =>
-  room.muted_until !== null && new Date(room.muted_until) > now
 
 const firstNameOf = (name: string) => name.split(/\s+/)[0] ?? name
 

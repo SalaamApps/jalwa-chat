@@ -22,6 +22,8 @@ Screens write no SQL. Everything is a shared query and hook:
 | The banners                    | PowerSync's `useStatus` (`syncBannerOf`) and `usePendingInvites`           |
 | What a swipe or the sheet does | `useRoomActions`: `updateRoomPreference` and `markRead` in `@jalwa/client` |
 
+Marking a room read moves the read cursor to `newest_seq`, the newest message the backend has, since the last message may be the person's own, still on its way without a seq.
+
 Writes go to the phone's database first and sync when they can, so every action works offline.
 
 ## How a row reads
@@ -42,7 +44,7 @@ A mute that runs out turns its count back from grey without waiting for the rows
 `roomListItemsOf` (`src/rooms/roomListItemsOf.ts`) turns the rooms into the list's rows. It is a plain function with tests in `tests/roomList.test.ts`.
 
 - **With no filter or search**, the rooms come in sections: Pinned, one per grouping label in order, Other rooms, Support (the person's own conversation with the admins), and Rooms you have not joined. A room with two of the grouping labels shows in both. Tapping a section's header folds it, and a folded section shows how many of its rooms are unread. Admins also get a Support inbox section, waiting conversations first.
-- **The chips** are All, Unread, @ Mentions, then the room labels the person keeps as chips. Tapping the chosen chip again goes back to All. A chip gives one flat list.
+- **The chips** are All, Unread, @ Mentions, then the room labels the person keeps as chips. Tapping the chosen chip again goes back to All. A chip gives one flat list, and its number is how many rooms that list holds, muted ones included.
 - **Search** in the tab header finds rooms by name, as one flat list. It finds hidden rooms too, as the way back to one.
 - **Hidden rooms** are left out, with "Show 3 hidden" at the bottom.
 - **Message the admins** at the bottom opens the person's support conversation, making it the first time (`POST /workspaces/:id/support`).
@@ -60,20 +62,20 @@ On a list row, one touch can start a scroll, a swipe, a tap, a long-press, or th
 - **Vertical movement wins.** The swipe starts only after 12 points of sideways travel, and fails once the finger moves 6 points up or down first. Then the list scrolls and the row does nothing.
 - **No pressed state on touch-down.** The highlight waits 120 ms, as iOS table cells do, and is cancelled when a scroll or swipe starts. It runs on the UI thread from a shared value, so a scroll never waits on React.
 - **Tap, long-press and swipe race,** in one competing gesture. A long-press fails once the finger moves 10 points, and a tap fails on any real movement.
-- **A tap while the list is still scrolling only stops it.** It doesn't open the room.
+- **A tap while the list is still scrolling only stops it.** It doesn't open the room. The touch that stops a fling ends just after the scroll does, so a tap within 150 ms of a scroll ending counts as stopping it too.
 - **One row open at a time.** Starting a scroll or swiping another row closes the open one.
 - **Swiping locks the list,** so a diagonal drag can't move both.
-- **One haptic tap** when a swipe passes half the buttons' width, the point where letting go leaves the row open.
+- **One haptic tap** when a swipe passes half the buttons' width, the point where letting go leaves the row open. A quick flick opens it too.
 
 Put the list in a `SwipeListProvider` (`src/components/SwipeListContext.tsx`), spread its `listHandlers` onto the list, and pass `useListScrollEnabled()` as `scrollEnabled`.
 
-Screen readers can't swipe, so `SwipeRow` offers each swipe button, and the long-press, as an accessibility action on the row.
+Screen readers can't swipe, so `SwipeRow` offers each swipe button, and the long-press, as an accessibility action on the row, and hides the buttons under it. Icons are always silent (`Icon.tsx`): the control around one carries the words.
 
 On the room list, a swipe right shows Read (or Unread) and Pin, and a swipe left shows Mute (for 8 hours) and Hide. A long-press opens `RoomActionsSheet`: mark read or unread, pin, mute for 1 hour, 8 hours, until tomorrow morning or until turned back on, what to be notified about, and hide.
 
 ## Lists
 
-Long lists use Legend List (`@legendapp/list`), not FlashList. The room list turns off `recycleItems`, since each row keeps its swipe offset; a recycled row would otherwise show another room half open.
+Long lists use Legend List (`@legendapp/list`), not FlashList. The room list turns off `recycleItems`, since each row keeps its swipe offset; a recycled row would otherwise show another room half open. Rows are memoised, so the list re-rendering to lock its scroll during a swipe leaves them alone.
 
 ## Testing it
 

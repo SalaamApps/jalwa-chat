@@ -23,7 +23,6 @@ const SupportRow = ({ conversation, nameOf }: Props) => {
     <SwipeRow
       testID={`support-${name}`}
       accessibilityLabel={`${name}${conversation.waiting ? ', waiting for an answer' : ''}`}
-      resetKey={conversation.room_id}
       background={isSelected ? `${theme.accent}1f` : theme.background}
       onPress={() => {
         openRoom(conversation.room_id)

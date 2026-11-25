@@ -95,16 +95,16 @@ describe('selectRoomList', () => {
     const rooms = all(selectRoomList(db, { userId: ME, workspaceId: WORKSPACE }))
 
     expect(
-      rooms.map(({ name, unread, mentioned, last_content, last_seq }) => ({
+      rooms.map(({ name, unread, mentioned, last_content, newest_seq }) => ({
         name,
         unread,
         mentioned,
         last_content,
-        last_seq,
+        newest_seq,
       })),
     ).toEqual([
-      { name: 'Other', unread: 2, mentioned: 0, last_content: 'Sending', last_seq: null },
-      { name: 'All', unread: 1, mentioned: 1, last_content: `${MENTION_ALL} trip tomorrow`, last_seq: 1 },
+      { name: 'Other', unread: 2, mentioned: 0, last_content: 'Sending', newest_seq: 3 },
+      { name: 'All', unread: 1, mentioned: 1, last_content: `${MENTION_ALL} trip tomorrow`, newest_seq: 1 },
     ])
   })
 

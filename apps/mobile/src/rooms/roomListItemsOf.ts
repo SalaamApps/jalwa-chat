@@ -51,10 +51,10 @@ const roomListItemsOf = <R extends Room>(
   { filter, search, groupLabels, collapsed, showHidden }: Options,
 ) => {
   const shown = rooms.filter((room) => showHidden || !room.hidden)
-  const counted = shown.filter((room) => room.joined)
+  // What each chip would show, muted rooms included, so a chip's number matches its list
   const counts = {
-    unread: counted.filter(hasUnread).length,
-    mentions: counted.filter((room) => matches(room, 'mentions')).length,
+    unread: shown.filter((room) => matches(room, 'unread')).length,
+    mentions: shown.filter((room) => matches(room, 'mentions')).length,
     hidden: rooms.filter((room) => room.hidden).length,
   }
 

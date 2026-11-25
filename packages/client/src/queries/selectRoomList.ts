@@ -9,8 +9,8 @@ type SelectRoomList = { userId: string; workspaceId: string }
 
 /**
  * The person's rooms in a workspace for the room list: the person's own settings for each, what they have not read,
- * whether that mentions them, and the last message, with whether it has files, a poll or a task, for its preview.
- * Pinned rooms come first, then the most recent.
+ * whether that mentions them, the newest seq to mark read up to, and the last message, with its files, poll or task, for
+ * its preview. Pinned rooms come first, then the most recent.
  */
 const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoomList) => {
   const roomId = sql.ref('user_room.room_id')
@@ -51,8 +51,8 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         'last.content as last_content',
         // The backend's time, as the list is sorted by
         sql<string | null>`coalesce(last.created_at, last.client_created_at)`.as('last_created_at'),
-        // Null while the last message is still on its way to the backend
-        'last.seq as last_seq',
+        // What marking the room read reads up to: the newest message the backend has, as one still on its way has no seq
+        sql<number | null>`(SELECT max(seq) FROM message WHERE ${visibleMessagesIn(roomId)})`.as('newest_seq'),
         sql<AttachmentKind | null>`(SELECT kind FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
           'last_attachment_kind',
         ),
@@ -69,7 +69,6 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         >`(SELECT duration_ms FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
           'last_attachment_duration_ms',
         ),
-        sql<number>`EXISTS (SELECT 1 FROM poll WHERE poll.message_id = last.id)`.as('last_has_poll'),
         sql<string | null>`(SELECT question FROM poll WHERE poll.message_id = last.id)`.as('last_poll_question'),
         sql<number>`EXISTS (SELECT 1 FROM todo WHERE todo.message_id = last.id)`.as('last_has_task'),
       ])

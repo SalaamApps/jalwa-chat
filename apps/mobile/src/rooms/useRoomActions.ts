@@ -5,10 +5,7 @@ import { useMemo } from 'react'
 
 import { useSession } from '../auth/SessionContext.tsx'
 
-type Room = { room_id: string; last_seq: number | null; marked_unread: number | null }
-
-// Far enough ahead to mean "until I turn it back on", and still a date every database and phone can hold
-export const MUTED_FOREVER = '9999-12-31T00:00:00.000Z'
+type Room = { room_id: string; newest_seq: number | null; marked_unread: number | null }
 
 /**
  * What the room list's swipes and long-press do to a room. Each writes to the phone first and syncs when it can.
@@ -28,9 +25,8 @@ const useRoomActions = () => {
     return {
       markRead: (room: Room) => {
         if (room.marked_unread) update(room, { isMarkedUnread: false })
-        // A last message still on its way has no seq yet, and is the person's own
-        if (room.last_seq === null) return
-        markRead(db, { userId, roomId: room.room_id, threadId: null, seq: room.last_seq }).catch((error: unknown) => {
+        if (room.newest_seq === null) return
+        markRead(db, { userId, roomId: room.room_id, threadId: null, seq: room.newest_seq }).catch((error: unknown) => {
           console.error('[ROOMS] Could not mark the room read', error)
         })
       },

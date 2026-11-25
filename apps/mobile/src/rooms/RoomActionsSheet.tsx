@@ -3,9 +3,9 @@ import { NotificationLevel } from '@jalwa/shared/preferences'
 import { useState } from 'react'
 import { StyleSheet, Text } from 'react-native'
 
+import { isMutedAt, MUTED_FOREVER, mutedText } from './mutes.ts'
 import { hasUnread } from './roomListItemsOf.ts'
-import { isMutedAt } from './RoomRow.tsx'
-import useRoomActions, { MUTED_FOREVER } from './useRoomActions.ts'
+import useRoomActions from './useRoomActions.ts'
 import Sheet from '../components/Sheet.tsx'
 import SheetAction from '../components/SheetAction.tsx'
 import useTheme from '../theme/useTheme.ts'
@@ -40,19 +40,17 @@ const NOTIFY_CHOICES = [
   { level: NotificationLevel.none, label: 'Nothing' },
 ]
 
-const mutedText = (mutedUntil: string) => {
-  if (mutedUntil === MUTED_FOREVER) return 'Muted until you turn it back on'
-  const date = new Date(mutedUntil)
-  const isToday = date.toDateString() === new Date().toDateString()
-  const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-  return `Muted until ${isToday ? time : `${date.toLocaleDateString('en-GB', { weekday: 'short' })} ${time}`}`
-}
-
 // A room's long-press sheet: its name, then mark read, pin, mute, what to be told about, and hide
 const RoomActionsSheet = ({ room, onClose }: Props) => {
   const theme = useTheme()
   const actions = useRoomActions()
   const [page, setPage] = useState<'main' | 'mute' | 'notify'>('main')
+  // Each room's sheet opens on its main page, even if the last one went away while on another
+  const [pageRoomId, setPageRoomId] = useState(room?.room_id)
+  if (room && room.room_id !== pageRoomId) {
+    setPageRoomId(room.room_id)
+    setPage('main')
+  }
 
   const handleClose = () => {
     setPage('main')
@@ -92,7 +90,8 @@ const RoomActionsSheet = ({ room, onClose }: Props) => {
       ))
     }
 
-    const isMuted = isMutedAt(shown, new Date())
+    const now = new Date()
+    const isMuted = isMutedAt(shown, now)
     return (
       <>
         {hasUnread(shown) ? (
@@ -126,7 +125,7 @@ const RoomActionsSheet = ({ room, onClose }: Props) => {
           <SheetAction
             testID='room-action-unmute'
             icon='notifications-outline'
-            label={`Unmute · ${mutedText(shown.muted_until ?? '')}`}
+            label={`Unmute · ${mutedText(shown.muted_until ?? '', now)}`}
             onPress={run(() => {
               actions.muteUntil(shown, null)
             })}

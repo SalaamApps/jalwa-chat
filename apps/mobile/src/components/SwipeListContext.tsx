@@ -8,7 +8,8 @@ type SwipeListContextValue = {
   setOpenRow: (close: CloseRow | null) => void
   closeOpenRow: () => void
   closeOtherRows: (close: CloseRow) => void
-  isScrollingRef: { current: boolean }
+  // Also true just after a fling stops, as the touch that stops it ends after the scroll does
+  isScrolling: () => boolean
   listHandlers: {
     onScrollBeginDrag: () => void
     onMomentumScrollBegin: () => void
@@ -19,7 +20,10 @@ type SwipeListContextValue = {
 
 const SwipeListContext = createContext<SwipeListContextValue | null>(null)
 
-// Kept apart so locking the scroll re-renders the list, not every row
+// How long after a scroll ends a tap still counts as stopping it
+const SCROLL_SETTLE_MS = 150
+
+// Kept apart so locking the scroll re-renders only what reads it, not every row's context
 const ScrollEnabledContext = createContext(true)
 
 /**
@@ -31,6 +35,7 @@ export const SwipeListProvider = ({ children }: { children: ReactNode }) => {
   const [scrollEnabled, setScrollEnabled] = useState(true)
   const openRowRef = useRef<CloseRow | null>(null)
   const isScrollingRef = useRef(false)
+  const scrollEndedAtRef = useRef(0)
 
   const closeOpenRow = useCallback(() => {
     openRowRef.current?.()
@@ -60,20 +65,27 @@ export const SwipeListProvider = ({ children }: { children: ReactNode }) => {
       },
       onScrollEndDrag: () => {
         isScrollingRef.current = false
+        scrollEndedAtRef.current = Date.now()
       },
       onMomentumScrollBegin: () => {
         isScrollingRef.current = true
       },
       onMomentumScrollEnd: () => {
         isScrollingRef.current = false
+        scrollEndedAtRef.current = Date.now()
       },
     }),
     [closeOpenRow],
   )
 
+  const isScrolling = useCallback(
+    () => isScrollingRef.current || Date.now() - scrollEndedAtRef.current < SCROLL_SETTLE_MS,
+    [],
+  )
+
   const value = useMemo(
-    () => ({ setScrollLocked, setOpenRow, closeOpenRow, closeOtherRows, isScrollingRef, listHandlers }),
-    [setScrollLocked, setOpenRow, closeOpenRow, closeOtherRows, listHandlers],
+    () => ({ setScrollLocked, setOpenRow, closeOpenRow, closeOtherRows, isScrolling, listHandlers }),
+    [setScrollLocked, setOpenRow, closeOpenRow, closeOtherRows, isScrolling, listHandlers],
   )
 
   return (

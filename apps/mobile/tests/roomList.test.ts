@@ -2,6 +2,7 @@ import { RoomKind } from '@jalwa/shared/rooms'
 import { describe, expect, it } from 'vitest'
 
 import formatListTime from '../src/rooms/formatListTime.ts'
+import { isMutedAt, MUTED_FOREVER, mutedText } from '../src/rooms/mutes.ts'
 import roomListItemsOf from '../src/rooms/roomListItemsOf.ts'
 
 const room = (roomId: string, extra: Partial<Parameters<typeof roomListItemsOf>[0][number]> = {}) => ({
@@ -95,5 +96,22 @@ describe('formatListTime', () => {
     expect(formatListTime(new Date(2026, 10, 20, 12, 0), NOW)).toBe('Fri')
     expect(formatListTime(new Date(2026, 10, 2, 12, 0), NOW)).toBe('2 Nov')
     expect(formatListTime(new Date(2025, 11, 31, 12, 0), NOW)).toBe('31 Dec 2025')
+  })
+})
+
+describe('mutes', () => {
+  const NOW = new Date(2026, 10, 25, 9, 30)
+
+  it('should be muted only until the time passes', () => {
+    expect(isMutedAt({ muted_until: new Date(2026, 10, 25, 10, 0).toISOString() }, NOW)).toBe(true)
+    expect(isMutedAt({ muted_until: new Date(2026, 10, 25, 9, 0).toISOString() }, NOW)).toBe(false)
+    expect(isMutedAt({ muted_until: null }, NOW)).toBe(false)
+  })
+
+  it('should say how long a mute lasts, however the server writes a mute that lasts until turned back on', () => {
+    expect(mutedText(new Date(2026, 10, 25, 17, 30).toISOString(), NOW)).toBe('Muted until 17:30')
+    expect(mutedText(new Date(2026, 10, 26, 8, 0).toISOString(), NOW)).toBe('Muted until Thu 08:00')
+    expect(mutedText(MUTED_FOREVER, NOW)).toBe('Muted until you turn it back on')
+    expect(mutedText('9999-12-31 00:00:00+00', NOW)).toBe('Muted until you turn it back on')
   })
 })

@@ -68,7 +68,7 @@ It may be in another workspace. Tap the square at the top left to switch. See [S
 
 ## A room has gone from my list
 
-You may have hidden it. Tap **Show hidden** at the bottom of your rooms, or search for it by name, then press and hold it and tap **Show in my list**. If it isn't there either, an admin may have removed you from it, or deleted it. See [Pin, mute and hide rooms](rooms/pin-mute-and-hide-rooms.md).
+You may have hidden it. At the bottom of your rooms, tap the link that says how many you have hidden, such as **Show 2 hidden**, or search for it by name. Then press and hold it and tap **Show in my list**. If it isn't there either, an admin may have removed you from it, or deleted it. See [Pin, mute and hide rooms](rooms/pin-mute-and-hide-rooms.md).
 
 ## Why is a room's unread number grey?
 

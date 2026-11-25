@@ -31,6 +31,6 @@ Press and hold a room for all its options:
 
 ## Get a hidden room back
 
-Tap **Show hidden** at the bottom of your rooms, or search for the room by name. Then press and hold it and tap **Show in my list**.
+At the bottom of your rooms, tap the link that says how many you have hidden, such as **Show 2 hidden**. Or search for the room by name. Then press and hold it and tap **Show in my list**.
 
 With a screen reader, swipe up or down on a room to hear its options, such as Read, Pin, Mute and Hide.

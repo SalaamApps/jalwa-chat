@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics'
-import { type ReactNode, useCallback, useEffect } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import {
   GestureDetector,
@@ -35,8 +35,6 @@ export type SwipeAction = {
 type Props = {
   testID?: string
   accessibilityLabel?: string
-  // A row whose content changes, such as a recycled one, starts closed again
-  resetKey: string
   background: string
   // Shown when the row is swiped right, and swiped left
   leftActions?: SwipeAction[]
@@ -46,7 +44,7 @@ type Props = {
   children: ReactNode
 }
 
-// The rules from docs/architecture/mobile/lists-and-gestures.md: vertical movement wins, the pressed state waits, and
+// The rules from docs/architecture/mobile/room-list.md: vertical movement wins, the pressed state waits, and
 // tap, long-press and swipe race so only one of them happens
 const SWIPE_ACTIVATE_PX = 12
 const SWIPE_FAIL_VERTICAL_PX = 6
@@ -55,6 +53,8 @@ const LONG_PRESS_MAX_DISTANCE_PX = 10
 const LONG_PRESS_MS = 400
 const HIGHLIGHT_DELAY_MS = 120
 const ACTION_WIDTH_PX = 76
+// A flick this fast opens the row even before it reaches half the buttons' width
+const OPEN_VELOCITY = 500
 
 /**
  * A list row that opens, swipes and long-presses without clashing with the list's scroll. Swiping reveals its buttons;
@@ -63,7 +63,6 @@ const ACTION_WIDTH_PX = 76
 const SwipeRow = ({
   testID,
   accessibilityLabel,
-  resetKey,
   background,
   leftActions = [],
   rightActions = [],
@@ -82,16 +81,14 @@ const SwipeRow = ({
   const leftWidth = leftActions.length * ACTION_WIDTH_PX
   const rightWidth = rightActions.length * ACTION_WIDTH_PX
 
+  // Whether the buttons show, so they are hidden from screen readers while the row covers them
+  const [isOpen, setOpen] = useState(false)
+
   const close = useCallback(() => {
     restingX.value = 0
     translateX.value = withTiming(0, SETTLE_TIMING)
+    setOpen(false)
   }, [restingX, translateX])
-
-  // A recycled row starts closed
-  useEffect(() => {
-    translateX.value = 0
-    restingX.value = 0
-  }, [resetKey, translateX, restingX])
 
   const handleSwipeStart = useCallback(() => {
     list?.closeOtherRows(close)
@@ -102,13 +99,17 @@ const SwipeRow = ({
     list?.setScrollLocked(false)
   }, [list])
 
-  const handleOpened = useCallback(() => {
-    list?.setOpenRow(close)
-  }, [list, close])
+  const handleSettled = useCallback(
+    (isNowOpen: boolean) => {
+      setOpen(isNowOpen)
+      if (isNowOpen) list?.setOpenRow(close)
+    },
+    [list, close],
+  )
 
   const handleTap = useCallback(() => {
     // A tap that stops a fling only stops it
-    if (list?.isScrollingRef.current) return
+    if (list?.isScrolling()) return
     if (restingX.value !== 0) {
       close()
       return
@@ -144,17 +145,21 @@ const SwipeRow = ({
         if (isPast) scheduleOnRN(handleCrossedOpen)
       }
     },
-    onDeactivate: () => {
+    onDeactivate: (event) => {
       'worklet'
-      // Past half the buttons' width it settles open, else closed
+      // Past half the buttons' width, or flicked, it settles open, else closed
       const current = translateX.value
       let settle = 0
-      if (leftWidth > 0 && current > leftWidth / 2) settle = leftWidth
-      if (rightWidth > 0 && current < -rightWidth / 2) settle = -rightWidth
+      if (leftWidth > 0 && current > 0 && (current > leftWidth / 2 || event.velocityX > OPEN_VELOCITY)) {
+        settle = leftWidth
+      }
+      if (rightWidth > 0 && current < 0 && (current < -rightWidth / 2 || event.velocityX < -OPEN_VELOCITY)) {
+        settle = -rightWidth
+      }
       isPastOpen.value = false
       restingX.value = settle
       translateX.value = withTiming(settle, SETTLE_TIMING)
-      if (settle !== 0) scheduleOnRN(handleOpened)
+      scheduleOnRN(handleSettled, settle !== 0)
     },
     onFinalize: () => {
       'worklet'
@@ -203,6 +208,9 @@ const SwipeRow = ({
   const renderButtons = (actions: SwipeAction[], side: 'left' | 'right') =>
     actions.length > 0 && (
       <Animated.View
+        // The row offers these as accessibility actions, so the buttons under a closed row stay out of the way
+        accessibilityElementsHidden={!isOpen}
+        importantForAccessibility={isOpen ? 'auto' : 'no-hide-descendants'}
         style={[
           styles.buttons,
           side === 'left' ? styles.buttonsLeft : styles.buttonsRight,
