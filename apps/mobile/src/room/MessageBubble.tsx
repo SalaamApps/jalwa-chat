@@ -40,6 +40,8 @@ export type BubbleProps = {
   onShowReactions: () => void
   // The focus view, for screen readers, which can't hold a message
   onOpenActions?: () => void
+  // Opens the thread from its reply count; none inside a thread
+  onOpenThread?: () => void
 }
 
 // The importance colour, so readers see a reminder follows an @important message
@@ -270,10 +272,18 @@ const MessageBubble = (props: BubbleProps) => {
             ))}
           </View>
         )}
-        {props.threadReplies > 0 && (
-          <Text style={[styles.thread, { color: theme.accent }]}>
-            {props.threadReplies} {props.threadReplies === 1 ? 'reply' : 'replies'}
-          </Text>
+        {props.threadReplies > 0 && props.onOpenThread && (
+          <Pressable
+            testID={`thread-${message.id}`}
+            accessibilityRole='button'
+            accessibilityHint='Opens the thread'
+            hitSlop={8}
+            onPress={props.onOpenThread}
+          >
+            <Text style={[styles.thread, { color: theme.accent }]}>
+              {props.threadReplies} {props.threadReplies === 1 ? 'reply' : 'replies'}
+            </Text>
+          </Pressable>
         )}
       </View>
     </View>

@@ -10,11 +10,13 @@ type Props = {
   subtitle: string
   // Someone is typing, which the subtitle says in the accent colour
   isTyping?: boolean
+  // Whose initials the avatar shows, the room's in a thread; the name's when not given
+  avatarName?: string
   onBack?: () => void
 }
 
 // Back, then the room's avatar and name, as in WhatsApp. Room details open from here in a later step
-const RoomHeader = ({ name, subtitle, isTyping = false, onBack }: Props) => {
+const RoomHeader = ({ name, subtitle, isTyping = false, avatarName = name, onBack }: Props) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
 
@@ -30,7 +32,7 @@ const RoomHeader = ({ name, subtitle, isTyping = false, onBack }: Props) => {
           <Icon name='chevron-back' size={28} color={theme.accent} />
         </Pressable>
       )}
-      <Avatar name={name} size={36} />
+      <Avatar name={avatarName} size={36} />
       <View style={styles.text} accessible accessibilityRole='header'>
         <Text testID='room-title' style={[styles.title, { color: theme.text }]} numberOfLines={1}>
           {name}

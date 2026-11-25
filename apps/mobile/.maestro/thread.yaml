@@ -1,0 +1,81 @@
+# Threads: open one from its reply count, reply in it, and start one from a message's menu
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: teacher@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-7B Science
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+
+# Sam asked about question 2, and Tara and Mo replied in its thread
+- scrollUntilVisible:
+    element: '2 replies'
+    direction: UP
+    timeout: 20000
+# A short drag down moves it clear of the pinned bar at the top
+- swipe:
+    start: 50%, 45%
+    end: 50%, 60%
+    duration: 400
+- tapOn: '2 replies'
+- extendedWaitUntil:
+    visible: 'Thread'
+    timeout: 10000
+- assertVisible: '.*Can someone explain question 2.*'
+- assertVisible: '.*Look at page 14.*'
+- tapOn:
+    id: composer-input
+- inputText: 'Ask again in class if not'
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: '.*Ask again in class if not.*'
+    timeout: 10000
+- hideKeyboard
+- takeScreenshot: help/images/thread
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible: '3 replies'
+    timeout: 10000
+
+# Reply in thread from a message's menu starts a thread on it
+- scrollUntilVisible:
+    element: '.*It is all about.*'
+    direction: DOWN
+    timeout: 20000
+- longPressOn: '.*It is all about.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-thread
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: '0 replies'
+    timeout: 10000
+- tapOn:
+    id: composer-input
+- inputText: 'Density is mass over volume'
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: '1 reply'
+    timeout: 10000
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000

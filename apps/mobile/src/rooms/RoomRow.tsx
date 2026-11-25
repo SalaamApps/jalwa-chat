@@ -57,7 +57,8 @@ export const previewTextOf = (props: Pick<Props, 'room' | 'userId' | 'nameOf' | 
   const notSent = props.isNotSent ? 'Not sent. ' : ''
   if (props.room.draft) return `${notSent}Draft: ${props.room.draft}`
   const preview = previewOf(props)
-  return `${notSent}${preview.sender ? `${preview.sender}: ` : ''}${preview.text}`
+  const replies = props.room.new_thread_replies > 0 ? `. ${props.room.new_thread_replies} new in your threads` : ''
+  return `${notSent}${preview.sender ? `${preview.sender}: ` : ''}${preview.text}${replies}`
 }
 
 const RoomRow = ({ room, userId, nameOf, labels, now, typing, isNotSent }: Props) => {
@@ -108,6 +109,11 @@ const RoomRow = ({ room, userId, nameOf, labels, now, typing, isNotSent }: Props
                 )}
               </Text>
             )}
+            {room.new_thread_replies > 0 && (
+              <Text style={[styles.replies, { color: theme.accent }]}>
+                {room.new_thread_replies === 1 ? '1 new reply' : `${room.new_thread_replies} new replies`}
+              </Text>
+            )}
             {(labels.length > 0 || deletesOn) && (
               <View style={styles.labels}>
                 <LabelChips labels={labels} />
@@ -153,6 +159,7 @@ const styles = StyleSheet.create({
   previewColumn: { flex: 1, minWidth: 0, gap: 4 },
   preview: { fontSize: 14, lineHeight: 19 },
   typing: { fontStyle: 'italic' },
+  replies: { fontSize: 13, fontWeight: '600' },
   labels: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   deletes: { fontSize: 11 },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 2 },

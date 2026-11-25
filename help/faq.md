@@ -113,3 +113,7 @@ The room it's in doesn't allow forwarding, or it's a poll or a task, which stay 
 ## Will a scheduled message send if my phone is off?
 
 Yes, as long as your phone was online at some point after you scheduled it. Jalwa then sends it at the time you chose, whether or not your phone is on. See [Send a message later, or get a reminder](messages/send-later-and-reminders.md).
+
+## Where did the replies to a message go?
+
+They're in its thread. Tap **2 replies** (or however many) under the message. See [Reply in a thread](messages/reply-in-a-thread.md).

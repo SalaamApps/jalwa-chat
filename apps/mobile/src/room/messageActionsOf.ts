@@ -1,7 +1,7 @@
 import type { IconName } from '../components/Icon.tsx'
 
 export type MessageActionId =
-  'quote' | 'copy' | 'edit' | 'save' | 'remind' | 'forward' | 'pin' | 'info' | 'report' | 'hide' | 'delete'
+  'thread' | 'quote' | 'copy' | 'edit' | 'save' | 'remind' | 'forward' | 'pin' | 'info' | 'report' | 'hide' | 'delete'
 
 export type MessageAction = { id: MessageActionId; label: string; icon: IconName; isDestructive?: boolean }
 
@@ -23,11 +23,12 @@ type Context = {
   allowsForwarding: boolean
   // The author runs the room or workspace, and can't be hidden
   isAuthorAdmin: boolean
+  // Shown in a thread, where replies go to the thread and quoting is the room's
+  isInThread: boolean
 }
 
 /**
  * What the message focus view offers, only what this person may do with this message, as the server checks again.
- * Reply in thread joins with the step that builds threads.
  */
 const messageActionsOf = (context: Context): MessageAction[] => {
   const actions: MessageAction[] = []
@@ -35,7 +36,13 @@ const messageActionsOf = (context: Context): MessageAction[] => {
     if (isShown) actions.push(action)
   }
 
-  add(context.canPost, { id: 'quote', label: 'Reply', icon: 'arrow-undo-outline' })
+  // A task's thread is private to each person, so a task gets none in public
+  add(context.canPost && !context.isInThread && !context.isPollOrTask, {
+    id: 'thread',
+    label: 'Reply in thread',
+    icon: 'chatbubbles-outline',
+  })
+  add(context.canPost && !context.isInThread, { id: 'quote', label: 'Reply', icon: 'arrow-undo-outline' })
   add(context.hasText, { id: 'copy', label: 'Copy', icon: 'copy-outline' })
   // The server takes an edit only from someone who may still post here
   add(context.isMine && context.hasText && !context.isPollOrTask && !context.isForward && context.canPost, {

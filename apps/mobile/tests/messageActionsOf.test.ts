@@ -15,21 +15,23 @@ const CONTEXT = {
   canDeleteOwn: true,
   allowsForwarding: true,
   isAuthorAdmin: false,
+  isInThread: false,
 }
 
 const idsOf = (context: Partial<typeof CONTEXT>) => messageActionsOf({ ...CONTEXT, ...context }).map(({ id }) => id)
 
 describe('messageActionsOf', () => {
   it("should offer a member someone else's message to reply to, copy, save, forward, report and hide", () => {
-    expect(idsOf({})).toEqual(['quote', 'copy', 'save', 'remind', 'forward', 'report', 'hide'])
+    expect(idsOf({})).toEqual(['thread', 'quote', 'copy', 'save', 'remind', 'forward', 'report', 'hide'])
   })
 
   it('should offer their own message to edit, look into and delete', () => {
-    expect(idsOf({ isMine: true })).toEqual(['quote', 'copy', 'edit', 'save', 'remind', 'forward', 'info', 'delete'])
+    expect(idsOf({ isMine: true })).toEqual(['thread', 'quote', 'copy', 'edit', 'save', 'remind', 'forward', 'info', 'delete'])
   })
 
   it('should give admins pin and delete, and keep polls, tasks and admins from what they may not have', () => {
     expect(idsOf({ canPin: true, canDeleteAny: true, isAuthorAdmin: true })).toEqual([
+      'thread',
       'quote',
       'copy',
       'save',
@@ -48,5 +50,10 @@ describe('messageActionsOf', () => {
       'info',
       'delete',
     ])
+  })
+
+  it('should keep replies to the thread inside one, with no quoting', () => {
+    expect(idsOf({ isInThread: true })).not.toContain('thread')
+    expect(idsOf({ isInThread: true })).not.toContain('quote')
   })
 })

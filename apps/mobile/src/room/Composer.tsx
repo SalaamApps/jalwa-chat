@@ -39,6 +39,8 @@ type Props = {
   onRestoreQuote: (quote: Quote) => void
   editing: Editing | null
   onDoneEditing: () => void
+  // Writing in a thread: its first message, and whose private task thread it is, if one
+  thread?: { rootId: string; userId: string | null }
 }
 
 // Saving the draft waits for a pause in typing
@@ -50,10 +52,12 @@ const SUGGESTIONS_MAX = 6
  * shows above the field. What is written is kept as a draft on the phone until sent.
  */
 const Composer = (props: Props) => {
-  const { roomId, workspaceId, userId, members, quote, onClearQuote } = props
+  const { roomId, workspaceId, userId, members, quote, onClearQuote, thread } = props
+  // A thread's draft is its own, kept apart from the room's, so the room list never shows it
+  const draftKey = thread ? `${roomId}/${thread.rootId}${thread.userId ? `/${thread.userId}` : ''}` : roomId
   const theme = useTheme()
   const db = useClientDatabase()
-  const draft = useDraft(roomId)
+  const draft = useDraft(draftKey)
   const sendTyping = useSendTyping()
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
   const [text, setText] = useState('')
@@ -125,11 +129,11 @@ const Composer = (props: Props) => {
     (content: string) => {
       if (savedText.current === null || content === savedText.current) return
       savedText.current = content
-      saveDraft(db, { roomId, content }).catch((error: unknown) => {
+      saveDraft(db, { roomId: draftKey, content }).catch((error: unknown) => {
         console.warn('[COMPOSER] Could not keep the draft', error)
       })
     },
-    [db, roomId],
+    [db, draftKey],
   )
 
   useEffect(() => {
@@ -191,8 +195,12 @@ const Composer = (props: Props) => {
 
   const handleChange = (next: string) => {
     setText(next)
-    if (next.trim()) sendTyping(roomId)
+    // Nobody sees typing in a task's private thread
+    if (next.trim() && !thread?.userId) sendTyping(roomId)
   }
+
+  // A task's private thread has no scheduled messages
+  const canSchedule = !editing && Boolean(text.trim()) && !thread?.userId
 
   const handleSchedule = (sendAt: Date) => {
     const content = toMessageContent(text.trim(), mentionablePeopleOf(members, picked.current))
@@ -211,6 +219,7 @@ const Composer = (props: Props) => {
       userId,
       content,
       replyToMessageId: quote?.messageId ?? null,
+      threadId: thread?.rootId ?? null,
       sendAt: sendAt.toISOString(),
     })
       .then(() => {
@@ -245,7 +254,15 @@ const Composer = (props: Props) => {
     setCursor(0)
     picked.current.clear()
     onClearQuote()
-    postMessage(db, { roomId, workspaceId, userId, content, replyToMessageId: quote?.messageId ?? null })
+    postMessage(db, {
+      roomId,
+      workspaceId,
+      userId,
+      content,
+      replyToMessageId: quote?.messageId ?? null,
+      threadId: thread?.rootId ?? null,
+      threadUserId: thread?.userId ?? null,
+    })
       .then(() => {
         keepDraft('')
       })
@@ -341,14 +358,14 @@ const Composer = (props: Props) => {
           testID='composer-send'
           accessibilityRole='button'
           accessibilityLabel={editing ? 'Save the change' : 'Send'}
-          accessibilityHint={editing ? undefined : 'Hold to send later'}
-          accessibilityActions={editing || !text.trim() ? [] : [{ name: 'schedule', label: 'Send later' }]}
+          accessibilityHint={canSchedule ? 'Hold to send later' : undefined}
+          accessibilityActions={canSchedule ? [{ name: 'schedule', label: 'Send later' }] : []}
           onAccessibilityAction={({ nativeEvent }) => {
             if (nativeEvent.actionName === 'schedule') setScheduling(true)
           }}
           delayLongPress={400}
           onLongPress={
-            editing || !text.trim()
+            !canSchedule
               ? undefined
               : () => {
                   setScheduling(true)
