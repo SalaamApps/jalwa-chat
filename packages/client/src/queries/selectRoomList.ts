@@ -48,6 +48,17 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         // What the person started writing here and hasn't sent, shown in place of the last message
         'draft.content as draft',
         countUnread(roomId, userId).as('unread'),
+        // Replies the person hasn't read in threads they wrote in, which the room's own count leaves out
+        sql<number>`(SELECT count(*) FROM message AS reply
+          WHERE reply.room_id = ${roomId} AND reply.thread_id IS NOT NULL AND reply.deleted_at IS NULL
+          AND reply.author_user_id != ${userId}
+          AND NOT EXISTS (SELECT 1 FROM hidden_person WHERE hidden_person.hidden_user_id = reply.author_user_id)
+          AND EXISTS (SELECT 1 FROM message AS mine WHERE mine.author_user_id = ${userId}
+            AND (mine.id = reply.thread_id OR mine.thread_id = reply.thread_id))
+          AND reply.seq > coalesce((SELECT read_seq FROM read_cursor
+            WHERE read_cursor.room_id = ${roomId} AND read_cursor.thread_id = reply.thread_id), 0))`.as(
+          'new_thread_replies',
+        ),
         hasUnreadMention(roomId, userId).as('mentioned'),
         'last.id as last_message_id',
         'last.author_user_id as last_author_user_id',

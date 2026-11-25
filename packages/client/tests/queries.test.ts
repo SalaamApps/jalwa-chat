@@ -117,6 +117,23 @@ describe('selectRoomList', () => {
     ])
   })
 
+  it("should count new replies only in threads the person wrote in, after their thread's read cursor", () => {
+    const { db, all, room, post, insert } = setUp()
+    room('Science')
+    const mine = post('Science', ME, 'My question')
+    post('Science', SAM, 'Read reply', { thread_id: mine })
+    post('Science', SAM, 'New reply', { thread_id: mine })
+    post('Science', ME, 'My own reply', { thread_id: mine })
+    const theirs = post('Science', SAM, 'Their question')
+    post('Science', SAM, 'Reply in a thread I never wrote in', { thread_id: theirs })
+    const joined = post('Science', SAM, 'Another question')
+    post('Science', ME, 'I answered', { thread_id: joined })
+    post('Science', SAM, 'Thanks', { thread_id: joined })
+    insert('read_cursor', { room_id: 'Science', thread_id: mine, read_seq: 2 })
+
+    expect(all(selectRoomList(db, { userId: ME, workspaceId: WORKSPACE }))[0]?.new_thread_replies).toBe(2)
+  })
+
   it('should put pinned rooms first, then the most recent, then rooms with no messages', () => {
     const { db, all, room, post, insert } = setUp()
     room('Quiet')
