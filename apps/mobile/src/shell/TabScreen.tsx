@@ -5,6 +5,7 @@ import SplitView from './SplitView.tsx'
 import TabHeader from './TabHeader.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
+import MiniPlayer from '../voice/MiniPlayer.tsx'
 
 type Props = {
   // What the header's search looks through, such as "Search rooms"
@@ -20,6 +21,7 @@ const TabScreen = ({ searchLabel, children }: Props) => {
   return (
     <SplitView>
       <TabHeader searchLabel={searchLabel} search={search} onSearch={setSearch} />
+      <MiniPlayer />
       <View style={styles.list}>{children(search)}</View>
     </SplitView>
   )

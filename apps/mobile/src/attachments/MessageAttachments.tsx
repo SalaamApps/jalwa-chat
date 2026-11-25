@@ -10,6 +10,7 @@ import { formatDuration, formatSize } from './pickedFiles.ts'
 import useFileSource, { fileUrlOf } from './useFileSource.ts'
 import { type SignedInRequest, useSession } from '../auth/SessionContext.tsx'
 import Icon from '../components/Icon.tsx'
+import VoiceNoteView from '../voice/VoiceNoteView.tsx'
 
 export const isMedia = (attachment: Pick<AttachmentRow, 'kind'>) =>
   attachment.kind === AttachmentKind.image || attachment.kind === AttachmentKind.video
@@ -21,6 +22,7 @@ type Props = {
   mutedColor: string
   accent: string
   onOpenMedia: (index: number) => void
+  onPlayVoice: (attachment: AttachmentRow) => void
 }
 
 const MediaTile = ({
@@ -87,7 +89,7 @@ const FileRow = ({
   textColor,
   mutedColor,
   accent,
-}: { attachment: AttachmentRow } & Omit<Props, 'attachments' | 'onOpenMedia'>) => {
+}: { attachment: AttachmentRow } & Omit<Props, 'attachments' | 'onOpenMedia' | 'onPlayVoice'>) => {
   const { request } = useSession()
   const [isOpening, setOpening] = useState(false)
   const size = attachment.size_bytes === null ? '' : formatSize(attachment.size_bytes)
@@ -121,16 +123,28 @@ const FileRow = ({
 }
 
 /**
- * A message's photos and videos as an album, and its files as rows to open. Voice notes are drawn by the message
- * itself. It sits inside the message's one element for screen readers, which open these from the message's actions.
+ * A message's voice notes, its photos and videos as an album, and its files as rows to open. It sits inside the message's one element for screen readers, which open these from the message's actions.
  */
-const MessageAttachments = ({ attachments, textColor, mutedColor, accent, onOpenMedia }: Props) => {
+const MessageAttachments = ({ attachments, textColor, mutedColor, accent, onOpenMedia, onPlayVoice }: Props) => {
   const media = attachments.filter(isMedia)
   const files = attachments.filter((attachment) => attachment.kind === AttachmentKind.file)
+  const voiceNotes = attachments.filter((attachment) => attachment.kind === AttachmentKind.audio)
   const album = albumLayoutOf(media)
 
   return (
     <View style={styles.attachments}>
+      {voiceNotes.map((attachment) => (
+        <VoiceNoteView
+          key={attachment.id}
+          attachment={attachment}
+          textColor={textColor}
+          mutedColor={mutedColor}
+          accent={accent}
+          onPlay={() => {
+            onPlayVoice(attachment)
+          }}
+        />
+      ))}
       {media.length > 0 && (
         <Pressable
           accessibilityRole='imagebutton'

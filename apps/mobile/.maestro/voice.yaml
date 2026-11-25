@@ -1,0 +1,53 @@
+# Voice notes: play one from its message, with the mini player and its speed.
+# shortcut: recording isn't here, as the Mac that runs these has no microphone for the Simulator to record from; add
+# the hands-free and hold-to-record steps when a runner has one
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: teacher@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-7B Science
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+
+# Mo's voice note plays from a tap on it, and the mini player shows it with its speed
+# It sits just below where the room opens, under the composer, where Maestro counts it seen, so the list moves up
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: 'Mo Rahman: , Voice note · 0:08.*'
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- tapOn: 'Mo Rahman: , Voice note · 0:08.*'
+- extendedWaitUntil:
+    visible:
+      id: mini-player-toggle
+    timeout: 10000
+- assertVisible: 'Voice note from Mo Rahman'
+- tapOn: 'Speed 1 times'
+- assertVisible: 'Speed 1.5 times'
+# The note in view, for the help page's picture
+- swipe:
+    start: 50%, 70%
+    end: 50%, 50%
+- waitForAnimationToEnd
+- takeScreenshot: help/images/voice-note
+- tapOn:
+    id: mini-player-close
+- assertNotVisible:
+    id: mini-player-toggle

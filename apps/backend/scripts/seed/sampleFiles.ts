@@ -50,5 +50,5 @@ const makePdf = () => {
 }
 
 export const SAMPLE_IMAGE = { body: PNG, contentType: 'image/png' }
-export const SAMPLE_VOICE_NOTE = { body: makeSilentWav(1), contentType: 'audio/wav', durationMs: 1000 }
+export const SAMPLE_VOICE_NOTE = { body: makeSilentWav(8), contentType: 'audio/wav', durationMs: 8000 }
 export const SAMPLE_PDF = { body: makePdf(), contentType: 'application/pdf' }

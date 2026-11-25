@@ -11,6 +11,8 @@ export type PickedFile = {
   width?: number | null
   height?: number | null
   durationMs?: number | null
+  // A voice note's peaks, from the recorder
+  waveform?: number[] | null
 }
 
 // The long side a photo shrinks to unless sent in HD

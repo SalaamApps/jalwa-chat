@@ -99,6 +99,7 @@ const sendFiles = async (db: Kysely<Database>, input: SendFiles) => {
         height: file.height ?? null,
         durationMs: file.durationMs ?? null,
         thumbhash,
+        waveform: file.waveform ?? null,
       })
     }
 

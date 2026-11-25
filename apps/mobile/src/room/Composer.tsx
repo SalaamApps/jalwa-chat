@@ -18,6 +18,8 @@ import { afterSheetCloses } from '../components/Sheet.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
+import type { Recording } from '../voice/useVoiceRecorder.ts'
+import { MicButton, RecordingStrip, useVoiceRecording } from '../voice/VoiceRecording.tsx'
 import { useSendTyping } from '../typing/TypingContext.tsx'
 
 export type Quote = { messageId: string; authorName: string; authorColor: string; text: string }
@@ -45,6 +47,8 @@ type Props = {
   onAttach?: () => void
   // Opens the camera straight away
   onCamera?: () => void
+  // Sends a recorded voice note; none where the person can't send files
+  onSendVoice?: (recording: Recording) => Promise<void>
 }
 
 // Saving the draft waits for a pause in typing
@@ -68,6 +72,8 @@ const Composer = (props: Props) => {
   const [cursor, setCursor] = useState(0)
   // Set only to move the cursor, as after inserting a mention; the field keeps it the rest of the time, or it jumps
   const [movedCursor, setMovedCursor] = useState<number | null>(null)
+  const voice = useVoiceRecording(props.onSendVoice ?? (() => Promise.resolve()))
+  const isRecording = voice.recorder.isRecording
   const [hasLoadedDraft, setLoadedDraft] = useState(false)
   const [isScheduling, setScheduling] = useState(false)
   const router = useRouter()
@@ -343,73 +349,84 @@ const Composer = (props: Props) => {
         </View>
       )}
       <View style={styles.row}>
-        <TextInput
-          ref={inputRef}
-          testID='composer-input'
-          style={[styles.input, { color: theme.text, backgroundColor: theme.surface }]}
-          placeholder='Message'
-          placeholderTextColor={theme.textMuted}
-          multiline
-          value={text}
-          selection={movedCursor === null ? undefined : { start: movedCursor, end: movedCursor }}
-          onChangeText={handleChange}
-          onSelectionChange={({ nativeEvent }) => {
-            setCursor(nativeEvent.selection.end)
-            setMovedCursor(null)
-          }}
-        />
-        {props.onAttach && !editing && (
+        {isRecording ? (
+          <RecordingStrip voice={voice} />
+        ) : (
+          <>
+            <TextInput
+              ref={inputRef}
+              testID='composer-input'
+              style={[styles.input, { color: theme.text, backgroundColor: theme.surface }]}
+              placeholder='Message'
+              placeholderTextColor={theme.textMuted}
+              multiline
+              value={text}
+              selection={movedCursor === null ? undefined : { start: movedCursor, end: movedCursor }}
+              onChangeText={handleChange}
+              onSelectionChange={({ nativeEvent }) => {
+                setCursor(nativeEvent.selection.end)
+                setMovedCursor(null)
+              }}
+            />
+            {props.onAttach && !editing && (
+              <Pressable
+                testID='composer-attach'
+                accessibilityRole='button'
+                accessibilityLabel='Attach a photo, file, poll or task'
+                hitSlop={6}
+                style={styles.attach}
+                onPress={props.onAttach}
+              >
+                <Icon name='attach' size={26} color={theme.accent} />
+              </Pressable>
+            )}
+            {/* The camera gives way to Send once there's text, as in WhatsApp */}
+            {props.onCamera && !editing && !text.trim() && (
+              <Pressable
+                testID='composer-camera'
+                accessibilityRole='button'
+                accessibilityLabel='Camera'
+                hitSlop={6}
+                style={styles.attach}
+                onPress={props.onCamera}
+              >
+                <Icon name='camera-outline' size={26} color={theme.accent} />
+              </Pressable>
+            )}
+          </>
+        )}
+        {/* The microphone takes Send's place while there's nothing to send, as in WhatsApp */}
+        {props.onSendVoice && !editing && (isRecording || !text.trim()) ? (
+          <MicButton voice={voice} />
+        ) : (
           <Pressable
-            testID='composer-attach'
+            testID='composer-send'
             accessibilityRole='button'
-            accessibilityLabel='Attach a photo, file, poll or task'
-            hitSlop={6}
-            style={styles.attach}
-            onPress={props.onAttach}
+            accessibilityLabel={editing ? 'Save the change' : 'Send'}
+            accessibilityHint={canSchedule ? 'Hold to send later' : undefined}
+            accessibilityActions={canSchedule ? [{ name: 'schedule', label: 'Send later' }] : []}
+            onAccessibilityAction={({ nativeEvent }) => {
+              if (nativeEvent.actionName === 'schedule') setScheduling(true)
+            }}
+            delayLongPress={400}
+            onLongPress={
+              !canSchedule
+                ? undefined
+                : () => {
+                    setScheduling(true)
+                  }
+            }
+            disabled={!text.trim()}
+            style={[styles.send, { backgroundColor: text.trim() ? theme.accent : theme.surface }]}
+            onPress={handleSend}
           >
-            <Icon name='attach' size={26} color={theme.accent} />
+            <Icon
+              name={editing ? 'checkmark' : 'arrow-up'}
+              size={20}
+              color={text.trim() ? theme.onAccent : theme.textMuted}
+            />
           </Pressable>
         )}
-        {/* The camera gives way to Send once there's text, as in WhatsApp */}
-        {props.onCamera && !editing && !text.trim() && (
-          <Pressable
-            testID='composer-camera'
-            accessibilityRole='button'
-            accessibilityLabel='Camera'
-            hitSlop={6}
-            style={styles.attach}
-            onPress={props.onCamera}
-          >
-            <Icon name='camera-outline' size={26} color={theme.accent} />
-          </Pressable>
-        )}
-        <Pressable
-          testID='composer-send'
-          accessibilityRole='button'
-          accessibilityLabel={editing ? 'Save the change' : 'Send'}
-          accessibilityHint={canSchedule ? 'Hold to send later' : undefined}
-          accessibilityActions={canSchedule ? [{ name: 'schedule', label: 'Send later' }] : []}
-          onAccessibilityAction={({ nativeEvent }) => {
-            if (nativeEvent.actionName === 'schedule') setScheduling(true)
-          }}
-          delayLongPress={400}
-          onLongPress={
-            !canSchedule
-              ? undefined
-              : () => {
-                  setScheduling(true)
-                }
-          }
-          disabled={!text.trim()}
-          style={[styles.send, { backgroundColor: text.trim() ? theme.accent : theme.surface }]}
-          onPress={handleSend}
-        >
-          <Icon
-            name={editing ? 'checkmark' : 'arrow-up'}
-            size={20}
-            color={text.trim() ? theme.onAccent : theme.textMuted}
-          />
-        </Pressable>
       </View>
       <DateTimeSheet
         visible={isScheduling}

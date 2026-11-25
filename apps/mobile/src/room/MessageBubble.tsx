@@ -53,7 +53,7 @@ export type BubbleProps = {
 // The importance colour, so readers see a reminder follows an @important message
 const IMPORTANT = '#d97706'
 
-// shortcut: a voice note shows as a line until it gets its player (build step 15)
+// How each file is read out in the message's label
 const attachmentLine = (attachment: Attachment): { icon: IconName; text: string } => {
   if (attachment.kind === AttachmentKind.image) return { icon: 'image-outline', text: 'Photo' }
   if (attachment.kind === AttachmentKind.video) return { icon: 'videocam', text: 'Video' }
@@ -147,19 +147,6 @@ const MessageBubble = (props: BubbleProps) => {
           </Text>
         </Pressable>
       )}
-      {attachments
-        .filter((attachment) => attachment.kind === AttachmentKind.audio)
-        .map((attachment) => {
-          const line = attachmentLine(attachment)
-          return (
-            <View key={attachment.id} style={styles.attachment}>
-              <Icon name={line.icon} size={22} color={isMine ? textColor : theme.accent} />
-              <Text style={[styles.attachmentText, { color: textColor }]} numberOfLines={1}>
-                {line.text}
-              </Text>
-            </View>
-          )
-        })}
       {props.pollQuestion !== null && (
         <View style={styles.poll}>
           <View style={styles.attachment}>

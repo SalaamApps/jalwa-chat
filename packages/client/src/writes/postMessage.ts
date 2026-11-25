@@ -24,6 +24,8 @@ type PostMessage = {
     height?: number | null
     durationMs?: number | null
     thumbhash?: string | null
+    // A voice note's peaks, each 0 to 255
+    waveform?: number[] | null
   }[]
   poll?: { question: string; options: string[]; allowsMultiple: boolean; closesAt: string | null }
   task?: { chosenUserIds: string[]; dueAt: string | null; needsHandIn: boolean }
@@ -69,6 +71,7 @@ const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
           height: attachment.height ?? null,
           duration_ms: attachment.durationMs ?? null,
           thumbhash: attachment.thumbhash ?? null,
+          waveform: attachment.waveform?.length ? JSON.stringify(attachment.waveform) : null,
         })
         .execute()
     }

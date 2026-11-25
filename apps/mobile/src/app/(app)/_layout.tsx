@@ -5,6 +5,7 @@ import { useSession } from '../../auth/SessionContext.tsx'
 import StartGate from '../../start/StartGate.tsx'
 import DatabaseProvider from '../../sync/DatabaseProvider.tsx'
 import { TypingProvider } from '../../typing/TypingContext.tsx'
+import { VoicePlayerProvider } from '../../voice/VoicePlayerContext.tsx'
 import { WorkspaceProvider } from '../../workspace/WorkspaceContext.tsx'
 
 // Every signed-in screen reads the account's database on the phone, which this opens and keeps syncing
@@ -18,7 +19,9 @@ const SignedInLayout = () => {
       <StartGate userId={session.userId}>
         <WorkspaceProvider userId={session.userId}>
           <TypingProvider token={session.token}>
-            <Stack screenOptions={{ headerShown: false }} />
+            <VoicePlayerProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+            </VoicePlayerProvider>
           </TypingProvider>
         </WorkspaceProvider>
       </StartGate>

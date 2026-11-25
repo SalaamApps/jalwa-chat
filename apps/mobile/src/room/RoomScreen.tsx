@@ -1,6 +1,7 @@
 import { toEditableText } from '@jalwa/client/mentionText'
 import messagePreviewOf from '@jalwa/client/messagePreviewOf'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
+import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import dismissWriteRejection from '@jalwa/client/writes/dismissWriteRejection'
 import postMessage from '@jalwa/client/writes/postMessage'
@@ -65,6 +66,11 @@ import TaskCard from '../tasks/TaskCard.tsx'
 import TaskProgressSheet from '../tasks/TaskProgressSheet.tsx'
 import TaskThreadBar from '../tasks/TaskThreadBar.tsx'
 import type { RoomPlace } from '../shell/SplitView.tsx'
+import useIsWide from '../shell/useIsWide.ts'
+import MiniPlayer from '../voice/MiniPlayer.tsx'
+import type { Recording } from '../voice/useVoiceRecorder.ts'
+import { useVoicePlayerActions, type VoiceNote } from '../voice/VoicePlayerContext.tsx'
+import voiceQueueOf from '../voice/voiceQueueOf.ts'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useTypingUserIds } from '../typing/TypingContext.tsx'
@@ -158,6 +164,8 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
     null,
   )
   const typingUserIds = useTypingUserIds()
+  const voicePlayer = useVoicePlayerActions()
+  const isWide = useIsWide()
   // The keyboard covers the home indicator, so the space kept for it goes while the keyboard is up
   const isKeyboardShown = useKeyboardShown()
   const { rejections } = useWriteRejections()
@@ -352,11 +360,41 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
     })
   }
 
+  // A voice note to play, then each later one in the room, as WhatsApp does
+  const voiceNoteOf = (attachment: AttachmentRow): VoiceNote => ({
+    ...attachment,
+    authorName: nameOf(messagesById.get(attachment.message_id)?.author_user_id ?? ''),
+  })
+  const playVoice = (attachment: AttachmentRow) => {
+    const next = voiceQueueOf(messages, extras.attachmentsByMessage, attachment.message_id)
+    voicePlayer.play(voiceNoteOf(attachment), next.map(voiceNoteOf))
+  }
+  // Records into the room, or the open thread
+  const sendVoice = (threadId: string | null, threadUserId: string | null) => (recording: Recording) =>
+    sendFiles(db, {
+      roomId,
+      workspaceId: workspace.id,
+      organisationId: workspace.organisationId,
+      userId,
+      caption: '',
+      threadId,
+      threadUserId,
+      files: [
+        {
+          uri: recording.uri,
+          name: 'Voice note.m4a',
+          contentType: 'audio/mp4',
+          sizeBytes: null,
+          durationMs: recording.durationMs,
+          waveform: recording.waveform,
+        },
+      ],
+      isHd: false,
+    })
+
   // A message's photos, videos and files, in the bubble's colours, with screen readers opening them from its actions
   const mediaOf = (message: MessageRow, isMine: boolean): Pick<BubbleProps, 'media' | 'mediaActions'> => {
-    const attachments = (extras.attachmentsByMessage.get(message.id) ?? []).filter(
-      (attachment) => attachment.kind !== AttachmentKind.audio,
-    )
+    const attachments = extras.attachmentsByMessage.get(message.id) ?? []
     if (message.deleted_at || attachments.length === 0) return {}
     const open = (index: number) => {
       setViewing({ messageId: message.id, index })
@@ -370,6 +408,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
           mutedColor={isMine ? `${theme.onAccent}b3` : theme.textMuted}
           accent={isMine ? theme.onAccent : theme.accent}
           onOpenMedia={open}
+          onPlayVoice={playVoice}
         />
       ),
       mediaActions: [
@@ -385,7 +424,16 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
             ]
           : []),
         ...attachments
-          .filter((attachment) => !isMedia(attachment))
+          .filter((attachment) => attachment.kind === AttachmentKind.audio)
+          .map((attachment) => ({
+            name: `voice:${attachment.id}`,
+            label: 'Play the voice note',
+            run: () => {
+              playVoice(attachment)
+            },
+          })),
+        ...attachments
+          .filter((attachment) => attachment.kind === AttachmentKind.file)
           .map((attachment) => ({
             name: `file:${attachment.id}`,
             label: `Open ${attachment.name}`,
@@ -681,6 +729,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
                     }
                   : undefined
               }
+              onSendVoice={canSendFiles ? sendVoice(thread.rootId, thread.threadUserId) : undefined}
               onCamera={
                 canSendFiles
                   ? () => {
@@ -712,6 +761,8 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
       ) : (
         <>
           <RoomHeader name={name} subtitle={subtitle} isTyping={typing.length > 0} onBack={onBack} />
+          {/* Beside the list on a wide screen, the tab's own shows it */}
+          {!isWide && <MiniPlayer />}
           {pinned && (
             <Pressable
               testID='room-pinned-bar'
@@ -943,6 +994,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
                   }
                 : undefined
             }
+            onSendVoice={canSendFiles ? sendVoice(null, null) : undefined}
             onCamera={
               canSendFiles
                 ? () => {

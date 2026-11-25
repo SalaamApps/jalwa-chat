@@ -40,7 +40,7 @@ Signing out deletes the account's pending files with its database, and at launch
 
 ## Showing
 
-`MessageAttachments` draws a message's photos and videos as an album (`albumLayoutOf`): one at its own shape, kept between upright and wide; two side by side; three as one large beside two; four or more as a square of four, the last saying how many more. Videos show their length. Files are rows with their name and size; tapping one downloads it to the cache (`downloadFile`) and opens the system's preview (`File.preview`), which can share or save it. Voice notes are drawn by the message itself.
+`MessageAttachments` draws a message's photos and videos as an album (`albumLayoutOf`): one at its own shape, kept between upright and wide; two side by side; three as one large beside two; four or more as a square of four, the last saying how many more. Videos show their length. Files are rows with their name and size; tapping one downloads it to the cache (`downloadFile`) and opens the system's preview (`File.preview`), which can share or save it. Voice notes have their own player; see [Voice notes](voice-notes.md).
 
 Images come from `useFileSource`: the image cache under the file's id if the phone has it, else a download URL from `GET /files/:id/download-url`, cached under the same id, since the URL changes each time. URLs are kept 4 minutes of their 5. The ThumbHash shows until the image loads, and offline with nothing cached; an image that couldn't load tries again when the app comes back to the front. Downloads land under a temporary name and take their own once whole.
 
