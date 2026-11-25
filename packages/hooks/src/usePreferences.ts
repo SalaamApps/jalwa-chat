@@ -22,6 +22,8 @@ const usePreferences = () => {
       preferences,
       quickReactions: quickReactions.length > 0 ? quickReactions : DEFAULT_QUICK_REACTIONS,
       groupingGroupIds: parseJsonColumn<string[]>(preferences?.grouping_group_ids ?? null, []),
+      // The room labels the person keeps as filter chips on their room list
+      chipLabelIds: parseJsonColumn<string[]>(preferences?.chip_label_ids ?? null, []),
       isLoading,
       error,
     }

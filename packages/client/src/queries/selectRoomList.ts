@@ -1,3 +1,4 @@
+import type { AttachmentKind } from '@jalwa/shared/messages'
 import type { RoomKind } from '@jalwa/shared/rooms'
 import { type Kysely, type NotNull, sql } from 'kysely'
 
@@ -34,6 +35,10 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         'user_room.name',
         'user_room.joined',
         'user_room.label_ids',
+        'user_room.description',
+        'user_room.post_permission',
+        'user_room.auto_delete_hours',
+        'user_room.delete_at',
         'room_preference.pinned',
         'room_preference.hidden',
         'room_preference.marked_unread',
@@ -48,12 +53,24 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         sql<string | null>`coalesce(last.created_at, last.client_created_at)`.as('last_created_at'),
         // Null while the last message is still on its way to the backend
         'last.seq as last_seq',
-        sql<
-          string | null
-        >`(SELECT kind FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
+        sql<AttachmentKind | null>`(SELECT kind FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
           'last_attachment_kind',
         ),
+        sql<number>`(SELECT count(*) FROM attachment WHERE attachment.message_id = last.id)`.as(
+          'last_attachment_count',
+        ),
+        sql<
+          string | null
+        >`(SELECT name FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
+          'last_attachment_name',
+        ),
+        sql<
+          number | null
+        >`(SELECT duration_ms FROM attachment WHERE attachment.message_id = last.id ORDER BY position LIMIT 1)`.as(
+          'last_attachment_duration_ms',
+        ),
         sql<number>`EXISTS (SELECT 1 FROM poll WHERE poll.message_id = last.id)`.as('last_has_poll'),
+        sql<string | null>`(SELECT question FROM poll WHERE poll.message_id = last.id)`.as('last_poll_question'),
         sql<number>`EXISTS (SELECT 1 FROM todo WHERE todo.message_id = last.id)`.as('last_has_task'),
       ])
       .where('user_room.workspace_id', '=', workspaceId)

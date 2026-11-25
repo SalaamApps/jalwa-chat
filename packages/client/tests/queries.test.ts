@@ -1,4 +1,5 @@
 import { MENTION_ALL } from '@jalwa/shared/mentions'
+import { AttachmentKind } from '@jalwa/shared/messages'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
@@ -71,7 +72,7 @@ describe('selectRoomList', () => {
         name,
         unread,
         mentioned,
-        isVoiceNote: last_message_id === voiceNote && last_attachment_kind === 'audio',
+        isVoiceNote: last_message_id === voiceNote && last_attachment_kind === AttachmentKind.audio,
       })),
     ).toEqual([
       // A hidden person's and one's own messages do not count, and a deleted one is neither unread nor shown
