@@ -104,15 +104,15 @@ appId: chat.jalwa.app
 - assertVisible:
     id: room-Whole school
 
-# Tapping a room opens it
+# Tapping a room opens it. Not 7B Science, which room.yaml reads unread
 - tapOn:
-    id: room-7B Science
+    id: room-Football club
 - extendedWaitUntil:
     visible:
       id: room-title
     timeout: 10000
-- assertVisible: '7B Science'
+- assertVisible: 'Football club'
 - tapOn:
     id: room-back
 - assertVisible:
-    id: room-7B Science
+    id: room-Football club

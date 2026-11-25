@@ -5,12 +5,15 @@ import { useFonts } from 'expo-font'
 import { SplashScreen, Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
-import { Platform, StyleSheet } from 'react-native'
+import { LogBox, Platform, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { SessionProvider, useSession } from '../auth/SessionContext.tsx'
 import { MATERIAL_SYMBOL_FONTS } from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
+
+// React Native warns when a native animation reports to no listener, which sheets and lists do harmlessly
+LogBox.ignoreLogs(['Sending `onAnimatedValueUpdate` with no listeners registered'])
 
 // Kept up until the stored session is read, so nobody sees the sign-in screen flash before their rooms
 void SplashScreen.preventAutoHideAsync()

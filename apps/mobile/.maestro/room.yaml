@@ -1,0 +1,57 @@
+# Reading a room: it opens at the first unread message, the mention chip and pinned bar jump to messages, a reaction
+# can be added and taken back, and reading marks the room read
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+# The banner going away moves the list, so wait for it before tapping a room
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- assertVisible: '7B Science, 2 unread, mentions you'
+- tapOn:
+    id: room-7B Science
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+
+# Mo read up to the voice note, so the room opens at the new messages after it
+- assertVisible:
+    id: room-new-messages
+- assertVisible: '.*could you bring the spare goggles.*'
+- takeScreenshot: help/images/room
+- tapOn:
+    id: room-jump-mentions
+- tapOn:
+    id: room-pinned-bar
+- assertVisible: 'Lab safety rules for this term'
+
+# Ali reacted to Mo's thanks with a thumbs up; Mo adds the same, then takes it back
+- scrollUntilVisible:
+    element: '👍 1'
+    direction: UP
+    timeout: 20000
+- tapOn: '👍 1'
+- extendedWaitUntil:
+    visible: '👍 2, yours'
+    timeout: 5000
+- tapOn: '👍 2, yours'
+- extendedWaitUntil:
+    visible: '👍 1'
+    timeout: 5000
+
+# Back on the list, the room is read
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible: '7B Science'
+    timeout: 10000
+- assertNotVisible: '7B Science, 2 unread.*'

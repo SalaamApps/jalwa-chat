@@ -53,7 +53,7 @@ Above the list, a banner says when the phone is offline or still getting message
 
 ## Opening a room
 
-A row calls `useOpenRoom()` from `SplitView`. On a phone that pushes `room/[roomId]`. On a wide screen it opens the room in the pane beside the list, and the row stays highlighted. Switching workspace closes it, since the room is no longer in the list.
+A row calls `useOpenRoom()` from `SplitView`. On a phone that pushes `room/[roomId]` (see [Reading a room](room.md)). On a wide screen it opens the room in the pane beside the list, and the row stays highlighted. Switching workspace closes it, since the room is no longer in the list.
 
 ## SwipeRow: gestures that don't clash
 

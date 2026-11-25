@@ -1,0 +1,58 @@
+---
+title: Reading a room
+sidebar_position: 26
+---
+
+# Reading a room
+
+`RoomScreen` (`src/room/RoomScreen.tsx`) shows a room's messages for reading. On a phone it is the `room/[roomId]` route, pushed over the tabs; on a wide screen it fills the pane beside the list (see [Structure and navigation](navigation.md)). Writing, the message focus view, threads, polls, tasks, photos and voice notes come in later steps; until then a poll, a task or a file shows as one line in its bubble.
+
+## Where the data comes from
+
+| What                                           | From                                                                   |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| The room and its members                       | `useRoomAndMembers`                                                    |
+| Messages and events, a page at a time          | `useRoomMessages`, with `loadOlder` when the list reaches the top      |
+| Files, reactions, polls, tasks, pins, forwards | `useRoomExtras`, read once for the room and looked up by message       |
+| Where the person had read to                   | `useReadCursor`, kept from when the room opened                        |
+| Moving the read cursor while reading           | `useMarkRead`                                                          |
+| Who has read the person's messages             | `useReadReceipts`, which subscribes to `room_receipts` while it's open |
+| Names and people labels                        | `usePeopleNames`, `useLabels`                                          |
+
+An admin whose devices don't hold every room asks the server for this one when they open it (`POST /rooms/:id/open`), as the web client does.
+
+## The timeline
+
+`timelineOf` (`src/room/timelineOf.ts`, tested in `tests/timelineOf.test.ts`) turns messages and events into the list's rows, in seq order:
+
+- A line for each new day: Today, Yesterday, the weekday within a week, then the date.
+- A **New messages** line before the first message from someone else after the read cursor the room opened with. The room opens there, or at the newest message when nothing is new. The cursor is kept from the opening, so the line stays put while reading moves the cursor on.
+- Each message marked as the first or last of a run: the same author, a minute or less apart, with nothing between. The first shows the author's name and up to two people labels; the last shows their avatar.
+- Messages still on their way have no seq and come last.
+
+The list is Legend List with `alignItemsAtEnd` and `maintainScrollAtEnd`, so new messages keep the newest in view, and `maintainVisibleContentPosition`, so older pages load above without moving what is on screen.
+
+## A message
+
+`MessageBubble` (`src/room/MessageBubble.tsx`) draws, as chosen in the plan's decided design:
+
+- The text, through `MessageText`: WhatsApp-style formatting from `formattedPiecesOf` in `@jalwa/shared/formatting`, the same rules `stripFormatting` follows, and mentions as names. Links open in the browser.
+- An `@important` message has an Important label and an outline, so readers know a reminder follows.
+- Forwarded from, a quoted reply that jumps to the original, edited, and deleted messages.
+- A message from someone the person hid, folded as "Hidden person · Show".
+- Reactions under the bubble. Tapping one adds the person's own, replacing any other, or takes it away; holding one shows who reacted (`ReactionsSheet`).
+- How many replies its thread has.
+- Ticks on the person's own messages (`tickOf`): a clock while on its way, one tick once the server has it, two once someone has read it, and two filled once everyone else has. The backend says how far people have read, not what reached their phones, so there is no "received" step.
+
+## Around the messages
+
+- **The header** has back (on a phone), the room's avatar and name, and how many members it has. A broadcast room says only admins post.
+- **The pinned bar** under the header shows one pinned message. Tapping it jumps there and moves on to the next.
+- **Notes** at the top say when messages delete themselves after a time, or the room is deleted on a day.
+- **The mentions chip** above the bottom says how many unread messages mention the person, and steps through them.
+
+A jumped-to message is outlined for a moment. One older than the pages shown loads another page first; tapping again finds it.
+
+## Testing it
+
+`.maestro/room.yaml` opens 7B Science as Mo, checks the room opens at the new messages, uses the mentions chip and the pinned bar, adds a reaction and takes it back, and checks the room is read afterwards.

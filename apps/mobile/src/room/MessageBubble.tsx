@@ -1,0 +1,287 @@
+import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
+import { MENTION_IMPORTANT } from '@jalwa/shared/mentions'
+import { AttachmentKind } from '@jalwa/shared/messages'
+import { useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+
+import MessageText from './MessageText.tsx'
+import { timeOf } from './timelineOf.ts'
+import Avatar from '../components/Avatar.tsx'
+import Icon, { type IconName } from '../components/Icon.tsx'
+import LabelChips, { type ChipLabel } from '../rooms/LabelChips.tsx'
+import useTheme from '../theme/useTheme.ts'
+
+export type Tick = 'pending' | 'sent' | 'seen' | 'read'
+
+type Attachment = { id: string; kind: string | null; name: string | null; duration_ms: number | null }
+
+export type BubbleProps = {
+  message: MessageRow
+  isMine: boolean
+  isFirstInRun: boolean
+  isLastInRun: boolean
+  author: { name: string; color: string; labels: ChipLabel[] }
+  repliedTo: { authorName: string; authorColor: string; text: string } | null
+  forwardedFrom: string | null
+  attachments: Attachment[]
+  pollQuestion: string | null
+  hasTask: boolean
+  reactions: { emoji: string; count: number; isMine: boolean }[]
+  threadReplies: number
+  tick: Tick | null
+  isAuthorHidden: boolean
+  isHighlighted: boolean
+  nameOf: (userId: string) => string
+  onPressQuote: () => void
+  onReact: (emoji: string) => void
+  onShowReactions: () => void
+}
+
+// The importance colour, so readers see a reminder follows an @important message
+const IMPORTANT = '#d97706'
+
+const formatDuration = (durationMs: number) => {
+  const seconds = Math.round(durationMs / 1000)
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+// shortcut: files show as a line each until photos, files and voice notes get their own views (build steps 14 and 15)
+const attachmentLine = (attachment: Attachment): { icon: IconName; text: string } => {
+  if (attachment.kind === AttachmentKind.image) return { icon: 'image-outline', text: 'Photo' }
+  if (attachment.kind === AttachmentKind.video) return { icon: 'videocam', text: 'Video' }
+  if (attachment.kind === AttachmentKind.audio) {
+    return { icon: 'mic', text: `Voice note · ${formatDuration(attachment.duration_ms ?? 0)}` }
+  }
+  return { icon: 'document', text: attachment.name ?? 'File' }
+}
+
+const TickIcon = ({ tick, color, readColor }: { tick: Tick; color: string; readColor: string }) => {
+  if (tick === 'pending') return <Icon name='time-outline' size={13} color={color} />
+  if (tick === 'sent') return <Icon name='checkmark' size={14} color={color} />
+  // iPhone has no double tick, so read fills the circle; Android's done_all takes the colour
+  return (
+    <Icon
+      name={tick === 'read' ? 'checkmark-done-filled' : 'checkmark-done'}
+      size={15}
+      color={tick === 'read' ? readColor : color}
+    />
+  )
+}
+
+const TICK_WORDS = { pending: 'Sending', sent: 'Sent', seen: 'Seen', read: 'Read by everyone' }
+
+/**
+ * One message as a bubble: the author's name and labels over the first of their run, their avatar beside the last,
+ * and under the text its reactions and reply count. Yours are on the right, in the accent colour, with ticks.
+ */
+const MessageBubble = (props: BubbleProps) => {
+  const { message, isMine, isFirstInRun, isLastInRun, author, repliedTo, forwardedFrom, attachments } = props
+  const theme = useTheme()
+  const [isRevealed, setRevealed] = useState(false)
+
+  const textColor = isMine ? theme.onAccent : theme.text
+  const mutedColor = isMine ? `${theme.onAccent}b3` : theme.textMuted
+  const isDeleted = Boolean(message.deleted_at)
+  const isImportant = !isDeleted && message.content.includes(MENTION_IMPORTANT)
+  const time = timeOf(message).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+  if (props.isAuthorHidden && !isRevealed) {
+    return (
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel='A message from someone you hid. Show it'
+        style={[styles.hidden, isFirstInRun && styles.runStart]}
+        onPress={() => {
+          setRevealed(true)
+        }}
+      >
+        <Text style={[styles.hiddenText, { color: theme.textMuted }]}>
+          Hidden person · <Text style={{ color: theme.accent }}>Show</Text>
+        </Text>
+      </Pressable>
+    )
+  }
+
+  const content = isDeleted ? (
+    <Text style={[styles.deleted, { color: mutedColor }]}>This message was deleted</Text>
+  ) : (
+    <View style={styles.content}>
+      {isImportant && (
+        <View style={styles.importantLabel}>
+          <Icon name='alarm-outline' size={13} color={isMine ? textColor : IMPORTANT} />
+          <Text style={[styles.importantText, { color: isMine ? textColor : IMPORTANT }]}>Important</Text>
+        </View>
+      )}
+      {forwardedFrom && <Text style={[styles.forwarded, { color: mutedColor }]}>Forwarded from {forwardedFrom}</Text>}
+      {repliedTo && (
+        <Pressable
+          accessibilityRole='button'
+          accessibilityLabel={`Go to ${repliedTo.authorName}'s message`}
+          onPress={props.onPressQuote}
+          style={[
+            styles.quote,
+            {
+              borderLeftColor: isMine ? theme.onAccent : repliedTo.authorColor,
+              backgroundColor: isMine ? '#ffffff22' : `${theme.textMuted}1a`,
+            },
+          ]}
+        >
+          <Text style={[styles.quoteName, { color: isMine ? theme.onAccent : repliedTo.authorColor }]}>
+            {repliedTo.authorName}
+          </Text>
+          <Text style={{ color: mutedColor }} numberOfLines={2}>
+            {repliedTo.text}
+          </Text>
+        </Pressable>
+      )}
+      {attachments.map((attachment) => {
+        const line = attachmentLine(attachment)
+        return (
+          <View key={attachment.id} style={styles.attachment}>
+            <Icon name={line.icon} size={22} color={isMine ? textColor : theme.accent} />
+            <Text style={[styles.attachmentText, { color: textColor }]} numberOfLines={1}>
+              {line.text}
+            </Text>
+          </View>
+        )
+      })}
+      {props.pollQuestion !== null && (
+        <View style={styles.attachment}>
+          <Icon name='stats-chart' size={20} color={isMine ? textColor : theme.accent} />
+          <Text style={[styles.attachmentText, { color: textColor }]}>Poll: {props.pollQuestion}</Text>
+        </View>
+      )}
+      {props.hasTask && (
+        <View style={styles.attachment}>
+          <Icon name='checkbox-outline' size={20} color={isMine ? textColor : theme.accent} />
+          <Text style={[styles.attachmentText, { color: textColor }]}>Task</Text>
+        </View>
+      )}
+      {message.content !== '' && (
+        <MessageText
+          content={message.content}
+          color={textColor}
+          mentionColor={isMine ? theme.onAccent : theme.accent}
+          nameOf={props.nameOf}
+        />
+      )}
+    </View>
+  )
+
+  return (
+    <View style={[styles.row, isMine ? styles.end : styles.start, isFirstInRun && styles.runStart]}>
+      {!isMine && (
+        <View style={styles.avatarColumn}>
+          {isLastInRun && <Avatar name={author.name} color={author.color} size={30} />}
+        </View>
+      )}
+      <View style={[styles.column, isMine ? styles.end : styles.start]}>
+        <View
+          testID={`message-${message.id}`}
+          style={[
+            styles.bubble,
+            { backgroundColor: isMine ? theme.accent : theme.bubbleIn },
+            isMine
+              ? { borderBottomRightRadius: isLastInRun ? 6 : 18 }
+              : { borderBottomLeftRadius: isLastInRun ? 6 : 18 },
+            isImportant && { borderWidth: 1.5, borderColor: IMPORTANT },
+            props.isHighlighted && { borderWidth: 2, borderColor: theme.text },
+          ]}
+        >
+          {!isMine && isFirstInRun && (
+            <View style={styles.author}>
+              <Text style={[styles.authorName, { color: author.color }]} numberOfLines={1}>
+                {author.name}
+              </Text>
+              <LabelChips labels={author.labels} />
+            </View>
+          )}
+          {content}
+          <View style={styles.meta}>
+            {Boolean(message.edited_at) && !isDeleted && (
+              <Text style={[styles.metaText, { color: mutedColor }]}>edited</Text>
+            )}
+            <Text style={[styles.metaText, { color: mutedColor }]}>{time}</Text>
+            {props.tick && (
+              <View accessible accessibilityLabel={TICK_WORDS[props.tick]}>
+                <TickIcon tick={props.tick} color={mutedColor} readColor={theme.onAccent} />
+              </View>
+            )}
+          </View>
+        </View>
+        {props.reactions.length > 0 && (
+          <View style={styles.reactions}>
+            {props.reactions.map((reaction) => (
+              <Pressable
+                key={reaction.emoji}
+                testID={`reaction-${message.id}-${reaction.emoji}`}
+                accessibilityRole='button'
+                accessibilityLabel={`${reaction.emoji} ${reaction.count}${reaction.isMine ? ', yours' : ''}`}
+                accessibilityHint='Hold for who reacted'
+                style={[
+                  styles.reaction,
+                  {
+                    backgroundColor: reaction.isMine ? `${theme.accent}26` : theme.surface,
+                    borderColor: reaction.isMine ? theme.accent : theme.line,
+                  },
+                ]}
+                onPress={() => {
+                  props.onReact(reaction.emoji)
+                }}
+                onLongPress={props.onShowReactions}
+              >
+                <Text style={styles.reactionEmoji}>{reaction.emoji}</Text>
+                <Text style={[styles.reactionCount, { color: theme.text }]}>{reaction.count}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {props.threadReplies > 0 && (
+          <Text style={[styles.thread, { color: theme.accent }]}>
+            {props.threadReplies} {props.threadReplies === 1 ? 'reply' : 'replies'}
+          </Text>
+        )}
+      </View>
+    </View>
+  )
+}
+
+export default MessageBubble
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', paddingHorizontal: 10, marginTop: 2, gap: 6 },
+  runStart: { marginTop: 10 },
+  start: { justifyContent: 'flex-start', alignItems: 'flex-start' },
+  end: { justifyContent: 'flex-end', alignItems: 'flex-end' },
+  avatarColumn: { width: 30, alignSelf: 'flex-end' },
+  column: { maxWidth: '80%' },
+  bubble: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
+  authorName: { fontWeight: '600', fontSize: 13, flexShrink: 1 },
+  content: { gap: 6 },
+  deleted: { fontSize: 15, fontStyle: 'italic' },
+  importantLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  importantText: { fontSize: 12, fontWeight: '700' },
+  forwarded: { fontSize: 12, fontStyle: 'italic' },
+  quote: { borderLeftWidth: 3, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
+  quoteName: { fontWeight: '600', fontSize: 13 },
+  attachment: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  attachmentText: { fontSize: 15, fontWeight: '500', flexShrink: 1 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginTop: 2 },
+  metaText: { fontSize: 11 },
+  reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
+  reaction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  reactionEmoji: { fontSize: 14 },
+  reactionCount: { fontSize: 12, fontWeight: '600' },
+  thread: { fontSize: 13, fontWeight: '600', marginTop: 4 },
+  hidden: { paddingHorizontal: 46, paddingVertical: 4 },
+  hiddenText: { fontSize: 13 },
+})

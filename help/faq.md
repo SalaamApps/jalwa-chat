@@ -81,3 +81,11 @@ An unread message in that room mentions you, everyone in the room, or is marked 
 ## I can't find a room someone told me about
 
 Make sure you're in the right workspace: tap the square at the top left to switch. Then search for it. If it's open to everyone, it's under **Rooms you have not joined**. Otherwise, ask the room's admin to add you.
+
+## What do the ticks on my messages mean?
+
+A clock means it's still sending. One tick means it's sent, two ticks that someone has read it, and two filled ticks that everyone in the room has. See [Read messages in a room](messages/read-messages.md).
+
+## Why does a room open in the middle and not at the bottom?
+
+It opens at the first message you haven't read, under a **New messages** line, so you don't miss anything. Scroll down for the newest.

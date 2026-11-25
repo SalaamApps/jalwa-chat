@@ -59,6 +59,7 @@ export const NATIVE_ICONS = {
   checkmark: { sf: 'checkmark', md: 'check' },
   'checkmark-circle': { sf: 'checkmark.circle.fill', md: 'check_circle' },
   'checkmark-done': { sf: 'checkmark.circle', md: 'done_all' },
+  'checkmark-done-filled': { sf: 'checkmark.circle.fill', md: 'done_all' },
   'chevron-back': { sf: 'chevron.left', md: 'arrow_back' },
   'chevron-down': { sf: 'chevron.down', md: 'keyboard_arrow_down' },
   'chevron-expand': { sf: 'chevron.up.chevron.down', md: 'unfold_more' },

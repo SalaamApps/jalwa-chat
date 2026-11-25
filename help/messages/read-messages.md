@@ -1,0 +1,42 @@
+---
+title: Read messages in a room
+description: How a room's messages show, where it opens, and what the ticks, reactions and pinned messages mean.
+audience: [everyone]
+platforms: [ios, android]
+related: [rooms/find-a-room, rooms/pin-mute-and-hide-rooms]
+---
+
+# Read messages in a room
+
+Tap a room in **Rooms** to open it. It opens at the first message you haven't read, under a **New messages** line. Scroll up for older messages.
+
+![A room](../images/room.png)
+
+## How messages show
+
+- Messages from other people are on the left, with their name and labels, such as **Teacher** or **Parent**, over the first of several in a row.
+- Your own messages are on the right, in colour.
+- A message marked **Important** has an outline. The school sends reminders to anyone who hasn't read it.
+- A reply shows the message it answers above it. Tap that to go to the original.
+- **edited** means the writer changed it. **This message was deleted** means it was removed.
+- **Hidden person · Show** is a message from someone you hid. Tap **Show** to read it.
+
+## Ticks on your messages
+
+| You see                     | It means                         |
+| --------------------------- | -------------------------------- |
+| A clock                     | Still sending, such as offline   |
+| One tick                    | Sent                             |
+| Two ticks                   | Someone in the room has read it  |
+| Two ticks, filled in colour | Everyone in the room has read it |
+
+## Reactions
+
+The emoji under a message are reactions. Tap one to add the same, and tap it again to take yours away. Press and hold one to see who reacted.
+
+## Pinned messages and mentions
+
+- **Pinned**, under the room's name, shows a message the room's admins pinned. Tap it to go to it; with several, each tap goes to the next.
+- **2 mentions**, at the bottom, appears when unread messages mention you. Tap it to go to each in turn.
+
+Opening a room marks what you read as read, so its number on the room list goes away.
