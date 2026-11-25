@@ -328,6 +328,8 @@ const schema = new Schema({
     },
     { indexes: { room: ['room_id'] } },
   ),
+  // What the person started writing in a room and has not sent, kept on this device only and never uploaded
+  draft: new Table({ room_id: text, content: text, updated_at: text }, { localOnly: true }),
 })
 
 export type Database = (typeof schema)['types']

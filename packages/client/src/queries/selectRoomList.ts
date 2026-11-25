@@ -18,6 +18,7 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
     db
       .selectFrom('user_room')
       .leftJoin('room_preference', 'room_preference.room_id', 'user_room.room_id')
+      .leftJoin('draft', 'draft.room_id', 'user_room.room_id')
       .leftJoin('message as last', (join) =>
         join.on((eb) =>
           eb(
@@ -44,6 +45,8 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         'room_preference.marked_unread',
         'room_preference.muted_until',
         'room_preference.notification_level',
+        // What the person started writing here and hasn't sent, shown in place of the last message
+        'draft.content as draft',
         countUnread(roomId, userId).as('unread'),
         hasUnreadMention(roomId, userId).as('mentioned'),
         'last.id as last_message_id',

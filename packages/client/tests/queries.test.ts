@@ -82,7 +82,7 @@ describe('selectRoomList', () => {
   })
 
   it('should flag @all but not a mention of someone else, and count a room with no cursor in full', () => {
-    const { db, all, room, post } = setUp()
+    const { db, all, room, post, insert } = setUp()
     room('All')
     room('Other')
     post('All', SAM, `${MENTION_ALL} trip tomorrow`)
@@ -91,20 +91,29 @@ describe('selectRoomList', () => {
     post('Other', SAM, 'A reply in the thread', { thread_id: root })
     // Still on its way to the backend, so it previews but is not unread
     post('Other', ME, 'Sending', { seq: null })
+    insert('draft', { id: 'All', room_id: 'All', content: 'Half written' })
 
     const rooms = all(selectRoomList(db, { userId: ME, workspaceId: WORKSPACE }))
 
     expect(
-      rooms.map(({ name, unread, mentioned, last_content, newest_seq }) => ({
+      rooms.map(({ name, unread, mentioned, last_content, newest_seq, draft }) => ({
         name,
         unread,
         mentioned,
         last_content,
         newest_seq,
+        draft,
       })),
     ).toEqual([
-      { name: 'Other', unread: 2, mentioned: 0, last_content: 'Sending', newest_seq: 3 },
-      { name: 'All', unread: 1, mentioned: 1, last_content: `${MENTION_ALL} trip tomorrow`, newest_seq: 1 },
+      { name: 'Other', unread: 2, mentioned: 0, last_content: 'Sending', newest_seq: 3, draft: null },
+      {
+        name: 'All',
+        unread: 1,
+        mentioned: 1,
+        last_content: `${MENTION_ALL} trip tomorrow`,
+        newest_seq: 1,
+        draft: 'Half written',
+      },
     ])
   })
 

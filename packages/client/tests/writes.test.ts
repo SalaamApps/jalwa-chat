@@ -11,6 +11,7 @@ import closeTask from '../src/writes/closeTask.ts'
 import markRead from '../src/writes/markRead.ts'
 import reviewTask from '../src/writes/reviewTask.ts'
 import postMessage from '../src/writes/postMessage.ts'
+import saveDraft from '../src/writes/saveDraft.ts'
 import saveMessage from '../src/writes/saveMessage.ts'
 import setHidden from '../src/writes/setHidden.ts'
 import setPinned from '../src/writes/setPinned.ts'
@@ -21,6 +22,7 @@ import setTaskDue from '../src/writes/setTaskDue.ts'
 import unsaveMessage from '../src/writes/unsaveMessage.ts'
 import updatePreferences from '../src/writes/updatePreferences.ts'
 import updateRoomPreference from '../src/writes/updateRoomPreference.ts'
+import selectDraft from '../src/queries/selectDraft.ts'
 import createTestDatabase from './createTestDatabase.ts'
 
 const ROOM = { roomId: 'science', workspaceId: 'north' }
@@ -242,5 +244,19 @@ describe('keyed ids', () => {
     expect(await idOf('todo_review')).toBe(makeKeyedId('todo_review', 'task', 'ali'))
     expect(await idOf('read_cursor')).toBe(makeKeyedId('read_cursor', 'sam', 'science', 'room'))
     expect(await idOf('room_preference')).toBe(makeKeyedId('room_preference', 'sam', 'science'))
+  })
+})
+
+describe('saveDraft', () => {
+  it("should keep a room's draft, replace it, and delete it once empty", async () => {
+    const { db } = createTestDatabase()
+    const draft = async () => (await selectDraft(db, { roomId: 'science' }).execute())[0]?.content
+
+    await saveDraft(db, { roomId: 'science', content: 'Bring your' })
+    await saveDraft(db, { roomId: 'science', content: 'Bring your goggles' })
+    expect(await draft()).toBe('Bring your goggles')
+
+    await saveDraft(db, { roomId: 'science', content: '  ' })
+    expect(await draft()).toBeUndefined()
   })
 })
