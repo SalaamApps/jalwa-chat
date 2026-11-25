@@ -78,6 +78,14 @@ appId: chat.jalwa.app
 - extendedWaitUntil:
     visible: 'Your messages'
     timeout: 5000
-- tapOn: 'Download photos and videos on Wi-Fi only'
+- assertVisible:
+    text: 'Download photos and videos on Wi-Fi only'
+    checked: false
+# The switch itself: on iPhone, tapping a switch row's words doesn't flip it
+- tapOn:
+    point: '84%,56%'
+- assertVisible:
+    text: 'Download photos and videos on Wi-Fi only'
+    checked: true
 - tapOn:
     id: settings-page-back

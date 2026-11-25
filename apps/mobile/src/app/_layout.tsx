@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { SessionProvider, useSession } from '../auth/SessionContext.tsx'
 import { MATERIAL_SYMBOL_FONTS } from '../components/Icon.tsx'
+import { AppLockProvider } from '../lock/AppLockContext.tsx'
 import useTheme from '../theme/useTheme.ts'
 
 // React Native warns when a native animation reports to no listener, which sheets and lists do harmlessly
@@ -60,7 +61,9 @@ const RootLayout = () => {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SessionProvider>
-        <RootStack />
+        <AppLockProvider>
+          <RootStack />
+        </AppLockProvider>
       </SessionProvider>
     </GestureHandlerRootView>
   )

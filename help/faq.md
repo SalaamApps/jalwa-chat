@@ -62,6 +62,22 @@ The Jalwa server you use sets up organisations itself. Ask whoever runs it. See 
 
 Tap your initials at the top right of any tab. See [Find your way around Jalwa](getting-started/find-your-way-around.md).
 
+## Can my child use Jalwa on my phone?
+
+Yes, on their own account. Add it from your picture at the top right, then lock yours so they can't open it. See [Switch to your child's account](accounts-and-app-lock/switch-to-your-childs-account.md) and [Lock the app](accounts-and-app-lock/lock-the-app.md).
+
+## What can I see of my linked child's account?
+
+If your school linked your child's account to yours, you're in every room your child is in, so you see what they see there. Your child sees nothing of your own rooms.
+
+## Why didn't my other account get new messages?
+
+Only the account open on screen gets new messages. The others catch up as soon as you switch to them.
+
+## I forgot my app lock passcode
+
+Tap **Forgot passcode?** on the lock screen and sign in again. Nothing is lost except changes made offline that hadn't been sent. See [Lock the app](accounts-and-app-lock/lock-the-app.md).
+
 ## I can't find a room I know I'm in
 
 It may be in another workspace. Tap the square at the top left to switch. See [Switch between workspaces](rooms/switch-workspaces.md).

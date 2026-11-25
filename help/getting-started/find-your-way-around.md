@@ -23,7 +23,7 @@ Every tab has the same bar at the top:
 
 - **On the left, your workspace.** If you're in more than one, tap it to switch. See [Switch between workspaces](../rooms/switch-workspaces.md).
 - **In the middle, Search.** It searches the tab you're on.
-- **On the right, your initials.** Tap them for your account, and to sign out.
+- **On the right, your initials.** Tap them to switch or add accounts, for your scheduled messages and settings, and to sign out. See [Switch to your child's account](../accounts-and-app-lock/switch-to-your-childs-account.md).
 
 ## On a tablet, or a phone on its side
 
@@ -31,4 +31,4 @@ On an iPad, an Android tablet, an open foldable phone, or a phone turned on its 
 
 ## Signing out
 
-Tap your initials at the top right, then **Sign out**. If you wrote something offline that hasn't been sent yet, Jalwa asks first, since signing out deletes it from the phone.
+Tap your initials at the top right, then **Sign out**. If you wrote something offline that hasn't been sent yet, Jalwa asks first, since signing out deletes it from the phone. With other accounts on the phone, the next one opens.

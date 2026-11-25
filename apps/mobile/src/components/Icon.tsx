@@ -120,6 +120,8 @@ export const NATIVE_ICONS = {
   'hourglass-outline': { sf: 'hourglass', md: 'hourglass_empty' },
   'images-outline': { sf: 'photo.on.rectangle', md: 'photo_library' },
   'key-outline': { sf: 'key', md: 'key' },
+  faceid: { sf: 'faceid', md: 'face' },
+  'finger-print': { sf: 'touchid', md: 'fingerprint' },
   'link-outline': { sf: 'link', md: 'link' },
   'lock-closed-outline': { sf: 'lock', md: 'lock' },
   'log-out-outline': { sf: 'rectangle.portrait.and.arrow.right', md: 'logout' },

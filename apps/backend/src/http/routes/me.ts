@@ -43,6 +43,8 @@ me.get('/', async (c) => {
         'app.organisation.handle',
         'sync.organisation_member.role',
         'sync.organisation_member.status',
+        // A managed account's, which it signs in with
+        'sync.organisation_member.username',
       ])
       .where('sync.organisation_member.user_id', '=', user.id)
       .where('app.organisation.deleted_at', 'is', null)
@@ -56,6 +58,7 @@ me.get('/', async (c) => {
         'app.workspace.name',
         'sync.workspace_member.role',
         'sync.workspace_member.expires_at',
+        'sync.workspace_member.linked_to_user_id',
       ])
       .where('sync.workspace_member.user_id', '=', user.id)
       .where('app.workspace.deleted_at', 'is', null)
@@ -114,8 +117,10 @@ me.post('/email/code', async (c) => {
     .select('email')
     .where('id', '=', c.var.session.userId)
     .executeTakeFirst()
-  if (!user?.email)
+  if (!user?.email) {
     throw new ManagedAccountError('Your organisation manages this account, so it has no email to change.')
+  }
+
   await consumeRateLimit(c.var.db, `change_email:user:${c.var.session.userId}`, SIGN_IN_CODE_REQUESTS_PER_EMAIL)
 
   await requestSignInCode(c.var.db, c.var.mailer, {

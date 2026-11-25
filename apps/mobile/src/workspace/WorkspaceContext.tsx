@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 import { useSession } from '../auth/SessionContext.tsx'
+import { rememberUnreadRooms } from '../auth/unreadRooms.ts'
 
 export type Workspace = {
   id: string
@@ -47,6 +48,12 @@ export const WorkspaceProvider = ({ userId, children }: { userId: string; childr
       setChosenId(null)
     })
   }, [userId])
+
+  // For the account switcher, which shows it while this account is closed
+  const unreadRooms = [...unread.values()].reduce((total, each) => total + each.unreadRooms, 0)
+  useEffect(() => {
+    rememberUnreadRooms(userId, unreadRooms)
+  }, [userId, unreadRooms])
 
   const workspaces = useMemo(() => {
     const organisationNames = new Map(me?.organisations.map((organisation) => [organisation.id, organisation.name]))

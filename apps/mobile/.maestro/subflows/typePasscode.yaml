@@ -1,0 +1,10 @@
+# Types PASSCODE, six digits, on the passcode pad
+appId: chat.jalwa.app
+---
+- evalScript: ${output.digits = PASSCODE.split('')}
+- repeat:
+    times: 6
+    commands:
+      - evalScript: ${output.digit = output.digits.shift()}
+      - tapOn:
+          id: passcode-key-${output.digit}

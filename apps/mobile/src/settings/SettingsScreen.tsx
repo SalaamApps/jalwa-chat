@@ -15,6 +15,8 @@ import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
 import SettingsView, { type SettingSection } from '../components/SettingsView.tsx'
+import AccountSwitcher from '../shell/AccountSwitcher.tsx'
+import { useAppLock } from '../lock/AppLockContext.tsx'
 import useSignOut from '../sync/useSignOut.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -43,6 +45,7 @@ const SettingsScreen = () => {
   const { rejections } = useWriteRejections()
   const change = usePreferenceChange()
   const signOut = useSignOut()
+  const { locks } = useAppLock()
   const { isManaged, isLoading: isLoadingManaged } = useIsManagedAccount(userId)
   // A managed account's organisation looks after it, so it has no email to change and can't delete itself
   const isOwnAccount = !isManaged && !isLoadingManaged
@@ -213,6 +216,14 @@ const SettingsScreen = () => {
       key: 'phone',
       title: 'This phone',
       rows: [
+        {
+          type: 'link',
+          key: 'lock',
+          icon: 'lock-closed-outline',
+          label: 'App lock',
+          detail: locks.get(userId) ? 'On' : 'Off',
+          onPress: page('lock'),
+        },
         { type: 'link', key: 'storage', icon: 'phone-portrait-outline', label: 'Storage', onPress: page('storage') },
       ],
     },
@@ -307,6 +318,13 @@ const SettingsScreen = () => {
               {name}
             </Text>
             {profile?.email && <Text style={{ color: theme.textMuted }}>{profile.email}</Text>}
+            <View style={styles.switcher}>
+              <AccountSwitcher
+                onAdd={() => {
+                  router.push('/add-account')
+                }}
+              />
+            </View>
           </View>
         }
       />
@@ -320,4 +338,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { alignItems: 'center', gap: 4, paddingVertical: 12 },
   name: { fontSize: 22, fontWeight: '700' },
+  switcher: { alignSelf: 'stretch', marginTop: 8 },
 })

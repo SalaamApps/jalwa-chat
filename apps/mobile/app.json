@@ -74,6 +74,10 @@
           "androidPermissions": ["android.permission.RECORD_AUDIO"]
         }
       ],
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Jalwa uses Face ID to unlock an account you've locked on this phone." }
+      ],
       "./plugins/withNewArchFlag.js"
     ]
   }

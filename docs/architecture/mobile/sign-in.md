@@ -21,12 +21,12 @@ Screens don't call `request` with a token themselves. Signed-in requests go thro
 
 ## The session
 
-`SessionProvider` in `src/auth/SessionContext.tsx` holds the session and who it belongs to:
+`SessionProvider` in `src/auth/SessionContext.tsx` holds the session and who it belongs to. A phone can hold several accounts; see [Accounts and app lock](accounts-and-app-lock.md).
 
-- `session` is `{ token, userId }`, kept in the phone's keychain or keystore with `expo-secure-store` (`src/auth/sessionStorage.ts`). It is never in plain storage.
+- `session` is the open account's `{ token, userId }`, kept with every other account's in the phone's keychain or keystore with `expo-secure-store` (`src/auth/sessionStorage.ts`). It is never in plain storage.
 - `me` is `GET /me`: the person's name and their organisations and workspaces, which never sync to the device database.
-- `ready` stays false until the stored session has been read. The root layout keeps the splash screen up until then, so the sign-in screen never flashes for someone already signed in.
-- `signIn(session)` stores it, and `signOut()` ends it on the server and forgets it on the phone, even if the server can't be reached.
+- `ready` stays false until the stored accounts have been read. The root layout keeps the splash screen up until then, so the sign-in screen never flashes for someone already signed in.
+- `signIn(session)` stores it and opens it, and `signOut()` ends it on the server and forgets it on the phone, even if the server can't be reached, then opens the next account on the phone, if any.
 
 ## Routes
 
@@ -34,7 +34,7 @@ Screens don't call `request` with a token themselves. Signed-in requests go thro
 
 ## The sign-in screen
 
-`src/app/sign-in.tsx` has two ways in, as the backend does:
+`src/auth/SignIn.tsx`, shown by `src/app/sign-in.tsx` and, once someone is signed in, by Add an account, has two ways in, as the backend does:
 
 - **Email and a code.** `POST /auth/sign-in-code`, then `POST /auth/sign-in`. The code field uses `textContentType='oneTimeCode'` and `autoComplete='one-time-code'`, so iOS offers the code from Mail above the keyboard and Android offers it from the SMS or email autofill services. Six digits sign in straight away. The address and when the code was sent are kept in secure storage while the code works (`isPendingSignInLive`), so someone who leaves to check their email comes back to the code step even if the phone closed the app.
 - **A managed account.** The organisation's handle, the username and the password from a sign-in slip, to `POST /auth/sign-in-with-password`.

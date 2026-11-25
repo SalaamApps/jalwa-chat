@@ -11,14 +11,15 @@ The app is four tabs, the same header on each, and screens pushed over them. On 
 
 Expo Router turns the files in `src/app/` into routes:
 
-| Route                      | What it is                                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| `_layout.tsx`              | The root stack. Signed out, only `sign-in` exists; signed in, only `(app)`.                     |
-| `sign-in.tsx`              | Signing in. See [Signing in](sign-in.md).                                                       |
-| `(app)/_layout.tsx`        | Every signed-in screen: the account's database, the start gate and the workspace, then a stack. |
-| `(app)/(tabs)/_layout.tsx` | The four tabs, in the platform's own tab bar.                                                   |
-| `(app)/(tabs)/index.tsx` … | Rooms, Tasks, Reminders and Saved.                                                              |
-| `(app)/room/[roomId].tsx`  | A room, pushed over the tabs on a phone. On a wide screen it opens beside the list instead.     |
+| Route                      | What it is                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `_layout.tsx`              | The root stack. Signed out, only `sign-in` exists; signed in, only `(app)`, behind the account's lock. |
+| `sign-in.tsx`              | Signing in. See [Signing in](sign-in.md).                                                              |
+| `(app)/_layout.tsx`        | Every signed-in screen: the account's database, the start gate and the workspace, then a stack.        |
+| `(app)/add-account.tsx`    | Another account on the phone, as a modal. See [Accounts and app lock](accounts-and-app-lock.md).       |
+| `(app)/(tabs)/_layout.tsx` | The four tabs, in the platform's own tab bar.                                                          |
+| `(app)/(tabs)/index.tsx` … | Rooms, Tasks, Reminders and Saved.                                                                     |
+| `(app)/room/[roomId].tsx`  | A room, pushed over the tabs on a phone. On a wide screen it opens beside the list instead.            |
 
 Screens pushed over the tabs, such as a room, go beside `(tabs)` in `(app)/`. Groups in brackets add no part to the URL, so the Rooms tab is `/` and Tasks is `/tasks`.
 
@@ -34,7 +35,7 @@ Every tab is a `TabScreen` (`src/shell/TabScreen.tsx`): the shared `TabHeader` o
 
 - **The workspace's avatar**, a rounded square, on the left. With more than one workspace it opens `WorkspaceSheet`, which lists every workspace by organisation with its unread rooms and mentions. `WorkspaceProvider` reads these once with `useWorkspaceUnread`, for the sheet, the dot and the Rooms badge. Muted rooms don't count: the query gives each unread room with its `muted_until`, and `workspaceUnreadOf` checks it against the clock, again when the next mute runs out. A dot on the avatar says another workspace has unread rooms.
 - **Search**, which filters the tab it is on and says so, as in "Search rooms". `TabScreen` passes what was typed to the tab's list.
-- **Your avatar**, which opens `AccountSheet`: who you are, and Sign out. Later steps add switching accounts, settings, new rooms and the admin screens here.
+- **Your avatar**, which opens `AccountSheet`: who you are, the account switcher, Scheduled messages, Settings and Sign out. Later steps add new rooms and the admin screens here.
 
 Avatars are initials, tinted, from `Avatar.tsx`: a circle for people and rooms, a rounded square for workspaces. There are no profile photos.
 

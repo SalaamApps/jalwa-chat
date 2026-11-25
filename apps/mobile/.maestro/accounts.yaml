@@ -1,0 +1,175 @@
+# Several accounts and app lock: a parent adds their child's account, locks their own, switches between them, unlocks
+# with the passcode, escapes to the child's account from the lock screen, and signs both out
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: parent@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+
+# Add Ali's account with his slip, and lock Priya's on the way
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-add
+- extendedWaitUntil:
+    visible: 'Add an account'
+    timeout: 10000
+- tapOn:
+    id: sign-in-switch-mode
+- tapOn:
+    id: sign-in-organisation
+- inputText: greenfield
+- tapOn:
+    id: sign-in-username
+- inputText: ali
+- tapOn:
+    id: sign-in-password
+- inputText: jalwa-e2e-password
+- pressKey: Enter
+# Before iOS offers to save the password, which matches Not now too
+- extendedWaitUntil:
+    visible: 'Lock Priya Khan’s account\?'
+    timeout: 10000
+- tapOn: 'Lock it'
+# iOS offers to save the password once the sign-in form is covered
+- extendedWaitUntil:
+    visible: 'Save Password\?'
+    timeout: 5000
+    optional: true
+- tapOn:
+    text: 'Not Now'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Choose a 6-digit passcode'
+    timeout: 5000
+- runFlow:
+    file: subflows/typePasscode.yaml
+    env:
+      PASSCODE: '135790'
+- assertVisible: 'Type it again'
+- runFlow:
+    file: subflows/typePasscode.yaml
+    env:
+      PASSCODE: '135790'
+
+# Ali's account opens
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- tapOn:
+    id: tab-header-account
+- extendedWaitUntil:
+    visible:
+      id: account-name
+    timeout: 10000
+- assertVisible:
+    id: account-name
+    text: 'Ali Khan'
+- tapOn:
+    id: account-switch
+- extendedWaitUntil:
+    visible: '.*parent@jalwa.test · locked.*'
+    timeout: 5000
+- assertVisible: '.*greenfield / ali · linked.*'
+- waitForAnimationToEnd
+- takeScreenshot: help/images/account-switcher
+
+# Priya's account asks for its passcode
+- tapOn:
+    id: 'account-row-Priya Khan'
+- extendedWaitUntil:
+    visible:
+      id: lock-view
+    timeout: 10000
+- assertVisible:
+    id: lock-name
+    text: 'Priya Khan'
+- takeScreenshot: help/images/app-lock
+- runFlow:
+    file: subflows/typePasscode.yaml
+    env:
+      PASSCODE: '000000'
+- assertVisible: 'Wrong passcode. Try again.'
+
+# Use another account, so a child is never stuck
+- tapOn:
+    id: lock-other-account
+- tapOn: 'Ali Khan.*'
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+
+# Back to Priya, unlocked with the passcode
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-switch
+- tapOn:
+    id: 'account-row-Priya Khan'
+- extendedWaitUntil:
+    visible:
+      id: lock-view
+    timeout: 10000
+- runFlow:
+    file: subflows/typePasscode.yaml
+    env:
+      PASSCODE: '135790'
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+
+# Turning the lock off asks for it first
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-name
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'App lock'
+- tapOn: 'App lock'
+- extendedWaitUntil:
+    visible: 'Lock this account'
+    timeout: 5000
+- assertVisible: 'Change passcode'
+# The switch itself: on iPhone, tapping a switch row's words doesn't flip it
+- tapOn:
+    point: '84%,19%'
+- extendedWaitUntil:
+    visible: 'Type your passcode'
+    timeout: 5000
+- runFlow:
+    file: subflows/typePasscode.yaml
+    env:
+      PASSCODE: '135790'
+- extendedWaitUntil:
+    notVisible: 'Change passcode'
+    timeout: 5000
+- tapOn:
+    id: lock-settings-back
+- tapOn:
+    id: settings-back
+
+# Signing out Priya opens Ali; signing him out too returns to Welcome
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-sign-out
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- runFlow:
+    file: subflows/signOut.yaml
+    env:
+      NAME: 'Ali Khan'

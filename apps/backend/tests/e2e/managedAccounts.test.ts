@@ -35,6 +35,41 @@ describe('managed accounts over HTTP', () => {
     expect(me.user).toMatchObject({ name: 'Ali Khan', email: null })
   })
 
+  it('should tell a linked managed account its username and who it is linked to', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('linking-admin@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token: ownerToken,
+        body: { name: 'School', handle: 'linked-school', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { workspace: { id: string } }
+    const owner = (await (await request('GET', '/me', { token: ownerToken })).json()) as { user: { id: string } }
+    const { userId, slip } = (await (
+      await request('POST', `/workspaces/${created.workspace.id}/managed-accounts`, {
+        token: ownerToken,
+        body: { name: 'Ali Khan', username: 'ali' },
+      })
+    ).json()) as { userId: string; slip: Slip }
+    const linkResponse = await request('POST', `/workspaces/${created.workspace.id}/links`, {
+      token: ownerToken,
+      body: { linkedUserId: userId, mainUserId: owner.user.id },
+    })
+    const { token } = (await (
+      await request('POST', '/auth/sign-in-with-password', {
+        body: { organisation: 'linked-school', username: slip.username, password: slip.password },
+      })
+    ).json()) as { token: string }
+
+    const me = await (await request('GET', '/me', { token })).json()
+
+    expect(linkResponse.status).toBe(204)
+    expect(me).toMatchObject({
+      organisations: [{ handle: 'linked-school', username: 'ali' }],
+      workspaces: [{ id: created.workspace.id, linked_to_user_id: owner.user.id }],
+    })
+  })
+
   it('should answer 401 to a wrong password', async () => {
     const { request } = createTestApp(testDatabase)
 

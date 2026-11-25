@@ -2,6 +2,7 @@ import useUserProfile from '@jalwa/hooks/useUserProfile'
 import { useRouter } from 'expo-router'
 import { StyleSheet, Text, View } from 'react-native'
 
+import AccountSwitcher from './AccountSwitcher.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
@@ -14,7 +15,7 @@ type Props = {
   onClose: () => void
 }
 
-// Your avatar's sheet, as in Google's apps: who you are, and everything about your account and settings
+// Your avatar's sheet, as in Google's apps: who you are, your other accounts, and everything about your settings
 const AccountSheet = ({ visible, onClose }: Props) => {
   const theme = useTheme()
   const { session } = useSession()
@@ -32,6 +33,15 @@ const AccountSheet = ({ visible, onClose }: Props) => {
         </Text>
         {profile?.email && <Text style={{ color: theme.textMuted }}>{profile.email}</Text>}
       </View>
+      <AccountSwitcher
+        onSwitched={onClose}
+        onAdd={() => {
+          onClose()
+          afterSheetCloses(() => {
+            router.push('/add-account')
+          })
+        }}
+      />
       <SheetAction
         testID='account-scheduled'
         icon='time-outline'

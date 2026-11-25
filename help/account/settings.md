@@ -34,6 +34,10 @@ These follow you to your other phones and computers.
 - **Hidden people:** tap someone to show their messages again.
 - **Changes not saved:** anything you changed that couldn't be saved, with why.
 
+## App lock
+
+**App lock** keeps your account private when others use your phone on their own accounts. See [Lock the app](../accounts-and-app-lock/lock-the-app.md).
+
 ## Storage
 
 **Storage** shows how much room Jalwa takes on your phone. **Clear downloads** frees up the photos and files you've opened; they download again when you open them. Turn on **Download photos and videos on Wi-Fi only** to save mobile data: photos show blurred until you open them.

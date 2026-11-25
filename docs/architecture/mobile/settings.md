@@ -5,14 +5,14 @@ sidebar_position: 37
 
 # Settings
 
-Settings open from your avatar's sheet on any tab (`/settings`, `src/settings/SettingsScreen.tsx`). They're drawn in the platform's own controls through `SettingsView`, as [room details](room-details.md) are, with a plain grey icon beside each row. Each page is its own screen pushed over the tabs, with `ScreenBar` for its title and back.
+Settings open from your avatar's sheet on any tab (`/settings`, `src/settings/SettingsScreen.tsx`). Under your name, the account switcher lists the other accounts on the phone. They're drawn in the platform's own controls through `SettingsView`, as [room details](room-details.md) are, with a plain grey icon beside each row. Each page is its own screen pushed over the tabs, with `ScreenBar` for its title and back.
 
 ## What's there
 
 - **You:** Profile and email (`ProfileScreen`): name, the name you go by and title, saved with `PUT /me/profile`; a managed account's organisation sets these, so it sees them read only, and it has no email to change, so it sees no email section. The page waits for the account, as its fields start from it. Email changes with a code sent to the new address (`POST /me/email/code`, which the backend refuses for a managed account, then `PUT /me/email`), with Use a different email to go back. Your workspaces, with your role in each.
 - **Notifications:** what to be told about by default, quiet hours (from and until, on the hour, as the backend takes `HH:MM`; a time set on the web, such as 22:30, shows too), and the daily email of unread messages. Muted rooms lists the open workspace's muted rooms; tapping one unmutes it.
 - **Messages:** scheduled messages, quick reactions (up to six, moved up or removed; none follows the app's own), how rooms are grouped, hidden people (tap to show again), and changes not saved, the writes the backend refused, with why (tap to dismiss), shown only when there are any.
-- **This phone:** Storage: how much room your messages and downloads take, Clear downloads, and **Download photos and videos on Wi-Fi only**.
+- **This phone:** App lock, for the open account; see [Accounts and app lock](accounts-and-app-lock.md). Storage: how much room your messages and downloads take, Clear downloads, and **Download photos and videos on Wi-Fi only**.
 - **About:** the version, the server, and the privacy policy when `EXPO_PUBLIC_PRIVACY_URL` is set.
 - **Account:** Sign out, Sign out on other devices (`POST /auth/sign-out-others`), and Delete your account (`DELETE /me`), each after a confirmation. Deleting signs out without asking about unsent changes, as the server has ended every session and they can't go. A managed account has no Delete, as only its organisation can; any other refusal, such as for an organisation's last owner, shows the backend's reason. Signing out also clears downloads, so the next person on the phone can't open them.
 

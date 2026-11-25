@@ -3,6 +3,7 @@ import { Stack } from 'expo-router'
 import { FileUploads } from '../../attachments/useFileUploads.ts'
 import { useSession } from '../../auth/SessionContext.tsx'
 import StartGate from '../../start/StartGate.tsx'
+import LockGate from '../../lock/LockGate.tsx'
 import DatabaseProvider from '../../sync/DatabaseProvider.tsx'
 import { TypingProvider } from '../../typing/TypingContext.tsx'
 import { VoicePlayerProvider } from '../../voice/VoicePlayerContext.tsx'
@@ -14,18 +15,21 @@ const SignedInLayout = () => {
   if (!session) return null
 
   return (
-    <DatabaseProvider>
-      <FileUploads />
-      <StartGate userId={session.userId}>
-        <WorkspaceProvider userId={session.userId}>
-          <TypingProvider token={session.token}>
-            <VoicePlayerProvider>
-              <Stack screenOptions={{ headerShown: false }} />
-            </VoicePlayerProvider>
-          </TypingProvider>
-        </WorkspaceProvider>
-      </StartGate>
-    </DatabaseProvider>
+    <LockGate>
+      {/* A new one for each account, so no screen ever sees one account with the other's database */}
+      <DatabaseProvider key={session.userId}>
+        <FileUploads />
+        <StartGate userId={session.userId}>
+          <WorkspaceProvider userId={session.userId}>
+            <TypingProvider token={session.token}>
+              <VoicePlayerProvider>
+                <Stack screenOptions={{ headerShown: false }} />
+              </VoicePlayerProvider>
+            </TypingProvider>
+          </WorkspaceProvider>
+        </StartGate>
+      </DatabaseProvider>
+    </LockGate>
   )
 }
 
