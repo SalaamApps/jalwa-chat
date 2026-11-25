@@ -74,7 +74,8 @@ const timelineOf = <M extends Message, E extends RoomEvent>(
   for (const entry of entries) {
     const day = dayKeyOf(entry.time)
     if (day !== lastDay) {
-      items.push({ type: 'day', key: `day-${day}`, label: dayLabelOf(entry.time, now) })
+      // Keyed by place, as a clock that was wrong can bring a day back further down
+      items.push({ type: 'day', key: `day-${items.length}`, label: dayLabelOf(entry.time, now) })
       lastDay = day
       previous = null
     }

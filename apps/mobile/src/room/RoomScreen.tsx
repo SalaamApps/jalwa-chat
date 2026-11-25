@@ -112,16 +112,37 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
     }
   }, [highlightedId])
 
-  const jumpTo = (messageId: string) => {
-    const index = timeline.findIndex((item) => item.type === 'message' && item.message.id === messageId)
-    if (index < 0) {
-      // Older than the messages shown, so bring in another page; the next tap finds it
-      loadOlder()
+  // A message to go to: one older than the pages shown brings in pages until it is among them
+  const [jumpingTo, setJumpingTo] = useState<string | null>(null)
+  const lengthAtLoad = useRef<number | null>(null)
+  useEffect(() => {
+    if (!jumpingTo) return
+    const index = timeline.findIndex((item) => item.type === 'message' && item.message.id === jumpingTo)
+    if (index >= 0) {
+      void listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 })
+      setHighlightedId(jumpingTo)
+      setJumpingTo(null)
       return
     }
-    void listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 })
-    setHighlightedId(messageId)
+    // hasOlder is false while a page loads, so wait for the messages to change before giving up
+    if (lengthAtLoad.current === messages.length) return
+    if (!hasOlder) {
+      setJumpingTo(null)
+      return
+    }
+    lengthAtLoad.current = messages.length
+    loadOlder()
+  }, [jumpingTo, timeline, messages.length, hasOlder, loadOlder])
+
+  const jumpTo = (messageId: string) => {
+    lengthAtLoad.current = null
+    setJumpingTo(messageId)
   }
+
+  const rowData = useMemo(
+    () => ({ highlightedId, receipts, extras, nameOf, membersById, labelsById, actor }),
+    [highlightedId, receipts, extras, nameOf, membersById, labelsById, actor],
+  )
 
   if (!room) {
     return (
@@ -218,6 +239,8 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
           maintainScrollAtEnd
           maintainVisibleContentPosition
           recycleItems={false}
+          // Rows are cached by their item, so what else they draw from must redraw them when it changes
+          extraData={rowData}
           onStartReached={hasOlder ? loadOlder : undefined}
           ListHeaderComponent={
             <View style={styles.notes}>
@@ -235,7 +258,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
           renderItem={({ item }) => {
             if (item.type === 'day') {
               return (
-                <View style={styles.dayRow}>
+                <View style={styles.dayRow} accessibilityRole='header'>
                   <Text style={[styles.day, { color: theme.textMuted, backgroundColor: theme.background }]}>
                     {item.label}
                   </Text>
@@ -244,7 +267,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
             }
             if (item.type === 'unread') {
               return (
-                <View testID='room-new-messages' style={styles.unreadRow}>
+                <View testID='room-new-messages' style={styles.unreadRow} accessible accessibilityRole='header'>
                   <View style={[styles.unreadLine, { backgroundColor: theme.accent }]} />
                   <Text style={[styles.unreadText, { color: theme.accent }]}>New messages</Text>
                   <View style={[styles.unreadLine, { backgroundColor: theme.accent }]} />
@@ -323,6 +346,7 @@ const Room = ({ roomId, onBack, readSeqAtOpen }: Props & { readSeqAtOpen: number
                 tick={isMine ? tickOf(message.seq, { userId, receipts }) : null}
                 isAuthorHidden={extras.hiddenUserIds.has(authorId)}
                 isHighlighted={highlightedId === message.id}
+                canReact={canReact}
                 nameOf={nameOf}
                 onPressQuote={() => {
                   if (repliedTo) jumpTo(repliedTo.id)

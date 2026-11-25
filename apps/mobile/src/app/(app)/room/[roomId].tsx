@@ -9,6 +9,8 @@ const RoomRoute = () => {
 
   return (
     <RoomScreen
+      // A new room starts afresh, from its own read cursor
+      key={roomId}
       roomId={roomId}
       onBack={() => {
         router.back()

@@ -16,7 +16,8 @@ const message = (id: string, seq: number | null, author: string, at: Date) => ({
 const summaryOf = (items: ReturnType<typeof timelineOf>) =>
   items.map((item) => {
     if (item.type === 'day') return `day ${item.label}`
-    if (item.type === 'message') return `${item.key}${item.isFirstInRun ? ' first' : ''}${item.isLastInRun ? ' last' : ''}`
+    if (item.type === 'message')
+      {return `${item.key}${item.isFirstInRun ? ' first' : ''}${item.isLastInRun ? ' last' : ''}`}
     return item.type === 'event' ? `event ${item.key}` : 'unread'
   })
 
@@ -53,5 +54,16 @@ describe('timelineOf', () => {
 
     expect(summaryOf(timelineOf(messages, [], { userId: ME, readSeq: 1, now: NOW }))).not.toContain('unread')
     expect(summaryOf(timelineOf(messages, [], { userId: ME, readSeq: 0, now: NOW }))).not.toContain('unread')
+  })
+
+  it("should keep each row's key unique when a wrong clock brings a day back", () => {
+    const messages = [
+      message('a1', 1, 'ali', new Date(2026, 10, 25, 9, 0)),
+      message('a2', 2, 'ali', new Date(2026, 10, 24, 9, 0)),
+      message('a3', 3, 'ali', new Date(2026, 10, 25, 9, 5)),
+    ]
+    const keys = timelineOf(messages, [], { userId: ME, readSeq: 3, now: NOW }).map((item) => item.key)
+
+    expect(new Set(keys).size).toBe(keys.length)
   })
 })

@@ -53,5 +53,10 @@ describe('formattedPiecesOf', () => {
       { text: '\nsnake_case' },
     ])
   })
-})
 
+  it('should split a long message of unclosed markers quickly', () => {
+    const startedAt = Date.now()
+    formattedPiecesOf('*a '.repeat(3300))
+    expect(Date.now() - startedAt).toBeLessThan(200)
+  })
+})

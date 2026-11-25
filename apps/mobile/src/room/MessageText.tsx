@@ -34,7 +34,11 @@ const MessageText = ({ content, color, mentionColor, nameOf }: Props) => (
             key={pieceIndex}
             style={style}
             accessibilityRole='link'
-            onPress={() => void Linking.openURL(piece.text)}
+            onPress={() => {
+              Linking.openURL(piece.text).catch((error: unknown) => {
+                console.warn('[ROOM] Could not open the link', error)
+              })
+            }}
           >
             {piece.text}
           </Text>

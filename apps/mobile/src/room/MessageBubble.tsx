@@ -31,6 +31,7 @@ export type BubbleProps = {
   tick: Tick | null
   isAuthorHidden: boolean
   isHighlighted: boolean
+  canReact: boolean
   nameOf: (userId: string) => string
   onPressQuote: () => void
   onReact: (emoji: string) => void
@@ -218,6 +219,8 @@ const MessageBubble = (props: BubbleProps) => {
                 accessibilityRole='button'
                 accessibilityLabel={`${reaction.emoji} ${reaction.count}${reaction.isMine ? ', yours' : ''}`}
                 accessibilityHint='Hold for who reacted'
+                accessibilityState={{ disabled: !props.canReact }}
+                hitSlop={{ top: 10, bottom: 10, left: 2, right: 2 }}
                 style={[
                   styles.reaction,
                   {
@@ -225,9 +228,13 @@ const MessageBubble = (props: BubbleProps) => {
                     borderColor: reaction.isMine ? theme.accent : theme.line,
                   },
                 ]}
-                onPress={() => {
-                  props.onReact(reaction.emoji)
-                }}
+                onPress={
+                  props.canReact
+                    ? () => {
+                        props.onReact(reaction.emoji)
+                      }
+                    : undefined
+                }
                 onLongPress={props.onShowReactions}
               >
                 <Text style={styles.reactionEmoji}>{reaction.emoji}</Text>
