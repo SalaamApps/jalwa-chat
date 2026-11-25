@@ -57,3 +57,11 @@ If your account came on a sign-in slip, your school manages it and sets your nam
 ## I don't see "Start a new organisation"
 
 The Jalwa server you use sets up organisations itself. Ask whoever runs it. See [Start your school on Jalwa](admin/start-an-organisation.md).
+
+## Where are my settings, and how do I sign out?
+
+Tap your initials at the top right of any tab. See [Find your way around Jalwa](getting-started/find-your-way-around.md).
+
+## I can't find a room I know I'm in
+
+It may be in another workspace. Tap the square at the top left to switch. See [Switch between workspaces](rooms/switch-workspaces.md).

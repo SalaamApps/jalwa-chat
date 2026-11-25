@@ -1,0 +1,20 @@
+# Opens the account sheet from the tab header, checks whose account it is, and signs out
+appId: chat.jalwa.app
+---
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- tapOn:
+    id: tab-header-account
+- extendedWaitUntil:
+    visible:
+      id: account-name
+    timeout: 10000
+- assertVisible: ${NAME}
+- tapOn:
+    id: account-sign-out
+- extendedWaitUntil:
+    visible:
+      id: sign-in-email
+    timeout: 10000

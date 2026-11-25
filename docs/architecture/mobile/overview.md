@@ -15,6 +15,9 @@ sidebar_position: 20
 | `src/api/`        | Calling the backend's HTTP routes. See [Signing in](sign-in.md).                                                 |
 | `src/auth/`       | The session and signing in.                                                                                      |
 | `src/sync/`       | The account's database on the phone and its sync. See [Data on the phone](data.md).                              |
+| `src/shell/`      | The tabs, the tab header and the wide layout. See [Structure and navigation](navigation.md).                     |
+| `src/workspace/`  | The workspace the app shows.                                                                                     |
+| `src/start/`      | What comes before the app: a name, invites. See [Starting out](starting-out.md).                                 |
 | `src/components/` | Components shared between screens.                                                                               |
 | `src/theme/`      | Colours, through `useTheme`.                                                                                     |
 | `assets/images/`  | The app icons and the splash image.                                                                              |

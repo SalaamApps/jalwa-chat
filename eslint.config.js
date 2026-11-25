@@ -50,6 +50,19 @@ export default tseslint.config(
     },
   },
   {
+    // Hermes, the app's JavaScript engine, lacks these newer array methods, so code the app runs must not use them
+    files: ['apps/mobile/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...['toSorted', 'toReversed', 'toSpliced', 'with', 'findLast', 'findLastIndex'].map((property) => ({
+          property,
+          message: 'Hermes lacks this. Copy the array and change the copy, or loop, instead.',
+        })),
+      ],
+    },
+  },
+  {
     // React's event props take a function returning a promise, as react-hook-form's handleSubmit does
     files: ['apps/web/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },

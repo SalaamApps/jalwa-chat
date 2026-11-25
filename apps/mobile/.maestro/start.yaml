@@ -26,15 +26,14 @@ appId: chat.jalwa.app
 - tapOn:
     id: invite-join-North
 - extendedWaitUntil:
-    visible: 'Signed in as Ines Ibrahim'
-    timeout: 30000
-- extendedWaitUntil:
     visible: 'Football club'
     timeout: 30000
 
 # Someone with no invite can start an organisation, on a server with open sign-up
-- tapOn:
-    id: home-sign-out
+- runFlow:
+    file: subflows/signOut.yaml
+    env:
+      NAME: Ines Ibrahim
 - runFlow:
     file: subflows/signInWithEmail.yaml
     env:
@@ -63,6 +62,7 @@ appId: chat.jalwa.app
 - inputText: Main site
 - takeScreenshot: help/images/get-started-organisation
 - pressKey: Enter
-- extendedWaitUntil:
-    visible: 'Signed in as Farah Fields'
-    timeout: 30000
+- runFlow:
+    file: subflows/signOut.yaml
+    env:
+      NAME: Farah Fields

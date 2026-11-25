@@ -9,7 +9,6 @@ appId: chat.jalwa.app
 - extendedWaitUntil:
     visible: '7B Science'
     timeout: 30000
-- assertVisible: 'Signed in as Mo Rahman'
 
 # A relaunch opens on the rooms already on the phone
 - stopApp
@@ -19,15 +18,14 @@ appId: chat.jalwa.app
     timeout: 10000
 
 # Signing out deletes Mo's database; Tara's rooms come from her own
-- tapOn:
-    id: home-sign-out
+- runFlow:
+    file: subflows/signOut.yaml
+    env:
+      NAME: Mo Rahman
 - runFlow:
     file: subflows/signInWithEmail.yaml
     env:
       EMAIL: teacher@jalwa.test
-- extendedWaitUntil:
-    visible: 'Signed in as Tara Thompson'
-    timeout: 30000
 - extendedWaitUntil:
     visible: 'Football club'
     timeout: 30000

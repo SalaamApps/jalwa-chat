@@ -5,13 +5,10 @@ appId: chat.jalwa.app
     file: subflows/signInWithEmail.yaml
     env:
       EMAIL: member@jalwa.test
-- extendedWaitUntil:
-    visible: 'Signed in as Mo Rahman'
-    timeout: 15000
-- tapOn:
-    id: home-sign-out
-- assertVisible:
-    id: sign-in-email
+- runFlow:
+    file: subflows/signOut.yaml
+    env:
+      NAME: Mo Rahman
 
 # An empty field says what is missing
 - tapOn:
@@ -39,6 +36,7 @@ appId: chat.jalwa.app
     file: subflows/signInWithPassword.yaml
     env:
       MANAGED_USERNAME: ali
-- extendedWaitUntil:
-    visible: 'Signed in as Ali Khan'
-    timeout: 15000
+- runFlow:
+    file: subflows/signOut.yaml
+    env:
+      NAME: Ali Khan

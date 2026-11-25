@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { readSession, type Session, writeSession } from './sessionStorage.ts'
 import endsSession from './endsSession.ts'
+import { deleteCachedMe, readCachedMe, writeCachedMe } from './meCache.ts'
 import { deleteAccountDatabase, deleteAccountDatabasesExcept } from '../sync/accountDatabases.ts'
 import request from '../api/request.ts'
 
@@ -45,6 +46,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
         const stored = await readSession()
         currentSession.current = stored
         setSession(stored)
+        if (stored) setMe(readCachedMe(stored.userId))
         deleteAccountDatabasesExcept(stored ? [stored.userId] : [])
       } catch (error) {
         console.warn('[SESSION] Could not read the stored session', error)
@@ -63,7 +65,10 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     setSession(null)
     setMe(null)
     try {
-      if (forgotten) await deleteAccountDatabase(forgotten.userId)
+      if (forgotten) {
+        deleteCachedMe(forgotten.userId)
+        await deleteAccountDatabase(forgotten.userId)
+      }
     } catch (error) {
       console.error('[SESSION] Could not delete the database on the phone', error)
     } finally {
@@ -85,12 +90,14 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   )
 
   const reloadMe = useCallback(async () => {
-    const token = currentSession.current?.token
-    if (!token) return
+    const asked = currentSession.current
+    if (!asked) return
 
     try {
       const loaded = await signedInRequest<Me>('/me')
-      if (token === currentSession.current?.token) setMe(loaded)
+      if (asked.token !== currentSession.current?.token) return
+      setMe(loaded)
+      await writeCachedMe(asked.userId, loaded)
     } catch (error) {
       console.warn('[SESSION] Could not load the account', error)
     }
@@ -101,6 +108,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   }, [session, reloadMe])
 
   const signIn = useCallback(async (newSession: Session) => {
+    setMe(readCachedMe(newSession.userId))
     await writeSession(newSession)
     currentSession.current = newSession
     setSession(newSession)

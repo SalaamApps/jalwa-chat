@@ -42,4 +42,5 @@ From the prototype. Keep this list current when something new bites.
 - Count days in calendar days, not 24-hour steps, or "Today" and "Tomorrow" go wrong on the two clock-change days.
 - Use Legend List for every long list, never FlashList, with one shared swipe row whose gestures never clash with scrolling.
 - Release builds embed their JavaScript, so a change needs a new build, not a Metro reload. A release APK for every processor is about 90 MB; one for arm64 alone is about 30 MB.
+- Hermes, the app's JavaScript engine, lacks some newer array methods: `toSorted`, `toReversed`, `toSpliced`, `with`, `findLast` and `findLastIndex`. ESLint refuses them in `apps/mobile` and `packages/`, which the app runs. Copy the array and sort the copy instead. Hermes also has no `Symbol.asyncIterator`, so read PowerSync's iterators with `next()` rather than `for await`.
 - Use one copy of React across the repository. React Native refuses to run when `react` and its own renderer differ even by a patch version, so the root `package.json` pins `react` and `react-dom` to the version the Expo SDK ships, with `overrides`. Move them with the SDK.

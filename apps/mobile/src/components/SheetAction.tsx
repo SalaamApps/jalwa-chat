@@ -3,21 +3,21 @@ import { Pressable, StyleSheet, Text } from 'react-native'
 import Icon, { type IconName } from './Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
 
-export type { IconName } from './Icon.tsx'
-
 type Props = {
+  testID?: string
   icon: IconName
   label: string
   destructive?: boolean
   onPress: () => void
 }
 
-const SheetAction = ({ icon, label, destructive = false, onPress }: Props) => {
+const SheetAction = ({ testID, icon, label, destructive = false, onPress }: Props) => {
   const theme = useTheme()
   const color = destructive ? theme.danger : theme.text
 
   return (
     <Pressable
+      testID={testID}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.pressed }]}
       accessibilityRole='button'
       onPress={onPress}

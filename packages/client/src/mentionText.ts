@@ -13,7 +13,7 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
  */
 export const toMessageContent = (text: string, people: Person[]): string => {
   let content = text.replace(/@all\b/g, MENTION_ALL).replace(/@important\b/g, MENTION_IMPORTANT)
-  const named = people.filter((person) => person.name).toSorted((a, b) => (b.name ?? '').length - (a.name ?? '').length)
+  const named = people.filter((person) => person.name).sort((a, b) => (b.name ?? '').length - (a.name ?? '').length)
   for (const person of named) {
     content = content.replace(new RegExp(`@${escapeRegExp(person.name ?? '')}(?!\\w)`, 'g'), `<@${person.user_id}>`)
   }

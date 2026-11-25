@@ -1,0 +1,44 @@
+# The four tabs, each with the same header, and switching between someone's workspaces
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: twoschools@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: tab-header-search
+    timeout: 30000
+- assertVisible: 'Rooms'
+- assertVisible: 'Saved'
+
+# Every tab has the same header
+- tapOn: 'Tasks'
+- assertVisible: 'Tasks asked of you, and those you sent, will show here.'
+- assertVisible:
+    id: tab-header-workspace
+- tapOn: 'Rooms'
+
+# Tom is in North and South at Greenfield, and Riverside Academy
+- tapOn:
+    id: tab-header-workspace
+- extendedWaitUntil:
+    visible: 'Riverside Academy'
+    timeout: 10000
+- takeScreenshot: help/images/switch-workspace
+- tapOn:
+    id: workspace-South
+- extendedWaitUntil:
+    visible: 'South staff'
+    timeout: 10000
+- tapOn:
+    id: tab-header-search
+- inputText: nothing like this
+- assertNotVisible: 'South staff'
+- eraseText
+
+# Your avatar opens the account sheet, where you sign out
+- runFlow:
+    file: subflows/signOut.yaml
+    env:
+      NAME: Tom Taylor

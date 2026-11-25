@@ -20,7 +20,7 @@ const FILLED = { name: 'MaterialSymbols_400Regular_Filled', font: MaterialSymbol
 export const MATERIAL_SYMBOL_FONTS = { [OUTLINED.name]: OUTLINED.font, [FILLED.name]: FILLED.font }
 
 // Each icon's SF Symbol and Material Symbol. Names follow Ionicons, as the prototype's did, so its screens copy over as they are
-const NATIVE_ICONS = {
+export const NATIVE_ICONS = {
   add: { sf: 'plus', md: 'add' },
   'add-circle-outline': { sf: 'plus.circle', md: 'add_circle' },
   'camera-outline': { sf: 'camera', md: 'photo_camera' },
