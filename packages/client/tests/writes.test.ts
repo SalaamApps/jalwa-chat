@@ -12,6 +12,8 @@ import markRead from '../src/writes/markRead.ts'
 import reviewTask from '../src/writes/reviewTask.ts'
 import postMessage from '../src/writes/postMessage.ts'
 import saveDraft from '../src/writes/saveDraft.ts'
+import scheduleMessage from '../src/writes/scheduleMessage.ts'
+import updateScheduledMessage from '../src/writes/updateScheduledMessage.ts'
 import saveMessage from '../src/writes/saveMessage.ts'
 import setHidden from '../src/writes/setHidden.ts'
 import setPinned from '../src/writes/setPinned.ts'
@@ -260,3 +262,20 @@ describe('saveDraft', () => {
     expect(await draft()).toBeUndefined()
   })
 })
+
+describe('updateScheduledMessage', () => {
+  it('should change only what it is given, so a new time keeps text changed elsewhere', async () => {
+    const { db } = createTestDatabase()
+    await scheduleMessage(db, { ...ROOM, userId: 'me', content: 'Old', sendAt: '2026-12-01T09:00:00.000Z' })
+    const [row] = await db.selectFrom('scheduled_message').select('id').execute()
+    const id = row?.id ?? ''
+
+    await db.updateTable('scheduled_message').set({ content: 'Changed on the web' }).execute()
+    await updateScheduledMessage(db, id, { sendAt: '2026-12-02T09:00:00.000Z' })
+
+    expect(await db.selectFrom('scheduled_message').select(['content', 'send_at']).execute()).toEqual([
+      { content: 'Changed on the web', send_at: '2026-12-02T09:00:00.000Z' },
+    ])
+  })
+})
+

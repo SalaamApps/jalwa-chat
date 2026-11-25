@@ -7,7 +7,7 @@ sidebar_position: 29
 
 `DateTimeSheet` (`src/components/DateTimeSheet.tsx`) picks a time to come, wherever the app asks for one: scheduling a message, Remind me, and moving either. As chosen in the plan's decided design, it has chips for In an hour, This evening (while it's still to come), Tomorrow at 09:00 and Next Monday at 09:00, above day, hour and minute wheels. It is always 24-hour and the same on both phones. The button says what will happen, as in "Send tomorrow at 09:00". A time that goes by while the sheet is open greys the button and asks for a time still to come (`useCallAt` wakes it then).
 
-The time helpers are in `src/components/dateTime.ts`, tested in `tests/dateTime.test.ts`. They count days in calendar days, not 24-hour steps, so Today and Tomorrow stay right on the two clock-change days.
+The time helpers are in `src/components/dateTime.ts`, tested in `tests/dateTime.test.ts`. They count days in calendar days, not 24-hour steps, so Today and Tomorrow stay right on the two clock-change days (`tests/dateTimeClockChange.test.ts` runs in London time across both). The day wheel runs 60 days ahead, or further for a time set elsewhere further out, such as on the web. The chips work out their time again when tapped, so In an hour means from the tap.
 
 The wheels come from the prototype and keep what took work there:
 
@@ -26,7 +26,7 @@ The wheels come from the prototype and keep what took work there:
 
 ## The Scheduled list
 
-`ScheduledScreen` (`src/scheduled/ScheduledScreen.tsx`, the `/scheduled` route) lists the person's messages waiting to be sent, the soonest first, from `useScheduledMessages`. It opens from the account sheet, until Settings comes, and from the schedule sheet's "See scheduled messages". Tapping one offers Send now (its time moves to now), Change the time, Change the message (names in it become mentions again for the people of its room), and Don't send.
+`ScheduledScreen` (`src/scheduled/ScheduledScreen.tsx`, the `/scheduled` route) lists the person's messages waiting to be sent, the soonest first, from `useScheduledMessages`. It opens from the account sheet, until Settings comes, and from the schedule sheet's "See scheduled messages". Tapping one offers Send now (its time moves to now), Change the time, Change the message, and Don't send. Each change writes only what changed (`updateScheduledMessage`), so a new time never puts back older text changed on the web since. Change the message shows only once the room's people are on the phone, so names in it become mentions again. A message whose author can no longer post in its room when it falls due is refused, and shows in that room as Not sent with its text.
 
 ## Sheets one after another
 

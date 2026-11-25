@@ -82,7 +82,7 @@ appId: chat.jalwa.app
 - tapOn:
     id: when-pick
 - extendedWaitUntil:
-    visible: '.*today at.*'
+    notVisible: '.*tomorrow at 09:00.*'
     timeout: 10000
 - tapOn: '.*Sports day kit list.*'
 - tapOn:

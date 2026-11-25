@@ -21,10 +21,14 @@ Jalwa sends it at that time, even if your phone is off then. It just needs to ha
 
 To see your messages waiting to send, tap your picture at the top right of Rooms, then **Scheduled messages**, or tap **See scheduled messages** when choosing a time. Tap one to:
 
-- **Send now**
+- **Send now**, which goes as soon as your phone is online
 - **Change the time**
 - **Change the message**
 - **Don't send it**
+
+If you leave the room, or can no longer post in it, before the time comes, the message isn't sent. It shows in the room as **Not sent**, with your text to copy.
+
+With a screen reader, swipe up or down on the send button for **Send later**.
 
 ## Get a reminder about a message
 

@@ -37,16 +37,14 @@ const ScheduledScreen = ({ onBack }: { onBack: () => void }) => {
   const [step, setStep] = useState<'actions' | 'time' | 'text' | null>(null)
   const [text, setText] = useState('')
   const { members } = useRoomAndMembers({ roomId: chosen?.room_id ?? '', organisationId: workspace.organisationId })
+  const nameOfMember = (userId: string) => members.find((member) => member.user_id === userId)?.name ?? 'Someone'
 
   const close = () => {
     setStep(null)
   }
 
   const update = (message: ScheduledMessageRow, change: { content?: string; sendAt?: string }) => {
-    updateScheduledMessage(db, message.id, {
-      content: change.content ?? message.content,
-      sendAt: change.sendAt ?? message.send_at,
-    }).catch((error: unknown) => {
+    updateScheduledMessage(db, message.id, change).catch((error: unknown) => {
       console.error('[SCHEDULED] Could not change the message', error)
     })
   }
@@ -105,7 +103,7 @@ const ScheduledScreen = ({ onBack }: { onBack: () => void }) => {
               }}
             >
               <Text style={[styles.when, { color: theme.accent }]}>
-                {formatWhen(new Date(item.send_at), new Date())} · {item.room_name ?? 'A room'}
+                {formatWhen(new Date(item.send_at), new Date())} · {item.room_name ?? 'A room no longer on this phone'}
               </Text>
               <Text style={{ color: theme.text }} numberOfLines={3}>
                 {stripFormatting(toEditableText(item.content, nameOf))}
@@ -133,15 +131,18 @@ const ScheduledScreen = ({ onBack }: { onBack: () => void }) => {
             goTo('time')
           }}
         />
-        <SheetAction
-          testID='scheduled-change-text'
-          icon='create-outline'
-          label='Change the message'
-          onPress={() => {
-            setText(chosen ? toEditableText(chosen.content, nameOf) : '')
-            goTo('text')
-          }}
-        />
+        {/* Only with the room's people on hand, or names written as text would lose their mentions */}
+        {chosen?.room_name && members.length > 0 && (
+          <SheetAction
+            testID='scheduled-change-text'
+            icon='create-outline'
+            label='Change the message'
+            onPress={() => {
+              setText(toEditableText(chosen.content, nameOfMember))
+              goTo('text')
+            }}
+          />
+        )}
         <SheetAction
           testID='scheduled-cancel'
           icon='trash-outline'

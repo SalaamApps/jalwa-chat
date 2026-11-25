@@ -198,6 +198,8 @@ const Composer = (props: Props) => {
     const content = toMessageContent(text.trim(), mentionablePeopleOf(members, picked.current))
     setScheduling(false)
     if (!content) return
+    const sentText = text
+    const sentQuote = quote
     setText('')
     setCursor(0)
     picked.current.clear()
@@ -215,7 +217,11 @@ const Composer = (props: Props) => {
         keepDraft('')
       })
       .catch((error: unknown) => {
+        // As with sending, the text comes back unless something new was typed since
         console.error('[COMPOSER] Could not schedule the message', error)
+        if (latestText.current) return
+        setText(sentText)
+        if (sentQuote) props.onRestoreQuote(sentQuote)
       })
   }
 
@@ -336,6 +342,10 @@ const Composer = (props: Props) => {
           accessibilityRole='button'
           accessibilityLabel={editing ? 'Save the change' : 'Send'}
           accessibilityHint={editing ? undefined : 'Hold to send later'}
+          accessibilityActions={editing || !text.trim() ? [] : [{ name: 'schedule', label: 'Send later' }]}
+          onAccessibilityAction={({ nativeEvent }) => {
+            if (nativeEvent.actionName === 'schedule') setScheduling(true)
+          }}
           delayLongPress={400}
           onLongPress={
             editing || !text.trim()

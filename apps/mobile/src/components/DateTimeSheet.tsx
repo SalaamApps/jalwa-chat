@@ -130,8 +130,8 @@ const Wheel = ({ items, index, align = 'center', label, onChange }: WheelProps) 
 // Each change takes the latest time, so two wheels settling together don't undo each other
 type PickerProps = { value: Date; onChange: (change: (time: Date) => Date) => void }
 
-const dayLabelsFrom = (now: Date) =>
-  Array.from({ length: DAYS_AHEAD }, (_, dayIndex) =>
+const dayLabelsFrom = (now: Date, count: number) =>
+  Array.from({ length: count }, (_, dayIndex) =>
     dayIndex === 0
       ? 'Today'
       : withDay(now, dayIndex, now).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
@@ -142,7 +142,8 @@ const Wheels = ({ value, onChange }: PickerProps) => {
   const theme = useTheme()
   // shortcut: the days are counted from when the sheet opened, so one left open past midnight is a day out; recount on a timer if that matters
   const [opened] = useState(() => new Date())
-  const [days] = useState(() => dayLabelsFrom(opened))
+  // Far enough for a time set elsewhere further ahead, such as on the web, so the day wheel shows its true day
+  const [days] = useState(() => dayLabelsFrom(opened, Math.max(DAYS_AHEAD, daysFrom(opened, value) + 1)))
 
   return (
     <View style={styles.wheels}>
@@ -150,7 +151,7 @@ const Wheels = ({ value, onChange }: PickerProps) => {
       <View style={styles.dayWheel}>
         <Wheel
           items={days}
-          index={Math.min(DAYS_AHEAD - 1, Math.max(0, daysFrom(opened, value)))}
+          index={Math.min(days.length - 1, Math.max(0, daysFrom(opened, value)))}
           align='left'
           label='Day'
           onChange={(dayIndex) => {
@@ -187,7 +188,7 @@ const Suggestions = ({ value, onChange }: PickerProps) => {
   const theme = useTheme()
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-      {suggestedTimes(new Date()).map((suggestion) => {
+      {suggestedTimes(new Date()).map((suggestion, index) => {
         // "In an hour" moves with the clock, so it is never exactly the value once picked
         const isChosen = Math.abs(suggestion.time.getTime() - value.getTime()) < 60_000
         return (
@@ -198,7 +199,8 @@ const Suggestions = ({ value, onChange }: PickerProps) => {
             accessibilityRole='button'
             accessibilityState={{ selected: isChosen }}
             onPress={() => {
-              onChange(() => suggestion.time)
+              // Worked out again at the tap, so "In an hour" means from now, however long the sheet was open
+              onChange(() => suggestedTimes(new Date())[index]?.time ?? suggestion.time)
             }}
           >
             <Text style={{ color: isChosen ? theme.onAccent : theme.text, fontWeight: '600' }}>{suggestion.label}</Text>
