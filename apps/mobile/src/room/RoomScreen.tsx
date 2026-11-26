@@ -73,6 +73,8 @@ import type { Recording } from '../voice/useVoiceRecorder.ts'
 import { useVoicePlayerActions, type VoiceNote } from '../voice/VoicePlayerContext.tsx'
 import voiceQueueOf from '../voice/voiceQueueOf.ts'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
+import { useAskForNotificationsOnce } from '../notifications/permission.ts'
+import { setRoomOnScreen } from '../notifications/pushOpen.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useTypingUserIds } from '../typing/TypingContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -1239,7 +1241,17 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
 const RoomScreen = ({ roomId, onBack, place }: Props) => {
   const theme = useTheme()
   const { session } = useSession()
-  const { readSeq, isLoading } = useReadCursor({ userId: session?.userId ?? '', roomId, threadId: null })
+  const userId = session?.userId ?? ''
+  useAskForNotificationsOnce()
+
+  // Its pushes don't show while it's on screen
+  useEffect(() => {
+    setRoomOnScreen({ userId, roomId })
+    return () => {
+      setRoomOnScreen(null)
+    }
+  }, [userId, roomId])
+  const { readSeq, isLoading } = useReadCursor({ userId, roomId, threadId: null })
   // Where the person had read to when the room opened, kept while reading moves the cursor on
   const [readSeqAtOpen, setReadSeqAtOpen] = useState<number | null>(null)
   if (readSeqAtOpen === null && !isLoading) setReadSeqAtOpen(readSeq)

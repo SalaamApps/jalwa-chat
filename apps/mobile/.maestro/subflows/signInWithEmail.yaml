@@ -2,8 +2,23 @@
 appId: chat.jalwa.app
 ---
 - clearKeychain
-- launchApp:
-    clearState: true
+# Opening a room doesn't ask about notifications in these runs, unless ASK_NOTIFICATIONS is set
+- runFlow:
+    when:
+      true: ${typeof ASK_NOTIFICATIONS === 'undefined'}
+    commands:
+      - launchApp:
+          clearState: true
+- runFlow:
+    when:
+      true: ${typeof ASK_NOTIFICATIONS !== 'undefined'}
+    commands:
+      - launchApp:
+          clearState: true
+          permissions:
+            notifications: unset
+          arguments:
+            e2eAskNotifications: 'true'
 - runScript:
     file: ../scripts/deleteEmails.js
     env:

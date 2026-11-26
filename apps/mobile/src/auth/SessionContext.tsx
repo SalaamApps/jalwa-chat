@@ -3,13 +3,13 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { withSignedIn, without } from './accountList.ts'
 import { type Account, readAccounts, type Session, type StoredAccounts, writeAccounts } from './sessionStorage.ts'
-import { forgetUnreadRooms } from './unreadRooms.ts'
 import endsSession from './endsSession.ts'
 import { deleteCachedMe, deleteCachedMeExcept, readCachedMe, writeCachedMe } from './meCache.ts'
 import { deleteAccountDatabase, deleteAccountDatabasesExcept } from '../sync/accountDatabases.ts'
 import request from '../api/request.ts'
 import { clearDownloads } from '../attachments/files.ts'
 import { writeAccountLock } from '../lock/lockStorage.ts'
+import { forgetAccountPushState } from '../notifications/pushState.ts'
 
 export type Me = {
   user: { id: string; email: string | null; name: string | null; preferred_name: string | null; title: string | null }
@@ -144,7 +144,7 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
         () => writeAccountLock(forgottenUserId, null),
         () => {
           deleteCachedMe(forgottenUserId)
-          forgetUnreadRooms(forgottenUserId)
+          forgetAccountPushState(forgottenUserId)
           return Promise.resolve()
         },
         () => deleteAccountDatabase(forgottenUserId),

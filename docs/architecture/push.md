@@ -58,8 +58,10 @@ Someone whose `digest` preference is `daily` gets an email each day, the first t
 
 ## On the phone
 
-- **iPhone**: the push asks for the notification service extension with `mutable-content`. The extension sets the number on the app icon, counted from the app's own database, and posts the delivery receipt by moving the room's received cursor. Pushes from one room are grouped by `thread-id`.
-- **Android**: the push is a data message at high priority, which wakes the app. The app shows the notification itself, grouped by room, and posts the delivery receipt.
+- **iPhone**: the push asks for the notification service extension with `mutable-content`. The extension adds the push's room to its account's unread rooms, kept in a file the app shares with it, sets the number on the app icon from them, and hides the text of a locked account's push. Pushes from one room are grouped by `thread-id`.
+- **Android**: the push is a data message at high priority, which wakes the app. The app counts the room the same way and shows the notification itself, with a locked account's text hidden.
+
+Neither posts a delivery receipt yet; the receipt comes when the app next syncs. See [Notifications and the icon badge](mobile/notifications.md) for the app's side.
 
 ## Settings
 

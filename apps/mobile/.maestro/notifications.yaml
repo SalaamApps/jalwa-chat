@@ -1,0 +1,48 @@
+# Notifications: asked once, after the first room opens; not now leaves a banner on the room list and Settings saying
+# they're off; turning them on from the banner asks the phone
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+      ASK_NOTIFICATIONS: 'yes'
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+- assertNotVisible:
+    id: rooms-banner-notifications
+- tapOn:
+    id: room-7B Science
+- extendedWaitUntil:
+    visible: 'Get told about new messages\?'
+    timeout: 10000
+- takeScreenshot: help/images/notifications-ask
+- tapOn: 'Not now'
+
+# Off: a banner on the room list, and in Settings
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible:
+      id: rooms-banner-notifications
+    timeout: 10000
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-settings
+- extendedWaitUntil:
+    visible: 'Notifications on this phone.*Off.*'
+    timeout: 10000
+- tapOn:
+    id: settings-back
+
+# Turning them on asks the phone; allowed, the banner goes
+- tapOn:
+    id: rooms-banner-notifications
+- tapOn: 'Allow'
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-notifications
+    timeout: 10000

@@ -10,6 +10,9 @@
     "ios": {
       "bundleIdentifier": "chat.jalwa.app",
       "supportsTablet": true,
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.chat.jalwa.app"]
+      },
       "icon": {
         "light": "./assets/images/icon.png",
         "dark": "./assets/images/ios-icon-dark.png",
@@ -78,6 +81,8 @@
         "expo-local-authentication",
         { "faceIDPermission": "Jalwa uses Face ID to unlock an account you've locked on this phone." }
       ],
+      "expo-notifications",
+      "@bacons/apple-targets",
       "./plugins/withNewArchFlag.js"
     ]
   }

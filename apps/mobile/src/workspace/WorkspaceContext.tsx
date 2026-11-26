@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 import { useSession } from '../auth/SessionContext.tsx'
-import { rememberUnreadRooms } from '../auth/unreadRooms.ts'
+import { rememberUnreadRooms, usePushState } from '../notifications/pushState.ts'
 
 export type Workspace = {
   id: string
@@ -35,7 +35,8 @@ const keyNameOf = (userId: string) => `jalwa.workspace.${userId}`
 export const WorkspaceProvider = ({ userId, children }: { userId: string; children: ReactNode }) => {
   const { me } = useSession()
   const actor = useActor(userId)
-  const unread = useWorkspaceUnread(userId)
+  const { byWorkspace: unread, roomIds: unreadRoomIds, isLoading: isUnreadLoading } = useWorkspaceUnread(userId)
+  const pushedRoomIds = usePushState().unreadRoomIds[userId]
   // Undefined until read, so the first workspace doesn't show for a moment before the remembered one
   const [chosenId, setChosenId] = useState<string | null>()
 
@@ -49,11 +50,11 @@ export const WorkspaceProvider = ({ userId, children }: { userId: string; childr
     })
   }, [userId])
 
-  // For the account switcher, which shows it while this account is closed
-  const unreadRooms = [...unread.values()].reduce((total, each) => total + each.unreadRooms, 0)
+  // For the app's icon, and the account switcher, which shows it while this account is closed. Again whenever a push
+  // has added a room, as the database's count is the true one: a message read on another phone is no longer unread
   useEffect(() => {
-    rememberUnreadRooms(userId, unreadRooms)
-  }, [userId, unreadRooms])
+    if (!isUnreadLoading) rememberUnreadRooms(userId, unreadRoomIds)
+  }, [userId, unreadRoomIds, isUnreadLoading, pushedRoomIds])
 
   const workspaces = useMemo(() => {
     const organisationNames = new Map(me?.organisations.map((organisation) => [organisation.id, organisation.name]))

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import Icon, { type IconName } from '../components/Icon.tsx'
 import Sheet from '../components/Sheet.tsx'
+import { useNotificationPermission } from '../notifications/permission.ts'
 import InviteCard from '../start/InviteCard.tsx'
 import syncBannerOf from '../sync/syncBannerOf.ts'
 import useTheme from '../theme/useTheme.ts'
@@ -41,18 +42,28 @@ const Banner = ({
   )
 }
 
-// Above the room list: whether the phone is offline or still syncing, and invites waiting to be accepted
+// Above the room list: whether the phone is offline or still syncing, notifications are off, and invites waiting
 const RoomBanners = () => {
   const sync = syncBannerOf(useStatus())
   const { invites } = usePendingInvites()
+  const notifications = useNotificationPermission()
   const [isShowingInvites, setShowingInvites] = useState(false)
   const first = invites[0]
 
-  if (!sync && !first) return null
+  if (!sync && !first && !notifications.isOff) return null
 
   return (
     <View style={styles.banners}>
       {sync && <Banner testID={`rooms-banner-${sync}`} icon='time-outline' text={SYNC_TEXT[sync]} />}
+      {notifications.isOff && (
+        // Admins see a person with notifications off in member health, as they may miss what's sent
+        <Banner
+          testID='rooms-banner-notifications'
+          icon='notifications-off-outline'
+          text='Notifications are off, so you won’t hear about new messages. Turn them on'
+          onPress={() => void notifications.turnOn()}
+        />
+      )}
       {first && (
         <Banner
           testID='rooms-banner-invites'

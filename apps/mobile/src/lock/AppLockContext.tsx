@@ -5,6 +5,7 @@ import { AppState, StyleSheet } from 'react-native'
 import { type AccountLock, readAccountLock, writeAccountLock } from './lockStorage.ts'
 import { isAwayTooLong, type PasscodeCheck, tryPasscode } from './passcodeTry.ts'
 import { useSession } from '../auth/SessionContext.tsx'
+import { rememberLockedAccounts } from '../notifications/pushState.ts'
 
 type AppLockContextValue = {
   // Whether the open account is locked now, or not yet known
@@ -86,6 +87,13 @@ export const AppLockProvider = ({ children }: { children: ReactNode }) => {
       subscription.remove()
     }
   }, [])
+
+  // So a push for a locked account says only "New message"
+  useEffect(() => {
+    // Only once every account's lock is read, so none counts as unlocked meanwhile
+    if (!accounts.every((account) => locks.has(account.userId))) return
+    rememberLockedAccounts([...locks].filter(([, lock]) => lock).map(([userId]) => userId))
+  }, [accounts, locks])
 
   const isLocked = activeUserId !== null && activeLock !== null && unlockedUserId !== activeUserId
 

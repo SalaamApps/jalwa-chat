@@ -78,6 +78,14 @@ Only the account open on screen gets new messages. The others catch up as soon a
 
 Tap **Forgot passcode?** on the lock screen and sign in again. Nothing is lost except changes made offline that hadn't been sent. See [Lock the app](accounts-and-app-lock/lock-the-app.md).
 
+## Why didn't I get a notification?
+
+Check that notifications are on: a bar at the top of your rooms says when they're off. You also won't hear about a room you muted, or during your quiet hours, unless the message is marked important. And you're not told about a message you've already read on another device. See [Turn notifications on or off](notifications/turn-notifications-on-or-off.md).
+
+## Why does the app's icon show a number when I've read everything?
+
+The number counts every account on the phone, so it may be your child's account with something unread. Open **Switch account** from your picture to see which.
+
 ## I can't find a room I know I'm in
 
 It may be in another workspace. Tap the square at the top left to switch. See [Switch between workspaces](rooms/switch-workspaces.md).

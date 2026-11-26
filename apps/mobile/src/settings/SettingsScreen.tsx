@@ -17,6 +17,7 @@ import ScreenBar from '../components/ScreenBar.tsx'
 import SettingsView, { type SettingSection } from '../components/SettingsView.tsx'
 import AccountSwitcher from '../shell/AccountSwitcher.tsx'
 import { useAppLock } from '../lock/AppLockContext.tsx'
+import { useNotificationPermission } from '../notifications/permission.ts'
 import useSignOut from '../sync/useSignOut.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -46,6 +47,9 @@ const SettingsScreen = () => {
   const change = usePreferenceChange()
   const signOut = useSignOut()
   const { locks } = useAppLock()
+  const notifications = useNotificationPermission()
+  let notificationsDetail: string | undefined
+  if (notifications.isAllowed !== null) notificationsDetail = notifications.isAllowed ? 'On' : 'Off'
   const { isManaged, isLoading: isLoadingManaged } = useIsManagedAccount(userId)
   // A managed account's organisation looks after it, so it has no email to change and can't delete itself
   const isOwnAccount = !isManaged && !isLoadingManaged
@@ -93,6 +97,16 @@ const SettingsScreen = () => {
       title: 'Notifications',
       footer: 'Quiet hours hold back pushes, except reminders. These sync to your other devices.',
       rows: [
+        {
+          type: 'link',
+          key: 'phone-notifications',
+          icon: 'phone-portrait-outline',
+          label: 'Notifications on this phone',
+          detail: notificationsDetail,
+          // Once allowed, the phone's settings, where they can be turned off; until then, the phone's own question or
+          // its settings once that has been answered no
+          onPress: () => void (notifications.isAllowed ? Linking.openSettings() : notifications.turnOn()),
+        },
         {
           type: 'picker',
           key: 'level',

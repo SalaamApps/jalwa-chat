@@ -75,6 +75,7 @@ describe('selectWorkspaceUnread', () => {
 describe('workspaceUnreadOf', () => {
   it('should sum rooms by workspace, leaving out those still muted, and say when the next mute runs out', () => {
     const room = (workspaceId: string, mutedUntil: string | null = null, mentioned = 0) => ({
+      room_id: `${workspaceId}-${mutedUntil ?? 'unmuted'}`,
       workspace_id: workspaceId,
       muted_until: mutedUntil,
       mentioned,
@@ -93,6 +94,7 @@ describe('workspaceUnreadOf', () => {
         ['south', { unreadRooms: 1, mentioned: true }],
       ]),
       nextMuteEnd: new Date('2026-11-25T12:00:00.000Z'),
+      roomIds: ['north-unmuted', 'north-2026-11-23T12:00:00.000Z', 'south-unmuted'],
     })
     expect(workspaceUnreadOf(rooms, new Date('2026-11-27T12:00:00.000Z')).byWorkspace.get('north')).toEqual({
       unreadRooms: 4,

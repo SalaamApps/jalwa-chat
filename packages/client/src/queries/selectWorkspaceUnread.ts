@@ -15,8 +15,13 @@ const selectWorkspaceUnread = (db: Kysely<Database>, { userId }: { userId: strin
     .leftJoin('room_preference', 'room_preference.room_id', 'user_room.room_id')
     .where(sql<boolean>`coalesce(room_preference.hidden, 0) = 0`)
     .where(sql<boolean>`(coalesce(room_preference.marked_unread, 0) = 1 OR ${countUnread(roomId, userId)} > 0)`)
-    .select(['user_room.workspace_id', 'room_preference.muted_until', hasUnreadMention(roomId, userId).as('mentioned')])
-    .$narrowType<{ workspace_id: NotNull }>()
+    .select([
+      'user_room.room_id',
+      'user_room.workspace_id',
+      'room_preference.muted_until',
+      hasUnreadMention(roomId, userId).as('mentioned'),
+    ])
+    .$narrowType<{ workspace_id: NotNull; room_id: NotNull }>()
 }
 
 export default selectWorkspaceUnread

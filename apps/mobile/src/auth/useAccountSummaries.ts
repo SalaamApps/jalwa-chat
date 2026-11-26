@@ -4,14 +4,14 @@ import accountSummaryOf, { type AccountSummary } from './accountSummaryOf.ts'
 import { readCachedMe } from './meCache.ts'
 import { useSession } from './SessionContext.tsx'
 import type { Account } from './sessionStorage.ts'
-import { useUnreadRooms } from './unreadRooms.ts'
+import { usePushState } from '../notifications/pushState.ts'
 
 export type AccountRow = Account & AccountSummary & { isOpen: boolean; unreadRooms: number }
 
 // Every account on the phone, as the switcher shows it: the open one from its live `me`, the others from the phone
 const useAccountSummaries = (): AccountRow[] => {
   const { accounts, session, me } = useSession()
-  const unread = useUnreadRooms()
+  const { unreadRoomIds } = usePushState()
   // Read once per change of accounts, not on every unread count
   const summaries = useMemo(
     () => new Map(accounts.map((account) => [account.userId, accountSummaryOf(readCachedMe(account.userId))])),
@@ -23,9 +23,14 @@ const useAccountSummaries = (): AccountRow[] => {
       accounts.map((account) => {
         const isOpen = account.userId === session?.userId
         const summary = isOpen ? accountSummaryOf(me) : summaries.get(account.userId)
-        return { ...account, ...(summary ?? accountSummaryOf(null)), isOpen, unreadRooms: unread[account.userId] ?? 0 }
+        return {
+          ...account,
+          ...(summary ?? accountSummaryOf(null)),
+          isOpen,
+          unreadRooms: unreadRoomIds[account.userId]?.length ?? 0,
+        }
       }),
-    [accounts, session, me, summaries, unread],
+    [accounts, session, me, summaries, unreadRoomIds],
   )
 }
 
