@@ -54,7 +54,7 @@ import CameraScreen from '../attachments/CameraScreen.tsx'
 import MediaViewer from '../attachments/MediaViewer.tsx'
 import MessageAttachments, { isMedia, openFile } from '../attachments/MessageAttachments.tsx'
 import type { PickedFile } from '../attachments/pickedFiles.ts'
-import { takeSharedFiles } from '../share/pendingShare.ts'
+import { clearShare, discardSharedFiles, usePendingShare } from '../share/pendingShare.ts'
 import sendFiles from '../attachments/sendFiles.ts'
 import SendFilesScreen from '../attachments/SendFilesScreen.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
@@ -198,13 +198,15 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
   const { receipts } = useReadReceipts(roomId)
   useMarkRead({ userId, roomId, threadId: null, newestSeq: newestSeqOf(messages) })
 
-  // Files shared from another app open on the send screen, with the text shared with them as the caption
+  // Files shared from another app open on the send screen, with the text shared with them as the caption, in a room
+  // opening or one already open; the composer takes text shared alone
+  const share = usePendingShare(userId, roomId)
   useEffect(() => {
-    const shared = takeSharedFiles(roomId)
-    if (!shared) return
-    setPickedCaption(shared.caption)
-    setPicked(shared.files)
-  }, [roomId])
+    if (!share || share.files.length === 0) return
+    clearShare()
+    setPickedCaption(share.text)
+    setPicked(share.files)
+  }, [share])
 
   // An admin whose devices don't hold every room brings this one onto them while they read it
   const isJoined = room ? Boolean(room.joined) : undefined
@@ -1131,10 +1133,12 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
               files: picked,
               isHd,
             })
+            discardSharedFiles(picked)
             setPicked(null)
             setPickedCaption('')
           }}
           onClose={() => {
+            discardSharedFiles(picked)
             setPicked(null)
             setPickedCaption('')
           }}

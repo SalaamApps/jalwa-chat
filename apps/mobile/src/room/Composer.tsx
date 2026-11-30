@@ -17,6 +17,8 @@ import Avatar from '../components/Avatar.tsx'
 import { afterSheetCloses } from '../components/Sheet.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
+import { clearShare, usePendingShare } from '../share/pendingShare.ts'
+import { withSharedText } from '../share/sharedContent.ts'
 import useTheme from '../theme/useTheme.ts'
 import type { Recording } from '../voice/useVoiceRecorder.ts'
 import { MicButton, RecordingStrip, useVoiceRecording } from '../voice/VoiceRecording.tsx'
@@ -96,6 +98,16 @@ const Composer = (props: Props) => {
     setCursor(position)
     setMovedCursor(position)
   }
+
+  // Text shared from another app alone goes after what's written here, once the draft is in; a thread never takes it
+  const share = usePendingShare(userId, thread ? '' : roomId)
+  useEffect(() => {
+    if (!hasLoadedDraft || !share || share.files.length > 0) return
+    clearShare()
+    const next = withSharedText(latestText.current, share.text)
+    setText(next)
+    moveCursor(next.length)
+  }, [hasLoadedDraft, share])
 
   // Editing sets aside what was being written, and puts it back after
   const setAside = useRef<string | null>(null)

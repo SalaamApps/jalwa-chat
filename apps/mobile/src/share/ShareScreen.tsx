@@ -1,18 +1,15 @@
-import selectDraft from '@jalwa/client/queries/selectDraft'
-import saveDraft from '@jalwa/client/writes/saveDraft'
 import useActor from '@jalwa/hooks/useActor'
-import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useRoomList from '@jalwa/hooks/useRoomList'
 import can from '@jalwa/shared/permissions/can'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { useRouter } from 'expo-router'
 import { useShareIntentContext } from 'expo-share-intent'
-import { useMemo, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { holdSharedFiles } from './pendingShare.ts'
-import { sharedContentOf, sharedSummaryOf, withSharedText } from './sharedContent.ts'
+import { clearShare, holdShare } from './pendingShare.ts'
+import { sharedContentOf, sharedSummaryOf } from './sharedContent.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import useAccountSummaries from '../auth/useAccountSummaries.ts'
 import Avatar from '../components/Avatar.tsx'
@@ -32,7 +29,6 @@ const ShareScreen = () => {
   const theme = useTheme()
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const db = useClientDatabase()
   const { session, switchAccount } = useSession()
   const { locks } = useAppLock()
   const accounts = useAccountSummaries()
@@ -63,30 +59,30 @@ const ShareScreen = () => {
     return canSend && (words.length > 0 ? words.every((word) => name.includes(word)) : !room.hidden)
   })
 
-  const handleCancel = () => {
-    resetShareIntent()
-    router.back()
-  }
+  // Leaving the screen, by Back, a swipe or Android's back, drops the share, unless it's to switch account, where this
+  // screen opens again
+  const isSwitchingAccount = useRef(false)
+  // The package makes a new reset on each render, so the latest is kept for when the screen goes
+  const latestReset = useRef(resetShareIntent)
+  latestReset.current = resetShareIntent
+  useEffect(
+    () => () => {
+      if (!isSwitchingAccount.current) latestReset.current()
+    },
+    [],
+  )
 
-  const handlePick = async (roomId: string) => {
-    try {
-      if (content.files.length > 0) {
-        holdSharedFiles({ roomId, files: content.files, caption: content.text })
-      } else {
-        const draft = await selectDraft(db, { roomId }).executeTakeFirst()
-        await saveDraft(db, { roomId, content: withSharedText(draft?.content ?? '', content.text) })
-      }
-      resetShareIntent()
-      router.replace({ pathname: '/room/[roomId]', params: { roomId } })
-    } catch (error) {
-      console.error('[SHARE] Could not open the room with what was shared', error)
-      Alert.alert('Couldn’t share it', 'Try again.')
-    }
+  // Opens the room, or goes back to it when it's already open under this screen, which then takes what was shared
+  const handlePick = (roomId: string) => {
+    clearShare()
+    holdShare({ userId, roomId, files: content.files, text: content.text })
+    resetShareIntent()
+    router.dismissTo({ pathname: '/room/[roomId]', params: { roomId } })
   }
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScreenBar testID='share-back' title='Share to' onBack={handleCancel} />
+      <ScreenBar testID='share-back' title='Share to' onBack={router.back} />
       <View style={styles.top}>
         <Text testID='share-summary' style={[styles.summary, { color: theme.text }]}>
           {hasShareIntent ? sharedSummaryOf(content) : 'Nothing to share'}
@@ -117,7 +113,9 @@ const ShareScreen = () => {
                 style={[styles.account, account.isOpen && { backgroundColor: theme.surface }]}
                 onPress={() => {
                   // The other account asks for its lock, then this screen opens again in it
-                  if (!account.isOpen) switchAccount(account.userId)
+                  if (account.isOpen) return
+                  isSwitchingAccount.current = true
+                  switchAccount(account.userId)
                 }}
               >
                 <Avatar name={account.name} size={44} />
@@ -174,7 +172,9 @@ const ShareScreen = () => {
                 { borderBottomColor: theme.line },
                 pressed && { backgroundColor: theme.pressed },
               ]}
-              onPress={() => void handlePick(room.room_id)}
+              onPress={() => {
+                handlePick(room.room_id)
+              }}
             >
               <Avatar name={room.name} size={40} />
               <Text style={[styles.roomName, { color: theme.text }]} numberOfLines={1}>

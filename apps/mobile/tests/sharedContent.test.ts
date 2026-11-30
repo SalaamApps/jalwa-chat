@@ -39,6 +39,13 @@ describe('sharedContentOf', () => {
     })
   })
 
+  it('should name a file that came without a name or type from its path', () => {
+    const nameless = { ...fileOf('x', 'x'), fileName: null, mimeType: null, path: 'file:///shared/Trip%20plan.pdf' }
+    const [file] = sharedContentOf({ files: [nameless as unknown as ShareIntentFile], text: null, webUrl: null }).files
+
+    expect([file?.name, file?.contentType]).toEqual(['Trip plan.pdf', 'application/octet-stream'])
+  })
+
   it('should take the link when no text came with it', () => {
     expect(sharedContentOf({ files: null, text: null, webUrl: 'https://jalwa.chat' }).text).toBe('https://jalwa.chat')
   })

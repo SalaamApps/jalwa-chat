@@ -56,13 +56,16 @@ const RootStack = () => {
   )
 }
 
+const SHARE_OPTIONS = { resetOnBackground: false }
+
 const RootLayout = () => {
   // Android draws Material Symbols from these fonts; not awaited, as an icon shows once its font is in
   useFonts(Platform.OS === 'android' ? MATERIAL_SYMBOL_FONTS : {})
 
   return (
-    // What another app shares is read before anything else, as the package asks, and kept until a room takes it
-    <ShareIntentProvider>
+    // What another app shares is read before anything else, as the package asks, and kept, even through Face ID asking
+    // for an account's lock, until the share screen uses or drops it
+    <ShareIntentProvider options={SHARE_OPTIONS}>
       <GestureHandlerRootView style={styles.root}>
         <SessionProvider>
           <AppLockProvider>

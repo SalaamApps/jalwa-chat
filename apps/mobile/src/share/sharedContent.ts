@@ -10,10 +10,11 @@ import type { PickedFile } from '../attachments/pickedFiles.ts'
 export type SharedContent = { files: PickedFile[]; text: string; isLink: boolean; leftOutCount: number }
 
 export const sharedContentOf = (shareIntent: Pick<ShareIntent, 'files' | 'text' | 'webUrl'>): SharedContent => {
+  // The package's types say a name and type always come, but either can be missing, as from some Android apps
   const files = (shareIntent.files ?? []).map((file): PickedFile => ({
     uri: file.path,
-    name: file.fileName,
-    contentType: file.mimeType,
+    name: (file.fileName as string | null) || decodeURIComponent(file.path.split('/').at(-1) ?? '') || 'File',
+    contentType: (file.mimeType as string | null) || 'application/octet-stream',
     sizeBytes: file.size,
     width: file.width,
     height: file.height,
