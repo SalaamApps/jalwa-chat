@@ -1,4 +1,5 @@
 import { DevicePlatform } from '@jalwa/shared/devices'
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { NotificationLevel } from '@jalwa/shared/preferences'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
@@ -171,8 +172,21 @@ describe('push receipts', () => {
 
     expect((await post({})).status).toBe(204)
     expect(await cursorOf(jane.userId, room.id)).toEqual({ read_seq: before?.read_seq ?? 0, received_seq: message.seq })
+    await setPreference('sync.room_preference', {
+      id: makeKeyedId('room_preference', jane.userId, room.id),
+      user_id: jane.userId,
+      room_id: room.id,
+      marked_unread: true,
+      updated_at: new Date(Date.now() - 1000),
+    })
     expect((await post({ read: true })).status).toBe(204)
     expect(await cursorOf(jane.userId, room.id)).toEqual({ read_seq: message.seq, received_seq: message.seq })
+    const preference = await testDatabase.db
+      .selectFrom('sync.room_preference')
+      .select('marked_unread')
+      .where('id', '=', makeKeyedId('room_preference', jane.userId, room.id))
+      .executeTakeFirst()
+    expect(preference?.marked_unread).toBe(false)
   })
 
   it('should give a thread’s messages no receipt, and refuse one from someone who left the room', async () => {

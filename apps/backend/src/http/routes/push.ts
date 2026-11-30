@@ -1,6 +1,9 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
+
+import setRoomPreference from '../../domains/preferences/setRoomPreference.ts'
 import { isPushReceipt } from '../../domains/push/pushReceipt.ts'
 import setReadCursor, { makeReadCursorId } from '../../domains/reading/setReadCursor.ts'
 import UnauthenticatedError from '../../errors/UnauthenticatedError.ts'
@@ -29,9 +32,18 @@ const push = new Hono<AppEnv>().post('/receipts', async (c) => {
   const actor = await loadActor(c.var.db, userId)
   const id = makeReadCursorId(userId, roomId, null, null)
   // Someone removed from the room since is refused, as on any cursor move
-  await c.var.db
-    .transaction()
-    .execute((trx) => setReadCursor(trx, actor, { id, roomId, readSeq: read ? seq : 0, receivedSeq: seq }))
+  await c.var.db.transaction().execute(async (trx) => {
+    await setReadCursor(trx, actor, { id, roomId, readSeq: read ? seq : 0, receivedSeq: seq })
+    // As Mark read in the app, which also clears a room marked unread by hand
+    if (read) {
+      await setRoomPreference(trx, actor, {
+        id: makeKeyedId('room_preference', userId, roomId),
+        roomId,
+        changes: { markedUnread: false },
+        updatedAt: new Date(),
+      })
+    }
+  })
 
   return c.body(null, 204)
 })
