@@ -20,7 +20,7 @@ Jalwa shows their sign-in slip: your school's name on Jalwa, their username and 
 
 ![A sign-in slip](../images/admin-slip.png)
 
-The slip is shown only once. Tap **Share or print** to print it, AirDrop it, or send it to whoever looks after them. They sign in by tapping **Sign in with a username and password** in the app.
+The slip is shown only once: if you swipe it away, Jalwa asks first. Tap **Share or print** to print it, AirDrop it, or send it to whoever looks after them. They sign in by tapping **Sign in with a username and password** in the app.
 
 ## They lost their slip
 

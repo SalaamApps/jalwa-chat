@@ -51,7 +51,7 @@ const ManagedAccountScreen = () => {
       <TextField
         testID='managed-account-username'
         label='Username'
-        hint='Letters, numbers, dots and dashes, such as ali.khan.'
+        hint='3 to 32 letters, numbers, dots, dashes and underscores, such as ali.khan.'
         value={username}
         autoCapitalize='none'
         autoCorrect={false}

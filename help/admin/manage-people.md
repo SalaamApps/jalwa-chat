@@ -35,7 +35,7 @@ They join or leave those rooms. They aren't told about the label itself.
 
 ## Suspend or remove someone
 
-On the person's page, tap **Suspend** to sign them out and stop them signing in until you tap **Let back in**. Only some admins can suspend people. Tap **Remove from** and the workspace's name to take them out of it and all its rooms. You can't do either to yourself.
+On the person's page, tap **Suspend** to sign them out and stop them signing in until you tap **Let back in**. Only some admins can suspend people. Tap **Remove from** and the workspace's name to take them out of it and all its rooms. You can't do either to yourself, or to an owner of your school's organisation.
 
 Owners can also tap **Make owner**, which lets them run the whole organisation.
 

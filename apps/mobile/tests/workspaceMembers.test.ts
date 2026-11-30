@@ -1,7 +1,12 @@
+import { LabelSelection } from '@jalwa/shared/labels'
 import { describe, expect, it } from 'vitest'
 
 import {
+  canBeRemoved,
+  canBeSuspended,
   healthWordsOf,
+  mainAccountsOf,
+  nextLabelIdsOf,
   labelChangeWordsOf,
   peopleOf,
   roleWordsOf,
@@ -89,5 +94,58 @@ describe('labelChangeWordsOf', () => {
       'Adds Jane to 1 room and takes them out of 2 rooms',
     )
     expect(labelChangeWordsOf('Jane', { joins: 0, leaves: 0 })).toBe('Doesn’t change Jane’s rooms')
+  })
+})
+
+describe('nextLabelIdsOf', () => {
+  const inUse = {
+    labels: [
+      { id: 'teacher', group_id: 'role' },
+      { id: 'pupil', group_id: 'role' },
+      { id: 'follow-up', group_id: null },
+      { id: 'chess', group_id: 'clubs' },
+    ],
+    groups: [
+      { id: 'role', selection: LabelSelection.one },
+      { id: 'clubs', selection: LabelSelection.many },
+    ],
+  }
+
+  it('should give and take off a label, leaving archived ones out as the backend refuses them', () => {
+    expect(nextLabelIdsOf(['archived', 'chess'], { labelId: 'follow-up', isOn: true }, inUse)).toEqual([
+      'chess',
+      'follow-up',
+    ])
+    expect(nextLabelIdsOf(['archived', 'chess'], { labelId: 'chess', isOn: false }, inUse)).toEqual([])
+  })
+
+  it('should replace the label they had from a group that takes one', () => {
+    expect(nextLabelIdsOf(['pupil', 'chess'], { labelId: 'teacher', isOn: true }, inUse)).toEqual(['chess', 'teacher'])
+  })
+
+  it('should not give a label twice when it is given again', () => {
+    expect(nextLabelIdsOf(['chess'], { labelId: 'chess', isOn: true }, inUse)).toEqual(['chess'])
+  })
+})
+
+describe('canBeSuspended and canBeRemoved', () => {
+  it('should refuse owners, as the backend does', () => {
+    expect([canBeSuspended(olivia), canBeSuspended(mo)]).toEqual([false, true])
+    expect([canBeRemoved({ ...olivia, via_ownership: true }), canBeRemoved(mo)]).toEqual([false, true])
+  })
+})
+
+describe('mainAccountsOf', () => {
+  it('should offer people with their own sign-in who are not linked or suspended, and the current one', () => {
+    const maya = memberOf('maya', 'Maya Khan', { managed: true, linked_to_user_id: 'sid' })
+    const linkedParent = memberOf('lp', 'Linked Parent', { linked_to_user_id: 'tara' })
+
+    expect(namesOf(mainAccountsOf([...everyone, maya, linkedParent], maya))).toEqual([
+      'Tara Thompson',
+      'Mo Rahman',
+      'Gina Garcia',
+      'Sid Shah',
+      'Olivia Owen',
+    ])
   })
 })

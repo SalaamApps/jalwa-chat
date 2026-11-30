@@ -12,6 +12,7 @@ import { healthWordsOf, type Invite, type PeopleFilter, peopleOf, roleWordsOf } 
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Button from '../components/Button.tsx'
+import { formatShortWhen } from '../components/dateTime.ts'
 import ErrorText from '../components/ErrorText.tsx'
 import Icon from '../components/Icon.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
@@ -34,7 +35,7 @@ const InviteRow = ({ invite, onWithdraw }: { invite: Invite; onWithdraw: () => v
         </Text>
         <Text style={{ color: theme.textMuted }} numberOfLines={1}>
           {INVITE_ROLES[invite.role] ?? 'Member'} · waiting until{' '}
-          {new Date(invite.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+          {formatShortWhen(new Date(invite.expires_at), new Date())}
         </Text>
       </View>
       <Pressable
@@ -89,11 +90,15 @@ const PeopleScreen = () => {
         text: 'Withdraw',
         style: 'destructive',
         onPress: () => {
-          request(`/invites/${invite.id}`, { method: 'DELETE' })
-            .then(reload)
-            .catch((caught: unknown) => {
-              Alert.alert('Couldn’t withdraw the invite', caught instanceof Error ? caught.message : 'Try again.')
-            })
+          const withdraw = async () => {
+            try {
+              await request(`/invites/${invite.id}`, { method: 'DELETE' })
+              await reload()
+            } catch (error) {
+              Alert.alert('Couldn’t withdraw the invite', error instanceof Error ? error.message : 'Try again.')
+            }
+          }
+          void withdraw()
         },
       },
     ])

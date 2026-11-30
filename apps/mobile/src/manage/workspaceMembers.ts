@@ -1,4 +1,5 @@
 import { getOrganisationRolesAllowing, getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import { LabelSelection } from '@jalwa/shared/labels'
 
 // A person in the workspace as GET /workspaces/:id/members gives them, for admins. Read over HTTP, never synced
 export type WorkspaceMember = {
@@ -103,3 +104,45 @@ export const labelChangeWordsOf = (name: string, { joins, leaves }: { joins: num
   if (joins === 0) return `Takes ${name} out of ${rooms(leaves)}`
   return `Adds ${name} to ${rooms(joins)} and takes them out of ${rooms(leaves)}`
 }
+
+type LabelChoice = { labelId: string; isOn: boolean }
+type LabelsInUse = {
+  // The people labels that can be given now, without archived ones
+  labels: { id: string; group_id: string | null }[]
+  // Whether each group takes one label per person or several
+  groups: { id: string; selection: LabelSelection }[]
+}
+
+/**
+ * Their labels once one is given or taken off, as `PUT …/labels` takes the whole set: only labels that can be given
+ * now, as the backend refuses an archived one, and one label at most from a group that takes one, so giving another
+ * from it replaces the one they had.
+ */
+export const nextLabelIdsOf = (
+  current: string[],
+  { labelId, isOn }: LabelChoice,
+  { labels, groups }: LabelsInUse,
+): string[] => {
+  const groupIdOf = new Map(labels.map((label) => [label.id, label.group_id]))
+  const usable = current.filter((id) => groupIdOf.has(id) && id !== labelId)
+  if (!isOn) return usable
+
+  const groupId = groupIdOf.get(labelId) ?? null
+  const isOneOnly = groups.some((group) => group.id === groupId && group.selection === LabelSelection.one)
+  return [...usable.filter((id) => !isOneOnly || groupIdOf.get(id) !== groupId), labelId]
+}
+
+// The backend refuses to suspend an owner, and to remove someone who is in the workspace as an owner
+export const canBeSuspended = (member: WorkspaceMember) => !isOwner(member)
+export const canBeRemoved = (member: WorkspaceMember) => !member.via_ownership
+
+/**
+ * Who can look after a managed account: someone with their own sign-in who isn't suspended or linked themselves, and
+ * whoever looks after it now, so the picker always shows the current choice.
+ */
+export const mainAccountsOf = (members: WorkspaceMember[], linked: WorkspaceMember): WorkspaceMember[] =>
+  members.filter(
+    (member) =>
+      member.id === linked.linked_to_user_id ||
+      (member.id !== linked.id && !member.managed && !isSuspended(member) && member.linked_to_user_id === null),
+  )

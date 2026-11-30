@@ -21,7 +21,7 @@ const ChipChoice = ({ testID, label, options, selectedIds, isMultiple = false, e
   const theme = useTheme()
 
   return (
-    <View style={styles.field} accessibilityRole={isMultiple ? undefined : 'radiogroup'} accessibilityLabel={label}>
+    <View style={styles.field}>
       <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text>
       <View style={styles.chips}>
         {options.map((option) => {

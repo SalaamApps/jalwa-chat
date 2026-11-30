@@ -15,6 +15,13 @@ const useWorkspaceMembers = (workspaceId: string, { withInvites = false } = {}) 
   const [invites, setInvites] = useState<Invite[]>([])
   const [error, setError] = useState<string | null>(null)
   const latest = useRef(0)
+  // Another workspace's people never show while this one's load
+  const [shownWorkspaceId, setShownWorkspaceId] = useState(workspaceId)
+  if (shownWorkspaceId !== workspaceId) {
+    setShownWorkspaceId(workspaceId)
+    setMembers(null)
+    setInvites([])
+  }
 
   const reload = useCallback(async () => {
     const asked = ++latest.current

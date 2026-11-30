@@ -1,7 +1,8 @@
-import { Share, StyleSheet, Text, View } from 'react-native'
+import { useState } from 'react'
+import { Alert, Share, StyleSheet, Text, View } from 'react-native'
 
 import Button from '../components/Button.tsx'
-import Sheet from '../components/Sheet.tsx'
+import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
 import useTheme from '../theme/useTheme.ts'
 
 export type Slip = { organisation: string; username: string; password: string }
@@ -24,14 +25,46 @@ type Props = {
 
 /**
  * A managed account's sign-in, shown once, as the backend keeps only a hash of the password. Share hands it to the
- * phone's share sheet, to print, AirDrop or message to the person who looks after them.
+ * phone's share sheet, to print, AirDrop or message to the person who looks after them. Swiped away, or closed with
+ * Android's back, it asks first, with Show it again, as the password can't be got back.
  */
 // shortcut: the slip's QR comes with universal links, after the first build; until then it is text
 const SlipSheet = ({ name, slip, onClose }: Props) => {
   const theme = useTheme()
+  // The slip swiped away, while asking whether to close it for good
+  const [hiddenSlip, setHiddenSlip] = useState<Slip | null>(null)
+
+  const handleShare = async () => {
+    if (!slip) return
+    try {
+      await Share.share({ message: slipTextOf(name, slip) })
+    } catch (error) {
+      console.warn('[MANAGE] Could not share the slip', error)
+    }
+  }
+
+  const handleSwipedAway = () => {
+    setHiddenSlip(slip)
+    Alert.alert(
+      'Close the sign-in slip?',
+      'It’s shown only once. Without it, you’d reset their password for a new one.',
+      [
+        {
+          text: 'Show it again',
+          style: 'cancel',
+          onPress: () => {
+            afterSheetCloses(() => {
+              setHiddenSlip(null)
+            })
+          },
+        },
+        { text: 'Close', style: 'destructive', onPress: onClose },
+      ],
+    )
+  }
 
   return (
-    <Sheet visible={slip !== null} onClose={onClose}>
+    <Sheet visible={slip !== null && slip !== hiddenSlip} onClose={handleSwipedAway}>
       {slip && (
         <View style={styles.slip}>
           <Text style={[styles.title, { color: theme.text }]}>Sign-in slip for {name}</Text>
@@ -50,15 +83,7 @@ const SlipSheet = ({ name, slip, onClose }: Props) => {
               {slip.password}
             </Text>
           </View>
-          <Button
-            testID='slip-share'
-            label='Share or print'
-            onPress={() => {
-              Share.share({ message: slipTextOf(name, slip) }).catch((error: unknown) => {
-                console.warn('[MANAGE] Could not share the slip', error)
-              })
-            }}
-          />
+          <Button testID='slip-share' label='Share or print' onPress={() => void handleShare()} />
           <Button testID='slip-done' label='Done' variant='plain' onPress={onClose} />
         </View>
       )}
