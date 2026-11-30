@@ -1,4 +1,4 @@
-import type { PushNotification } from './PushSender.ts'
+import type { SignedPushNotification } from './PushSender.ts'
 import signJwt from './signJwt.ts'
 
 type ServiceAccount = { project_id: string; client_email: string; private_key: string }
@@ -45,7 +45,7 @@ const createFcmSender = (serviceAccountJson: string) => {
     return access_token
   }
 
-  return async (notifications: PushNotification[]) => {
+  return async (notifications: SignedPushNotification[]) => {
     const invalidTokens: string[] = []
     if (notifications.length === 0) return invalidTokens
     const accessToken = await getAccessToken()
@@ -66,6 +66,7 @@ const createFcmSender = (serviceAccountJson: string) => {
                   title: notification.title,
                   body: notification.body,
                   important: String(notification.important),
+                  ...(notification.receipt && { seq: String(notification.seq), receipt: notification.receipt }),
                 },
                 android: { priority: 'HIGH' },
               },

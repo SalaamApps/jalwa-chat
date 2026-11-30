@@ -24,6 +24,7 @@ import people from './routes/people.ts'
 import devices from './routes/devices.ts'
 import createTypingRoutes from './routes/typing.ts'
 import polls from './routes/polls.ts'
+import push from './routes/push.ts'
 import createProvisioningRoutes from './routes/provisioning.ts'
 import rooms from './routes/rooms.ts'
 import sync from './routes/sync.ts'
@@ -83,6 +84,7 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens, typingHub = n
   app.route('/polls', polls)
   app.route('/people', people)
   app.route('/devices', devices)
+  app.route('/push', push)
   if (typingHub) app.route('/typing', createTypingRoutes(typingHub, db))
   app.route('/sync', sync)
 

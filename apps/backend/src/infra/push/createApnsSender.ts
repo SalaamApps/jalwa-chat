@@ -1,6 +1,6 @@
 import { connect } from 'node:http2'
 
-import type { PushNotification } from './PushSender.ts'
+import type { SignedPushNotification } from './PushSender.ts'
 import signJwt from './signJwt.ts'
 
 type ApnsOptions = {
@@ -33,7 +33,7 @@ const createApnsSender = ({ key, keyId, teamId, bundleId, sandbox }: ApnsOptions
     return `bearer ${cached.token}`
   }
 
-  return async (notifications: PushNotification[]) => {
+  return async (notifications: SignedPushNotification[]) => {
     if (notifications.length === 0) return []
     const session = connect(sandbox ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com')
     session.on('error', (error) => {
@@ -57,7 +57,7 @@ const sendOne = (
   session: ReturnType<typeof connect>,
   authorisation: string,
   bundleId: string,
-  notification: PushNotification,
+  notification: SignedPushNotification,
 ) =>
   new Promise<{ token: string; invalid: boolean }>((resolve) => {
     const payload = {
@@ -71,6 +71,7 @@ const sendOne = (
       userId: notification.userId,
       roomId: notification.roomId,
       messageId: notification.messageId,
+      ...(notification.receipt && { seq: notification.seq, receipt: notification.receipt }),
     }
     const request = session.request({
       ':method': 'POST',

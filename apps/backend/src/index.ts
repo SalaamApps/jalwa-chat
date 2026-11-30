@@ -47,6 +47,7 @@ const push = createPushSender({
         }
       : null,
   fcmServiceAccount: config.FCM_SERVICE_ACCOUNT ?? null,
+  secretKey: config.SECRET_KEY,
 })
 
 const typingHub = createTypingHub(db)

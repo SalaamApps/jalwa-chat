@@ -4,16 +4,20 @@ import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
+import { signPushReceipt } from '../../../../src/domains/push/pushReceipt.ts'
+import { makeReadCursorId } from '../../../../src/domains/reading/setReadCursor.ts'
 import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
 import pushMessageJob from '../../../../src/jobs/kinds/pushMessageJob.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
 import createRecordingPushSender from '../../../harness/createRecordingPushSender.ts'
+import createTestApp from '../../../harness/createTestApp.ts'
 import createTestStorage from '../../../harness/createTestStorage.ts'
 import addTestDevice from '../../../harness/factories/addTestDevice.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
 import setUpRoomWithMembers from '../../../harness/factories/setUpRoomWithMembers.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
+import { TEST_SECRET_KEY } from '../../../harness/testSecretKey.ts'
 
 const testDatabase = setupTestDatabase()
 
@@ -134,5 +138,39 @@ describe('push', () => {
     const message = await postTestMessage(testDatabase.db, currentJane, { roomId: support.id, content: 'Help' })
 
     expect((await pushFor(message.id)).map((notification) => notification.token)).toEqual([ownerDevice.token])
+  })
+})
+
+describe('push receipts', () => {
+  const cursorOf = (userId: string, roomId: string) =>
+    testDatabase.db
+      .selectFrom('sync.read_cursor')
+      .select(['read_seq', 'received_seq'])
+      .where('id', '=', makeReadCursorId(userId, roomId, null, null))
+      .executeTakeFirst()
+
+  it('should push the message’s position, and take it back as received or read with its receipt', async () => {
+    const app = createTestApp(testDatabase)
+    const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    await addDevice(jane.userId)
+    const message = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id, content: 'Hello' })
+    const [sent] = await pushFor(message.id)
+    expect(sent?.seq).toBe(message.seq)
+
+    const receipt = signPushReceipt(TEST_SECRET_KEY, { userId: jane.userId, roomId: room.id, seq: message.seq })
+    const post = (body: Record<string, unknown>) =>
+      app.request('POST', '/push/receipts', {
+        body: { userId: jane.userId, roomId: room.id, seq: message.seq, receipt, ...body },
+      })
+
+    const before = await cursorOf(jane.userId, room.id)
+    expect((await post({ seq: message.seq + 1 })).status).toBe(401)
+    expect((await post({ userId: ownerActor.userId })).status).toBe(401)
+    expect(await cursorOf(jane.userId, room.id)).toEqual(before)
+
+    expect((await post({})).status).toBe(204)
+    expect(await cursorOf(jane.userId, room.id)).toEqual({ read_seq: before?.read_seq ?? 0, received_seq: message.seq })
+    expect((await post({ read: true })).status).toBe(204)
+    expect(await cursorOf(jane.userId, room.id)).toEqual({ read_seq: message.seq, received_seq: message.seq })
   })
 })

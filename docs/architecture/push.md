@@ -58,10 +58,14 @@ Someone whose `digest` preference is `daily` gets an email each day, the first t
 
 ## On the phone
 
-- **iPhone**: the push asks for the notification service extension with `mutable-content`. The extension adds the push's room to its account's unread rooms, kept in a file the app shares with it, sets the number on the app icon from them, and hides the text of a locked account's push. Pushes from one room are grouped by `thread-id`.
-- **Android**: the push is a data message at high priority, which wakes the app. The app counts the room the same way and shows the notification itself, with a locked account's text hidden.
+- **iPhone**: the push asks for the notification service extension with `mutable-content`. The extension adds the push's room to its account's unread rooms, kept in a file the app shares with it, sets the number on the app icon from them, and hides the text of a locked account's push. Pushes from one room are grouped by `thread-id`. It also posts the delivery receipt.
+- **Android**: the push is a data message at high priority, which wakes the app. The app counts the room the same way and shows the notification itself, with a locked account's text hidden, one notification for each room, and posts the delivery receipt.
 
-Neither posts a delivery receipt yet; the receipt comes when the app next syncs. See [Notifications and the icon badge](mobile/notifications.md) for the app's side.
+## Delivery receipts and Mark read
+
+A push for a message in a room, rather than a thread, carries the message's `seq` and a `receipt`: an HMAC of the person, the room and the `seq`, keyed by `SECRET_KEY` (`src/domains/push/pushReceipt.ts`). The phone posts them back to `POST /push/receipts` as soon as the push arrives, which moves that person's received cursor to the message, so the sender sees two ticks while the phone is still asleep. With `read: true`, from Mark read or Reply on the notification, it moves the read cursor too. The route takes no session, as the iPhone's extension can't read the app's session tokens; the receipt can only move that person's cursor in that room, up to that message, and someone removed from the room since is refused. Reminders carry no receipt, as their message has arrived already.
+
+See [Notifications and the icon badge](mobile/notifications.md) for the app's side.
 
 ## Settings
 

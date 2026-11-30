@@ -24,6 +24,17 @@ describe('pushDataOf', () => {
     expect(pushDataOf({ data })).toEqual({ ...ids, title: 'Football club', body: 'Tara: Hi' })
   })
 
+  it('should read the receipt, whose position is a number on iPhone and a string on Android', () => {
+    const receipt = { seq: 12, receipt: 'signed' }
+
+    expect(pushDataOf({ payload: { ...ids, ...receipt } })).toEqual({ ...ids, ...receipt })
+    expect(pushDataOf({ remoteMessage: { data: { ...ids, seq: '12', receipt: 'signed' } } })).toEqual({
+      ...ids,
+      ...receipt,
+    })
+    expect(pushDataOf({ ...ids, seq: 'twelve', receipt: 'signed' })).toEqual(ids)
+  })
+
   it('should find nothing in a push that isn’t Jalwa’s', () => {
     expect([pushDataOf(null), pushDataOf({ aps: {} }), pushDataOf({ userId: 'mo' })]).toEqual([null, null, null])
   })

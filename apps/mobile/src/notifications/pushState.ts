@@ -25,7 +25,7 @@ export const APP_GROUP = 'group.chat.jalwa.app'
 
 let where: Directory | null | undefined
 
-const directory = (): Directory | null => {
+export const pushFolder = (): Directory | null => {
   if (where !== undefined) return where
   if (Platform.OS !== 'ios') return (where = Paths.document)
   // Without the App Group, as in a build missing its entitlement, the extension would see no locks and show every
@@ -37,7 +37,7 @@ const directory = (): Directory | null => {
 
 const readJson = <Value>(name: string, fallback: Value): Value => {
   try {
-    const folder = directory()
+    const folder = pushFolder()
     const stored = folder && new File(folder, name)
     return stored?.exists ? (JSON.parse(stored.textSync()) as Value) : fallback
   } catch {
@@ -46,7 +46,7 @@ const readJson = <Value>(name: string, fallback: Value): Value => {
 }
 
 const writeJson = (name: string, value: unknown) => {
-  const folder = directory()
+  const folder = pushFolder()
   if (!folder) return
   new File(folder, name).write(JSON.stringify(value)).catch((error: unknown) => {
     console.warn(`[PUSH] Could not save ${name}`, error)

@@ -42,7 +42,15 @@ const pushMessageJob = defineJobKind({
     if (devices.length === 0) return
     const { title, body } = await renderPushText(db, message, room.name)
 
-    await sendPushes(db, push, devices, { title, body, roomId: message.room_id, messageId: message.id, important })
+    await sendPushes(db, push, devices, {
+      title,
+      body,
+      roomId: message.room_id,
+      messageId: message.id,
+      // A thread's messages have no receipts
+      ...(!message.thread_id && !message.thread_user_id && { seq: message.seq }),
+      important,
+    })
   },
 })
 

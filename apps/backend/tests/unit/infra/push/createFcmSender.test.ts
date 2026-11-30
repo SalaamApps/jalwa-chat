@@ -21,6 +21,7 @@ const notification = (token: string) => ({
   roomId: crypto.randomUUID(),
   messageId: crypto.randomUUID(),
   important: false,
+  receipt: null,
 })
 
 afterEach(() => {

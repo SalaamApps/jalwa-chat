@@ -5,8 +5,10 @@ import { AppState, Platform } from 'react-native'
 
 import { ANDROID_PUSH_TASK, CHANNEL_ID, showDataPush } from './androidPushTask.ts'
 import { registerDevices } from './deviceRegistration.ts'
+import { answerPushAction, setUpPushActions } from './pushActions.ts'
 import { pushDataOfRequest } from './pushData.ts'
 import { isRoomOnScreen, openFromPush, takePendingOpen, usePendingOpen } from './pushOpen.ts'
+import { rememberApiUrl } from './pushReceipts.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import { useAppLock } from '../lock/AppLockContext.tsx'
 
@@ -47,6 +49,15 @@ const NotificationsProvider = ({ children }: { children: ReactNode }) => {
     const token = Notifications.addPushTokenListener(() => {
       void registerDevices(latestAccounts.current, { force: true })
     })
+    rememberApiUrl()
+    setUpPushActions().catch((error: unknown) => {
+      console.warn('[PUSH] Could not set up Reply and Mark read', error)
+    })
+    // Reply and Mark read, pressed while the app was open or in the background
+    const answered = Notifications.addNotificationResponseReceivedListener((answer) => {
+      if (answer.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) return
+      void answerPushAction(answer)
+    })
     const received = Notifications.addNotificationReceivedListener((notification) => {
       // A data message while the app is open has no notification of its own on Android
       const push = pushDataOfRequest(notification.request)
@@ -68,6 +79,7 @@ const NotificationsProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       appState.remove()
       token.remove()
+      answered.remove()
       received.remove()
     }
   }, [])
