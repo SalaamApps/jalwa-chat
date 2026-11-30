@@ -54,6 +54,7 @@ import CameraScreen from '../attachments/CameraScreen.tsx'
 import MediaViewer from '../attachments/MediaViewer.tsx'
 import MessageAttachments, { isMedia, openFile } from '../attachments/MessageAttachments.tsx'
 import type { PickedFile } from '../attachments/pickedFiles.ts'
+import { takeSharedFiles } from '../share/pendingShare.ts'
 import sendFiles from '../attachments/sendFiles.ts'
 import SendFilesScreen from '../attachments/SendFilesScreen.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
@@ -152,6 +153,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
   })
   // Photos, videos or files picked, on the send screen
   const [picked, setPicked] = useState<PickedFile[] | null>(null)
+  const [pickedCaption, setPickedCaption] = useState('')
   // A message's photos and videos open full screen, at one of them
   const [viewing, setViewing] = useState<{ messageId: string; index: number } | null>(null)
   // The room's details, over the room, which keeps its place beneath
@@ -195,6 +197,14 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
   const { peopleLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const { receipts } = useReadReceipts(roomId)
   useMarkRead({ userId, roomId, threadId: null, newestSeq: newestSeqOf(messages) })
+
+  // Files shared from another app open on the send screen, with the text shared with them as the caption
+  useEffect(() => {
+    const shared = takeSharedFiles(roomId)
+    if (!shared) return
+    setPickedCaption(shared.caption)
+    setPicked(shared.files)
+  }, [roomId])
 
   // An admin whose devices don't hold every room brings this one onto them while they read it
   const isJoined = room ? Boolean(room.joined) : undefined
@@ -1107,6 +1117,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
       {picked && (
         <SendFilesScreen
           files={picked}
+          initialCaption={pickedCaption}
           onChangeFiles={setPicked}
           onSend={async (caption, isHd) => {
             await sendFiles(db, {
@@ -1121,9 +1132,11 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
               isHd,
             })
             setPicked(null)
+            setPickedCaption('')
           }}
           onClose={() => {
             setPicked(null)
+            setPickedCaption('')
           }}
         />
       )}

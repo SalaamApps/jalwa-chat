@@ -79,11 +79,37 @@
       ],
       [
         "expo-local-authentication",
-        { "faceIDPermission": "Jalwa uses Face ID to unlock an account you've locked on this phone." }
+        {
+          "faceIDPermission": "Jalwa uses Face ID to unlock an account you've locked on this phone."
+        }
       ],
       "expo-notifications",
       "@bacons/apple-targets",
-      "./plugins/withNewArchFlag.js"
+      "./plugins/withNewArchFlag.js",
+      [
+        "./plugins/withShareExtensionDisplayName.js",
+        {
+          "target": "JalwaShare",
+          "displayName": "Jalwa"
+        }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "iosShareExtensionName": "Jalwa Share",
+          "iosAppGroupIdentifier": "group.chat.jalwa.app",
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsText": true,
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
+            "NSExtensionActivationSupportsImageWithMaxCount": 10,
+            "NSExtensionActivationSupportsMovieWithMaxCount": 10,
+            "NSExtensionActivationSupportsFileWithMaxCount": 10
+          },
+          "androidIntentFilters": ["text/*", "image/*", "video/*", "*/*"],
+          "androidMultiIntentFilters": ["image/*", "video/*", "*/*"]
+        }
+      ]
     ]
   }
 }

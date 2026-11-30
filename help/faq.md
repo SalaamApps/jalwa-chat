@@ -161,3 +161,7 @@ An admin can make a new one: tap your picture, then **Manage people**, tap the c
 ## Why did giving someone a label add them to rooms?
 
 A people label brings everyone who has it into every room it's on. Jalwa says how many rooms before you give it. See [See and manage the people in your school](admin/manage-people.md).
+
+## I can't see Jalwa when I share a photo
+
+Scroll along the row of apps in the share sheet, or tap **More** and turn Jalwa on. On Android, it's in the list of apps to share with. See [Share photos, files and links into Jalwa](messages/share-into-jalwa.md).

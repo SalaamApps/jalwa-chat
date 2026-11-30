@@ -29,6 +29,8 @@ type Props = {
   // Resolves once the message is written, so the screen can close
   onSend: (caption: string, isHd: boolean) => Promise<void>
   onClose: () => void
+  // What the caption starts as, such as text shared with the files from another app
+  initialCaption?: string
 }
 
 const VideoPreview = ({ uri }: { uri: string }) => {
@@ -57,11 +59,11 @@ const Preview = ({ file }: { file: PickedFile }) => {
  * What goes before sending photos, videos or files: each to look at, remove any, a caption, and HD, which sends
  * photos at full size rather than 1600 px on the long side.
  */
-const SendFilesScreen = ({ files, onChangeFiles, onSend, onClose }: Props) => {
+const SendFilesScreen = ({ files, onChangeFiles, onSend, onClose, initialCaption = '' }: Props) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const [index, setIndex] = useState(0)
-  const [caption, setCaption] = useState('')
+  const [caption, setCaption] = useState(initialCaption)
   const [isHd, setHd] = useState(false)
   const [isSending, setSending] = useState(false)
   // Held at once, so a second tap before the screen redraws sends nothing twice

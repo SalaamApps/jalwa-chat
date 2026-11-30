@@ -3,6 +3,7 @@ import 'react-native-get-random-values'
 
 import { useFonts } from 'expo-font'
 import { SplashScreen, Stack } from 'expo-router'
+import { ShareIntentProvider } from 'expo-share-intent'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { LogBox, Platform, StyleSheet } from 'react-native'
@@ -60,15 +61,18 @@ const RootLayout = () => {
   useFonts(Platform.OS === 'android' ? MATERIAL_SYMBOL_FONTS : {})
 
   return (
-    <GestureHandlerRootView style={styles.root}>
-      <SessionProvider>
-        <AppLockProvider>
-          <NotificationsProvider>
-            <RootStack />
-          </NotificationsProvider>
-        </AppLockProvider>
-      </SessionProvider>
-    </GestureHandlerRootView>
+    // What another app shares is read before anything else, as the package asks, and kept until a room takes it
+    <ShareIntentProvider>
+      <GestureHandlerRootView style={styles.root}>
+        <SessionProvider>
+          <AppLockProvider>
+            <NotificationsProvider>
+              <RootStack />
+            </NotificationsProvider>
+          </AppLockProvider>
+        </SessionProvider>
+      </GestureHandlerRootView>
+    </ShareIntentProvider>
   )
 }
 

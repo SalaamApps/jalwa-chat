@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { NATIVE_ICONS } from '../../../components/Icon.tsx'
 import { PushOpener } from '../../../notifications/NotificationsProvider.tsx'
+import ShareOpener from '../../../share/ShareOpener.tsx'
 import { TABS } from '../../../shell/tabs.ts'
 import useIsWide from '../../../shell/useIsWide.ts'
 import useTabBadges from '../../../shell/useTabBadges.ts'
@@ -44,6 +45,8 @@ const TabsLayout = () => {
       </NativeTabs>
       {/* Here, once the navigator is ready, to open a tapped push's room */}
       <PushOpener />
+      {/* And to take what another app shared */}
+      <ShareOpener />
     </>
   )
 }
