@@ -7,6 +7,30 @@ import UserNotifications
 /// ticks, at the address the app keeps in api.json, and offers Reply and Mark read on any account that isn't locked.
 class NotificationService: UNNotificationServiceExtension {
   private static let appGroup = "group.chat.jalwa.app"
+  // The receipt gives up well inside iOS's 30 seconds, and the notification shows either way
+  private static let receipts: URLSession = {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.timeoutIntervalForResource = 8
+    return URLSession(configuration: configuration)
+  }()
+
+  // What iOS shows if time runs out first: the edited content, so a locked account's text stays hidden
+  private var edited: UNMutableNotificationContent?
+  private var handler: ((UNNotificationContent) -> Void)?
+  private let lock = NSLock()
+
+  /// Shows the notification once, whichever of the receipt and iOS's deadline comes first
+  private func finish() {
+    lock.lock()
+    let (handler, edited) = (self.handler, self.edited)
+    self.handler = nil
+    lock.unlock()
+    if let handler, let edited { handler(edited) }
+  }
+
+  override func serviceExtensionTimeWillExpire() {
+    finish()
+  }
 
   override func didReceive(
     _ request: UNNotificationRequest,
@@ -46,7 +70,9 @@ class NotificationService: UNNotificationServiceExtension {
     } else {
       content.categoryIdentifier = "message"
     }
-    postReceipt(content.userInfo, folder: folder) { contentHandler(content) }
+    edited = content
+    handler = contentHandler
+    postReceipt(content.userInfo, folder: folder) { self.finish() }
   }
 
   /// Posts the push's signed receipt, then shows the notification either way. Reminders carry none.
@@ -64,10 +90,10 @@ class NotificationService: UNNotificationServiceExtension {
       done()
       return
     }
-    var request = URLRequest(url: url, timeoutInterval: 10)
+    var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.httpBody = body
-    URLSession.shared.dataTask(with: request) { _, _, _ in done() }.resume()
+    Self.receipts.dataTask(with: request) { _, _, _ in done() }.resume()
   }
 }

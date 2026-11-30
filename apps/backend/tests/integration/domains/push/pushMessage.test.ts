@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { Database } from '../../../../src/database/types.ts'
 import { signPushReceipt } from '../../../../src/domains/push/pushReceipt.ts'
 import { makeReadCursorId } from '../../../../src/domains/reading/setReadCursor.ts'
+import leaveRoom from '../../../../src/domains/rooms/leaveRoom.ts'
 import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
 import pushMessageJob from '../../../../src/jobs/kinds/pushMessageJob.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
@@ -172,5 +173,25 @@ describe('push receipts', () => {
     expect(await cursorOf(jane.userId, room.id)).toEqual({ read_seq: before?.read_seq ?? 0, received_seq: message.seq })
     expect((await post({ read: true })).status).toBe(204)
     expect(await cursorOf(jane.userId, room.id)).toEqual({ read_seq: message.seq, received_seq: message.seq })
+  })
+
+  it('should give a thread’s messages no receipt, and refuse one from someone who left the room', async () => {
+    const app = createTestApp(testDatabase)
+    const { ownerActor, room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
+    await addDevice(jane.userId)
+    const root = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id })
+    const reply = await postTestMessage(testDatabase.db, sam, { roomId: room.id, threadId: root.id })
+    const sent = await pushFor(reply.id)
+    expect(sent.length).toBeGreaterThan(0)
+    expect(sent.every((notification) => notification.seq === undefined)).toBe(true)
+
+    await run((trx) => leaveRoom(trx, jane, { roomId: room.id }))
+    const before = await cursorOf(jane.userId, room.id)
+    const receipt = signPushReceipt(TEST_SECRET_KEY, { userId: jane.userId, roomId: room.id, seq: root.seq })
+    const response = await app.request('POST', '/push/receipts', {
+      body: { userId: jane.userId, roomId: room.id, seq: root.seq, receipt, read: true },
+    })
+    expect(response.status).toBe(403)
+    expect(await cursorOf(jane.userId, room.id)).toEqual(before)
   })
 })
