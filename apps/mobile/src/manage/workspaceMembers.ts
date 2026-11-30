@@ -1,0 +1,105 @@
+import { getOrganisationRolesAllowing, getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+
+// A person in the workspace as GET /workspaces/:id/members gives them, for admins. Read over HTTP, never synced
+export type WorkspaceMember = {
+  id: string
+  name: string | null
+  preferred_name: string | null
+  title: string | null
+  email: string | null
+  role: string
+  via_ownership: boolean
+  linked_to_user_id: string | null
+  expires_at: string | null
+  organisation_role: string
+  managed: boolean
+  username: string | null
+  status: string
+  label_ids: string[]
+  health: { status: string; lastSeenAt: string | null }
+}
+
+export type Invite = {
+  id: string
+  email: string
+  role: string
+  member_expires_at: string | null
+  expires_at: string
+  created_at: string
+}
+
+// What the chips above the people list narrow it to; a label chip is `label:<id>`
+export type PeopleFilter = 'everyone' | 'invites' | 'admins' | 'guests' | 'suspended' | `label:${string}`
+
+// Who runs the workspace, by what their roles allow rather than by name
+const ADMIN_ROLES: ReadonlySet<string> = new Set(getWorkspaceRolesAllowing('member.list'))
+const OWNER_ROLES: ReadonlySet<string> = new Set(getOrganisationRolesAllowing('organisation.manage_owners'))
+
+export const isOwner = (member: WorkspaceMember) => OWNER_ROLES.has(member.organisation_role)
+export const isAdmin = (member: WorkspaceMember) => isOwner(member) || ADMIN_ROLES.has(member.role)
+export const isSuspended = (member: WorkspaceMember) => member.status === 'suspended'
+
+const matches = (member: WorkspaceMember, words: string[]) => {
+  const text = [member.name, member.preferred_name, member.title, member.email, member.username]
+    .filter(Boolean)
+    .join(' ')
+    .toLocaleLowerCase()
+  return words.every((word) => text.includes(word))
+}
+
+/**
+ * The people a search and a chip leave, by name. Everyone leaves out suspended people, who have their own chip, so the
+ * list is of who can use the workspace now.
+ */
+export const peopleOf = (
+  members: WorkspaceMember[],
+  { query, filter }: { query: string; filter: PeopleFilter },
+): WorkspaceMember[] => {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
+  return members
+    .filter((member) => {
+      if (filter === 'suspended') return isSuspended(member)
+      if (isSuspended(member)) return false
+      if (filter === 'admins') return isAdmin(member)
+      if (filter === 'guests') return member.expires_at !== null
+      if (filter.startsWith('label:')) return member.label_ids.includes(filter.slice('label:'.length))
+      return true
+    })
+    .filter((member) => matches(member, words))
+    .sort((first, second) => (first.name ?? '').localeCompare(second.name ?? ''))
+}
+
+const HEALTH_WORDS: Record<string, string> = {
+  no_app: 'No app',
+  notifications_off: 'Notifications off',
+  inactive: 'Not seen lately',
+}
+
+// Why someone may miss messages, for the chip on their row; nothing when they get them
+export const healthWordsOf = (member: WorkspaceMember): string | null => HEALTH_WORDS[member.health.status] ?? null
+
+// Their role and anything an admin should know at a glance, such as "Admin · managed account · guest"
+const roleOf = (member: WorkspaceMember) => {
+  if (isOwner(member)) return 'Owner'
+  return isAdmin(member) ? 'Admin' : 'Member'
+}
+
+export const roleWordsOf = (member: WorkspaceMember): string =>
+  [
+    roleOf(member),
+    member.managed && 'managed account',
+    member.linked_to_user_id && 'linked account',
+    member.expires_at && 'guest',
+    isSuspended(member) && 'suspended',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+// What a change of labels does to the rooms they are in, from the bulk change's preview, such as "Adds Jane to 12 rooms"
+export const labelChangeWordsOf = (name: string, { joins, leaves }: { joins: number; leaves: number }) => {
+  const rooms = (count: number) => (count === 1 ? '1 room' : `${count} rooms`)
+  if (joins === 0 && leaves === 0) return `Doesn’t change ${name}’s rooms`
+  if (leaves === 0) return `Adds ${name} to ${rooms(joins)}`
+  if (joins === 0) return `Takes ${name} out of ${rooms(leaves)}`
+  return `Adds ${name} to ${rooms(joins)} and takes them out of ${rooms(leaves)}`
+}

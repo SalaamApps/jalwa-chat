@@ -1,0 +1,31 @@
+---
+title: Make an account for a child
+description: Make an account for someone without email, and give them a sign-in slip.
+audience: [admins]
+platforms: [ios, android]
+related: [admin/manage-people, accounts-and-app-lock/switch-to-your-childs-account]
+---
+
+# Make an account for a child
+
+Workspace admins can do this, for anyone without an email address, such as a child.
+
+1. Tap your picture at the top right, then **Manage people**.
+2. Tap **Make an account**.
+3. Type their name and a username, such as ali.khan. Usernames use letters, numbers, dots, dashes and underscores.
+4. Tap the rooms they should be in, and any labels.
+5. Tap **Make account**.
+
+Jalwa shows their sign-in slip: your school's name on Jalwa, their username and a password.
+
+![A sign-in slip](../images/admin-slip.png)
+
+The slip is shown only once. Tap **Share or print** to print it, AirDrop it, or send it to whoever looks after them. They sign in by tapping **Sign in with a username and password** in the app.
+
+## They lost their slip
+
+On the people list, tap them, then **Reset password**. Their old password stops working, they're signed out everywhere, and you get a new slip.
+
+## Link them to a parent
+
+Tap them, then **Looked after by**, and choose the parent. The parent can then read the child's rooms. Choose **Nobody** to unlink them.

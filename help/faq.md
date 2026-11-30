@@ -149,3 +149,15 @@ Send your work in your task thread first, then tap **Hand in**. See [Answer a ta
 ## Who can see what I hand in?
 
 Only you, the teacher who set the task, and your school's admins. If a parent's account is linked to yours, they can see it too.
+
+## Someone says they never got my messages
+
+If you're an admin, tap your picture, then **Manage people**, and look for a red note beside them: **No app**, **Notifications off** or **Not seen lately** says what to ask them to fix. See [See and manage the people in your school](admin/manage-people.md).
+
+## A child lost their sign-in slip
+
+An admin can make a new one: tap your picture, then **Manage people**, tap the child, then **Reset password**. See [Make an account for a child](admin/make-an-account-for-a-child.md).
+
+## Why did giving someone a label add them to rooms?
+
+A people label brings everyone who has it into every room it's on. Jalwa says how many rooms before you give it. See [See and manage the people in your school](admin/manage-people.md).

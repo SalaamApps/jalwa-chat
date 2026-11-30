@@ -1,4 +1,6 @@
+import useActor from '@jalwa/hooks/useActor'
 import useUserProfile from '@jalwa/hooks/useUserProfile'
+import can from '@jalwa/shared/permissions/can'
 import { useRouter } from 'expo-router'
 import { StyleSheet, Text, View } from 'react-native'
 
@@ -9,13 +11,15 @@ import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
 import SheetAction from '../components/SheetAction.tsx'
 import useSignOut from '../sync/useSignOut.ts'
 import useTheme from '../theme/useTheme.ts'
+import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 type Props = {
   visible: boolean
   onClose: () => void
 }
 
-// Your avatar's sheet, as in Google's apps: who you are, your other accounts, and everything about your settings
+// Your avatar's sheet, as in Google's apps: who you are, your other accounts, the admin tools for admins, and everything
+// about your settings
 const AccountSheet = ({ visible, onClose }: Props) => {
   const theme = useTheme()
   const { session } = useSession()
@@ -23,6 +27,20 @@ const AccountSheet = ({ visible, onClose }: Props) => {
   const signOut = useSignOut()
   const router = useRouter()
   const name = profile?.preferred_name ?? profile?.name ?? ''
+  const { workspace } = useWorkspace()
+  const actor = useActor(session?.userId ?? '')
+  const workspaceTarget = {
+    type: 'workspace',
+    organisationId: workspace.organisationId,
+    workspaceId: workspace.id,
+  } as const
+
+  const open = (path: '/manage/new-room' | '/manage/people' | '/manage/reports' | '/scheduled' | '/settings') => {
+    onClose()
+    afterSheetCloses(() => {
+      router.push(path)
+    })
+  }
 
   return (
     <Sheet visible={visible} onClose={onClose}>
@@ -42,15 +60,42 @@ const AccountSheet = ({ visible, onClose }: Props) => {
           })
         }}
       />
+      {can(actor, 'room.create', workspaceTarget) && (
+        <SheetAction
+          testID='account-new-room'
+          icon='add-circle-outline'
+          label='New room'
+          onPress={() => {
+            open('/manage/new-room')
+          }}
+        />
+      )}
+      {can(actor, 'member.list', workspaceTarget) && (
+        <SheetAction
+          testID='account-manage-people'
+          icon='people-outline'
+          label='Manage people'
+          onPress={() => {
+            open('/manage/people')
+          }}
+        />
+      )}
+      {can(actor, 'organisation.manage_owners', { type: 'organisation', organisationId: workspace.organisationId }) && (
+        <SheetAction
+          testID='account-reports'
+          icon='flag-outline'
+          label='Reported messages'
+          onPress={() => {
+            open('/manage/reports')
+          }}
+        />
+      )}
       <SheetAction
         testID='account-scheduled'
         icon='time-outline'
         label='Scheduled messages'
         onPress={() => {
-          onClose()
-          afterSheetCloses(() => {
-            router.push('/scheduled')
-          })
+          open('/scheduled')
         }}
       />
       <SheetAction
@@ -58,10 +103,7 @@ const AccountSheet = ({ visible, onClose }: Props) => {
         icon='settings-outline'
         label='Settings'
         onPress={() => {
-          onClose()
-          afterSheetCloses(() => {
-            router.push('/settings')
-          })
+          open('/settings')
         }}
       />
       <SheetAction
