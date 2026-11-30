@@ -76,6 +76,12 @@ export default tseslint.config(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
+    // Expo loads config plugins with require(), so they are CommonJS
+    files: ['apps/mobile/plugins/*.js'],
+    languageOptions: { sourceType: 'commonjs', globals: { module: 'writable', require: 'readonly' } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     // Maestro runs these with its own globals: http, json, output, and each flow's env vars
     files: ['apps/mobile/.maestro/scripts/*.js'],
     languageOptions: {

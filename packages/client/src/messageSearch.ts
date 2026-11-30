@@ -1,4 +1,4 @@
-import { AttachmentKind } from '@jalwa/shared/messages'
+import type { AttachmentKind } from '@jalwa/shared/messages'
 import { sql } from 'kysely'
 
 /**
