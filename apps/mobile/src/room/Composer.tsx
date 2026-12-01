@@ -6,12 +6,14 @@ import scheduleMessage from '@jalwa/client/writes/scheduleMessage'
 import saveDraft from '@jalwa/client/writes/saveDraft'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useDraft from '@jalwa/hooks/useDraft'
+import useTagSuggestions from '@jalwa/hooks/useTagSuggestions'
 import { PERSON_PATTERN } from '@jalwa/shared/mentions'
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { useRouter } from 'expo-router'
 
+import { hashtagQueryOf, insertHashtag } from './hashtagQuery.ts'
 import { insertMention, mentionablePeopleOf, mentionQueryOf } from './mentionQuery.ts'
 import Avatar from '../components/Avatar.tsx'
 import { afterSheetCloses } from '../components/Sheet.tsx'
@@ -58,7 +60,8 @@ const DRAFT_SAVE_MS = 400
 const SUGGESTIONS_MAX = 6
 
 /**
- * The bar at the bottom of a room: the message field and Send. Typing @ offers the room's people. The quoted message
+ * The bar at the bottom of a room: the message field and Send. Typing @ offers the room's people, and # the tags used
+ * in the workspace. The quoted message
  * shows above the field. What is written is kept as a draft on the phone until sent.
  */
 const Composer = (props: Props) => {
@@ -81,6 +84,9 @@ const Composer = (props: Props) => {
   const router = useRouter()
   // Who each name picked from the suggestions means, for names two people share
   const picked = useRef(new Map<string, string>())
+  // The tag being typed after a #, and the tags used in the workspace that start with it
+  const tagStart = hashtagQueryOf(text, cursor)
+  const tagSuggestions = useTagSuggestions(workspaceId, tagStart).slice(0, SUGGESTIONS_MAX)
   // The text last saved as the draft, and the latest text, so leaving the room saves what is left
   const savedText = useRef<string | null>(null)
   const latestText = useRef(text)
@@ -299,7 +305,7 @@ const Composer = (props: Props) => {
 
   return (
     <View style={[styles.bar, { borderTopColor: theme.line, backgroundColor: theme.background }]}>
-      {suggestions.length > 0 && (
+      {(suggestions.length > 0 || tagSuggestions.length > 0) && (
         <ScrollView style={styles.suggestions} keyboardShouldPersistTaps='always'>
           {suggestions.map((person) => (
             <Pressable
@@ -321,6 +327,24 @@ const Composer = (props: Props) => {
                   {person.detail}
                 </Text>
               )}
+            </Pressable>
+          ))}
+          {tagSuggestions.map((tag) => (
+            <Pressable
+              key={tag}
+              testID={`hashtag-${tag}`}
+              accessibilityRole='button'
+              style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: theme.pressed }]}
+              onPress={() => {
+                const inserted = insertHashtag(text, cursor, tag)
+                setText(inserted.text)
+                moveCursor(inserted.cursor)
+              }}
+            >
+              <View style={[styles.tagMark, { backgroundColor: theme.surface }]}>
+                <Text style={[styles.tagMarkText, { color: theme.textMuted }]}>#</Text>
+              </View>
+              <Text style={[styles.suggestionName, { color: theme.text }]}>#{tag}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -507,6 +531,8 @@ const styles = StyleSheet.create({
   },
   suggestionName: { fontSize: 15, fontWeight: '500' },
   suggestionDetail: { fontSize: 13, flexShrink: 1 },
+  tagMark: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  tagMarkText: { fontSize: 16, fontWeight: '600' },
   scheduledLink: { alignItems: 'center', paddingVertical: 6 },
   closed: {
     flexDirection: 'row',

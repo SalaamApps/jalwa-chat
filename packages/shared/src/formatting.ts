@@ -85,3 +85,7 @@ const piecesOf = (text: string, style: Style, depth: number): FormattedPiece[] =
  * formattedPiecesOf('*Trip* on') // [{ text: 'Trip', bold: true }, { text: ' on' }]
  */
 export const formattedPiecesOf = (text: string): FormattedPiece[] => piecesOf(text, {}, 1)
+
+/** The tags in a message, without their #, in the order written, such as ['volcano'] for "See #volcano". */
+export const hashtagsOf = (text: string) =>
+  formattedPiecesOf(text).flatMap((piece) => (piece.hashtag ? [piece.hashtag] : []))

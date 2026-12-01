@@ -41,7 +41,11 @@ Put stars, underscores or tildes around words, as on WhatsApp:
 
 ## Hashtags
 
-Put **#** before a word, such as **#volcano** or **#year-7**, to tag a message. Tags show as links. Tap one to see every message in the room with that tag. See [Search your messages](search.md#search-a-tag).
+Put **#** before a word, such as **#volcano** or **#year-7**, to tag a message. As you type after **#**, Jalwa suggests tags people have used in your workspace. Tap one to add it.
+
+![Tag suggestions](../images/hashtag-suggestions.png)
+
+Tags show as links. Tap one to see every message in the room with that tag. See [Search your messages](search.md#search-a-tag).
 
 ## A message you didn't finish
 

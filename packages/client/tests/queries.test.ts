@@ -13,6 +13,7 @@ import selectRoomPolls from '../src/queries/selectRoomPolls.ts'
 import selectRoomReactions from '../src/queries/selectRoomReactions.ts'
 import selectSavedMessages from '../src/queries/selectSavedMessages.ts'
 import selectSupportInbox from '../src/queries/selectSupportInbox.ts'
+import selectTaggedMessages, { tagsSuggestedFrom } from '../src/queries/selectTaggedMessages.ts'
 import { selectTasksAsked, selectTasksSent } from '../src/queries/selectTasks.ts'
 import selectThreadReplies from '../src/queries/selectThreadReplies.ts'
 import selectWaitingReminders from '../src/queries/selectWaitingReminders.ts'
@@ -336,6 +337,29 @@ describe('selectRoomReactions, selectPinnedMessages and selectSavedMessages', ()
     ])
     // Only reminders not done count for the badge
     expect(all(selectWaitingReminders(db)).map((row) => row.remind_at)).toEqual(['2026-11-22T09:00:00.000Z'])
+  })
+})
+
+describe('selectTaggedMessages and tagsSuggestedFrom', () => {
+  it("should suggest the workspace's tags that start with what is typed, the most recently used first, each once", () => {
+    const { db, all, room, post, insert } = setUp()
+    room('Science')
+    post('Science', SAM, 'See #Volcano and #year-7')
+    post('Football', SAM, 'Match on #saturday, #volcano trip after')
+    post('Science', 'gina', '#volleyball')
+    post('Science', SAM, '#volunteers', { deleted_at: '2026-11-21T09:00:00.000Z' })
+    post('Science', SAM, '#volga', { workspace_id: 'south' })
+    insert('hidden_person', { hidden_user_id: 'gina' })
+
+    const suggest = (tagStart: string) =>
+      tagsSuggestedFrom(
+        all(selectTaggedMessages(db, { workspaceId: WORKSPACE, tagStart })).map((row) => row.content),
+        tagStart,
+      )
+
+    expect(suggest('VOL')).toEqual(['volcano'])
+    expect(suggest('')).toEqual(['saturday', 'volcano', 'year-7'])
+    expect(suggest('x')).toEqual([])
   })
 })
 
