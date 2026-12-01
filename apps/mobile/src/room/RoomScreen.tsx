@@ -594,7 +594,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
       nameOf,
       // A tag searches this room's messages for it, in the Rooms tab's search beside or under the room
       onHashtag: (tag) => {
-        router.navigate({ pathname: '/', params: { search: `#${tag}`, inRoom: roomId } })
+        router.navigate({ pathname: '/', params: { search: `#${tag}`, inRoom: roomId, askedAt: String(Date.now()) } })
       },
       onPressQuote: () => {
         if (repliedTo) jumpTo(repliedTo.id)

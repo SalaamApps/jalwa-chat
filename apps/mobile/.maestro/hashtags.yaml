@@ -20,30 +20,7 @@ appId: chat.jalwa.app
     visible:
       id: room-title
     timeout: 10000
-# Tara's message with #volcano is the last one read, so the room opens with it under the composer; the list moves up
-- swipe:
-    start: 50%, 70%
-    end: 50%, 40%
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element: '.*good pictures.*'
-    direction: UP
-    centerElement: true
-    timeout: 20000
-- waitForAnimationToEnd
-# Android finds the tag by its words; iPhone reads the message as one element, so the tag is tapped by its place in it
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - tapOn: '#volcano'
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: '.*good pictures.*'
-          point: '45%,53%'
+- runFlow: subflows/tapVolcanoTag.yaml
 - extendedWaitUntil:
     visible:
       id: tab-header-search
@@ -56,6 +33,18 @@ appId: chat.jalwa.app
 - assertVisible: 'In 7B Science'
 - assertVisible: '.*good pictures.*'
 - assertNotVisible: '.*diagram as a photo.*'
+
+# The same tag tapped again searches again, from the room it opens
+- tapOn: '.*good pictures.*'
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+- runFlow: subflows/tapVolcanoTag.yaml
+- extendedWaitUntil:
+    visible: 'In 7B Science'
+    timeout: 10000
+- assertVisible: '.*good pictures.*'
 
 # Typing a # offers the tags used in the workspace, and picking one finishes it
 - tapOn: '.*good pictures.*'

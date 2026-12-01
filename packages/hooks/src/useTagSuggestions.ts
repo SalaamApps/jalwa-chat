@@ -13,13 +13,11 @@ const NOTHING = 'SELECT NULL WHERE 0'
  */
 const useTagSuggestions = (workspaceId: string, tagStart: string | null) => {
   const db = useClientDatabase()
-  const compiled = useMemo(
-    () => selectTaggedMessages(db, { workspaceId, tagStart: tagStart ?? '' }).compile(),
-    [db, workspaceId, tagStart],
-  )
+  const compiled = useMemo(() => selectTaggedMessages(db, { workspaceId }).compile(), [db, workspaceId])
+  const isTyping = tagStart !== null
   const { data } = useQuery<{ content: string | null }>(
-    tagStart === null ? NOTHING : compiled.sql,
-    tagStart === null ? [] : [...compiled.parameters],
+    isTyping ? compiled.sql : NOTHING,
+    isTyping ? [...compiled.parameters] : [],
   )
   return useMemo(
     () =>

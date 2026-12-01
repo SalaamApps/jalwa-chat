@@ -8,10 +8,14 @@ export const hashtagQueryOf = (text: string, cursor: number) => {
   return match ? (match[1] ?? '') : null
 }
 
-/** The text with the tag being typed replaced by "#tag ", and where the cursor goes after it. */
+/**
+ * The text with the tag being typed, letters after the cursor too, replaced by "#tag", and where the cursor goes after
+ * it. A space follows, unless a space or punctuation already does.
+ */
 export const insertHashtag = (text: string, cursor: number, tag: string) => {
   const query = hashtagQueryOf(text, cursor) ?? ''
   const start = cursor - query.length - 1
-  const inserted = `#${tag} `
-  return { text: `${text.slice(0, start)}${inserted}${text.slice(cursor)}`, cursor: start + inserted.length }
+  const after = text.slice(cursor).replace(/^[\p{L}\p{N}_-]*/u, '')
+  const inserted = /^[\s\p{P}]/u.test(after) ? `#${tag}` : `#${tag} `
+  return { text: `${text.slice(0, start)}${inserted}${after}`, cursor: start + inserted.length }
 }

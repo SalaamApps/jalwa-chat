@@ -13,8 +13,10 @@ describe('hashtagQueryOf', () => {
 })
 
 describe('insertHashtag', () => {
-  it('should replace what was typed with the whole tag and move the cursor past it', () => {
-    expect(insertHashtag('See #volc, ok', 9, 'volcano')).toEqual({ text: 'See #volcano , ok', cursor: 13 })
+  it('should replace the tag around the cursor with the whole one, a space after only where needed, and move past it', () => {
     expect(insertHashtag('#', 1, 'Volcano')).toEqual({ text: '#Volcano ', cursor: 9 })
+    expect(insertHashtag('See #volc, ok', 9, 'volcano')).toEqual({ text: 'See #volcano, ok', cursor: 12 })
+    expect(insertHashtag('See #vo trip', 7, 'volcano')).toEqual({ text: 'See #volcano trip', cursor: 12 })
+    expect(insertHashtag('See #vo-trip ok', 7, 'volcano')).toEqual({ text: 'See #volcano ok', cursor: 12 })
   })
 })

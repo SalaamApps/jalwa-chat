@@ -351,11 +351,8 @@ describe('selectTaggedMessages and tagsSuggestedFrom', () => {
     post('Science', SAM, '#volga', { workspace_id: 'south' })
     insert('hidden_person', { hidden_user_id: 'gina' })
 
-    const suggest = (tagStart: string) =>
-      tagsSuggestedFrom(
-        all(selectTaggedMessages(db, { workspaceId: WORKSPACE, tagStart })).map((row) => row.content),
-        tagStart,
-      )
+    const contents = all(selectTaggedMessages(db, { workspaceId: WORKSPACE })).map((row) => row.content)
+    const suggest = (tagStart: string) => tagsSuggestedFrom(contents, tagStart)
 
     expect(suggest('VOL')).toEqual(['volcano'])
     expect(suggest('')).toEqual(['saturday', 'volcano', 'year-7'])

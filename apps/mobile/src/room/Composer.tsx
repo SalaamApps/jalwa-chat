@@ -334,6 +334,7 @@ const Composer = (props: Props) => {
               key={tag}
               testID={`hashtag-${tag}`}
               accessibilityRole='button'
+              accessibilityLabel={`Tag ${tag}`}
               style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: theme.pressed }]}
               onPress={() => {
                 const inserted = insertHashtag(text, cursor, tag)
@@ -341,7 +342,11 @@ const Composer = (props: Props) => {
                 moveCursor(inserted.cursor)
               }}
             >
-              <View style={[styles.tagMark, { backgroundColor: theme.surface }]}>
+              <View
+                style={[styles.tagMark, { backgroundColor: theme.surface }]}
+                importantForAccessibility='no-hide-descendants'
+                accessibilityElementsHidden
+              >
                 <Text style={[styles.tagMarkText, { color: theme.textMuted }]}>#</Text>
               </View>
               <Text style={[styles.suggestionName, { color: theme.text }]}>#{tag}</Text>

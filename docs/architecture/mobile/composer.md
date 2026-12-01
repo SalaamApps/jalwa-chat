@@ -19,7 +19,7 @@ In a broadcast room, someone who may not post (`message.post_in_broadcast`) sees
 
 ## # tags
 
-`hashtagQueryOf` (`src/room/hashtagQuery.ts`) finds the tag being typed after a # before the cursor, from a # at the start or after a space, so `C#` starts none. `useTagSuggestions` (`@jalwa/hooks`) offers the tags used anywhere in the workspace that start with it, ignoring case, the most recently used first, as last written, from the newest 200 messages with that `#` and those letters (`selectTaggedMessages`, `tagsSuggestedFrom` in `@jalwa/client`). Messages of hidden people are left out. They show in the same list as names. Picking one replaces what was typed with `#tag ` (`insertHashtag`). A tag used only in older messages comes back once someone uses it again.
+`hashtagQueryOf` (`src/room/hashtagQuery.ts`) finds the tag being typed after a # before the cursor, from a # at the start or after a space, so `C#` starts none. `useTagSuggestions` (`@jalwa/hooks`) offers the tags used anywhere in the workspace that start with it, ignoring case, the most recently used first, as last written. They come from the workspace's newest 200 messages with a `#` (`selectTaggedMessages`), read once while a tag is typed rather than on every letter, and `tagsSuggestedFrom` (both in `@jalwa/client`) picks out the ones that fit. Messages of hidden people are left out. They show in the same list as names. Picking one replaces the tag around the cursor with the whole one and a space, or no space before punctuation (`insertHashtag`). A tag used only in older messages comes back once someone uses it again.
 
 ## Quoting
 

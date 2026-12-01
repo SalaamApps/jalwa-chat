@@ -29,7 +29,7 @@ Chips above the messages narrow them: **In a room** and **From someone**, each p
 
 ## Hashtags
 
-A tag in a message, such as `#volcano`, is drawn like a link (`MessageText`, from the pieces `formattedPiecesOf` gives). Tapping it, or the bubble's screen reader action for it, takes the Rooms tab to a search for the tag in that room. `RoomScreen` navigates to `/` with `search` and `inRoom` params, and `RoomsWithSearch` applies them once, as the words and the **In a room** chip, then clears them, so coming back to the tab later doesn't search again. A search narrowed to one room shows its messages alone, without the rooms and people.
+A tag in a message, such as `#volcano`, is drawn like a link (`MessageText`, from the pieces `formattedPiecesOf` gives). Tapping it, or the bubble's screen reader action for it, takes the Rooms tab to a search for the tag in that room. `RoomScreen` navigates to `/` with `search`, `inRoom` and `askedAt` params, the last so the same tag tapped again searches again, and `RoomsWithSearch` applies them once, as the words and the **In a room** chip, then clears them, so coming back to the tab later doesn't search again. A search narrowed to one room shows its messages alone, without the rooms and people.
 
 The index drops the `#`, so the word alone would find `volcano` too. `ftsQueryOf` keeps each word's `#`, and `selectMessageSearch` reads the tags back from the query and keeps only messages whose text has each one. So `#volcano` finds the messages with the tag, and `volcano` finds those and the rest. A typed tag works as a prefix, like any word, and its case is ignored, though only for A to Z, as SQLite's `lower()` folds no other letters.
 

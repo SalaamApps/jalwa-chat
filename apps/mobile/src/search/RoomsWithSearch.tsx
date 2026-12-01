@@ -17,8 +17,8 @@ type Props = {
   search: string
   isFocused: boolean
   setSearch: (search: string) => void
-  // A search asked for from elsewhere, such as a hashtag tapped in a room, to show at once
-  asked?: { search: string; roomId: string | null } | null
+  // A search asked for from elsewhere, such as a hashtag tapped in a room, to show at once, and when it was asked
+  asked?: { search: string; roomId: string | null; at: string } | null
 }
 
 /**
@@ -47,8 +47,8 @@ const RoomsWithSearch = ({ search, isFocused, setSearch, asked = null }: Props) 
     if (!asked) return
     setSearch(asked.search)
     setFilters({ ...NO_FILTERS, roomId: asked.roomId })
-    router.setParams({ search: undefined, inRoom: undefined })
-  }, [asked?.search, asked?.roomId])
+    router.setParams({ search: undefined, inRoom: undefined, askedAt: undefined })
+  }, [asked?.search, asked?.roomId, asked?.at])
   const hasWords = Boolean(search.trim())
   // Leaving the tab leaves the filters, so coming back shows the rooms
   useFocusEffect(

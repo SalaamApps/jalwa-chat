@@ -1,0 +1,27 @@
+# Taps #volcano in Tara's message in 7B Science, once the room is open near it
+appId: chat.jalwa.app
+---
+# The room opens with the message near the composer, where Maestro counts it seen, so the list moves up first
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: '.*good pictures.*'
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- waitForAnimationToEnd
+# Android finds the tag by its words; iPhone reads the message as one element, so the tag is tapped by its place in it
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: '#volcano'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: '.*good pictures.*'
+          point: '45%,53%'
