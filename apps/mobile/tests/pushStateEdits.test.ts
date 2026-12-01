@@ -67,10 +67,10 @@ describe('withLockedAccounts', () => {
 
 describe('withoutAccount', () => {
   it('should forget a signed out account’s rooms and lock, and keep the others', () => {
-    const state = withLockedAccounts(
-      withUnreadRooms(withUnreadRooms(EMPTY_PUSH_STATE, 'mo', ['a']), 'tara', ['b']),
-      ['mo', 'tara'],
-    )
+    const state = withLockedAccounts(withUnreadRooms(withUnreadRooms(EMPTY_PUSH_STATE, 'mo', ['a']), 'tara', ['b']), [
+      'mo',
+      'tara',
+    ])
 
     expect(withoutAccount(state, 'mo')).toEqual({ unreadRoomIds: { tara: ['b'] }, lockedUserIds: ['tara'] })
   })

@@ -22,7 +22,7 @@ const importMembersJob = defineJobKind({
   alertOnFailure: true,
   leaseMs: 60 * 60 * 1000, // 1 hour
   backoffMs: (attempts) => attempts * 60 * 1000, // 1 min, 2, 3...
-  run: async ({ db }, { importId }) => {
+  run: async ({ db, linkUrl = null }, { importId }) => {
     const memberImport = await db
       .selectFrom('app.member_import')
       .selectAll()
@@ -52,6 +52,7 @@ const importMembersJob = defineJobKind({
               roomIds: row.roomIds,
               labelIds: row.labelIds,
               countTowardsDailyLimits: false,
+              linkUrl,
             })
             await recordResult(trx, { line: row.line, ok: true, inviteId: invite.id })
           } else {

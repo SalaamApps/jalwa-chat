@@ -35,6 +35,8 @@ Your school's admins make these accounts, usually for pupils. The slip has three
 2. Type the organisation, such as `greenfield`, then the username and the password, exactly as they are on the slip.
 3. Tap **Sign in**.
 
+If your slip has a QR code, you can scan it instead of typing: point the phone's camera at it and tap the link, or in Jalwa tap **Sign in with a username and password**, then **Scan the QR on your slip**. Jalwa fills in the details for you to check. Then tap **Sign in**.
+
 Lost the slip, or the password doesn't work? Ask an admin at your school for a new one.
 
 ## Signing out

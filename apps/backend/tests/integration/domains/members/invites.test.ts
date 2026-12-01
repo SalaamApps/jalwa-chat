@@ -67,6 +67,26 @@ describe('inviteMember', () => {
     })
   })
 
+  it('should link to the app in the email when the service has an address for links', async () => {
+    const { workspace, ownerActor, email } = await setUp()
+    await run((trx) =>
+      inviteMember(trx, ownerActor, {
+        workspaceId: workspace.id,
+        email,
+        role: WorkspaceRole.member,
+        linkUrl: 'https://jalwa.chat',
+      }),
+    )
+
+    const jobs = await testDatabase.db
+      .selectFrom('app.job')
+      .select('payload')
+      .where('kind', '=', 'send_email')
+      .execute()
+    const sent = jobs.map((job) => job.payload as { to: string; text: string }).find((payload) => payload.to === email)
+    expect(sent?.text).toContain('Open Jalwa: https://jalwa.chat/invite')
+  })
+
   it('should replace an earlier pending invite to the same address', async () => {
     const { workspace, ownerActor, email } = await setUp()
     await run((trx) => inviteMember(trx, ownerActor, { workspaceId: workspace.id, email, role: WorkspaceRole.member }))

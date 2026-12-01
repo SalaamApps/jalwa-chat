@@ -1,13 +1,16 @@
 import { useState } from 'react'
+import { slipLinkOf } from '@jalwa/shared/signInSlips'
 
 import request from '../../api/request.ts'
 import { readToken } from '../../auth/tokenStorage.ts'
 import Button from '../../components/Button.tsx'
+import QrCode from '../../components/QrCode.tsx'
 import ErrorText from '../../components/ErrorText.tsx'
 import { Textarea } from '../../components/inputs.tsx'
 import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import formatTime from '../../data/formatTime.ts'
+import { LINK_URL } from '../../links.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
 type PreparedRow = {
@@ -128,12 +131,21 @@ const ImportTab = () => {
               {memberImport.results.length} of {memberImport.rowCount || '?'} rows done
             </p>
             {memberImport.results.map((result) => (
-              <p key={result.line} className={result.ok ? '' : 'text-red-700'}>
-                Line {result.line}: {result.ok ? 'done' : result.message}
-                {result.ok &&
-                  result.slip &&
-                  `. Sign in with ${result.slip.organisation}, ${result.slip.username}, ${result.slip.password}`}
-              </p>
+              <div key={result.line} className='flex items-center gap-3'>
+                <p className={result.ok ? '' : 'text-red-700'}>
+                  Line {result.line}: {result.ok ? 'done' : result.message}
+                  {result.ok &&
+                    result.slip &&
+                    `. Sign in with ${result.slip.organisation}, ${result.slip.username}, ${result.slip.password}`}
+                </p>
+                {result.ok && result.slip && (
+                  <QrCode
+                    className='size-24 shrink-0'
+                    value={slipLinkOf(result.slip, LINK_URL)}
+                    label={`QR code to sign in as ${result.slip.username}`}
+                  />
+                )}
+              </div>
             ))}
             <div>
               <Button busy={busy} onClick={() => void handleRefresh(memberImport.id)}>

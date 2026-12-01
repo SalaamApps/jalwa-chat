@@ -12,5 +12,7 @@ export type JobContext = {
   push: PushSender
   // Where alerts are emailed. Without it they are only logged.
   alertEmail?: string | null
+  // The hosted service's address for links that open the app, for emails
+  linkUrl?: string | null
   storage: FileStorage
 }

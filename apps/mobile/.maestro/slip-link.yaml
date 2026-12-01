@@ -1,0 +1,30 @@
+# A sign-in slip's link, as its QR holds, opens the slip's sign-in form filled in, to check and sign in
+appId: chat.jalwa.app
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: sign-in-email
+    timeout: 30000
+- openLink: 'jalwa://add-account#o=greenfield&u=ali&p=jalwa-e2e-password'
+# iOS asks before a link opens an app
+- tapOn:
+    text: 'Open'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Check these are the details on the sign-in slip, then sign in\.'
+    timeout: 10000
+- assertVisible:
+    id: sign-in-organisation
+    text: 'greenfield'
+- assertVisible:
+    id: sign-in-username
+    text: 'ali'
+- tapOn:
+    id: sign-in-submit
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000

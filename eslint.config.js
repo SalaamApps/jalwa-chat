@@ -76,8 +76,8 @@ export default tseslint.config(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
-    // Expo loads config plugins with require(), so they are CommonJS
-    files: ['apps/mobile/plugins/*.js'],
+    // Expo loads its config and config plugins with require(), so they are CommonJS
+    files: ['apps/mobile/plugins/*.js', 'apps/mobile/app.config.js'],
     languageOptions: { sourceType: 'commonjs', globals: { module: 'writable', require: 'readonly' } },
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },

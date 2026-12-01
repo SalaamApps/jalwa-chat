@@ -5,6 +5,7 @@ import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import dismissWriteRejection from '@jalwa/client/writes/dismissWriteRejection'
 import postMessage from '@jalwa/client/writes/postMessage'
+import { messageLinkOf } from '@jalwa/shared/appLinks'
 import deleteMessage from '@jalwa/client/writes/deleteMessage'
 import saveMessage from '@jalwa/client/writes/saveMessage'
 import setHidden from '@jalwa/client/writes/setHidden'
@@ -54,6 +55,7 @@ import CameraScreen from '../attachments/CameraScreen.tsx'
 import MediaViewer from '../attachments/MediaViewer.tsx'
 import MessageAttachments, { isMedia, openFile } from '../attachments/MessageAttachments.tsx'
 import type { PickedFile } from '../attachments/pickedFiles.ts'
+import { LINK_URL } from '../links.ts'
 import { clearShare, discardSharedFiles, usePendingShare } from '../share/pendingShare.ts'
 import sendFiles from '../attachments/sendFiles.ts'
 import SendFilesScreen from '../attachments/SendFilesScreen.tsx'
@@ -626,6 +628,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
       })
     }
     if (id === 'copy') void Clipboard.setStringAsync(stripFormatting(toEditableText(message.content, nameOf)))
+    if (id === 'link') void Clipboard.setStringAsync(messageLinkOf(LINK_URL, { roomId, messageId: message.id }))
     if (id === 'edit') {
       setQuote(null)
       setEditing({ messageId: message.id, content: message.content, editBaseAt: message.edited_at })

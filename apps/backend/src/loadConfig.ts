@@ -35,6 +35,14 @@ const ConfigSchema = z.object({
   APNS_TEAM_ID: z.string().min(1).optional(),
   APNS_BUNDLE_ID: z.string().min(1).optional(),
   APNS_SANDBOX: z.stringbool().default(false),
+  // The hosted service's address for links that open the app, such as https://jalwa.chat: invite emails link to it,
+  // and it serves the association files that let it open the app (APNS_TEAM_ID and APNS_BUNDLE_ID for iPhone,
+  // ANDROID_PACKAGE and ANDROID_CERT_SHA256 for Android). A server of its own leaves it unset, as the app opens only
+  // the addresses it was built with.
+  LINK_URL: z.url().optional(),
+  ANDROID_PACKAGE: z.string().min(1).default('chat.jalwa.app'),
+  // The SHA-256 fingerprints of the keys Android builds are signed with, comma separated
+  ANDROID_CERT_SHA256: z.string().min(1).optional(),
   // Google push: a Firebase service account's JSON key. Without it, Android phones get no pushes.
   FCM_SERVICE_ACCOUNT: z.string().min(1).optional(),
   // Where operational alerts are emailed: drift the daily repair found, someone near the bucket limit, fast storage

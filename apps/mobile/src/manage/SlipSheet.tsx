@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { Alert, Share, StyleSheet, Text, View } from 'react-native'
 
+import { type SignInSlip, slipLinkOf } from '@jalwa/shared/signInSlips'
+
 import Button from '../components/Button.tsx'
+import QrCode from '../components/QrCode.tsx'
 import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
+import { LINK_URL } from '../links.ts'
 import useTheme from '../theme/useTheme.ts'
 
-export type Slip = { organisation: string; username: string; password: string }
+export type Slip = SignInSlip
 
 export const slipTextOf = (name: string, slip: Slip) =>
   [
@@ -13,7 +17,8 @@ export const slipTextOf = (name: string, slip: Slip) =>
     `Organisation: ${slip.organisation}`,
     `Username: ${slip.username}`,
     `Password: ${slip.password}`,
-    'In the Jalwa app, tap “Sign in with a username and password” and type these in.',
+    'In the Jalwa app, tap “Sign in with a username and password” and type these in, or open this link on the phone:',
+    slipLinkOf(slip, LINK_URL),
   ].join('\n')
 
 type Props = {
@@ -83,6 +88,14 @@ const SlipSheet = ({ name, slip, onClose }: Props) => {
               {slip.password}
             </Text>
           </View>
+          <QrCode
+            value={slipLinkOf(slip, LINK_URL)}
+            size={184}
+            accessibilityLabel={`QR code for ${name}’s sign-in, to scan on the phone they’ll use`}
+          />
+          <Text style={[styles.qrHint, { color: theme.textMuted }]}>
+            Scan it with the phone {name} will use, to sign in without typing.
+          </Text>
           <Button testID='slip-share' label='Share or print' onPress={() => void handleShare()} />
           <Button testID='slip-done' label='Done' variant='plain' onPress={onClose} />
         </View>
@@ -97,5 +110,6 @@ const styles = StyleSheet.create({
   slip: { gap: 12, paddingBottom: 16 },
   title: { fontSize: 20, fontWeight: '700' },
   card: { borderRadius: 12, padding: 16, gap: 2 },
+  qrHint: { textAlign: 'center' },
   value: { fontSize: 20, fontWeight: '600', fontVariant: ['tabular-nums'], marginBottom: 8 },
 })

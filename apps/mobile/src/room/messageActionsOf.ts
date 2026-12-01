@@ -1,7 +1,19 @@
 import type { IconName } from '../components/Icon.tsx'
 
 export type MessageActionId =
-  'thread' | 'quote' | 'copy' | 'edit' | 'save' | 'remind' | 'forward' | 'pin' | 'info' | 'report' | 'hide' | 'delete'
+  | 'thread'
+  | 'quote'
+  | 'copy'
+  | 'link'
+  | 'edit'
+  | 'save'
+  | 'remind'
+  | 'forward'
+  | 'pin'
+  | 'info'
+  | 'report'
+  | 'hide'
+  | 'delete'
 
 export type MessageAction = { id: MessageActionId; label: string; icon: IconName; isDestructive?: boolean }
 
@@ -44,6 +56,8 @@ const messageActionsOf = (context: Context): MessageAction[] => {
   })
   add(context.canPost && !context.isInThread, { id: 'quote', label: 'Reply', icon: 'arrow-undo-outline' })
   add(context.hasText, { id: 'copy', label: 'Copy', icon: 'copy-outline' })
+  // A link that opens the room at the message, for those in the room; a thread's replies are private to some
+  add(!context.isInThread, { id: 'link', label: 'Copy link', icon: 'link-outline' })
   // The server takes an edit only from someone who may still post here
   add(context.isMine && context.hasText && !context.isPollOrTask && !context.isForward && context.canPost, {
     id: 'edit',

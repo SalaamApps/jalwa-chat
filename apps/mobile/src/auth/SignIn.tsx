@@ -1,10 +1,13 @@
 import { EMAIL_MAX_LENGTH, SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_LIFETIME_MS } from '@jalwa/shared/limits'
+import type { SignInSlip } from '@jalwa/shared/signInSlips'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { StyleSheet, View } from 'react-native'
 
+import { clearHeldSlip, useHeldSlip } from './heldSlip.ts'
 import isPendingSignInLive from './isPendingSignInLive.ts'
 import { readPendingSignIn, type Session, writePendingSignIn } from './sessionStorage.ts'
+import SlipScanner from './SlipScanner.tsx'
 import request from '../api/request.ts'
 import useAction from '../api/useAction.ts'
 import Button from '../components/Button.tsx'
@@ -161,9 +164,13 @@ const EmailSignIn = ({ onSignedIn }: FormProps) => {
   )
 }
 
-const PasswordSignIn = ({ onSignedIn }: FormProps) => {
-  const { control, handleSubmit } = useForm({ defaultValues: { organisation: '', username: '', password: '' } })
+// A slip from a link fills the form, to check before signing in
+const PasswordSignIn = ({ onSignedIn, slip }: FormProps & { slip: SignInSlip | null }) => {
+  const { control, handleSubmit, setValue } = useForm({
+    defaultValues: slip ?? { organisation: '', username: '', password: '' },
+  })
   const { run, fail, busy, error, waiting } = useAction()
+  const [isScanning, setScanning] = useState(false)
 
   const handleSignIn = handleSubmit(
     (values) =>
@@ -243,6 +250,26 @@ const PasswordSignIn = ({ onSignedIn }: FormProps) => {
       />
       <ErrorText testID='sign-in-error' message={error} />
       <Button
+        testID='sign-in-scan'
+        label='Scan the QR on your slip'
+        variant='plain'
+        onPress={() => {
+          setScanning(true)
+        }}
+      />
+      <SlipScanner
+        visible={isScanning}
+        onScanned={(scanned) => {
+          setValue('organisation', scanned.organisation)
+          setValue('username', scanned.username)
+          setValue('password', scanned.password)
+          setScanning(false)
+        }}
+        onClose={() => {
+          setScanning(false)
+        }}
+      />
+      <Button
         testID='sign-in-submit'
         label='Sign in'
         busy={busy}
@@ -251,6 +278,13 @@ const PasswordSignIn = ({ onSignedIn }: FormProps) => {
       />
     </View>
   )
+}
+
+const ledeOf = (mode: Mode, hasSlip: boolean) => {
+  if (mode === 'email') return "We'll email you a code. There's no password to remember."
+  return hasSlip
+    ? 'Check these are the details on the sign-in slip, then sign in.'
+    : 'With the details on the sign-in slip from your school.'
 }
 
 type Props = FormProps & {
@@ -264,28 +298,46 @@ type Props = FormProps & {
  * signed in.
  */
 const SignIn = ({ title, onSignedIn, onCancel }: Props) => {
-  const [mode, setMode] = useState<Mode>('email')
+  const slip = useHeldSlip()
+  const [mode, setMode] = useState<Mode>(slip ? 'password' : 'email')
+
+  // A slip's link, such as its QR scanned with the phone's camera, opens the slip's form filled in
+  useEffect(() => {
+    if (slip) setMode('password')
+  }, [slip])
+
+  const handleSignedIn = async (session: Session) => {
+    await onSignedIn(session)
+    clearHeldSlip()
+  }
 
   return (
-    <FormScreen
-      titleTestID='welcome-title'
-      title={title}
-      lede={
-        mode === 'email'
-          ? "We'll email you a code. There's no password to remember."
-          : 'With the details on the sign-in slip from your school.'
-      }
-    >
-      {mode === 'email' ? <EmailSignIn onSignedIn={onSignedIn} /> : <PasswordSignIn onSignedIn={onSignedIn} />}
+    <FormScreen titleTestID='welcome-title' title={title} lede={ledeOf(mode, slip !== null)}>
+      {mode === 'email' ? (
+        <EmailSignIn onSignedIn={handleSignedIn} />
+      ) : (
+        <PasswordSignIn key={slip?.password} slip={slip} onSignedIn={handleSignedIn} />
+      )}
       <Button
         testID='sign-in-switch-mode'
         label={mode === 'email' ? 'Sign in with a username and password' : 'Sign in with email instead'}
         variant='plain'
         onPress={() => {
+          clearHeldSlip()
           setMode(mode === 'email' ? 'password' : 'email')
         }}
       />
-      {onCancel && <Button testID='sign-in-cancel' label='Cancel' variant='plain' onPress={onCancel} />}
+      {onCancel && (
+        <Button
+          testID='sign-in-cancel'
+          label='Cancel'
+          variant='plain'
+          onPress={() => {
+            clearHeldSlip()
+            onCancel()
+          }}
+        />
+      )}
     </FormScreen>
   )
 }

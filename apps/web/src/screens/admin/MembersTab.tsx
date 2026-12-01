@@ -3,11 +3,13 @@ import useLabels from '@jalwa/hooks/useLabels'
 import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
 import can from '@jalwa/shared/permissions/can'
 import { RoomHistory } from '@jalwa/shared/rooms'
+import { slipLinkOf } from '@jalwa/shared/signInSlips'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import request from '../../api/request.ts'
 import Button from '../../components/Button.tsx'
+import QrCode from '../../components/QrCode.tsx'
 import CheckboxGroup from '../../components/CheckboxGroup.tsx'
 import ErrorText from '../../components/ErrorText.tsx'
 import Field from '../../components/Field.tsx'
@@ -16,6 +18,7 @@ import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import useRequest from '../../components/useRequest.ts'
 import formatTime from '../../data/formatTime.ts'
+import { LINK_URL } from '../../links.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
 export type WorkspaceMember = {
@@ -59,14 +62,20 @@ const HEALTH_LABELS: Record<string, string> = {
   inactive: 'Not seen lately',
 }
 
-// A managed account's sign-in, shown once. The backend keeps only a hash of the password.
+// A managed account's sign-in, shown once, as the backend keeps only a hash of the password. The QR opens the app with
+// it filled in, on the phone that scans it
 const SlipCard = ({ slip, onDone }: { slip: Slip; onDone: () => void }) => (
   <div className='flex flex-col gap-1 rounded-lg border border-amber-300 bg-amber-50 p-3'>
-    <p className='font-medium'>Sign-in slip. Copy it now, it is shown once.</p>
+    <p className='font-medium'>Sign-in slip. Copy or print it now, it is shown once.</p>
     <p>
       Organisation <code>{slip.organisation}</code>, username <code>{slip.username}</code>, password{' '}
       <code>{slip.password}</code>
     </p>
+    <QrCode
+      className='size-40'
+      value={slipLinkOf(slip, LINK_URL)}
+      label={`QR code to sign in as ${slip.username}, to scan with the phone they will use`}
+    />
     <div>
       <Button variant='ghost' onClick={onDone}>
         Done

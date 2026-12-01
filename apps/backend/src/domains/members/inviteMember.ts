@@ -2,6 +2,7 @@ import { LabelAppliesTo } from '@jalwa/shared/labels'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomHistory, RoomKind } from '@jalwa/shared/rooms'
+import { APP_LINK_PATHS, appLinkOf } from '@jalwa/shared/appLinks'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
@@ -30,6 +31,8 @@ type InviteMember = {
   labelIds?: string[]
   // Off for an import, which has its own daily limit. The limit per address always applies.
   countTowardsDailyLimits?: boolean
+  // The hosted service's address, for a link in the email that opens the app
+  linkUrl?: string | null
 }
 
 /**
@@ -49,6 +52,7 @@ const inviteMember = async (
     roomHistory = RoomHistory.full,
     labelIds = [],
     countTowardsDailyLimits = true,
+    linkUrl = null,
   }: InviteMember,
 ) => {
   const workspace = await trx
@@ -163,7 +167,10 @@ const inviteMember = async (
   await enqueue(trx, sendEmailJob, {
     to: normalisedEmail,
     subject: `You're invited to ${workspace.name} on Jalwa`,
-    text: `You've been invited to ${workspace.name} on Jalwa. Sign in with this email address to accept.`,
+    text: [
+      `You've been invited to ${workspace.name} on Jalwa. Sign in with this email address to accept.`,
+      ...(linkUrl ? [`Open Jalwa: ${appLinkOf(linkUrl, APP_LINK_PATHS.invite)}`] : []),
+    ].join('\n\n'),
   })
 
   await projectPendingInvites(trx, normalisedEmail)

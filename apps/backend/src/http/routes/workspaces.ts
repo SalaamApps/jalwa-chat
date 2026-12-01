@@ -126,7 +126,9 @@ const workspaces = new Hono<ActorEnv>()
 
     const invite = await c.var.db
       .transaction()
-      .execute((trx) => inviteMember(trx, c.var.actor, { workspaceId, ...input }))
+      .execute((trx) =>
+        inviteMember(trx, c.var.actor, { workspaceId, ...input, linkUrl: c.var.config.LINK_URL ?? null }),
+      )
 
     return c.json(
       { invite: { id: invite.id, email: invite.email, role: invite.role, expiresAt: invite.expires_at } },

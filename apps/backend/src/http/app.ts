@@ -21,6 +21,7 @@ import me from './routes/me.ts'
 import messages from './routes/messages.ts'
 import createOrganisationRoutes from './routes/organisations.ts'
 import people from './routes/people.ts'
+import appLinks from './routes/appLinks.ts'
 import devices from './routes/devices.ts'
 import createTypingRoutes from './routes/typing.ts'
 import polls from './routes/polls.ts'
@@ -71,6 +72,7 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens, typingHub = n
   app.onError(errorToResponse)
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'There is nothing at this address.' } }, 404))
 
+  app.route('/', appLinks)
   app.route('/health', health)
   app.route('/auth', auth)
   app.route('/me', me)
