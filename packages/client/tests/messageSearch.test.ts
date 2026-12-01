@@ -137,6 +137,21 @@ describe('selectMessageSearch', () => {
     expect((await search(db, 'than')).map((row) => row.id)).toEqual(['mention'])
   })
 
+  it('should find a tag only where it is a tag, while its word finds both', async () => {
+    const { db, insert } = await setUp()
+    insert('message', {
+      id: 'tagged',
+      room_id: 'science',
+      author_user_id: 'tara',
+      content: 'Good pictures #Volcano',
+      created_at: '2026-11-21T09:00:00.000Z',
+    })
+
+    expect((await search(db, '#volcano')).map((row) => row.id)).toEqual(['tagged'])
+    expect((await search(db, '#volc pictures')).map((row) => row.id)).toEqual(['tagged'])
+    expect((await search(db, 'volcano')).map((row) => row.id)).toEqual(['tagged', 'early'])
+  })
+
   it('should leave out what hidden people wrote', async () => {
     const { db, insert } = await setUp()
     insert('hidden_person', { hidden_user_id: 'tara' })

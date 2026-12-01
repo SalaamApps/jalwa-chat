@@ -3,11 +3,14 @@
 
 // A marker counts only around text that starts and ends with something other than a space, with no letter or digit
 // just outside it, so snake_case and 2*3*4 stay as they are. Links and code are matched first, so their insides stay.
+// A hashtag is # then letters, digits, underscores and hyphens between them, with at least one letter, not straight
+// after a letter, digit, & or /, so #volcano and #year-7 count but #1, C# and the # in a link or &#39; don't.
 const FORMATTED = new RegExp(
   [
     /https?:\/\/\S+/,
     /```[\s\S]+?```/,
     /`[^`\n]+`/,
+    /(?<![\p{L}\p{N}_&#/])#(?=(?:[\p{N}_]|-(?=[\p{L}\p{N}_]))*\p{L})[\p{L}\p{N}_]+(?:-[\p{L}\p{N}_]+)*/u,
     /(?<![\p{L}\p{N}*])\*(?=\S).+?(?<=\S)\*(?![\p{L}\p{N}*])/u,
     /(?<![\p{L}\p{N}_])_(?=\S).+?(?<=\S)_(?![\p{L}\p{N}_])/u,
     /(?<![\p{L}\p{N}~])~(?=\S).+?(?<=\S)~(?![\p{L}\p{N}~])/u,
@@ -24,7 +27,7 @@ const NESTING_MAX = 3
 
 const strip = (text: string, depth: number): string =>
   text.replace(FORMATTED, (match) => {
-    if (match.startsWith('http')) return match
+    if (match.startsWith('http') || match.startsWith('#')) return match
     if (match.startsWith('```')) return match.slice(3, -3).replace(/^\s*\n|\n\s*$/g, '')
     if (match.startsWith('`')) return match.slice(1, -1)
     const inside = match.slice(1, -1)
@@ -44,6 +47,8 @@ export type FormattedPiece = {
   // Inline code, or a block of code between lines of three backticks
   code?: 'inline' | 'block'
   link?: boolean
+  // A hashtag's tag, without its #, as in #volcano
+  hashtag?: string
 }
 
 type Style = Omit<FormattedPiece, 'text'>
@@ -57,6 +62,7 @@ const piecesOf = (text: string, style: Style, depth: number): FormattedPiece[] =
     last = match.index + found.length
 
     if (found.startsWith('http')) pieces.push({ ...style, text: found, link: true })
+    else if (found.startsWith('#')) pieces.push({ ...style, text: found, hashtag: found.slice(1) })
     else if (found.startsWith('```')) {
       pieces.push({ ...style, text: found.slice(3, -3).replace(/^\s*\n|\n\s*$/g, ''), code: 'block' })
     } else if (found.startsWith('`')) pieces.push({ ...style, text: found.slice(1, -1), code: 'inline' })

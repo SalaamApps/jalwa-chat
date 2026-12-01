@@ -17,7 +17,11 @@ for flow in $flows; do
   fi
 done
 
-find "$output" -path '*/takeScreenshot/help/images/*.png' -exec cp {} ../../help/images/ \;
+# The help articles show the iPhone, so an Android emulator's run leaves them be
+case "$MAESTRO_DEVICE" in
+  emulator-*) ;;
+  *) find "$output" -path '*/takeScreenshot/help/images/*.png' -exec cp {} ../../help/images/ \; ;;
+esac
 # A failed run keeps Maestro's screenshots and view hierarchy, to see what was on screen
 if [ -z "$failed" ]; then
   rm -rf "$output"

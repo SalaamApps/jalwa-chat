@@ -36,6 +36,8 @@ export type BubbleProps = {
   isHighlighted: boolean
   canReact: boolean
   nameOf: (userId: string) => string
+  // Searches the room for a tag tapped in the message, such as #volcano
+  onHashtag?: (tag: string) => void
   onPressQuote: () => void
   onReact: (emoji: string) => void
   onShowReactions: () => void
@@ -92,7 +94,12 @@ const MessageBubble = (props: BubbleProps) => {
   const isDeleted = Boolean(message.deleted_at)
   const isImportant = !isDeleted && message.content.includes(MENTION_IMPORTANT)
   // The first link, which screen readers open from the bubble's actions, as its text is one element with the rest
-  const link = isDeleted ? undefined : formattedPiecesOf(message.content).find((piece) => piece.link)?.text
+  const pieces = isDeleted ? [] : formattedPiecesOf(message.content)
+  const link = pieces.find((piece) => piece.link)?.text
+  // Each tag once, so screen readers can search for it as others tap it
+  const hashtags = props.onHashtag
+    ? [...new Set(pieces.flatMap((piece) => (piece.hashtag ? [piece.hashtag] : [])))]
+    : []
   let kindText = props.hasTask ? ', Task' : ''
   if (props.pollQuestion !== null) kindText = `, Poll: ${props.pollQuestion}`
   const time = timeOf(message).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -162,6 +169,7 @@ const MessageBubble = (props: BubbleProps) => {
           color={textColor}
           mentionColor={isMine ? theme.onAccent : theme.accent}
           nameOf={props.nameOf}
+          onHashtag={props.onHashtag}
         />
       )}
     </View>
@@ -198,11 +206,14 @@ const MessageBubble = (props: BubbleProps) => {
               ...(repliedTo ? [{ name: 'quoted', label: `Go to ${repliedTo.authorName}'s message` }] : []),
               ...(link ? [{ name: 'link', label: 'Open the link' }] : []),
               ...(props.mediaActions ?? []).map(({ name, label }) => ({ name, label })),
+              ...hashtags.map((tag) => ({ name: `hashtag-${tag}`, label: `Search #${tag} in this room` })),
             ]}
             onAccessibilityAction={({ nativeEvent }) => {
               if (nativeEvent.actionName === 'longpress') props.onOpenActions?.()
               if (nativeEvent.actionName === 'quoted') props.onPressQuote()
               props.mediaActions?.find((action) => action.name === nativeEvent.actionName)?.run()
+              const tag = hashtags.find((each) => nativeEvent.actionName === `hashtag-${each}`)
+              if (tag) props.onHashtag?.(tag)
               if (nativeEvent.actionName === 'link' && link) {
                 Linking.openURL(link).catch((error: unknown) => {
                   console.warn('[ROOM] Could not open the link', error)

@@ -31,6 +31,7 @@ import { RoomRole } from '@jalwa/shared/roles'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import * as Clipboard from 'expo-clipboard'
+import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -122,6 +123,7 @@ const durationOf = (hours: number) => {
 const newestSeqOf = (messages: MessageRow[]) => Math.max(0, ...messages.map((message) => message.seq ?? 0))
 
 const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen: number }) => {
+  const router = useRouter()
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const db = useClientDatabase()
@@ -590,6 +592,10 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
       isHighlighted: highlightedId === message.id,
       canReact,
       nameOf,
+      // A tag searches this room's messages for it, in the Rooms tab's search beside or under the room
+      onHashtag: (tag) => {
+        router.navigate({ pathname: '/', params: { search: `#${tag}`, inRoom: roomId } })
+      },
       onPressQuote: () => {
         if (repliedTo) jumpTo(repliedTo.id)
       },

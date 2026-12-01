@@ -1,6 +1,6 @@
 ---
 title: Search your messages
-description: Find rooms, people and messages, narrow a search to a room, a person or photos, and search again from your recent searches.
+description: Find rooms, people and messages, narrow a search to a room, a person or photos, search a tag, and search again from your recent searches.
 audience: [everyone]
 platforms: [ios, android]
 related: [rooms/find-a-room, messages/read-messages]
@@ -29,6 +29,14 @@ Tap a chip above the messages:
 - A label, such as **Year 7**, for messages in rooms with that label.
 
 Tap a chip again to take it off.
+
+## Search a tag
+
+Tap a tag in a message, such as **#volcano**, to see every message in that room with the tag. The search shows the tag, with the room's chip on. Take the chip off to search every room.
+
+![Searching a tag](../images/hashtag-search.png)
+
+You can also type a tag. **#volcano** finds only messages tagged with it, while **volcano** finds those and any others that have the word.
 
 ## Recent searches
 

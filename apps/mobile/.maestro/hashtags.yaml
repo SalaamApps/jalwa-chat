@@ -1,0 +1,57 @@
+# Hashtags: a tag in a message reads as a link, and tapping it searches the room for messages with that tag
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: teacher@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-7B Science
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-7B Science
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+# Tara's message with #volcano is the last one read, so the room opens with it under the composer; the list moves up
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: '.*good pictures.*'
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- waitForAnimationToEnd
+# Android finds the tag by its words; iPhone reads the message as one element, so the tag is tapped by its place in it
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: '#volcano'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: '.*good pictures.*'
+          point: '45%,53%'
+- extendedWaitUntil:
+    visible:
+      id: tab-header-search
+    timeout: 10000
+- takeScreenshot: help/images/hashtag-search
+# The search is for the tag in that room, so the message with the word alone isn't found
+- assertVisible: '#volcano'
+- assertVisible:
+    id: search-filter-room
+- assertVisible: 'In 7B Science'
+- assertVisible: '.*good pictures.*'
+- assertNotVisible: '.*diagram as a photo.*'

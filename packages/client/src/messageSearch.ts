@@ -57,7 +57,8 @@ export const messageSearchRebuildOf = ({
 
 /**
  * What someone typed as an FTS5 query: each word as a phrase, so punctuation can't break the query, and as a prefix,
- * so results come while typing. Every word must be there. Empty when there is nothing to search for.
+ * so results come while typing. Every word must be there. A tag keeps its #, so the search finds it as a tag. Empty
+ * when there is nothing to search for.
  *
  * @example
  * ftsQueryOf('hand in vol') // '"hand"* "in"* "vol"*'
@@ -117,6 +118,11 @@ const filtersOf = (search: MessageSearch) => sql`
     AND (${search.roomLabelId ?? null} IS NULL OR EXISTS (
       SELECT 1 FROM json_each(user_room.label_ids) WHERE json_each.value = ${search.roomLabelId ?? null}))`
 
+// A word typed as a tag, such as #volcano, finds only messages with that tag, as the index drops the # and finds
+// "volcano" too; the query keeps each word's # (ftsQueryOf), so the tags are read back from it, lower-cased
+// shortcut: SQLite's lower() folds only A to Z, so #Été doesn't find #été; fold in the app if accented tags matter
+const tagsOf = (query: string) => (query.match(/"#[^"]+"\*/g) ?? []).map((phrase) => phrase.slice(1, -2).toLowerCase())
+
 const columns = sql`message.id, message.room_id, message.author_user_id, message.thread_id, message.thread_user_id,
     coalesce(message.created_at, message.client_created_at) AS created_at, user_room.name AS room_name`
 
@@ -136,6 +142,8 @@ export const selectMessageSearch = (search: MessageSearch, table: string) =>
     JOIN message ON message.id = message_search.message_id
     JOIN user_room ON user_room.room_id = message.room_id
     WHERE message_search MATCH ${search.query} AND ${filtersOf(search)}
+      AND NOT EXISTS (SELECT 1 FROM json_each(${JSON.stringify(tagsOf(search.query))})
+        WHERE instr(lower(message.content), json_each.value) = 0)
     ORDER BY created_at DESC
     LIMIT ${MESSAGE_SEARCH_LIMIT}
   )

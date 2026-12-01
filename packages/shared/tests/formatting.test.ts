@@ -54,6 +54,28 @@ describe('formattedPiecesOf', () => {
     ])
   })
 
+  it('should find hashtags, inside formatting too, and leave other # alone', () => {
+    expect(formattedPiecesOf('See #volcano and *#year_7*')).toEqual([
+      { text: 'See ' },
+      { text: '#volcano', hashtag: 'volcano' },
+      { text: ' and ' },
+      { text: '#year_7', bold: true, hashtag: 'year_7' },
+    ])
+    expect(formattedPiecesOf('Room #1, C#, x#tag, https://x.com/#tag and `#code`')).toEqual([
+      { text: 'Room #1, C#, x#tag, ' },
+      { text: 'https://x.com/#tag', link: true },
+      { text: ' and ' },
+      { text: '#code', code: 'inline' },
+    ])
+    expect(formattedPiecesOf('#été')).toEqual([{ text: '#été', hashtag: 'été' }])
+    expect(formattedPiecesOf('#year-7- #7-b #1--a')).toEqual([
+      { text: '#year-7', hashtag: 'year-7' },
+      { text: '- ' },
+      { text: '#7-b', hashtag: '7-b' },
+      { text: ' #1--a' },
+    ])
+  })
+
   it('should split a long message of unclosed markers quickly', () => {
     const startedAt = Date.now()
     formattedPiecesOf('*a '.repeat(3300))

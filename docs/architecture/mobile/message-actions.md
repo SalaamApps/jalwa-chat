@@ -20,7 +20,7 @@ Holding a message opens `FocusOverlay` (`src/room/FocusOverlay.tsx`): the room b
 
 Swipes start after 15 points sideways, fail on movement up or down, give one haptic tap at 60 points where letting go acts, and ignore touches in the left 24 points so the iPhone's back swipe still works.
 
-Screen readers hear each bubble as one element: who wrote it, the text without formatting, its files or poll, the time and, on the person's own, the ticks. Its actions are More, which opens the focus view in the middle of the screen, going to the message it quotes, and opening its first link. Reactions and the reply count sit outside the bubble, so screen readers reach them on their own.
+Screen readers hear each bubble as one element: who wrote it, the text without formatting, its files or poll, the time and, on the person's own, the ticks. Its actions are More, which opens the focus view in the middle of the screen, going to the message it quotes, opening its first link, and searching for each tag in it. Reactions and the reply count sit outside the bubble, so screen readers reach them on their own.
 
 ## The menu
 

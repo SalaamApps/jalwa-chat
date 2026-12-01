@@ -39,6 +39,10 @@ Put stars, underscores or tildes around words, as on WhatsApp:
 | `~strike~`   | ~~strike~~ |
 | `` `code` `` | `code`     |
 
+## Hashtags
+
+Put **#** before a word, such as **#volcano** or **#year-7**, to tag a message. Tags show as links. Tap one to see every message in the room with that tag. See [Search your messages](search.md#search-a-tag).
+
 ## A message you didn't finish
 
 If you leave a room halfway through writing, what you wrote stays there for next time, and the room says **Draft:** in red on your room list. It's kept on this phone only.

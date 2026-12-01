@@ -7,6 +7,8 @@ type Props = {
   color: string
   mentionColor: string
   nameOf: (userId: string) => string
+  // A tapped hashtag's tag, without its #; with none, tags show as plain text
+  onHashtag?: (tag: string) => void
 }
 
 const TOKEN = /(<@[0-9a-f-]{36}>|<!all>|<!important>)/gi
@@ -15,10 +17,10 @@ const MONOSPACE = Platform.select({ ios: 'Menlo', default: 'monospace' })
 
 // shortcut: quote ("> ") and list ("- ") lines show their markers as written; style them once someone asks
 /**
- * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code and links), with mention
- * tokens shown as names.
+ * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links and hashtags), with
+ * mention tokens shown as names. A hashtag looks like a link and searches the room for it when tapped.
  */
-const MessageText = ({ content, color, mentionColor, nameOf }: Props) => (
+const MessageText = ({ content, color, mentionColor, nameOf, onHashtag }: Props) => (
   <Text selectable style={[styles.text, { color }]}>
     {formattedPiecesOf(content).map((piece, pieceIndex) => {
       const style: TextStyle = {
@@ -26,7 +28,22 @@ const MessageText = ({ content, color, mentionColor, nameOf }: Props) => (
         ...(piece.italic && styles.italic),
         ...(piece.strike && styles.strike),
         ...(piece.code && styles.code),
-        ...(piece.link && { color: mentionColor, textDecorationLine: 'underline' }),
+        ...((piece.link || (piece.hashtag && onHashtag)) && { color: mentionColor, textDecorationLine: 'underline' }),
+      }
+      const { hashtag } = piece
+      if (hashtag && onHashtag) {
+        return (
+          <Text
+            key={pieceIndex}
+            style={style}
+            accessibilityRole='link'
+            onPress={() => {
+              onHashtag(hashtag)
+            }}
+          >
+            {piece.text}
+          </Text>
+        )
       }
       if (piece.link) {
         return (
