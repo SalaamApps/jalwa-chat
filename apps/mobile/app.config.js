@@ -7,10 +7,11 @@ module.exports = ({ config }) => {
   const link = process.env.EXPO_PUBLIC_LINK_URL
   if (!link?.startsWith('https://')) return config
 
-  const { host } = new URL(link)
+  // Apple's associated domains take a host without a port
+  const { hostname: host } = new URL(link)
   return {
     ...config,
-    ios: { ...config.ios, associatedDomains: [`applinks:${host}`] },
+    ios: { ...config.ios, associatedDomains: [...(config.ios?.associatedDomains ?? []), `applinks:${host}`] },
     android: {
       ...config.android,
       intentFilters: [

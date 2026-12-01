@@ -172,6 +172,13 @@ const PasswordSignIn = ({ onSignedIn, slip }: FormProps & { slip: SignInSlip | n
   const { run, fail, busy, error, waiting } = useAction()
   const [isScanning, setScanning] = useState(false)
 
+  const handleScanned = (scanned: SignInSlip) => {
+    setValue('organisation', scanned.organisation)
+    setValue('username', scanned.username)
+    setValue('password', scanned.password)
+    setScanning(false)
+  }
+
   const handleSignIn = handleSubmit(
     (values) =>
       run(async () => {
@@ -259,12 +266,7 @@ const PasswordSignIn = ({ onSignedIn, slip }: FormProps & { slip: SignInSlip | n
       />
       <SlipScanner
         visible={isScanning}
-        onScanned={(scanned) => {
-          setValue('organisation', scanned.organisation)
-          setValue('username', scanned.username)
-          setValue('password', scanned.password)
-          setScanning(false)
-        }}
+        onScanned={handleScanned}
         onClose={() => {
           setScanning(false)
         }}

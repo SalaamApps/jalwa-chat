@@ -7,11 +7,13 @@ import type { AppEnv } from '../app.ts'
 const APP_PATHS = [`/${APP_LINK_PATHS.addAccount}`, `/${APP_LINK_PATHS.invite}`, `/${APP_LINK_PATHS.message}/*`]
 
 // Shown when a link is opened where the app isn't, in a browser or on a computer. A slip's details sit after the #,
-// which never reaches the server, so this page never sees them
+// which never reaches the server; the page drops them from the address and the browser's history too, and is never
+// cached or named as a referrer
 const PAGE = `<!doctype html>
 <html lang="en-GB">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jalwa</title>
 <style>body{font:17px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#18181f}</style>
+<script>history.replaceState(null, '', location.pathname)</script>
 </head>
 <body>
 <h1>Open this in the Jalwa app</h1>
@@ -21,8 +23,8 @@ const PAGE = `<!doctype html>
 
 /**
  * What lets the hosted service's links open the app: Apple's and Google's association files, from the team and bundle
- * ids used for pushes and the Android signing keys, and a page for a link opened where the app isn't. A server with
- * none of them set answers 404, as its address isn't one the app was built to open.
+ * ids used for pushes and the Android signing keys, each a 404 when unset, as that address isn't one the app was built
+ * to open; and a page for a link opened where the app isn't.
  */
 const appLinks = new Hono<AppEnv>()
   .get('/.well-known/apple-app-site-association', (c) => {
@@ -52,8 +54,13 @@ const appLinks = new Hono<AppEnv>()
       },
     ])
   })
-  .get(`/${APP_LINK_PATHS.addAccount}`, (c) => c.html(PAGE))
-  .get(`/${APP_LINK_PATHS.invite}`, (c) => c.html(PAGE))
-  .get(`/${APP_LINK_PATHS.message}/*`, (c) => c.html(PAGE))
+
+for (const path of APP_PATHS) {
+  appLinks.get(path, (c) => {
+    c.header('Cache-Control', 'no-store')
+    c.header('Referrer-Policy', 'no-referrer')
+    return c.html(PAGE)
+  })
+}
 
 export default appLinks

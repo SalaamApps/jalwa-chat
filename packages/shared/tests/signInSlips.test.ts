@@ -26,6 +26,7 @@ describe('slipLinkOf and slipOfLink', () => {
   it('should find no slip in other links or one missing a detail', () => {
     expect(slipOfLink('jalwa://add-account')).toBeNull()
     expect(slipOfLink('jalwa://rooms#o=greenfield&u=ali&p=x')).toBeNull()
+    expect(slipOfLink('https://evil.test/xadd-account#o=greenfield&u=ali&p=x')).toBeNull()
     expect(slipOfLink('jalwa://add-account#o=greenfield&u=ali')).toBeNull()
     expect(slipOfLink('jalwa://add-account#o=greenfield&u=ali&p=%E0%A4%A')).toBeNull()
   })

@@ -20,7 +20,7 @@ Three kinds of link open the app: a managed account's sign-in slip, an invite, a
 
 The address comes from `EXPO_PUBLIC_LINK_URL` in the app (`src/links.ts`), `LINK_URL` on the backend, and `VITE_LINK_URL` in the web test client; each falls back to `jalwa://`. When `EXPO_PUBLIC_LINK_URL` is an `https` address, `app.config.js` adds its host as an associated domain on iPhone and a verified App Link on Android.
 
-The backend (`src/http/routes/appLinks.ts`) serves what lets its address open the app: `/.well-known/apple-app-site-association` from `APNS_TEAM_ID` and `APNS_BUNDLE_ID`, and `/.well-known/assetlinks.json` from `ANDROID_PACKAGE` and `ANDROID_CERT_SHA256`, each a 404 when unset; and a short page at each path for a link opened in a browser.
+The backend (`src/http/routes/appLinks.ts`) serves what lets its address open the app: `/.well-known/apple-app-site-association` from `APNS_TEAM_ID` and `APNS_BUNDLE_ID`, and `/.well-known/assetlinks.json` from `ANDROID_PACKAGE` and `ANDROID_CERT_SHA256`, each a 404 when unset; and a short page at each path for a link opened in a browser. The page is never cached or named as a referrer, and drops what's after the `#` from the address and the browser's history, as a slip's password sits there. Opened in a browser, the link may still be in the history of that device until then.
 
 ## The slip's QR
 
@@ -29,11 +29,11 @@ The QR on a slip holds the slip's link (`slipLinkOf`), with the organisation, us
 - The app's slip sheet (`SlipSheet`), after Make an account or Reset password, shows it under the details; Share or print adds the link to the text.
 - The web shows it on the slip in People and on each slip an import makes.
 
-Scanned with the phone's camera, the link opens the app. `+native-intent.tsx` reads the slip with `slipOfLink`, holds it (`heldSlip.ts`) and opens `/add-account`; signed out, that route is guarded, so the sign-in screen shows instead. Either way `SignIn` opens the slip's form filled in, saying to check the details, then sign in. The slip stays held until it's used, or set aside with Cancel or by switching to email, as the screen can mount more than once as it opens. The form's **Scan the QR on your slip** opens the camera (`SlipScanner`, `expo-camera`'s barcode scanning) and fills the form the same way; a QR that isn't a slip says so.
+Scanned with the phone's camera, the link opens the app. `+native-intent.tsx` asks `linkTargetOf` (`src/links.ts`, tested in `tests/links.test.ts`) where a link goes. A slip is read only from the app's scheme or the service's own address, so another site's link can't fill in someone else's details; `+native-intent.tsx` holds it (`heldSlip.ts`) and opens `/add-account`; signed out, that route is guarded, so the sign-in screen shows instead. Either way `SignIn` opens the slip's form filled in, saying to check the details, then sign in. The slip stays held until it's used, set aside with Cancel or by switching to email, or a second after the last form showing it goes, by a swipe or otherwise; the second covers the screen mounting more than once as it opens. So its password never fills a later sign-in. The form's **Scan the QR on your slip** opens the camera (`SlipScanner`, `expo-camera`'s barcode scanning) and fills the form the same way, from the same trusted addresses; a QR that isn't a slip says so. Each time it opens, the same slip can be scanned again.
 
 ## Message links
 
-**Copy link**, among a message's actions in a room (not in a thread, which can be private), copies `messageLinkOf(LINK_URL, …)`. Opened, `+native-intent.tsx` turns it into `/room/<roomId>?messageId=…`, which opens the room at the message, as a tapped push does. Someone who isn't in the room sees that it isn't on their phone.
+**Copy link**, among a message's actions in a room (not in a thread, which can be private), copies `messageLinkOf(LINK_URL, …)`. Opened, `+native-intent.tsx` turns it into `/room/<roomId>?messageId=…`, which opens the room at the message, as a tapped push does. Someone who isn't in the room sees that it isn't on their phone. A link opens in the account open now; signed out, it's lost once signed in, so it needs opening again.
 
 ## Invite links
 

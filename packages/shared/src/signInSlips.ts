@@ -6,6 +6,8 @@ import { APP_LINK_PATHS, appLinkOf } from './appLinks.ts'
 export type SignInSlip = { organisation: string; username: string; password: string }
 
 const SLIP_PATH = APP_LINK_PATHS.addAccount
+// The path alone, not one that merely ends in it, such as /xadd-account
+const SLIP_PATH_PATTERN = new RegExp(`(^|/)${SLIP_PATH}/?$`)
 
 /**
  * The link a slip's QR holds: `<base>add-account#o=…&u=…&p=…`, where the base is the hosted service's address for a
@@ -13,8 +15,11 @@ const SLIP_PATH = APP_LINK_PATHS.addAccount
  * server, so they stay out of logs if the link opens in a browser. The QR is as secret as the printed password.
  */
 export const slipLinkOf = (slip: SignInSlip, base = 'jalwa://'): string => {
-  const details = [`o=${encodeURIComponent(slip.organisation)}`, `u=${encodeURIComponent(slip.username)}`]
-  details.push(`p=${encodeURIComponent(slip.password)}`)
+  const details = [
+    `o=${encodeURIComponent(slip.organisation)}`,
+    `u=${encodeURIComponent(slip.username)}`,
+    `p=${encodeURIComponent(slip.password)}`,
+  ]
   return `${appLinkOf(base, SLIP_PATH)}#${details.join('&')}`
 }
 
@@ -30,7 +35,7 @@ const decodeOrEmpty = (value: string) => {
 // The slip a link holds, or null for any other link or one missing a detail
 export const slipOfLink = (link: string): SignInSlip | null => {
   const hashAt = link.indexOf('#')
-  if (hashAt === -1 || !link.slice(0, hashAt).replace(/\/+$/, '').endsWith(SLIP_PATH)) return null
+  if (hashAt === -1 || !SLIP_PATH_PATTERN.test(link.slice(0, hashAt))) return null
 
   // Read by hand, as React Native's URLSearchParams can't parse a string
   const details = new Map(

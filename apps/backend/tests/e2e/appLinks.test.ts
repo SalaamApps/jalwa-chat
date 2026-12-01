@@ -56,5 +56,9 @@ describe('app links', () => {
     )
     expect(page.status).toBe(200)
     expect(await page.text()).toContain('Open this in the Jalwa app')
+    expect([page.headers.get('cache-control'), page.headers.get('referrer-policy')]).toEqual([
+      'no-store',
+      'no-referrer',
+    ])
   })
 })

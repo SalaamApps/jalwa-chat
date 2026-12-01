@@ -1,11 +1,12 @@
-import { type SignInSlip, slipOfLink } from '@jalwa/shared/signInSlips'
+import type { SignInSlip } from '@jalwa/shared/signInSlips'
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import Button from '../components/Button.tsx'
 import Icon from '../components/Icon.tsx'
+import { slipOfScanned } from '../links.ts'
 
 type Props = { visible: boolean; onScanned: (slip: SignInSlip) => void; onClose: () => void }
 
@@ -22,10 +23,17 @@ const SlipScanner = ({ visible, onScanned, onClose }: Props) => {
   // The camera reports the same code many times a second, so each is read once
   const lastScanned = useRef<string | null>(null)
 
+  // Each time it opens, the same slip can be scanned again and the last message goes
+  useEffect(() => {
+    if (!visible) return
+    lastScanned.current = null
+    setMessage(null)
+  }, [visible])
+
   const handleScanned = ({ data }: BarcodeScanningResult) => {
     if (data === lastScanned.current) return
     lastScanned.current = data
-    const slip = slipOfLink(data)
+    const slip = slipOfScanned(data)
     if (!slip) {
       setMessage('That isn’t a Jalwa sign-in slip. Scan the QR on the slip from your school.')
       return

@@ -1,7 +1,6 @@
+import { type SignInSlip, slipLinkOf } from '@jalwa/shared/signInSlips'
 import { useState } from 'react'
 import { Alert, Share, StyleSheet, Text, View } from 'react-native'
-
-import { type SignInSlip, slipLinkOf } from '@jalwa/shared/signInSlips'
 
 import Button from '../components/Button.tsx'
 import QrCode from '../components/QrCode.tsx'
