@@ -49,28 +49,57 @@ appId: chat.jalwa.app
       id: person-name
     timeout: 10000
 - takeScreenshot: help/images/admin-person
-# SwiftUI's switch flips only from the switch itself, not its words
-- tapOn:
-    point: '84%,46%'
+- runFlow:
+    file: subflows/tapSwitch.yaml
+    env:
+      LABEL: 'Needs follow-up'
+      POINT: '84%,46%'
 - extendedWaitUntil:
     visible: 'Give Mo Rahman Needs follow-up\?'
     timeout: 10000
 - assertVisible: 'Doesn’t change Mo Rahman’s rooms\.'
 - tapOn: 'Cancel'
-- assertVisible:
-    text: 'Needs follow-up'
-    checked: false
-- tapOn:
-    point: '84%,46%'
+# Android keeps a Compose switch's state off its words, where Maestro can't read it, so only iPhone checks it
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: 'Needs follow-up'
+          checked: false
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: 'Needs follow-up'
+          timeout: 10000
+- runFlow:
+    file: subflows/tapSwitch.yaml
+    env:
+      LABEL: 'Needs follow-up'
+      POINT: '84%,46%'
 - extendedWaitUntil:
     visible: 'Give Mo Rahman Needs follow-up\?'
     timeout: 10000
 - tapOn: 'Give the label'
-- extendedWaitUntil:
-    visible:
-      text: 'Needs follow-up'
-      checked: true
-    timeout: 10000
+# Android keeps a Compose switch's state off its words, where Maestro can't read it, so only iPhone checks it
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: 'Needs follow-up'
+            checked: true
+          timeout: 10000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: 'Needs follow-up'
+          timeout: 10000
 - tapOn:
     id: person-back
 

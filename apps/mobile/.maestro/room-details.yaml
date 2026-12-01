@@ -43,11 +43,30 @@ appId: chat.jalwa.app
     id: media-back
 
 # Sam is a member; an admin makes them a room admin
-- scrollUntilVisible:
-    element: 'Sam Patel.*'
-    direction: DOWN
-    timeout: 20000
-- tapOn: 'Sam Patel.*'
+# Android's Compose list reports its rows out of view as visible, so Maestro would tap where Sam's row would be
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - repeat:
+          times: 4
+          commands:
+            - swipe:
+                start: 50%, 80%
+                end: 50%, 20%
+      - waitForAnimationToEnd
+      # By place, as the room under the details holds Sam's messages too, which Maestro finds first
+      - tapOn:
+          point: '50%,81%'
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: 'Sam Patel.*'
+          direction: DOWN
+          timeout: 20000
+      - tapOn: 'Sam Patel.*'
 - extendedWaitUntil:
     visible:
       id: details-member-admin

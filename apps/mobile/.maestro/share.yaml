@@ -2,60 +2,65 @@
 # and sends with a caption
 appId: chat.jalwa.app
 ---
-- runFlow:
-    file: subflows/signInWithEmail.yaml
-    env:
-      EMAIL: member@jalwa.test
-- extendedWaitUntil:
-    visible:
-      id: room-7B Science
-    timeout: 30000
-- addMedia:
-    - media/share-photo.png
-
-# From Photos: the newest photo, then Share, then Jalwa
-- launchApp:
-    appId: com.apple.mobileslideshow
-- tapOn:
-    text: 'Continue'
-    optional: true
-- tapOn:
-    text: 'Don’t Allow'
-    optional: true
-# Photos opens at its library, or at the photo it last showed
-- tapOn:
-    text: 'Photo'
-    index: -1
-    optional: true
-# A photo shown on its own hides its buttons until tapped
+# iPhone only: it shares from Apple's Photos app. Android's share intent is checked by hand
 - runFlow:
     when:
-      notVisible: 'Share'
+      platform: iOS
     commands:
-      - tapOn:
-          point: '50%,50%'
-- tapOn: 'Share'
-- tapOn:
-    text: 'Jalwa'
-    index: 0
+      - runFlow:
+          file: subflows/signInWithEmail.yaml
+          env:
+            EMAIL: member@jalwa.test
+      - extendedWaitUntil:
+          visible:
+            id: room-7B Science
+          timeout: 30000
+      - addMedia:
+          - media/share-photo.png
 
-# Back in Jalwa, the share screen
-- extendedWaitUntil:
-    visible:
-      id: share-summary
-      text: '1 photo'
-    timeout: 15000
-- takeScreenshot: help/images/share-to
-- tapOn:
-    id: share-room-Football club
-- extendedWaitUntil:
-    visible:
-      id: send-files-caption
-    timeout: 10000
-- tapOn:
-    id: send-files-caption
-- inputText: Shared from Photos
-- tapOn: 'Send it'
-- extendedWaitUntil:
-    visible: '.*Shared from Photos.*'
-    timeout: 10000
+      # From Photos: the newest photo, then Share, then Jalwa
+      - launchApp:
+          appId: com.apple.mobileslideshow
+      - tapOn:
+          text: 'Continue'
+          optional: true
+      - tapOn:
+          text: 'Don’t Allow'
+          optional: true
+      # Photos opens at its library, or at the photo it last showed
+      - tapOn:
+          text: 'Photo'
+          index: -1
+          optional: true
+      # A photo shown on its own hides its buttons until tapped
+      - runFlow:
+          when:
+            notVisible: 'Share'
+          commands:
+            - tapOn:
+                point: '50%,50%'
+      - tapOn: 'Share'
+      - tapOn:
+          text: 'Jalwa'
+          index: 0
+
+      # Back in Jalwa, the share screen
+      - extendedWaitUntil:
+          visible:
+            id: share-summary
+            text: '1 photo'
+          timeout: 15000
+      - takeScreenshot: help/images/share-to
+      - tapOn:
+          id: share-room-Football club
+      - extendedWaitUntil:
+          visible:
+            id: send-files-caption
+          timeout: 10000
+      - tapOn:
+          id: send-files-caption
+      - inputText: Shared from Photos
+      - tapOn: 'Send it'
+      - extendedWaitUntil:
+          visible: '.*Shared from Photos.*'
+          timeout: 10000

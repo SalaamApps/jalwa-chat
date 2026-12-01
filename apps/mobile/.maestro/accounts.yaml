@@ -142,9 +142,11 @@ appId: chat.jalwa.app
     visible: 'Lock this account'
     timeout: 5000
 - assertVisible: 'Change passcode'
-# The switch itself: on iPhone, tapping a switch row's words doesn't flip it
-- tapOn:
-    point: '84%,19%'
+- runFlow:
+    file: subflows/tapSwitch.yaml
+    env:
+      LABEL: 'Lock this account'
+      POINT: '84%,19%'
 - extendedWaitUntil:
     visible: 'Type your passcode'
     timeout: 5000

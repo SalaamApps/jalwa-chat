@@ -28,7 +28,15 @@ appId: chat.jalwa.app
     visibilityPercentage: 50
     timeout: 20000
 
-# The attachment sheet: pick two of the newest photos
+# The attachment sheet: pick two of the newest photos. A new Android emulator has none, so two are added there; the
+# Simulator keeps its own, whose album the tap below lands on a photo of
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - addMedia:
+          - media/share-photo.png
+          - media/photo-2.jpg
 - runFlow: subflows/openAttachmentSheet.yaml
 - extendedWaitUntil:
     visible:

@@ -1,0 +1,15 @@
+# Flips the switch on the row named LABEL. On iPhone a SwiftUI switch flips only from the switch itself, at POINT;
+# on Android the whole Compose row takes the tap, wherever it sits
+appId: chat.jalwa.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: ${POINT}
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: ${LABEL}

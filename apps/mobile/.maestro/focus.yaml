@@ -44,7 +44,12 @@ appId: chat.jalwa.app
 - extendedWaitUntil:
     visible: '🚀 1, yours'
     timeout: 5000
-- hideKeyboard
+# Android's keyboard has closed with the picker, and hiding it there presses Back, which leaves the room
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - hideKeyboard
 
 # Saving turns the action into Unsave
 - longPressOn: '.*School closes early.*'

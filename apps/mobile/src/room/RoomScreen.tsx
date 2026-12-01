@@ -163,10 +163,15 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
   const closeDetails = useCallback(() => {
     setDetailsShown(false)
   }, [])
+  // Back in the room at the message the thread was on, as the room's list draws again from where it opens
   const closeThread = useCallback(() => {
+    if (thread) {
+      hasScrolled.current = true
+      setJumpingTo(thread.rootId)
+    }
     setThread(null)
     setEditing(null)
-  }, [])
+  }, [thread])
 
   // The message held for its focus view, and where it was; no place for one opened by a screen reader
   const [focused, setFocused] = useState<{
@@ -743,329 +748,344 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
       // Padding on both: Expo's Android apps draw edge to edge, where the window no longer shrinks for the keyboard
       behavior='padding'
     >
-      {thread ? (
-        <ThreadView
-          roomId={roomId}
-          roomName={name}
-          rootId={thread.rootId}
-          threadUserId={thread.threadUserId}
-          userId={userId}
-          nameOf={nameOf}
-          renderMessage={renderMessage}
-          rowData={rowData}
-          onBack={closeThread}
-          composer={
+      {/* Hidden from screen readers while the details cover it, which TalkBack would otherwise still reach */}
+      <View
+        style={styles.content}
+        importantForAccessibility={isDetailsShown ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={isDetailsShown}
+      >
+        {thread ? (
+          <ThreadView
+            roomId={roomId}
+            roomName={name}
+            rootId={thread.rootId}
+            threadUserId={thread.threadUserId}
+            userId={userId}
+            nameOf={nameOf}
+            renderMessage={renderMessage}
+            rowData={rowData}
+            onBack={closeThread}
+            composer={
+              <Composer
+                key={`${thread.rootId}/${thread.threadUserId ?? ''}`}
+                roomId={roomId}
+                workspaceId={workspace.id}
+                userId={userId}
+                members={members}
+                canPost={canPost}
+                canMentionAll={can(actor, 'message.mention_all', target)}
+                quote={null}
+                onClearQuote={() => undefined}
+                onRestoreQuote={() => undefined}
+                editing={editing}
+                onDoneEditing={() => {
+                  setEditing(null)
+                }}
+                thread={{ rootId: thread.rootId, userId: thread.threadUserId }}
+                onAttach={
+                  canSendFiles
+                    ? () => {
+                        setAttachTo({ threadId: thread.rootId, threadUserId: thread.threadUserId })
+                        setAttaching('menu')
+                      }
+                    : undefined
+                }
+                onSendVoice={canSendFiles ? sendVoice(thread.rootId, thread.threadUserId) : undefined}
+                onCamera={
+                  canSendFiles
+                    ? () => {
+                        setAttachTo({ threadId: thread.rootId, threadUserId: thread.threadUserId })
+                        setAttaching('camera')
+                      }
+                    : undefined
+                }
+              />
+            }
+            banner={(replies) => {
+              const todo = thread.threadUserId ? extras.tasksByMessage.get(thread.rootId) : undefined
+              return (
+                todo &&
+                thread.threadUserId && (
+                  <TaskThreadBar
+                    todo={todo}
+                    personId={thread.threadUserId}
+                    extras={extras}
+                    userId={userId}
+                    canReview={todo.sender_user_id === userId || can(actor, 'todo.review_any', target)}
+                    nameOf={nameOf}
+                    replies={replies}
+                  />
+                )
+              )
+            }}
+          />
+        ) : (
+          <>
+            <RoomHeader
+              name={name}
+              subtitle={subtitle}
+              isTyping={typing.length > 0}
+              onBack={onBack}
+              onOpenDetails={() => {
+                Keyboard.dismiss()
+                setDetailsShown(true)
+              }}
+            />
+            {/* Beside the list on a wide screen, the tab's own shows it */}
+            {!isWide && <MiniPlayer />}
+            {pinned && (
+              <Pressable
+                testID='room-pinned-bar'
+                accessibilityRole='button'
+                accessibilityLabel={`Pinned message ${(pinIndex % extras.pinned.length) + 1} of ${extras.pinned.length}. Go to it`}
+                style={[styles.pinned, { backgroundColor: theme.background, borderBottomColor: theme.line }]}
+                onPress={() => {
+                  jumpTo(pinned.id)
+                  setPinIndex((index) => index + 1)
+                }}
+              >
+                <Icon name='pin' size={16} color={theme.accent} />
+                <View style={styles.pinnedText}>
+                  <Text style={[styles.pinnedTitle, { color: theme.accent }]}>
+                    Pinned
+                    {extras.pinned.length > 1
+                      ? ` ${(pinIndex % extras.pinned.length) + 1} of ${extras.pinned.length}`
+                      : ''}
+                  </Text>
+                  <Text style={{ color: theme.text }} numberOfLines={1}>
+                    {messagePreviewOf(
+                      {
+                        content: pinned.content,
+                        attachmentKind: null,
+                        attachmentCount: 0,
+                        attachmentName: null,
+                        attachmentDurationMs: null,
+                        pollQuestion: null,
+                        hasTask: false,
+                      },
+                      nameOf,
+                    ) || 'A message'}
+                  </Text>
+                </View>
+              </Pressable>
+            )}
+            {!isLoading && (
+              <LegendList
+                ref={listRef}
+                style={styles.list}
+                data={timeline}
+                keyExtractor={(item) => item.key}
+                estimatedItemSize={64}
+                initialScrollIndex={initialIndex}
+                onScrollBeginDrag={() => {
+                  if (settleScroll.current) clearTimeout(settleScroll.current)
+                  hasScrolled.current = true
+                }}
+                onMomentumScrollBegin={() => {
+                  hasScrolled.current = true
+                }}
+                alignItemsAtEnd
+                maintainScrollAtEnd
+                maintainVisibleContentPosition
+                recycleItems={false}
+                // Rows are cached by their item, so what else they draw from must redraw them when it changes
+                extraData={rowData}
+                onStartReached={hasOlder ? loadOlder : undefined}
+                ListHeaderComponent={
+                  <View style={styles.notes}>
+                    {notes.map((note) => (
+                      <Text key={String(note)} style={[styles.note, { color: theme.textMuted }]}>
+                        {note}
+                      </Text>
+                    ))}
+                    {!hasOlder && timeline.length === 0 && (
+                      <Text style={[styles.note, { color: theme.textMuted }]}>No messages yet.</Text>
+                    )}
+                  </View>
+                }
+                ListFooterComponent={
+                  <View style={styles.footer}>
+                    {notSaved.map((edit) => (
+                      <View key={edit.rejectionId} testID='room-not-saved' style={styles.notSent}>
+                        <View
+                          style={[
+                            styles.notSentBubble,
+                            { borderColor: theme.danger, backgroundColor: theme.background },
+                          ]}
+                        >
+                          <Text style={{ color: theme.text }}>{toEditableText(edit.text, nameOf)}</Text>
+                          <Text style={[styles.notSentReason, { color: theme.danger }]}>
+                            Your change wasn&apos;t saved. {edit.reason}
+                          </Text>
+                        </View>
+                        <View style={styles.notSentActions}>
+                          <Pressable
+                            accessibilityRole='button'
+                            hitSlop={8}
+                            onPress={() => void Clipboard.setStringAsync(toEditableText(edit.text, nameOf))}
+                          >
+                            <Text style={[styles.notSentAction, { color: theme.accent }]}>Copy</Text>
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole='button'
+                            accessibilityLabel='Delete the change that was not saved'
+                            hitSlop={8}
+                            onPress={() => {
+                              dismiss(edit.rejectionId)
+                            }}
+                          >
+                            <Text style={[styles.notSentAction, { color: theme.textMuted }]}>Delete</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ))}
+                    {notSent.map((message) => (
+                      <View key={message.rejectionId} testID='room-not-sent' style={styles.notSent}>
+                        <View
+                          style={[
+                            styles.notSentBubble,
+                            { borderColor: theme.danger, backgroundColor: theme.background },
+                          ]}
+                        >
+                          <Text style={{ color: theme.text }}>{toEditableText(message.text, nameOf)}</Text>
+                          <Text style={[styles.notSentReason, { color: theme.danger }]}>
+                            Not sent. {message.reason}
+                          </Text>
+                        </View>
+                        <View style={styles.notSentActions}>
+                          <Pressable
+                            accessibilityRole='button'
+                            hitSlop={8}
+                            onPress={() => void Clipboard.setStringAsync(toEditableText(message.text, nameOf))}
+                          >
+                            <Text style={[styles.notSentAction, { color: theme.accent }]}>Copy</Text>
+                          </Pressable>
+                          {canPost && (
+                            <Pressable
+                              testID='room-not-sent-retry'
+                              accessibilityRole='button'
+                              hitSlop={8}
+                              onPress={() => {
+                                // Dismissed first, so a second tap finds nothing to send again
+                                dismiss(message.rejectionId)
+                                postMessage(db, {
+                                  roomId,
+                                  workspaceId: workspace.id,
+                                  userId,
+                                  content: message.text,
+                                  replyToMessageId: message.replyToMessageId,
+                                }).catch((error: unknown) => {
+                                  console.error('[ROOM] Could not write the message again', error)
+                                })
+                              }}
+                            >
+                              <Text style={[styles.notSentAction, { color: theme.accent }]}>Try again</Text>
+                            </Pressable>
+                          )}
+                          <Pressable
+                            accessibilityRole='button'
+                            accessibilityLabel='Delete the unsent message'
+                            hitSlop={8}
+                            onPress={() => {
+                              dismiss(message.rejectionId)
+                            }}
+                          >
+                            <Text style={[styles.notSentAction, { color: theme.textMuted }]}>Delete</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                }
+                renderItem={({ item }) => {
+                  if (item.type === 'day') {
+                    return (
+                      <View style={styles.dayRow} accessibilityRole='header'>
+                        <Text style={[styles.day, { color: theme.textMuted, backgroundColor: theme.background }]}>
+                          {item.label}
+                        </Text>
+                      </View>
+                    )
+                  }
+                  if (item.type === 'unread') {
+                    return (
+                      <View testID='room-new-messages' style={styles.unreadRow} accessible accessibilityRole='header'>
+                        <View style={[styles.unreadLine, { backgroundColor: theme.accent }]} />
+                        <Text style={[styles.unreadText, { color: theme.accent }]}>New messages</Text>
+                        <View style={[styles.unreadLine, { backgroundColor: theme.accent }]} />
+                      </View>
+                    )
+                  }
+                  if (item.type === 'event') {
+                    const joined = item.event.type === RoomEventType.memberJoined
+                    return (
+                      <Text style={[styles.event, { color: theme.textMuted }]}>
+                        {nameOf(item.event.user_id)} {joined ? 'joined' : 'left'}
+                      </Text>
+                    )
+                  }
+
+                  return renderMessage(item.message, item.isFirstInRun, item.isLastInRun)
+                }}
+              />
+            )}
+            {isLoading && <View style={styles.list} />}
+            {unreadMentions.length > 0 && (
+              <View style={styles.chips}>
+                <Pressable
+                  testID='room-jump-mentions'
+                  accessibilityRole='button'
+                  style={[styles.chip, { backgroundColor: theme.surfaceRaised, borderColor: theme.line }]}
+                  onPress={() => {
+                    const next = unreadMentions[mentionIndex % unreadMentions.length]
+                    if (next) jumpTo(next.id)
+                    setMentionIndex((index) => index + 1)
+                  }}
+                >
+                  <Icon name='at' size={16} color={theme.accent} />
+                  <Text style={[styles.chipText, { color: theme.text }]}>
+                    {unreadMentions.length === 1 ? '1 mention' : `${unreadMentions.length} mentions`}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
             <Composer
-              key={`${thread.rootId}/${thread.threadUserId ?? ''}`}
               roomId={roomId}
               workspaceId={workspace.id}
               userId={userId}
               members={members}
               canPost={canPost}
               canMentionAll={can(actor, 'message.mention_all', target)}
-              quote={null}
-              onClearQuote={() => undefined}
-              onRestoreQuote={() => undefined}
+              quote={quote}
+              onClearQuote={() => {
+                setQuote(null)
+              }}
+              onRestoreQuote={setQuote}
               editing={editing}
               onDoneEditing={() => {
                 setEditing(null)
               }}
-              thread={{ rootId: thread.rootId, userId: thread.threadUserId }}
               onAttach={
-                canSendFiles
+                canPost
                   ? () => {
-                      setAttachTo({ threadId: thread.rootId, threadUserId: thread.threadUserId })
+                      setAttachTo({ threadId: null, threadUserId: null })
                       setAttaching('menu')
                     }
                   : undefined
               }
-              onSendVoice={canSendFiles ? sendVoice(thread.rootId, thread.threadUserId) : undefined}
+              onSendVoice={canSendFiles ? sendVoice(null, null) : undefined}
               onCamera={
                 canSendFiles
                   ? () => {
-                      setAttachTo({ threadId: thread.rootId, threadUserId: thread.threadUserId })
+                      setAttachTo({ threadId: null, threadUserId: null })
                       setAttaching('camera')
                     }
                   : undefined
               }
             />
-          }
-          banner={(replies) => {
-            const todo = thread.threadUserId ? extras.tasksByMessage.get(thread.rootId) : undefined
-            return (
-              todo &&
-              thread.threadUserId && (
-                <TaskThreadBar
-                  todo={todo}
-                  personId={thread.threadUserId}
-                  extras={extras}
-                  userId={userId}
-                  canReview={todo.sender_user_id === userId || can(actor, 'todo.review_any', target)}
-                  nameOf={nameOf}
-                  replies={replies}
-                />
-              )
-            )
-          }}
-        />
-      ) : (
-        <>
-          <RoomHeader
-            name={name}
-            subtitle={subtitle}
-            isTyping={typing.length > 0}
-            onBack={onBack}
-            onOpenDetails={() => {
-              Keyboard.dismiss()
-              setDetailsShown(true)
-            }}
-          />
-          {/* Beside the list on a wide screen, the tab's own shows it */}
-          {!isWide && <MiniPlayer />}
-          {pinned && (
-            <Pressable
-              testID='room-pinned-bar'
-              accessibilityRole='button'
-              accessibilityLabel={`Pinned message ${(pinIndex % extras.pinned.length) + 1} of ${extras.pinned.length}. Go to it`}
-              style={[styles.pinned, { backgroundColor: theme.background, borderBottomColor: theme.line }]}
-              onPress={() => {
-                jumpTo(pinned.id)
-                setPinIndex((index) => index + 1)
-              }}
-            >
-              <Icon name='pin' size={16} color={theme.accent} />
-              <View style={styles.pinnedText}>
-                <Text style={[styles.pinnedTitle, { color: theme.accent }]}>
-                  Pinned
-                  {extras.pinned.length > 1
-                    ? ` ${(pinIndex % extras.pinned.length) + 1} of ${extras.pinned.length}`
-                    : ''}
-                </Text>
-                <Text style={{ color: theme.text }} numberOfLines={1}>
-                  {messagePreviewOf(
-                    {
-                      content: pinned.content,
-                      attachmentKind: null,
-                      attachmentCount: 0,
-                      attachmentName: null,
-                      attachmentDurationMs: null,
-                      pollQuestion: null,
-                      hasTask: false,
-                    },
-                    nameOf,
-                  ) || 'A message'}
-                </Text>
-              </View>
-            </Pressable>
-          )}
-          {!isLoading && (
-            <LegendList
-              ref={listRef}
-              style={styles.list}
-              data={timeline}
-              keyExtractor={(item) => item.key}
-              estimatedItemSize={64}
-              initialScrollIndex={initialIndex}
-              onScrollBeginDrag={() => {
-                if (settleScroll.current) clearTimeout(settleScroll.current)
-                hasScrolled.current = true
-              }}
-              onMomentumScrollBegin={() => {
-                hasScrolled.current = true
-              }}
-              alignItemsAtEnd
-              maintainScrollAtEnd
-              maintainVisibleContentPosition
-              recycleItems={false}
-              // Rows are cached by their item, so what else they draw from must redraw them when it changes
-              extraData={rowData}
-              onStartReached={hasOlder ? loadOlder : undefined}
-              ListHeaderComponent={
-                <View style={styles.notes}>
-                  {notes.map((note) => (
-                    <Text key={String(note)} style={[styles.note, { color: theme.textMuted }]}>
-                      {note}
-                    </Text>
-                  ))}
-                  {!hasOlder && timeline.length === 0 && (
-                    <Text style={[styles.note, { color: theme.textMuted }]}>No messages yet.</Text>
-                  )}
-                </View>
-              }
-              ListFooterComponent={
-                <View style={styles.footer}>
-                  {notSaved.map((edit) => (
-                    <View key={edit.rejectionId} testID='room-not-saved' style={styles.notSent}>
-                      <View
-                        style={[styles.notSentBubble, { borderColor: theme.danger, backgroundColor: theme.background }]}
-                      >
-                        <Text style={{ color: theme.text }}>{toEditableText(edit.text, nameOf)}</Text>
-                        <Text style={[styles.notSentReason, { color: theme.danger }]}>
-                          Your change wasn&apos;t saved. {edit.reason}
-                        </Text>
-                      </View>
-                      <View style={styles.notSentActions}>
-                        <Pressable
-                          accessibilityRole='button'
-                          hitSlop={8}
-                          onPress={() => void Clipboard.setStringAsync(toEditableText(edit.text, nameOf))}
-                        >
-                          <Text style={[styles.notSentAction, { color: theme.accent }]}>Copy</Text>
-                        </Pressable>
-                        <Pressable
-                          accessibilityRole='button'
-                          accessibilityLabel='Delete the change that was not saved'
-                          hitSlop={8}
-                          onPress={() => {
-                            dismiss(edit.rejectionId)
-                          }}
-                        >
-                          <Text style={[styles.notSentAction, { color: theme.textMuted }]}>Delete</Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                  ))}
-                  {notSent.map((message) => (
-                    <View key={message.rejectionId} testID='room-not-sent' style={styles.notSent}>
-                      <View
-                        style={[styles.notSentBubble, { borderColor: theme.danger, backgroundColor: theme.background }]}
-                      >
-                        <Text style={{ color: theme.text }}>{toEditableText(message.text, nameOf)}</Text>
-                        <Text style={[styles.notSentReason, { color: theme.danger }]}>Not sent. {message.reason}</Text>
-                      </View>
-                      <View style={styles.notSentActions}>
-                        <Pressable
-                          accessibilityRole='button'
-                          hitSlop={8}
-                          onPress={() => void Clipboard.setStringAsync(toEditableText(message.text, nameOf))}
-                        >
-                          <Text style={[styles.notSentAction, { color: theme.accent }]}>Copy</Text>
-                        </Pressable>
-                        {canPost && (
-                          <Pressable
-                            testID='room-not-sent-retry'
-                            accessibilityRole='button'
-                            hitSlop={8}
-                            onPress={() => {
-                              // Dismissed first, so a second tap finds nothing to send again
-                              dismiss(message.rejectionId)
-                              postMessage(db, {
-                                roomId,
-                                workspaceId: workspace.id,
-                                userId,
-                                content: message.text,
-                                replyToMessageId: message.replyToMessageId,
-                              }).catch((error: unknown) => {
-                                console.error('[ROOM] Could not write the message again', error)
-                              })
-                            }}
-                          >
-                            <Text style={[styles.notSentAction, { color: theme.accent }]}>Try again</Text>
-                          </Pressable>
-                        )}
-                        <Pressable
-                          accessibilityRole='button'
-                          accessibilityLabel='Delete the unsent message'
-                          hitSlop={8}
-                          onPress={() => {
-                            dismiss(message.rejectionId)
-                          }}
-                        >
-                          <Text style={[styles.notSentAction, { color: theme.textMuted }]}>Delete</Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              }
-              renderItem={({ item }) => {
-                if (item.type === 'day') {
-                  return (
-                    <View style={styles.dayRow} accessibilityRole='header'>
-                      <Text style={[styles.day, { color: theme.textMuted, backgroundColor: theme.background }]}>
-                        {item.label}
-                      </Text>
-                    </View>
-                  )
-                }
-                if (item.type === 'unread') {
-                  return (
-                    <View testID='room-new-messages' style={styles.unreadRow} accessible accessibilityRole='header'>
-                      <View style={[styles.unreadLine, { backgroundColor: theme.accent }]} />
-                      <Text style={[styles.unreadText, { color: theme.accent }]}>New messages</Text>
-                      <View style={[styles.unreadLine, { backgroundColor: theme.accent }]} />
-                    </View>
-                  )
-                }
-                if (item.type === 'event') {
-                  const joined = item.event.type === RoomEventType.memberJoined
-                  return (
-                    <Text style={[styles.event, { color: theme.textMuted }]}>
-                      {nameOf(item.event.user_id)} {joined ? 'joined' : 'left'}
-                    </Text>
-                  )
-                }
-
-                return renderMessage(item.message, item.isFirstInRun, item.isLastInRun)
-              }}
-            />
-          )}
-          {isLoading && <View style={styles.list} />}
-          {unreadMentions.length > 0 && (
-            <View style={styles.chips}>
-              <Pressable
-                testID='room-jump-mentions'
-                accessibilityRole='button'
-                style={[styles.chip, { backgroundColor: theme.surfaceRaised, borderColor: theme.line }]}
-                onPress={() => {
-                  const next = unreadMentions[mentionIndex % unreadMentions.length]
-                  if (next) jumpTo(next.id)
-                  setMentionIndex((index) => index + 1)
-                }}
-              >
-                <Icon name='at' size={16} color={theme.accent} />
-                <Text style={[styles.chipText, { color: theme.text }]}>
-                  {unreadMentions.length === 1 ? '1 mention' : `${unreadMentions.length} mentions`}
-                </Text>
-              </Pressable>
-            </View>
-          )}
-          <Composer
-            roomId={roomId}
-            workspaceId={workspace.id}
-            userId={userId}
-            members={members}
-            canPost={canPost}
-            canMentionAll={can(actor, 'message.mention_all', target)}
-            quote={quote}
-            onClearQuote={() => {
-              setQuote(null)
-            }}
-            onRestoreQuote={setQuote}
-            editing={editing}
-            onDoneEditing={() => {
-              setEditing(null)
-            }}
-            onAttach={
-              canPost
-                ? () => {
-                    setAttachTo({ threadId: null, threadUserId: null })
-                    setAttaching('menu')
-                  }
-                : undefined
-            }
-            onSendVoice={canSendFiles ? sendVoice(null, null) : undefined}
-            onCamera={
-              canSendFiles
-                ? () => {
-                    setAttachTo({ threadId: null, threadUserId: null })
-                    setAttaching('camera')
-                  }
-                : undefined
-            }
-          />
-        </>
-      )}
+          </>
+        )}
+      </View>
       {!isKeyboardShown && <View style={{ height: insets.bottom, backgroundColor: theme.background }} />}
       {focused && (
         <FocusOverlay
@@ -1223,7 +1243,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
         }}
       />
       {isDetailsShown && (
-        <View style={StyleSheet.absoluteFill}>
+        <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
           <RoomDetails
             room={room}
             members={members}
@@ -1283,6 +1303,7 @@ const RoomScreen = ({ roomId, onBack, place }: Props) => {
 export default RoomScreen
 
 const styles = StyleSheet.create({
+  content: { flex: 1 },
   screen: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center', padding: 32 },
   missingBack: { position: 'absolute', left: 12 },

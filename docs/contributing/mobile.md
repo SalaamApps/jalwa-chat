@@ -48,3 +48,15 @@ From the prototype. Keep this list current when something new bites.
 - Release builds embed their JavaScript, so a change needs a new build, not a Metro reload. A release APK for every processor is about 90 MB; one for arm64 alone is about 30 MB.
 - Hermes, the app's JavaScript engine, lacks some newer array methods: `toSorted`, `toReversed`, `toSpliced`, `with`, `findLast` and `findLastIndex`. ESLint refuses them in `apps/mobile` and `packages/`, which the app runs. Copy the array and sort the copy instead. Hermes also has no `Symbol.asyncIterator`, so read PowerSync's iterators with `next()` rather than `for await`.
 - Use one copy of React across the repository. React Native refuses to run when `react` and its own renderer differ even by a patch version, so the root `package.json` pins `react` and `react-dom` to the version the Expo SDK ships, with `overrides`. Move them with the SDK.
+- OP-SQLite's settings (`sqlcipher`, `fts5`) must be in both the root `package.json`, which the iOS build reads, and `apps/mobile/package.json`, which the Android build reads. Missing from the second, Android builds without encryption or search, and nothing fails until search is tried.
+
+From the Android pass, for Maestro flows that run on both platforms:
+
+- `hideKeyboard` presses Back on Android when the keyboard is already closed, which leaves the screen. Hide it only where it's open, or only on iOS.
+- A Compose switch row takes a tap anywhere on Android, but a SwiftUI switch flips only from the switch itself on iPhone. Use `subflows/tapSwitch.yaml`, which taps the row's words on Android and a point on iOS. Android keeps the switch's state off its words, so check `checked:` on iOS only.
+- Android's view tree still holds what's under an overlay, such as the room under room details, and Maestro finds it first, even when the app hides it from screen readers. Tap by place there, or by something only the overlay has.
+- A Compose list reports its rows out of view as visible on Android, so `scrollUntilVisible` doesn't scroll to them; swipe to them first.
+- On iPhone a message is one accessibility element, so a button inside it, such as a voice note's Play, can't be found; tap the message there, and the button on Android.
+- Android's view tree never settles while something animates without end, such as the voice player's progress bar, so Maestro can't read the screen then.
+- A new Android emulator has no photos; add them with `addMedia`.
+- Only one tool can drive the emulator's UI at a time: close a device session before running Maestro.

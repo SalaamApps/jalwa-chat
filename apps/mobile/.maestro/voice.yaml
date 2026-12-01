@@ -33,21 +33,39 @@ appId: chat.jalwa.app
     direction: UP
     centerElement: true
     timeout: 20000
-- tapOn: 'Mo Rahman: , Voice note · 0:08.*'
-- extendedWaitUntil:
-    visible:
-      id: mini-player-toggle
-    timeout: 10000
-- assertVisible: 'Voice note from Mo Rahman'
-- tapOn: 'Speed 1 times'
-- assertVisible: 'Speed 1.5 times'
-# The note in view, for the help page's picture
-- swipe:
-    start: 50%, 70%
-    end: 50%, 50%
+# Once the list is still, as on Android a tap while it scrolls only stops it
 - waitForAnimationToEnd
-- takeScreenshot: help/images/voice-note
-- tapOn:
-    id: mini-player-close
-- assertNotVisible:
-    id: mini-player-toggle
+# iPhone reads the note as one element, with no button inside to find; Android has its Play button
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 'Mo Rahman: , Voice note · 0:08.*'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: 'Play'
+# Android's view tree never settles while the player's progress bar moves, so Maestro can't read the player there;
+# it is checked by hand on Android
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: mini-player-toggle
+          timeout: 10000
+      - assertVisible: 'Voice note from Mo Rahman'
+      - tapOn: 'Speed 1 times'
+      - assertVisible: 'Speed 1.5 times'
+      # The note in view, for the help page's picture
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 50%
+      - waitForAnimationToEnd
+      - takeScreenshot: help/images/voice-note
+      - tapOn:
+          id: mini-player-close
+      - assertNotVisible:
+          id: mini-player-toggle

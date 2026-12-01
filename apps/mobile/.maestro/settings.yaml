@@ -78,14 +78,40 @@ appId: chat.jalwa.app
 - extendedWaitUntil:
     visible: 'Your messages'
     timeout: 5000
-- assertVisible:
-    text: 'Download photos and videos on Wi-Fi only'
-    checked: false
-# The switch itself: on iPhone, tapping a switch row's words doesn't flip it
-- tapOn:
-    point: '84%,56%'
-- assertVisible:
-    text: 'Download photos and videos on Wi-Fi only'
-    checked: true
+# Android keeps a Compose switch's state off its words, where Maestro can't read it, so only iPhone checks it
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: 'Download photos and videos on Wi-Fi only'
+          checked: false
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: 'Download photos and videos on Wi-Fi only'
+          timeout: 10000
+- runFlow:
+    file: subflows/tapSwitch.yaml
+    env:
+      LABEL: 'Download photos and videos on Wi-Fi only'
+      POINT: '84%,56%'
+# Android keeps a Compose switch's state off its words, where Maestro can't read it, so only iPhone checks it
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          text: 'Download photos and videos on Wi-Fi only'
+          checked: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: 'Download photos and videos on Wi-Fi only'
+          timeout: 10000
 - tapOn:
     id: settings-page-back
