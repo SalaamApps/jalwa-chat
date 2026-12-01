@@ -12,6 +12,7 @@ type CreateOrganisation = {
   ownerUserId: string
   name: string
   handle: string
+  externalId?: string | null
   workspace: {
     name: string
     timeZone: string
@@ -24,7 +25,7 @@ type CreateOrganisation = {
  */
 const createOrganisation = async (
   trx: Transaction<Database>,
-  { ownerUserId, name, handle, workspace }: CreateOrganisation,
+  { ownerUserId, name, handle, externalId = null, workspace }: CreateOrganisation,
 ) => {
   const handleInUse = await trx
     .selectFrom('app.organisation')
@@ -35,7 +36,7 @@ const createOrganisation = async (
 
   const organisation = await trx
     .insertInto('app.organisation')
-    .values({ name, handle })
+    .values({ name, handle, external_id: externalId })
     .returningAll()
     .executeTakeFirstOrThrow()
     .catch((error: unknown) => {

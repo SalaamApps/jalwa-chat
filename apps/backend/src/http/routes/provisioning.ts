@@ -18,6 +18,8 @@ const ProvisionOrganisationSchema = z.object({
   handle: HandleSchema,
   ownerEmail: z.email().max(EMAIL_MAX_LENGTH),
   timeZone: TimeZoneSchema,
+  // The billing service's subscription id, so asking again for the same one gives the same organisation
+  externalId: z.string().trim().min(1).max(200).optional(),
 })
 
 const ListSchema = z.object({
@@ -35,9 +37,9 @@ const createProvisioningRoutes = ({ apiKey }: { apiKey: string }) =>
     .post('/organisations', async (c) => {
       const input = await parseJson(c, ProvisionOrganisationSchema)
 
-      const result = await c.var.db.transaction().execute((trx) => provisionOrganisation(trx, input))
+      const { isNew, ...result } = await c.var.db.transaction().execute((trx) => provisionOrganisation(trx, input))
 
-      return c.json(result, 201)
+      return c.json(result, isNew ? 201 : 200)
     })
     .get('/organisations', async (c) => {
       const query = ListSchema.safeParse(c.req.query())

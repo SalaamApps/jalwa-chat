@@ -178,6 +178,7 @@ export const up = async (db: Kysely<unknown>) => {
         .check(sql`archive_retention_days BETWEEN 30 AND 3650`),
     )
     .addColumn('read_only_at', 'timestamptz')
+    .addColumn('external_id', 'text')
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .addColumn('updated_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .addColumn('deleted_at', 'timestamptz')
@@ -185,6 +186,12 @@ export const up = async (db: Kysely<unknown>) => {
     .execute()
 
   await db.schema.createIndex('organisation_handle_unique').on('app.organisation').column('handle').unique().execute()
+  await db.schema
+    .createIndex('organisation_external_id_unique')
+    .on('app.organisation')
+    .column('external_id')
+    .unique()
+    .execute()
 
   await db.schema
     .createTable('sync.organisation_member')

@@ -92,6 +92,44 @@ describe('the provisioning API', () => {
     })
     expect(allowed.status).toBe(201)
   })
+
+  it('should give back the organisation made for an external id, with no second email, and list the id', async () => {
+    const { request, runDueJobs, mailer } = createTestApp(testDatabase, { settings: { PROVISIONING_API_KEY: API_KEY } })
+    const headers = { Authorization: `Bearer ${API_KEY}` }
+    const provision = (handle: string) =>
+      request('POST', '/provisioning/organisations', {
+        headers,
+        body: {
+          name: 'Harbour Rowing Club',
+          handle,
+          ownerEmail: 'captain@harbour.example',
+          timeZone: 'Europe/London',
+          externalId: 'sub_01harbour',
+        },
+      })
+
+    const first = await provision('harbour')
+    // A retry may come with another handle, as the billing service moves on from a taken one
+    const again = await provision('harbour-2')
+
+    expect(first.status).toBe(201)
+    expect(again.status).toBe(200)
+    const made = (await first.json()) as {
+      organisation: { id: string }
+      workspace: { id: string }
+      ownerUserId: string
+    }
+    const given = (await again.json()) as typeof made
+    expect(given.organisation.id).toBe(made.organisation.id)
+    expect(given.workspace.id).toBe(made.workspace.id)
+    expect(given.ownerUserId).toBe(made.ownerUserId)
+    await runDueJobs()
+    expect(mailer.sent.filter((email) => email.to === 'captain@harbour.example')).toHaveLength(1)
+    const listed = (await (
+      await request('GET', `/provisioning/organisations/${made.organisation.id}`, { headers })
+    ).json()) as { organisation: { handle: string; external_id: string } }
+    expect(listed.organisation).toMatchObject({ handle: 'harbour', external_id: 'sub_01harbour' })
+  })
 })
 
 describe('closed sign-up', () => {

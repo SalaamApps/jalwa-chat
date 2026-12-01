@@ -24,6 +24,7 @@ const listOrganisationsWithUsage = async (
       'app.organisation.name',
       'app.organisation.handle',
       'app.organisation.read_only_at',
+      'app.organisation.external_id',
       'app.organisation.created_at',
       eb
         .selectFrom('sync.organisation_member')

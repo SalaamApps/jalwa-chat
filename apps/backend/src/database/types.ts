@@ -82,6 +82,8 @@ export type OrganisationTable = {
   handle: string
 
   read_only_at: Date | null
+  // Another system's id for it, such as the hosted service's billing subscription, so provisioning it twice makes one
+  external_id: string | null
   // How long the archive keeps what edited, deleted and removed messages said, and their files
   archive_retention_days: Generated<number>
 
