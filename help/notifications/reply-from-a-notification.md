@@ -21,4 +21,4 @@ Notifications from an account with its own lock don't offer **Reply** or **Mark 
 
 On Android, each room has one notification, showing its latest message.
 
-The person who sent the message sees two ticks once it reaches your phone, even if you don't open it.
+Tapping **Mark read** or **Reply** counts as reading the message, so the person who sent it sees two ticks.
