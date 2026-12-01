@@ -11,7 +11,7 @@ The app reads and writes a SQLite database on the phone. PowerSync keeps it in s
 
 `src/sync/accountDatabases.ts` opens a separate database for each account, named `jalwa-<userId>.db`:
 
-- **Encrypted with SQLCipher**, through OP-SQLite. SQLCipher is switched on by `"op-sqlite": { "sqlcipher": true }` in the root `package.json`, since npm hoists OP-SQLite to the root `node_modules`. Changing it needs a new native build.
+- **Encrypted with SQLCipher**, through OP-SQLite. SQLCipher and FTS5, which search needs, are switched on by `"op-sqlite": { "sqlcipher": true, "fts5": true }` in two places, kept the same: the root `package.json`, which the iOS build reads, as npm hoists OP-SQLite to the root `node_modules`, and `apps/mobile/package.json`, which the Android build reads, as it looks beside the Android project. Missing from the second, Android builds without either, unencrypted and with no message search, as the Android pass found. Changing them needs a new native build.
 - **A key per account**: 32 random bytes, made the first time the account signs in on the phone and kept in the keychain or keystore with `expo-secure-store`, under `jalwa.databaseKey.<userId>`.
 - **Kept between launches.** A later launch opens the same database, so the app shows its rooms straight away, even offline.
 - **Deleted only when the session ends**: when the person signs out, or when the backend answers `unauthenticated` (see [Signing in](sign-in.md)). Deleting closes the database, then removes the file, SQLite's files beside it and the key. A failed request, a timeout or being offline never deletes anything, since local writes still waiting to upload would be lost. There is no limit on how long a phone may stay offline.
