@@ -4,6 +4,7 @@ import type { Transaction } from 'kysely'
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import isUniqueViolation from '../../database/isUniqueViolation.ts'
 import type { Database } from '../../database/types.ts'
+import ExternalIdTakenError from '../../errors/ExternalIdTakenError.ts'
 import HandleTakenError from '../../errors/HandleTakenError.ts'
 import loadActor from '../../permissions/loadActor.ts'
 import createWorkspace from '../workspaces/createWorkspace.ts'
@@ -42,6 +43,7 @@ const createOrganisation = async (
     .catch((error: unknown) => {
       // Two requests for the same handle can both pass the check above
       if (isUniqueViolation(error, 'organisation_handle_unique')) throw new HandleTakenError()
+      if (isUniqueViolation(error, 'organisation_external_id_unique')) throw new ExternalIdTakenError()
       throw error
     })
 

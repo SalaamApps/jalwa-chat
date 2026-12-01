@@ -132,6 +132,31 @@ describe('the provisioning API', () => {
   })
 })
 
+describe('provisioning one external id twice at once', () => {
+  it('should make one organisation and give it to both', async () => {
+    const { request } = createTestApp(testDatabase, { settings: { PROVISIONING_API_KEY: API_KEY } })
+    const provision = (handle: string) =>
+      request('POST', '/provisioning/organisations', {
+        headers: { Authorization: `Bearer ${API_KEY}` },
+        body: {
+          name: 'Valley Choir',
+          handle,
+          ownerEmail: 'conductor@valley.example',
+          timeZone: 'Europe/London',
+          externalId: 'sub_01valley',
+        },
+      })
+
+    const responses = await Promise.all([provision('valley'), provision('valley-choir')])
+
+    expect(responses.map((response) => response.status).toSorted()).toEqual([200, 201])
+    const ids = await Promise.all(
+      responses.map(async (response) => ((await response.json()) as { organisation: { id: string } }).organisation.id),
+    )
+    expect(ids[0]).toBe(ids[1])
+  })
+})
+
 describe('closed sign-up', () => {
   it('should hide organisation creation while the provisioning API can still create one', async () => {
     const { request, signIn } = createTestApp(testDatabase, {

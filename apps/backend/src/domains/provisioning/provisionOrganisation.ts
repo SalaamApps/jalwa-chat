@@ -77,7 +77,7 @@ const findProvisioned = async (trx: Transaction<Database>, externalId: string) =
     .where('organisation_id', '=', organisation.id)
     .orderBy('created_at')
     .orderBy('id')
-    .executeTakeFirstOrThrow()
+    .executeTakeFirst()
   const owner = await trx
     .selectFrom('sync.organisation_member')
     .select('user_id')
@@ -85,6 +85,7 @@ const findProvisioned = async (trx: Transaction<Database>, externalId: string) =
     .where('role', '=', OrganisationRole.owner)
     .orderBy('created_at')
     .orderBy('id')
-    .executeTakeFirstOrThrow()
-  return { organisation, workspace, ownerUserId: owner.user_id }
+    .executeTakeFirst()
+  // Its first workspace or owner may be gone by now, which mustn't fail a retry that only needs the organisation
+  return { organisation, workspace: workspace ?? null, ownerUserId: owner?.user_id ?? null }
 }

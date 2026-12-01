@@ -26,7 +26,7 @@ The hosted service's billing service is private and lives outside this repositor
 
 ### Asking twice
 
-`externalId` is the outside system's id for the organisation, such as the billing subscription's, kept in `app.organisation.external_id`, unique. A second request with the same one answers `200` with the organisation already made, its first workspace and its first owner, rather than `201`, and emails nobody. So the billing service can retry a request whose answer it never got without making a second organisation, even with another handle. Two requests at the same moment can't both make one: the second fails on the unique index and is retried.
+`externalId` is the outside system's id for the organisation, such as the billing subscription's, kept in `app.organisation.external_id`, unique. A second request with the same one answers `200` with the organisation already made, its first workspace and its first owner, rather than `201`, and emails nobody. The workspace and owner are `null` if they're gone by then. So the billing service can retry a request whose answer it never got without making a second organisation, even with another handle. Two requests at the same moment can't both make one: the second fails on the unique index, and the route asks once more, which finds the first one's organisation.
 
 Billing is flat, per organisation. A subscribed organisation has no limit on workspaces, people, messages or files, so the counts are information rather than a meter.
 

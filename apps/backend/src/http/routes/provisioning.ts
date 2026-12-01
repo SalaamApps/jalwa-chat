@@ -5,6 +5,7 @@ import { z } from 'zod'
 import setOrganisationReadOnly from '../../domains/organisations/setOrganisationReadOnly.ts'
 import listOrganisationsWithUsage from '../../domains/provisioning/listOrganisationsWithUsage.ts'
 import provisionOrganisation from '../../domains/provisioning/provisionOrganisation.ts'
+import ExternalIdTakenError from '../../errors/ExternalIdTakenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import ValidationError from '../../errors/ValidationError.ts'
 import type { AppEnv } from '../app.ts'
@@ -37,7 +38,12 @@ const createProvisioningRoutes = ({ apiKey }: { apiKey: string }) =>
     .post('/organisations', async (c) => {
       const input = await parseJson(c, ProvisionOrganisationSchema)
 
-      const { isNew, ...result } = await c.var.db.transaction().execute((trx) => provisionOrganisation(trx, input))
+      const provision = () => c.var.db.transaction().execute((trx) => provisionOrganisation(trx, input))
+      // A request made the same organisation at the same moment; asking again gives it back
+      const { isNew, ...result } = await provision().catch((error: unknown) => {
+        if (error instanceof ExternalIdTakenError) return provision()
+        throw error
+      })
 
       return c.json(result, isNew ? 201 : 200)
     })
