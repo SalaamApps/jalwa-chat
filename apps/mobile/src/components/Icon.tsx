@@ -23,6 +23,7 @@ export const MATERIAL_SYMBOL_FONTS = { [OUTLINED.name]: OUTLINED.font, [FILLED.n
 export const NATIVE_ICONS = {
   add: { sf: 'plus', md: 'add' },
   'add-circle-outline': { sf: 'plus.circle', md: 'add_circle' },
+  'archive-outline': { sf: 'archivebox', md: 'inventory_2' },
   'camera-outline': { sf: 'camera', md: 'photo_camera' },
   'image-outline': { sf: 'photo', md: 'image' },
   'school-outline': { sf: 'building.columns', md: 'school' },
@@ -49,6 +50,7 @@ export const NATIVE_ICONS = {
   'backspace-outline': { sf: 'delete.left', md: 'backspace' },
   bookmark: { sf: 'bookmark.fill', md: 'bookmark' },
   'bookmark-outline': { sf: 'bookmark', md: 'bookmark' },
+  'business-outline': { sf: 'building.2', md: 'domain' },
   camera: { sf: 'camera', md: 'photo_camera' },
   'camera-reverse': { sf: 'arrow.triangle.2.circlepath.camera', md: 'flip_camera_ios' },
   'chatbubble-outline': { sf: 'bubble.left', md: 'chat_bubble' },

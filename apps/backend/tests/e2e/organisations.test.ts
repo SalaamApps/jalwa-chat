@@ -162,6 +162,25 @@ describe('organisations over HTTP', () => {
     })
   })
 
+  it('should give the owner the organisation and how long its archive keeps messages, and refuse anyone else', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('org-read-owner@example.com')
+    const otherToken = await signIn('org-read-other@example.com')
+    const created = (await (
+      await request('POST', '/organisations', { token: ownerToken, body: createBody('org-reads') })
+    ).json()) as { organisation: { id: string } }
+    const path = `/organisations/${created.organisation.id}`
+    await request('PATCH', path, { token: ownerToken, body: { archiveRetentionDays: 730 } })
+
+    const read = await request('GET', path, { token: ownerToken })
+    const refused = await request('GET', path, { token: otherToken })
+
+    expect(await read.json()).toEqual({
+      organisation: { name: 'Greenfield School', handle: 'org-reads', archiveRetentionDays: 730 },
+    })
+    expect(refused.status).toBe(403)
+  })
+
   it('should answer 404 for an organisation id that is not a UUID', async () => {
     const { request, signIn } = createTestApp(testDatabase)
     const token = await signIn('bad-id@example.com')

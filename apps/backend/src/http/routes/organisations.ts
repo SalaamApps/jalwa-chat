@@ -11,6 +11,7 @@ import updateOrganisation from '../../domains/organisations/updateOrganisation.t
 import setBlockedWords from '../../domains/safety/setBlockedWords.ts'
 import setArchiveRetention from '../../domains/archive/setArchiveRetention.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
+import NotFoundError from '../../errors/NotFoundError.ts'
 import createOrganisation from '../../domains/organisations/createOrganisation.ts'
 import createWorkspace from '../../domains/workspaces/createWorkspace.ts'
 import {
@@ -139,6 +140,27 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
       return c.body(null, 204)
     })
   }
+
+  organisations.get('/:organisationId', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    if (!can(c.var.actor, 'organisation.edit', { type: 'organisation', organisationId })) throw new ForbiddenError()
+
+    const organisation = await c.var.db
+      .selectFrom('app.organisation')
+      .select(['name', 'handle', 'archive_retention_days'])
+      .where('id', '=', organisationId)
+      .where('deleted_at', 'is', null)
+      .executeTakeFirst()
+    if (!organisation) throw new NotFoundError('organisation')
+
+    return c.json({
+      organisation: {
+        name: organisation.name,
+        handle: organisation.handle,
+        archiveRetentionDays: organisation.archive_retention_days,
+      },
+    })
+  })
 
   organisations.patch('/:organisationId', async (c) => {
     const organisationId = parseIdParam(c, 'organisationId', 'organisation')

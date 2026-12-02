@@ -1,0 +1,205 @@
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { Alert, StyleSheet, Text, View } from 'react-native'
+
+import AddBlockedWordsSheet from './AddBlockedWordsSheet.tsx'
+import { retentionOptionsOf } from './organisationSettings.ts'
+import { useSession } from '../auth/SessionContext.tsx'
+import ErrorText from '../components/ErrorText.tsx'
+import ScreenBar from '../components/ScreenBar.tsx'
+import SettingsView, { type SettingSection } from '../components/SettingsView.tsx'
+import useTheme from '../theme/useTheme.ts'
+import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
+
+// As GET and PATCH /organisations/:id give it
+type Organisation = { name: string; handle: string; archiveRetentionDays: number }
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong. Try again.')
+
+/**
+ * The organisation's settings for its owners: how long the archive keeps what messages said, and the words starred
+ * out of every message. Read over HTTP, as the blocked words never reach any device but an owner's, and only here.
+ */
+const OrganisationScreen = () => {
+  const theme = useTheme()
+  const router = useRouter()
+  const { request } = useSession()
+  const { workspace } = useWorkspace()
+  const [organisation, setOrganisation] = useState<Organisation | null>(null)
+  const [words, setWords] = useState<string[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [isAdding, setAdding] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
+  const path = `/organisations/${workspace.organisationId}`
+
+  useFocusEffect(
+    useCallback(() => {
+      const load = async () => {
+        try {
+          const [read, list] = await Promise.all([
+            request<{ organisation: Organisation }>(path),
+            request<{ words: string[] }>(`${path}/blocked-words`),
+          ])
+          setOrganisation(read.organisation)
+          setWords(list.words)
+        } catch (caught) {
+          setError(messageOf(caught))
+        }
+      }
+      void load()
+    }, [request, path]),
+  )
+
+  const saveRetention = async (days: number) => {
+    setError(null)
+    try {
+      const saved = await request<{ organisation: Organisation }>(path, {
+        method: 'PATCH',
+        body: { archiveRetentionDays: days },
+      })
+      setOrganisation(saved.organisation)
+    } catch (caught) {
+      setError(messageOf(caught))
+    }
+  }
+
+  // A shorter time removes what's older within the hour, for good, so it asks first
+  const handleRetention = (days: number) => {
+    if (!organisation || days >= organisation.archiveRetentionDays) {
+      void saveRetention(days)
+      return
+    }
+    const label = retentionOptionsOf(days).find((option) => option.value === String(days))?.label ?? `${days} days`
+    Alert.alert(
+      `Keep messages for ${label}?`,
+      `Anything in the archive older than ${label} is removed within the hour, for good.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Keep for less', style: 'destructive', onPress: () => void saveRetention(days) },
+      ],
+    )
+  }
+
+  // The backend takes the whole list, and gives back what it kept: each word once, lower-cased, in order
+  const saveWords = async (next: string[]) => {
+    const saved = await request<{ words: string[] }>(`${path}/blocked-words`, { method: 'PUT', body: { words: next } })
+    setWords(saved.words)
+  }
+
+  const handleAdd = async (added: string[]) => {
+    setSaving(true)
+    setAddError(null)
+    try {
+      await saveWords([...(words ?? []), ...added])
+      return true
+    } catch (caught) {
+      setAddError(messageOf(caught))
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleRemove = (word: string) => {
+    Alert.alert(`Stop blocking “${word}”?`, 'New messages with it won’t be starred out.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Stop blocking',
+        style: 'destructive',
+        onPress: () => {
+          setError(null)
+          saveWords((words ?? []).filter((each) => each !== word)).catch((caught: unknown) => {
+            setError(messageOf(caught))
+          })
+        },
+      },
+    ])
+  }
+
+  const sections: SettingSection[] =
+    organisation && words
+      ? [
+          {
+            key: 'archive',
+            title: 'Archive',
+            footer:
+              'Admins can read what messages said before they were edited or deleted, and their files, for this long. Then they’re gone for good.',
+            rows: [
+              {
+                type: 'picker',
+                key: 'retention',
+                icon: 'archive-outline',
+                label: 'Keep for',
+                value: String(organisation.archiveRetentionDays),
+                options: retentionOptionsOf(organisation.archiveRetentionDays),
+                onChange: (value) => {
+                  handleRetention(Number(value))
+                },
+              },
+            ],
+          },
+          {
+            key: 'blocked-words',
+            title: 'Blocked words',
+            footer: `Starred out of new messages and edits everywhere in ${organisation.name}, whoever sends them. Messages already sent stay as they are. Tap a word to stop blocking it.`,
+            rows: [
+              {
+                type: 'link',
+                key: 'add',
+                icon: 'add-circle-outline',
+                label: 'Block words',
+                onPress: () => {
+                  setAddError(null)
+                  setAdding(true)
+                },
+              },
+              ...words.map((word) => ({
+                type: 'link' as const,
+                key: `word-${word}`,
+                label: word,
+                onPress: () => {
+                  handleRemove(word)
+                },
+              })),
+            ],
+          },
+        ]
+      : []
+
+  return (
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+      <ScreenBar testID='organisation-back' title='Organisation' onBack={router.back} />
+      <ErrorText message={error} />
+      {organisation && (
+        <SettingsView
+          header={
+            <View style={styles.header}>
+              <Text testID='organisation-name' style={[styles.name, { color: theme.text }]}>
+                {organisation.name}
+              </Text>
+            </View>
+          }
+          sections={sections}
+        />
+      )}
+      <AddBlockedWordsSheet
+        visible={isAdding}
+        busy={saving}
+        error={addError}
+        onAdd={handleAdd}
+        onClose={() => {
+          setAdding(false)
+        }}
+      />
+    </View>
+  )
+}
+
+export default OrganisationScreen
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { alignItems: 'center', paddingVertical: 8 },
+  name: { fontSize: 20, fontWeight: '700' },
+})

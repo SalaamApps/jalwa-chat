@@ -35,7 +35,16 @@ const AccountSheet = ({ visible, onClose }: Props) => {
     workspaceId: workspace.id,
   } as const
 
-  const open = (path: '/manage/new-room' | '/manage/people' | '/manage/reports' | '/scheduled' | '/settings') => {
+  const open = (
+    path:
+      | '/manage/archive'
+      | '/manage/new-room'
+      | '/manage/organisation'
+      | '/manage/people'
+      | '/manage/reports'
+      | '/scheduled'
+      | '/settings',
+  ) => {
     onClose()
     afterSheetCloses(() => {
       router.push(path)
@@ -77,6 +86,26 @@ const AccountSheet = ({ visible, onClose }: Props) => {
           label='Manage people'
           onPress={() => {
             open('/manage/people')
+          }}
+        />
+      )}
+      {can(actor, 'archive.read', workspaceTarget) && (
+        <SheetAction
+          testID='account-archive'
+          icon='archive-outline'
+          label='Message archive'
+          onPress={() => {
+            open('/manage/archive')
+          }}
+        />
+      )}
+      {can(actor, 'organisation.edit', { type: 'organisation', organisationId: workspace.organisationId }) && (
+        <SheetAction
+          testID='account-organisation'
+          icon='business-outline'
+          label='Organisation'
+          onPress={() => {
+            open('/manage/organisation')
           }}
         />
       )}

@@ -24,4 +24,4 @@ How rude of them  →  How **** of them
 | `GET /organisations/:id/blocked-words` | Owners          | Returns `{ "words": [...] }`.                                                                   |
 | `PUT /organisations/:id/blocked-words` | Owners          | Replaces the list. Each entry is one word of up to 50 characters, and a list holds up to 1,000. |
 
-The audit log records how many words the list has after each change, never the words.
+The audit log records how many words the list has after each change, never the words. Owners edit the list in the app under Organisation; see [Admin](mobile/admin.md#organisation).

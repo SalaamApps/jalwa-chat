@@ -7,11 +7,13 @@ sidebar_position: 40
 
 Admins manage day-to-day things from the phone, and heavy setup stays on the web. On the avatar's sheet (`src/shell/AccountSheet.tsx`), each entry shows only when `can()` allows it for the open workspace:
 
-| Entry             | Action                       | Screen                              |
-| ----------------- | ---------------------------- | ----------------------------------- |
-| New room          | `room.create`                | `/manage/new-room`, `NewRoomScreen` |
-| Manage people     | `member.list`                | `/manage/people`, `PeopleScreen`    |
-| Reported messages | `organisation.manage_owners` | `/manage/reports`, `ReportsScreen`  |
+| Entry             | Action                       | Screen                                       |
+| ----------------- | ---------------------------- | -------------------------------------------- |
+| New room          | `room.create`                | `/manage/new-room`, `NewRoomScreen`          |
+| Manage people     | `member.list`                | `/manage/people`, `PeopleScreen`             |
+| Message archive   | `archive.read`               | `/manage/archive`, `ArchiveScreen`           |
+| Organisation      | `organisation.edit`          | `/manage/organisation`, `OrganisationScreen` |
+| Reported messages | `organisation.manage_owners` | `/manage/reports`, `ReportsScreen`           |
 
 Members never see them. The screens live in `src/manage/`, with routes in `src/app/(app)/manage/`. The backend checks every action again, so hiding an entry is only a convenience.
 
@@ -51,10 +53,23 @@ The support inbox is already on the room list, under Support, for admins (see [r
 
 Owners see reports about messages from the people who run a workspace (`GET /organisations/:id/reports`), newest first, with who reported whom, where, the message and the note. Reports about anyone else go to the workspace's admins in their support inbox.
 
+## Message archive
+
+`ArchiveScreen` reads `GET /workspaces/:id/archive` (see [the archive](../messages.md#the-archive)), 100 entries at a time, newest first, and the next page as the list nears its end, with `beforeId`. Chips along the top choose Every room or one room of the workspace, which reads the first page again; only the latest request counts, so a slow page for the last choice never lands in the next. Each entry shows the room and author, the text through `MessageText`, so mentions show as names, Open file for each file it had (`GET /workspaces/:id/archive/files/:fileId`, opened in the browser), and what happened (`archiveReasonOf` in `archive.ts`: Edited, Deleted, with who did it when it wasn't the author, Expired or Its room was deleted). The archive is never synced, as only the people who run a workspace may read it.
+
+## Organisation
+
+`OrganisationScreen`, for owners, is drawn through `SettingsView`. It reads `GET /organisations/:id` and `GET /organisations/:id/blocked-words` each time it comes into view.
+
+- **Keep for** is a picker of how long the archive keeps messages (`retentionOptionsOf` in `organisationSettings.ts`: 30 and 90 days, 6 months, then 1, 2, 5 and 10 years, with the current number of days among them if it's none of those). It saves with `PATCH /organisations/:id` and `archiveRetentionDays`. A shorter time asks first, as the hourly `expire_archive` job then removes what's older, for good.
+- **Blocked words** lists the words, as the backend keeps them: each once, lower-cased and sorted. **Block words** opens `AddBlockedWordsSheet`, where spaces, commas and new lines split what's typed into words (`blockedWordsOf`), as the backend takes one word each. Tapping a word asks, then stops blocking it. Each change sends the whole list with `PUT /organisations/:id/blocked-words` and shows what comes back. See [Safety](../safety.md#word-filter).
+
 ## Kept on the web
 
-CSV import and export, bulk changes to many people, building label groups and labels, the workspace's settings, the archive, and creating an organisation.
+CSV import and export, bulk changes to many people, building label groups and labels, the workspace's settings, renaming the organisation or changing its handle, and adding a workspace.
 
 ## Testing it
 
 `.maestro/admin.yaml` signs in as Adam, the seeded admin, and walks the people list's chips and search, a label change with its preview (Cancel, then Give the label), an invite sent and withdrawn, a managed account and its slip, and a new room opening. It takes the help pictures `admin-people`, `admin-person`, `admin-invite` and `admin-slip`.
+
+`.maestro/organisation.yaml` opens the archive as Adam, who has no Organisation entry, and finds Sam's message as first written and the one he deleted, then filters to 7B Science. As Olivia, the seeded owner, it sets Keep for to 2 years, blocks two words, and stops blocking one. It takes `admin-archive` and `admin-organisation`. `tests/archive.test.ts` and `tests/organisationSettings.test.ts` test the helpers.

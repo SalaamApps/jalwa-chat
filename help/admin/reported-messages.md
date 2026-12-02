@@ -3,7 +3,7 @@ title: Read reported messages
 description: See messages people reported about the people who run your school's workspaces.
 audience: [admins]
 platforms: [ios, android]
-related: [messages/do-more-with-a-message, admin/manage-people]
+related: [messages/do-more-with-a-message, admin/manage-people, admin/read-the-message-archive]
 ---
 
 # Read reported messages
