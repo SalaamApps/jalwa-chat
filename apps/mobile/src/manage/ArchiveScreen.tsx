@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ARCHIVE_PAGE_SIZE, type ArchiveEntry, archiveReasonOf } from './archive.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import { formatShortWhen } from '../components/dateTime.ts'
+import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
 import MessageText from '../room/MessageText.tsx'
@@ -62,6 +63,7 @@ const ArchiveScreen = () => {
 
   useEffect(() => {
     setEntries(null)
+    setHasOlder(false)
     void load(null)
   }, [load])
 
@@ -95,6 +97,15 @@ const ArchiveScreen = () => {
         </ScrollView>
       </View>
       <ErrorText message={error} />
+      {error && (
+        <View style={styles.retry}>
+          <Button
+            label='Try again'
+            variant='plain'
+            onPress={() => void load(entries && entries.length > 0 ? (entries.at(-1)?.id ?? null) : null)}
+          />
+        </View>
+      )}
       <LegendList
         style={styles.list}
         data={entries ?? []}
@@ -102,7 +113,8 @@ const ArchiveScreen = () => {
         estimatedItemSize={96}
         contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         onEndReached={() => {
-          if (hasOlder && !loading) void load(entries?.at(-1)?.id ?? null)
+          const lastId = entries?.at(-1)?.id
+          if (hasOlder && !loading && !error && lastId) void load(lastId)
         }}
         ListEmptyComponent={
           entries && (
@@ -125,6 +137,7 @@ const ArchiveScreen = () => {
               <Pressable
                 key={fileId}
                 accessibilityRole='button'
+                accessibilityLabel={`Open file ${index + 1} of ${nameOf(entry.author_user_id)}’s message in ${entry.room_name}`}
                 hitSlop={6}
                 onPress={() => void handleOpenFile(fileId)}
               >
@@ -153,4 +166,5 @@ const styles = StyleSheet.create({
   file: { fontSize: 15, fontWeight: '600' },
   reason: { fontSize: 13 },
   empty: { padding: 24, textAlign: 'center' },
+  retry: { paddingHorizontal: 16 },
 })

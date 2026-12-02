@@ -1,10 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native'
 
 import AddBlockedWordsSheet from './AddBlockedWordsSheet.tsx'
 import { retentionOptionsOf } from './organisationSettings.ts'
 import { useSession } from '../auth/SessionContext.tsx'
+import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
 import SettingsView, { type SettingSection } from '../components/SettingsView.tsx'
@@ -33,40 +34,60 @@ const OrganisationScreen = () => {
   const [addError, setAddError] = useState<string | null>(null)
   const path = `/organisations/${workspace.organisationId}`
 
-  useFocusEffect(
-    useCallback(() => {
-      const load = async () => {
-        try {
-          const [read, list] = await Promise.all([
-            request<{ organisation: Organisation }>(path),
-            request<{ words: string[] }>(`${path}/blocked-words`),
-          ])
-          setOrganisation(read.organisation)
-          setWords(list.words)
-        } catch (caught) {
-          setError(messageOf(caught))
-        }
-      }
-      void load()
-    }, [request, path]),
-  )
+  // One change at a time: each sends a whole value, so two at once could undo each other
+  const savingRef = useRef(false)
 
-  const saveRetention = async (days: number) => {
+  const load = useCallback(async () => {
     setError(null)
     try {
+      const [read, list] = await Promise.all([
+        request<{ organisation: Organisation }>(path),
+        request<{ words: string[] }>(`${path}/blocked-words`),
+      ])
+      setOrganisation(read.organisation)
+      setWords(list.words)
+    } catch (caught) {
+      setError(messageOf(caught))
+    }
+  }, [request, path])
+
+  useFocusEffect(
+    useCallback(() => {
+      void load()
+    }, [load]),
+  )
+
+  // Runs a change unless another is under way, and says whether it was saved
+  const save = async (change: () => Promise<void>, onError: (message: string) => void) => {
+    if (savingRef.current) return false
+    savingRef.current = true
+    setSaving(true)
+    try {
+      await change()
+      return true
+    } catch (caught) {
+      onError(messageOf(caught))
+      return false
+    } finally {
+      savingRef.current = false
+      setSaving(false)
+    }
+  }
+
+  const saveRetention = (days: number) =>
+    save(async () => {
+      setError(null)
       const saved = await request<{ organisation: Organisation }>(path, {
         method: 'PATCH',
         body: { archiveRetentionDays: days },
       })
       setOrganisation(saved.organisation)
-    } catch (caught) {
-      setError(messageOf(caught))
-    }
-  }
+    }, setError)
 
   // A shorter time removes what's older within the hour, for good, so it asks first
   const handleRetention = (days: number) => {
-    if (!organisation || days >= organisation.archiveRetentionDays) {
+    if (!organisation || savingRef.current) return
+    if (days >= organisation.archiveRetentionDays) {
       void saveRetention(days)
       return
     }
@@ -81,24 +102,20 @@ const OrganisationScreen = () => {
     )
   }
 
-  // The backend takes the whole list, and gives back what it kept: each word once, lower-cased, in order
-  const saveWords = async (next: string[]) => {
-    const saved = await request<{ words: string[] }>(`${path}/blocked-words`, { method: 'PUT', body: { words: next } })
+  // The backend takes the whole list, so the change applies to the list as it is now, which another owner may have
+  // changed since this screen read it, and shows what comes back: each word once, lower-cased, in order
+  const changeWords = async (change: (current: string[]) => string[]) => {
+    const current = await request<{ words: string[] }>(`${path}/blocked-words`)
+    const saved = await request<{ words: string[] }>(`${path}/blocked-words`, {
+      method: 'PUT',
+      body: { words: change(current.words) },
+    })
     setWords(saved.words)
   }
 
-  const handleAdd = async (added: string[]) => {
-    setSaving(true)
+  const handleAdd = (added: string[]) => {
     setAddError(null)
-    try {
-      await saveWords([...(words ?? []), ...added])
-      return true
-    } catch (caught) {
-      setAddError(messageOf(caught))
-      return false
-    } finally {
-      setSaving(false)
-    }
+    return save(() => changeWords((current) => [...current, ...added]), setAddError)
   }
 
   const handleRemove = (word: string) => {
@@ -109,9 +126,7 @@ const OrganisationScreen = () => {
         style: 'destructive',
         onPress: () => {
           setError(null)
-          saveWords((words ?? []).filter((each) => each !== word)).catch((caught: unknown) => {
-            setError(messageOf(caught))
-          })
+          void save(() => changeWords((current) => current.filter((each) => each !== word)), setError)
         },
       },
     ])
@@ -171,6 +186,11 @@ const OrganisationScreen = () => {
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScreenBar testID='organisation-back' title='Organisation' onBack={router.back} />
       <ErrorText message={error} />
+      {!organisation && error && (
+        <View style={styles.retry}>
+          <Button label='Try again' variant='plain' onPress={() => void load()} />
+        </View>
+      )}
       {organisation && (
         <SettingsView
           header={
@@ -202,4 +222,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { alignItems: 'center', paddingVertical: 8 },
   name: { fontSize: 20, fontWeight: '700' },
+  retry: { padding: 16 },
 })
