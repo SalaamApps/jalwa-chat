@@ -20,6 +20,12 @@ type CreateDatabaseOptions = {
 
 const createDatabase = (connectionString: string, { maxConnections = 10 }: CreateDatabaseOptions = {}) => {
   const pool = new pg.Pool({ connectionString, max: maxConnections, connectionTimeoutMillis: CONNECTION_WAIT_MS })
+  // Without a listener, an idle connection that drops, as when Postgres restarts, would end the process. The pool
+  // opens another when it next needs one.
+  pool.on('error', (error) => {
+    console.error('[DATABASE] An idle connection dropped', error)
+  })
+
   return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) })
 }
 
