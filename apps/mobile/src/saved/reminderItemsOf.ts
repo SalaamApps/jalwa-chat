@@ -21,18 +21,10 @@ export const dayTitleOf = (time: Date, now: Date) => {
 
 /**
  * The Reminders tab, as Apple Reminders lays them out: saved messages with a time, by day, the soonest first, and
- * done ones last, the latest first. The search matches the message's text or its room.
+ * done ones last, the latest first.
  */
-const reminderItemsOf = (
-  saved: SavedMessageRow[],
-  { now, search, textOf }: { now: Date; search: string; textOf: (saved: SavedMessageRow) => string },
-): ReminderItem[] => {
-  const query = search.trim().toLowerCase()
-  const reminders = saved.filter(
-    (row) =>
-      row.remind_at &&
-      (!query || textOf(row).toLowerCase().includes(query) || (row.room_name ?? '').toLowerCase().includes(query)),
-  )
+const reminderItemsOf = (saved: SavedMessageRow[], now: Date): ReminderItem[] => {
+  const reminders = saved.filter((row) => row.remind_at)
   const byTime = (a: SavedMessageRow, b: SavedMessageRow) => (a.remind_at ?? '').localeCompare(b.remind_at ?? '')
   const waiting = reminders.filter((row) => !row.completed_at).sort(byTime)
   const done = reminders.filter((row) => row.completed_at).sort((a, b) => byTime(b, a))

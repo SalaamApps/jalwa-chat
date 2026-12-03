@@ -52,7 +52,7 @@ describe('taskListItemsOf', () => {
     ]
     const sent: TaskRow[] = [task('mine')]
 
-    expect(titlesAndKeys(taskListItemsOf(asked, sent, { search: '', textOf: (row) => row.content ?? '' }))).toEqual([
+    expect(titlesAndKeys(taskListItemsOf(asked, sent))).toEqual([
       'header:To do',
       '  tick:me',
       '  redo:me',
@@ -65,12 +65,6 @@ describe('taskListItemsOf', () => {
       'header:You sent',
       '  sent:mine',
     ])
-  })
-
-  it('should match the search on the text or the room, and leave out empty sections', () => {
-    const asked = [task('Diagram'), task('Essay', { room_name: 'English' })]
-    const items = taskListItemsOf(asked, [], { search: 'engl', textOf: (row) => row.content ?? '' })
-    expect(titlesAndKeys(items)).toEqual(['header:To do', '  Essay:me'])
   })
 })
 
@@ -109,7 +103,7 @@ describe('reminderItemsOf', () => {
       saved('done late', at(23, 9), at(23, 9)),
     ]
 
-    expect(titlesAndKeys(reminderItemsOf(rows, { now, search: '', textOf: (row) => row.content ?? '' }))).toEqual([
+    expect(titlesAndKeys(reminderItemsOf(rows, now))).toEqual([
       'header:Overdue',
       '  yesterday',
       'header:Today',

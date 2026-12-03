@@ -21,7 +21,6 @@ const room = (roomId: string, extra: Partial<Parameters<typeof roomListItemsOf>[
 
 const OPTIONS = {
   filter: 'all' as const,
-  search: '',
   groupLabels: [
     { id: 'year-7', name: 'Year 7' },
     { id: 'year-8', name: 'Year 8' },
@@ -69,7 +68,7 @@ describe('roomListItemsOf', () => {
     expect(keysOf(items)).not.toContain('year-7:Parents')
   })
 
-  it('should give one flat list for a filter, and find hidden rooms by search', () => {
+  it('should give one flat list for a filter', () => {
     expect(keysOf(roomListItemsOf(ROOMS, { ...OPTIONS, filter: 'unread' }).items)).toEqual([
       'Science',
       'Parents',
@@ -77,7 +76,6 @@ describe('roomListItemsOf', () => {
     ])
     expect(keysOf(roomListItemsOf(ROOMS, { ...OPTIONS, filter: 'mentions' }).items)).toEqual(['Parents'])
     expect(keysOf(roomListItemsOf(ROOMS, { ...OPTIONS, filter: 'label:year-8' }).items)).toEqual(['Parents'])
-    expect(keysOf(roomListItemsOf(ROOMS, { ...OPTIONS, search: ' tr ' }).items)).toEqual(['Trip'])
   })
 
   it('should call the one section Rooms when nothing is pinned or grouped', () => {

@@ -20,6 +20,7 @@ Expo Router turns the files in `src/app/` into routes:
 | `(app)/(tabs)/_layout.tsx` | The four tabs, in the platform's own tab bar.                                                          |
 | `(app)/(tabs)/index.tsx` … | Rooms, Tasks, Reminders and Saved.                                                                     |
 | `(app)/room/[roomId].tsx`  | A room, pushed over the tabs on a phone. On a wide screen it opens beside the list instead.            |
+| `(app)/search.tsx`         | The search, pushed over the tabs or a room on a phone. On a wide screen it opens over the list.        |
 
 Screens pushed over the tabs, such as a room, go beside `(tabs)` in `(app)/`. Groups in brackets add no part to the URL, so the Rooms tab is `/` and Tasks is `/tasks`.
 
@@ -34,7 +35,7 @@ Rooms, Tasks, Reminders and Saved, in that order, from `TABS` in `src/shell/tabs
 Every tab is a `TabScreen` (`src/shell/TabScreen.tsx`): the shared `TabHeader` over the tab's list. The header is outside the list, so it stays put while the list scrolls. It holds:
 
 - **The workspace's avatar**, a rounded square, on the left. With more than one workspace it opens `WorkspaceSheet`, which lists every workspace by organisation with its unread rooms and mentions. `WorkspaceProvider` reads these once with `useWorkspaceUnread`, for the sheet, the dot and the Rooms badge. Muted rooms don't count: the query gives each unread room with its `muted_until`, and `workspaceUnreadOf` checks it against the clock, again when the next mute runs out. A dot on the avatar says another workspace has unread rooms.
-- **Search**, which filters the tab it is on and says so, as in "Search rooms". `TabScreen` passes what was typed to the tab's list.
+- **Search**, a button drawn as a search box. It opens the one search of the whole workspace, the same from every tab. See [Search](search.md).
 - **Your avatar**, which opens `AccountSheet`: who you are, the account switcher, New room, Manage people and Reported messages for those allowed (see [Admin](admin.md)), Scheduled messages, Settings and Sign out.
 
 Avatars are initials, tinted, from `Avatar.tsx`: a circle for people and rooms, a rounded square for workspaces. There are no profile photos.
@@ -51,11 +52,10 @@ Screens read it with `useWorkspace()`.
 
 ## Wide screens
 
-On a screen at least 700 points wide, which means a tablet, an open foldable or a phone on its side, `SplitView` (`src/shell/SplitView.tsx`) puts the tab's list in a sidebar on the left, up to 360 points or 40% of the width, with the tabs under it (`SidebarTabBar`). The open room fills the right: `useOpenRoom()` opens a room there on a wide screen, and pushes `room/[roomId]` on a phone. It can open a room at a message, and in its thread (`RoomPlace`), as the Tasks, Reminders and Saved tabs do: on a phone these go as the route's `messageId`, `threadRootId` and `threadUserId` params, and beside the list a room opened at a message starts afresh, so opening the same room again at another message goes there. A room in another workspace switches to that workspace first. See [The room list](room-list.md). The native tab bar is hidden, so it doesn't run under the room. Folding the phone or turning it upright brings the phone layout back, since `useIsWide` follows the window's size. Both layouts render the same view tree, so turning the screen keeps the list's scroll position and any open sheet.
+On a screen at least 700 points wide, which means a tablet, an open foldable or a phone on its side, `SplitView` (`src/shell/SplitView.tsx`) puts the tab's list in a sidebar on the left, up to 360 points or 40% of the width, with the tabs under it (`SidebarTabBar`). The open room fills the right: `useOpenRoom()` opens a room there on a wide screen, and pushes `room/[roomId]` on a phone. It can open a room at a message, and in its thread (`RoomPlace`), as the Tasks, Reminders and Saved tabs do: on a phone these go as the route's `messageId`, `threadRootId` and `threadUserId` params, and beside the list a room opened at a message starts afresh, so opening the same room again at another message goes there. A room in another workspace switches to that workspace first. See [The room list](room-list.md). The native tab bar is hidden, so it doesn't run under the room. Folding the phone or turning it upright brings the phone layout back, since `useIsWide` follows the window's size. The search opens over the list in the sidebar, with the tabs still under it, and leaves the open room as it is. Both layouts render the same view tree, so turning the screen keeps the list's scroll position and any open sheet.
 
 ## Adding a tab's screen
 
-1. Put its list in a component that takes the search text.
-2. Wrap it in `TabScreen`: `<TabScreen searchLabel='Search things'>{(search) => <MyList search={search} />}</TabScreen>`.
-3. Read the workspace with `useWorkspace()` and the person with `useSession()`, and data through `@jalwa/hooks`.
-4. Give its controls `testID`s and add its steps to a Maestro flow.
+1. Put its list in a component and wrap it in `TabScreen`: `<TabScreen><MyList /></TabScreen>`. If the search looks for what the tab lists, pass that kind as `searchFirst`.
+2. Read the workspace with `useWorkspace()` and the person with `useSession()`, and data through `@jalwa/hooks`.
+3. Give its controls `testID`s and add its steps to a Maestro flow.

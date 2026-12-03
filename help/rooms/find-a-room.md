@@ -39,7 +39,7 @@ Tap the chosen button again to go back to all rooms.
 
 ## Search
 
-Type in **Search rooms and messages** at the top to find rooms by name, including rooms you've hidden, and people and messages too. See [Search your messages](../messages/search.md).
+Tap **Search** at the top and type part of the room's name. It finds rooms you've hidden too. Press and hold a room there to pin, mute or hide it, as in your list. See [Search Jalwa](../messages/search.md).
 
 ## Message the admins
 

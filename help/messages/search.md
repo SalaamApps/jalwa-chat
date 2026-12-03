@@ -1,38 +1,60 @@
 ---
-title: Search your messages
-description: Find rooms, people and messages, narrow a search to a room, a person or photos, search a tag, and search again from your recent searches.
+title: Search Jalwa
+description: Find rooms, people, tasks, messages and files from any tab, narrow a search, and go back to a recent search.
 audience: [everyone]
 platforms: [ios, android]
-related: [rooms/find-a-room, messages/read-messages]
+related: [rooms/find-a-room, rooms/room-details, messages/read-messages]
 ---
 
-# Search your messages
+# Search Jalwa
 
-On the **Rooms** tab, tap **Search rooms and messages** at the top and type a few words. You don't need whole words: "volc" finds "volcano".
+Tap **Search** at the top of any tab and type. Results come as you type, and you don't need whole words: "volc" finds "volcano".
 
 ![Searching](../images/search.png)
 
-You'll see:
+Search looks through the workspace you're in, whichever tab you start from. It looks through what's on your phone, so it works without a connection.
 
-- **Rooms** whose names have your words.
-- **People** whose names have them. Tap someone to see everything they've sent.
-- **Messages** that have your words, newest first, with the words in bold. Tap one to go to it in its room.
+## What it finds
 
-Search looks through the messages on your phone, so it works without a connection. It searches the workspace you're in.
+- **Rooms** by name, including ones you've hidden.
+- **People** by name. Tap someone to see everything they've sent.
+- **Tasks** by what they say, with when each is due and how far along it is.
+- **Messages** by what they say, newest first, with your words in bold. Tap one to go to it in its room. Polls are found by their question.
+- **Files** by their name, or by the message they were sent with. Photos and videos show as pictures.
+
+**All** shows a few of each. Tap **See all**, or the tab for one kind, to see the rest. From the **Tasks** tab, tasks come first.
+
+A message you've saved has a bookmark. If it has a reminder, it has an alarm clock instead.
+
+## Browse photos, files and links
+
+Before you type anything, tap **Photos**, **Files**, **Voice notes**, **Links**, **Polls** or **Mentions you** to see all of them, newest first.
 
 ## Narrow a search
 
-Tap a chip above the messages:
+1. Tap the sliders at the end of the search box.
+2. Choose what you want:
+   - **From**, a person.
+   - **In**, a room.
+   - **Has**, such as photos, files or links.
+   - **Only**, messages that mention you or that you saved.
+   - **Date**, such as today, the last 7 days or a month.
+   - **Rooms labelled**, such as Year 7.
+3. Tap **Show results**.
 
-- **In a room** or **From someone**, then choose the room or person.
-- **Photos**, **Files** or **Voice notes**, for messages with one.
-- A label, such as **Year 7**, for messages in rooms with that label.
+![The filters](../images/search-filters.png)
 
-Tap a chip again to take it off.
+You can use several together, such as photos from one person in November. Each one shows above the results. Tap it there to take it off.
+
+### Type a name or a date
+
+When you type a person, a room, a date or something like "photos", Jalwa offers it as a filter. Type "volcano tara" and tap **From Tara Thompson** to see only what Tara said about volcanoes.
+
+![A name offered as a filter](../images/search-suggestion.png)
 
 ## Search a tag
 
-Tap a tag in a message, such as **#volcano**, to see every message in that room with the tag. The search shows the tag, with the room's chip on. Take the chip off to search every room.
+Tap a tag in a message, such as **#volcano**, to see every message in that room with the tag. Take the room off above the results to search every room.
 
 ![Searching a tag](../images/hashtag-search.png)
 
@@ -40,4 +62,11 @@ You can also type a tag. **#volcano** finds only messages tagged with it, while 
 
 ## Recent searches
 
-Tap the search box before typing to see your recent searches. Tap one to search it again, or **Clear** to forget them. They're forgotten when you sign out.
+Tap **Search** to see your last five searches in this workspace, with their filters. Jalwa remembers one when you open something it found.
+
+![Recent searches](../images/search-recent.png)
+
+- Tap one to search it again.
+- Tap the cross beside one to forget it, or **Clear** to forget them all.
+
+They're kept on this phone only. Nobody else can see them, they don't show on your other phones, and they're forgotten when you sign out.

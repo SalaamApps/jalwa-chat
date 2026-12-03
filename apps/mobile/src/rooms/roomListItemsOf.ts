@@ -23,7 +23,6 @@ export type RoomListItem<R extends Room> =
 
 type Options = {
   filter: RoomFilter
-  search: string
   // The labels the list is grouped by, in order; empty for no grouping
   groupLabels: { id: string; name: string }[]
   collapsed: ReadonlySet<string>
@@ -42,14 +41,11 @@ const matches = (room: Room, filter: RoomFilter) => {
 }
 
 /**
- * The room list's rows, in the order the rooms come (pinned first, then the most recent). With no filter or search,
+ * The room list's rows, in the order the rooms come (pinned first, then the most recent). With no filter,
  * in sections: pinned, one per grouping label, other rooms, support, and rooms not joined, each folded by its key. A
- * filter or a search gives one flat list instead. Search also finds hidden rooms, as a way back to one.
+ * filter gives one flat list instead.
  */
-const roomListItemsOf = <R extends Room>(
-  rooms: R[],
-  { filter, search, groupLabels, collapsed, showHidden }: Options,
-) => {
+const roomListItemsOf = <R extends Room>(rooms: R[], { filter, groupLabels, collapsed, showHidden }: Options) => {
   const shown = rooms.filter((room) => showHidden || !room.hidden)
   // What each chip would show, muted rooms included, so a chip's number matches its list
   const counts = {
@@ -58,11 +54,8 @@ const roomListItemsOf = <R extends Room>(
     hidden: rooms.filter((room) => room.hidden).length,
   }
 
-  const query = search.trim().toLowerCase()
-  if (query || filter !== 'all') {
-    const found = (query ? rooms : shown).filter(
-      (room) => room.name.toLowerCase().includes(query) && matches(room, filter),
-    )
+  if (filter !== 'all') {
+    const found = shown.filter((room) => matches(room, filter))
     return { items: found.map((room): RoomListItem<R> => ({ type: 'room', key: room.room_id, room })), counts }
   }
 

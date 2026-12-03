@@ -10,7 +10,7 @@ import useSupportInbox from '@jalwa/hooks/useSupportInbox'
 import useWriteRejections from '@jalwa/hooks/useWriteRejections'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { LegendList } from '@legendapp/list/react-native'
-import { memo, type ReactElement, useCallback, useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import RoomActionsSheet from './RoomActionsSheet.tsx'
@@ -136,15 +136,7 @@ const SwipeableRoom = memo(
 )
 SwipeableRoom.displayName = 'SwipeableRoom'
 
-type Props = {
-  search: string
-  // Above the rooms, such as recent searches
-  top?: ReactElement
-  // Below the rooms a search finds: the people and messages it finds too
-  searchFooter?: (rooms: RoomListRow[]) => ReactElement
-}
-
-const RoomListContent = ({ search, top, searchFooter }: Props) => {
+const RoomListContent = () => {
   const theme = useTheme()
   const { session, request } = useSession()
   const { workspace } = useWorkspace()
@@ -195,12 +187,11 @@ const RoomListContent = ({ search, top, searchFooter }: Props) => {
   const shownFilter = filter.startsWith('label:') && !labelsById.has(filter.slice('label:'.length)) ? 'all' : filter
   const { items: roomItems, counts } = roomListItemsOf(rooms.data, {
     filter: shownFilter,
-    search,
     groupLabels,
     collapsed,
     showHidden,
   })
-  const isSectioned = shownFilter === 'all' && !search.trim()
+  const isSectioned = shownFilter === 'all'
   const hasSupportRoom = rooms.data.some((room) => room.kind === RoomKind.support)
   const items: Item[] = [
     ...roomItems,
@@ -295,12 +286,8 @@ const RoomListContent = ({ search, top, searchFooter }: Props) => {
         extraData={rowData}
         estimatedItemSize={76}
         scrollEnabled={scrollEnabled}
-        keyboardDismissMode='on-drag'
-        // A tap on a search result or a recent search acts at once, rather than only putting the keyboard away
-        keyboardShouldPersistTaps='handled'
         ListHeaderComponent={
           <View>
-            {top}
             <RoomBanners />
             <RoomFilters
               filter={shownFilter}
@@ -311,7 +298,7 @@ const RoomListContent = ({ search, top, searchFooter }: Props) => {
             />
           </View>
         }
-        ListFooterComponent={(isSectioned ? footer : searchFooter?.(rooms.data)) || null}
+        ListFooterComponent={footer || null}
         ListEmptyComponent={empty || null}
         renderItem={({ item }) => {
           if (item.type === 'header') {
@@ -367,9 +354,9 @@ const RoomListContent = ({ search, top, searchFooter }: Props) => {
  * The open workspace's rooms, as in WhatsApp: banners, filter chips, then the rooms in sections that fold. Swipe a room
  * for read, pin, mute and hide; long-press it for everything else.
  */
-const RoomList = (props: Props) => (
+const RoomList = () => (
   <SwipeListProvider>
-    <RoomListContent {...props} />
+    <RoomListContent />
   </SwipeListProvider>
 )
 

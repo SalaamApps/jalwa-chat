@@ -106,6 +106,19 @@ An unread message in that room mentions you, everyone in the room, or is marked 
 
 Make sure you're in the right workspace: tap the square at the top left to switch. Then search for it. If it's open to everyone, it's under **Rooms you have not joined**. Otherwise, ask the room's admin to add you.
 
+## Why can't I find a message I know is there?
+
+- Make sure you're in the right workspace: tap the square at the top left to switch. Search looks in one workspace at a time.
+- Look for filters above the results, such as **In 7B Science**, and tap them to take them off.
+- Search finds the start of a word, so "volc" finds "volcano" but "cano" doesn't.
+- The message may have been deleted, or come from someone you've hidden.
+
+See [Search Jalwa](messages/search.md).
+
+## Can anyone see what I search for?
+
+No. Your recent searches are kept on this phone only. Tap the cross beside one to forget it, or **Clear** to forget them all. See [Search Jalwa](messages/search.md#recent-searches).
+
 ## What do the ticks on my messages mean?
 
 A clock means it's still sending. One tick means it's sent, two ticks that someone has read it, and two filled ticks that everyone in the room has. See [Read messages in a room](messages/read-messages.md).

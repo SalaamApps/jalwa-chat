@@ -3,7 +3,7 @@ title: Find your way around Jalwa
 description: The four tabs, the bar at the top of each, and where your account and settings are.
 audience: [everyone]
 platforms: [ios, android]
-related: [rooms/find-a-room, rooms/switch-workspaces, getting-started/sign-in]
+related: [rooms/find-a-room, rooms/switch-workspaces, messages/search, getting-started/sign-in]
 ---
 
 # Find your way around Jalwa
@@ -22,7 +22,7 @@ Along the bottom of the screen are four tabs:
 Every tab has the same bar at the top:
 
 - **On the left, your workspace.** If you're in more than one, tap it to switch. See [Switch between workspaces](../rooms/switch-workspaces.md).
-- **In the middle, Search.** It searches the tab you're on.
+- **In the middle, Search.** It finds rooms, people, tasks, messages and files, whichever tab you're on. See [Search Jalwa](../messages/search.md).
 - **On the right, your initials.** Tap them to switch or add accounts, for your scheduled messages and settings, and to sign out. See [Switch to your child's account](../accounts-and-app-lock/switch-to-your-childs-account.md).
 
 ## On a tablet, or a phone on its side

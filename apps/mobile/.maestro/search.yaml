@@ -14,14 +14,23 @@ appId: chat.jalwa.app
       id: rooms-banner-syncing
     timeout: 30000
 
-# Words find the rooms and messages that have them, the matched words in bold
+# Before typing: what there is to look through
 - tapOn:
     id: tab-header-search
+- extendedWaitUntil:
+    visible:
+      id: search-shortcut-photos
+    timeout: 10000
+- assertVisible:
+    id: search-shortcut-mentions
+
+# Words find messages and tasks from any tab, the matched words in bold, with how many of each on its tab
 - inputText: volc
 - extendedWaitUntil:
     visible: '.*volcano diagram.*'
     timeout: 10000
-- hideKeyboard
+- assertVisible: 'Tasks 1'
+- assertVisible: '.*good pictures.*'
 - takeScreenshot: help/images/search
 - tapOn: '.*volcano diagram.*'
 - extendedWaitUntil:
@@ -29,34 +38,100 @@ appId: chat.jalwa.app
       id: room-title
     timeout: 10000
 - assertVisible: '.*Hand in your volcano diagram.*'
+
+# Going back returns to what it found
+- tapOn:
+    id: room-back
+- extendedWaitUntil:
+    visible: '.*good pictures.*'
+    timeout: 5000
+
+# A name typed is offered as a filter, and the results stay on the words before it
+- tapOn:
+    id: search-input
+- inputText: ' tara'
+- extendedWaitUntil:
+    visible:
+      id: search-suggestion-From Tara Thompson
+    timeout: 5000
+- assertVisible: '.*good pictures.*'
+- takeScreenshot: help/images/search-suggestion
+- tapOn:
+    id: search-suggestion-From Tara Thompson
+- extendedWaitUntil:
+    visible:
+      id: search-on-From Tara Thompson
+    timeout: 5000
+- tapOn: '.*good pictures.*'
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
 - tapOn:
     id: room-back
 
-# The search comes back from recent searches
+# Photos alone show as a grid, from a shortcut
 - tapOn:
-    id: tab-header-search
-- eraseText
+    id: search-clear
+- tapOn:
+    id: search-shortcut-photos
+- extendedWaitUntil:
+    visible: 'Photo, Ali Khan in 7B Science.*'
+    timeout: 5000
+- tapOn:
+    id: search-on-Photos
+
+# Every filter is behind one button
+- tapOn:
+    id: search-filters
 - extendedWaitUntil:
     visible:
-      id: search-recent-volc
+      id: search-pick-room
     timeout: 5000
+- waitForAnimationToEnd
+- takeScreenshot: help/images/search-filters
 - tapOn:
-    id: search-recent-volc
+    id: search-pick-room
+- tapOn:
+    id: search-pick-7B Science
+- tapOn:
+    id: search-filter-Links
+- tapOn:
+    id: search-filters-done
 - extendedWaitUntil:
-    visible: '.*volcano diagram.*'
+    visible: '.*good pictures.*'
     timeout: 5000
+- assertVisible:
+    id: search-on-In 7B Science
+- assertVisible:
+    id: search-on-Links
+- assertNotVisible: '.*volcano diagram.*'
 
-# A filter narrows it: no photo of a volcano was sent in a room
+# A kind's tab shows all there is of it, and a file opens the message it is on
 - tapOn:
-    id: search-filter-photos
+    id: search-clear
+- inputText: safety
 - extendedWaitUntil:
-    visible: 'No messages on this phone match.'
+    visible:
+      id: search-file-lab-safety.pdf
     timeout: 5000
 - tapOn:
-    id: search-filter-photos
+    id: search-tab-files
+- extendedWaitUntil:
+    visible:
+      id: search-file-lab-safety.pdf
+    timeout: 5000
+- tapOn:
+    id: search-tab-people
+- extendedWaitUntil:
+    visible: 'Nothing for “safety” in People'
+    timeout: 5000
+- tapOn:
+    id: search-everything
 
 # A person shows their messages
-- eraseText
+- tapOn:
+    id: search-clear
 - inputText: sam
 - extendedWaitUntil:
     visible:
@@ -67,4 +142,50 @@ appId: chat.jalwa.app
 - extendedWaitUntil:
     visible: '.*Can someone explain question 2.*'
     timeout: 5000
-- assertVisible: 'From Sam Patel'
+- assertVisible:
+    id: search-on-From Sam Patel
+
+# The last few searches that led somewhere come back, with their filters, until they are forgotten
+- tapOn:
+    id: search-clear
+- extendedWaitUntil:
+    visible:
+      id: search-recent-Sam Patel
+    timeout: 5000
+- assertVisible:
+    id: search-recent-volc
+- takeScreenshot: help/images/search-recent
+- tapOn:
+    id: search-recent-volc · From Tara Thompson
+- extendedWaitUntil:
+    visible: '.*good pictures.*'
+    timeout: 5000
+- tapOn:
+    id: search-clear
+- tapOn:
+    id: search-forget-volc
+- extendedWaitUntil:
+    notVisible:
+      id: search-recent-volc
+    timeout: 5000
+- tapOn:
+    id: search-recent-clear
+- assertNotVisible:
+    id: search-recent-Sam Patel
+
+# From the Tasks tab, tasks come first
+- tapOn:
+    id: search-close
+- tapOn: 'Tasks'
+- tapOn:
+    id: tab-header-search
+- extendedWaitUntil:
+    visible:
+      id: search-tab-tasks
+    timeout: 5000
+- assertVisible:
+    id: search-tab-tasks
+    leftOf:
+      id: search-tab-rooms
+- tapOn:
+    id: search-close

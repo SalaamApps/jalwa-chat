@@ -1,30 +1,29 @@
 import useUserProfile from '@jalwa/hooks/useUserProfile'
 import { useState } from 'react'
-import { Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import AccountSheet from './AccountSheet.tsx'
+import { useOpenSearch } from './SplitView.tsx'
 import WorkspaceSheet from './WorkspaceSheet.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Icon from '../components/Icon.tsx'
+import type { SearchKind } from '../search/searchItemsOf.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
-type Props = {
-  searchLabel: string
-  search: string
-  onSearch: (search: string) => void
-  onSearchFocus?: (isFocused: boolean) => void
-}
+// The kind of result this tab's search puts first, if any
+type Props = { searchFirst?: SearchKind }
 
 /**
- * The same bar on every tab, as in Slack and Gmail: the workspace, a search of this tab, then you. It sits above the
- * list rather than in it, so it stays put while the list scrolls.
+ * The same bar on every tab, as in Slack and Gmail: the workspace, the search of everything in it, then you. It sits
+ * above the list rather than in it, so it stays put while the list scrolls.
  */
-const TabHeader = ({ searchLabel, search, onSearch, onSearchFocus }: Props) => {
+const TabHeader = ({ searchFirst }: Props) => {
   const theme = useTheme()
   const { session } = useSession()
   const { workspace, workspaces, unread } = useWorkspace()
+  const openSearch = useOpenSearch()
   const { profile } = useUserProfile(session?.userId ?? '')
   const [shown, setShown] = useState<'workspaces' | 'account' | null>(null)
   const canSwitch = workspaces.length > 1
@@ -53,22 +52,18 @@ const TabHeader = ({ searchLabel, search, onSearch, onSearchFocus }: Props) => {
           <View style={[styles.unreadElsewhere, { backgroundColor: theme.accent, borderColor: theme.background }]} />
         )}
       </Pressable>
-      <View style={[styles.search, { backgroundColor: theme.surface }]}>
+      <Pressable
+        testID='tab-header-search'
+        style={[styles.search, { backgroundColor: theme.surface }]}
+        accessibilityRole='search'
+        accessibilityLabel='Search'
+        onPress={() => {
+          openSearch({ first: searchFirst })
+        }}
+      >
         <Icon name='search' size={16} color={theme.textMuted} />
-        <TextInput
-          testID='tab-header-search'
-          accessibilityLabel={searchLabel}
-          style={[styles.searchInput, { color: theme.text }]}
-          placeholder={searchLabel}
-          placeholderTextColor={theme.textMuted}
-          returnKeyType='search'
-          clearButtonMode='while-editing'
-          value={search}
-          onChangeText={onSearch}
-          onFocus={() => onSearchFocus?.(true)}
-          onBlur={() => onSearchFocus?.(false)}
-        />
-      </View>
+        <Text style={[styles.searchText, { color: theme.textMuted }]}>Search</Text>
+      </Pressable>
       <Pressable
         testID='tab-header-account'
         accessibilityRole='button'
@@ -99,5 +94,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     height: 40,
   },
-  searchInput: { flex: 1, fontSize: 16 },
+  searchText: { fontSize: 16 },
 })

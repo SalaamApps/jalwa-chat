@@ -23,14 +23,11 @@ appId: chat.jalwa.app
 - runFlow: subflows/tapVolcanoTag.yaml
 - extendedWaitUntil:
     visible:
-      id: tab-header-search
+      id: search-on-In 7B Science
     timeout: 10000
 - takeScreenshot: help/images/hashtag-search
 # The search is for the tag in that room, so the message with the word alone isn't found
 - assertVisible: '#volcano'
-- assertVisible:
-    id: search-filter-room
-- assertVisible: 'In 7B Science'
 - assertVisible: '.*good pictures.*'
 - assertNotVisible: '.*diagram as a photo.*'
 
@@ -42,7 +39,8 @@ appId: chat.jalwa.app
     timeout: 10000
 - runFlow: subflows/tapVolcanoTag.yaml
 - extendedWaitUntil:
-    visible: 'In 7B Science'
+    visible:
+      id: search-on-In 7B Science
     timeout: 10000
 - assertVisible: '.*good pictures.*'
 

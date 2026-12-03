@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 
 import RoomScreen from '../../../room/RoomScreen.tsx'
+import { useOpenSearch } from '../../../shell/SplitView.tsx'
 
 // A room as its own screen, on a phone; on a wide screen it opens beside the list instead (SplitView)
 const RoomRoute = () => {
   const router = useRouter()
+  const openSearch = useOpenSearch()
   const { roomId, messageId, threadRootId, threadUserId } = useLocalSearchParams<{
     roomId: string
     messageId?: string
@@ -21,6 +23,7 @@ const RoomRoute = () => {
       onBack={() => {
         router.back()
       }}
+      onSearch={openSearch}
     />
   )
 }

@@ -35,9 +35,11 @@ appId: chat.jalwa.app
 - tapOn:
     id: tab-header-search
 - inputText: nothing like this
-- assertNotVisible:
-    id: room-South staff
-- eraseText
+- extendedWaitUntil:
+    visible: 'Nothing for “nothing like this”'
+    timeout: 5000
+- tapOn:
+    id: search-close
 
 # Your avatar opens the account sheet, where you sign out
 - runFlow:

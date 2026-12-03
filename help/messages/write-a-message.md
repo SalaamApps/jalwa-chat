@@ -45,7 +45,7 @@ Put **#** before a word, such as **#volcano** or **#year-7**, to tag a message. 
 
 ![Tag suggestions](../images/hashtag-suggestions.png)
 
-Tags show as links. Tap one to see every message in the room with that tag. See [Search your messages](search.md#search-a-tag).
+Tags show as links. Tap one to see every message in the room with that tag. See [Search Jalwa](search.md#search-a-tag).
 
 ## A message you didn't finish
 

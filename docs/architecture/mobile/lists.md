@@ -5,7 +5,7 @@ sidebar_position: 32
 
 # Tasks, Reminders and Saved
 
-The three tabs after Rooms are lists that cut across rooms. Each is a `SectionedSwipeList` (`src/components/SectionedSwipeList.tsx`): plain section headings over `SwipeRow`s, in Legend List, with the same swipe, tap and long-press rules as [the room list](room-list.md). Each row's body is a `ListItem`: where it's from, a time at the top right, the message, and a line on where it's at. The time is red once it has gone by, grey when nothing waits on it (`toneOf`). Rows are memoised, since locking the scroll during a swipe re-renders the list, and get what they draw from besides their item through `extraData`. The header's search filters each tab on the message's text and its room's name.
+The three tabs after Rooms are lists that cut across rooms. Each is a `SectionedSwipeList` (`src/components/SectionedSwipeList.tsx`): plain section headings over `SwipeRow`s, in Legend List, with the same swipe, tap and long-press rules as [the room list](room-list.md). Each row's body is a `ListItem`: where it's from, a time at the top right, the message, and a line on where it's at. The time is red once it has gone by, grey when nothing waits on it (`toneOf`). Rows are memoised, since locking the scroll during a swipe re-renders the list, and get what they draw from besides their item through `extraData`.
 
 Tapping a row opens its room at the message (`useOpenRoom` with a `RoomPlace`), jumping to it once the first page is in and loading older pages until it's there. A message in a thread opens its thread.
 

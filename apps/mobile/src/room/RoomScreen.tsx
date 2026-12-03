@@ -31,7 +31,7 @@ import { RoomRole } from '@jalwa/shared/roles'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import * as Clipboard from 'expo-clipboard'
-import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
+import { useFocusEffect, useIsFocused } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -70,7 +70,7 @@ import { PollSheet, TaskSheet } from '../tasks/ComposeSheets.tsx'
 import TaskCard from '../tasks/TaskCard.tsx'
 import TaskProgressSheet from '../tasks/TaskProgressSheet.tsx'
 import TaskThreadBar from '../tasks/TaskThreadBar.tsx'
-import type { RoomPlace } from '../shell/SplitView.tsx'
+import type { AskedSearch, RoomPlace } from '../shell/SplitView.tsx'
 import useIsWide from '../shell/useIsWide.ts'
 import MiniPlayer from '../voice/MiniPlayer.tsx'
 import type { Recording } from '../voice/useVoiceRecorder.ts'
@@ -89,6 +89,8 @@ type Props = {
   place?: RoomPlace
   // Shown on a phone, where the room is its own screen; beside the list there is nothing to go back to
   onBack?: () => void
+  // Opens the search for a tapped tag, beside the room or over it
+  onSearch: (asked: AskedSearch) => void
 }
 
 const PAGE_SIZE = 50
@@ -122,8 +124,7 @@ const durationOf = (hours: number) => {
 
 const newestSeqOf = (messages: MessageRow[]) => Math.max(0, ...messages.map((message) => message.seq ?? 0))
 
-const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen: number }) => {
-  const router = useRouter()
+const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { readSeqAtOpen: number }) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const db = useClientDatabase()
@@ -594,9 +595,8 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
       isHighlighted: highlightedId === message.id,
       canReact,
       nameOf,
-      // A tag searches this room's messages for it, in the Rooms tab's search beside or under the room
       onHashtag: (tag) => {
-        router.navigate({ pathname: '/', params: { search: `#${tag}`, inRoom: roomId, askedAt: String(Date.now()) } })
+        onSearch({ words: `#${tag}`, roomId })
       },
       onPressQuote: () => {
         if (repliedTo) jumpTo(repliedTo.id)
@@ -1286,7 +1286,7 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
  * A room, for reading: its header and pinned messages, then its messages and events, opening at the first one the
  * person hasn't read. Reading marks it read.
  */
-const RoomScreen = ({ roomId, onBack, place }: Props) => {
+const RoomScreen = ({ roomId, onBack, onSearch, place }: Props) => {
   const theme = useTheme()
   const { session } = useSession()
   const userId = session?.userId ?? ''
@@ -1307,7 +1307,7 @@ const RoomScreen = ({ roomId, onBack, place }: Props) => {
   if (readSeqAtOpen === null && !isLoading) setReadSeqAtOpen(readSeq)
 
   if (readSeqAtOpen === null) return <View style={[styles.screen, { backgroundColor: theme.chatBackground }]} />
-  return <Room roomId={roomId} onBack={onBack} place={place} readSeqAtOpen={readSeqAtOpen} />
+  return <Room roomId={roomId} onBack={onBack} onSearch={onSearch} place={place} readSeqAtOpen={readSeqAtOpen} />
 }
 
 export default RoomScreen

@@ -105,27 +105,19 @@ TaskListRow.displayName = 'TaskListRow'
  * what they sent, with how many have answered. Swipe a plain task to tick it; tap one to go to it in its room, or a
  * hand-in to its private thread.
  */
-const TasksList = ({ search }: { search: string }) => {
+const TasksList = () => {
   const { session } = useSession()
   const { workspace } = useWorkspace()
   const userId = session?.userId ?? ''
   const { nameOf } = usePeopleNames(workspace.id)
   const { asked, sent, isLoading } = useTasks({ userId, workspaceId: workspace.id })
-  const items = useMemo(
-    () => taskListItemsOf(asked, sent, { search, textOf: (task) => textOf(task, nameOf) }),
-    [asked, sent, search, nameOf],
-  )
+  const items = useMemo(() => taskListItemsOf(asked, sent), [asked, sent])
   // A due time turns red as it passes, without waiting for the rows to change
   const now = useClock(useMemo(() => [...asked, ...sent].map((task) => task.due_at), [asked, sent]))
   const extraData = useMemo(() => ({ nameOf, now }), [nameOf, now])
 
   if (!isLoading && items.length === 0) {
-    return (
-      <EmptyTab
-        icon='checkbox-outline'
-        text={search.trim() ? 'No tasks match.' : 'Tasks asked of you, and those you sent, will show here.'}
-      />
-    )
+    return <EmptyTab icon='checkbox-outline' text='Tasks asked of you, and those you sent, will show here.' />
   }
   return (
     <SectionedSwipeList

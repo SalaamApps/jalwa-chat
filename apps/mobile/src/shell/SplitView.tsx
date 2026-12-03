@@ -6,7 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import SidebarTabBar from './SidebarTabBar.tsx'
 import useIsWide from './useIsWide.ts'
 import Icon from '../components/Icon.tsx'
+import useBackButton from '../components/useBackButton.ts'
 import RoomScreen from '../room/RoomScreen.tsx'
+import type { SearchKind } from '../search/searchItemsOf.ts'
+import SearchScreen from '../search/SearchScreen.tsx'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
@@ -20,7 +23,14 @@ export type RoomPlace = { messageId: string; threadRootId?: string | null; threa
 // A room in another workspace switches to it first
 type OpenOptions = { place?: RoomPlace; workspaceId?: string }
 
-type OpenRoom = { selectedRoomId: string | null; openRoom: (roomId: string, options?: OpenOptions) => void }
+// What a search starts with: words, such as a tapped hashtag, a room to look in, and the kind of result to put first
+export type AskedSearch = { words?: string; roomId?: string; first?: SearchKind }
+
+type OpenRoom = {
+  selectedRoomId: string | null
+  openRoom: (roomId: string, options?: OpenOptions) => void
+  openSearch: (asked: AskedSearch) => void
+}
 
 const OpenRoomContext = createContext<OpenRoom | null>(null)
 
@@ -57,6 +67,20 @@ export const useOpenRoom = () => {
   )
 }
 
+/** Opens the search in place of the list on a wide screen, beside the open room, or as its own screen on a phone. */
+export const useOpenSearch = () => {
+  const router = useRouter()
+  const split = useContext(OpenRoomContext)
+
+  return useCallback(
+    (asked: AskedSearch) => {
+      if (split) split.openSearch(asked)
+      else router.push({ pathname: '/search', params: asked })
+    },
+    [split, router],
+  )
+}
+
 // The room open beside the list, to show its row as selected
 export const useSelectedRoomId = () => useContext(OpenRoomContext)?.selectedRoomId ?? null
 
@@ -77,8 +101,16 @@ const SplitView = ({ children }: { children: ReactNode }) => {
     place?: RoomPlace
     openedAt: number
   } | null>(null)
-  // A switch of workspace closes the room, which is no longer this list's to show
+  // The search open over the list, each its own, so a tag tapped while one is open searches afresh
+  const [searching, setSearching] = useState<{ workspaceId: string; asked: AskedSearch; openedAt: number } | null>(null)
+  const closeSearch = useCallback(() => {
+    setSearching(null)
+  }, [])
+  // A switch of workspace closes the room and the search, which are no longer this list's to show
   if (chosen && chosen.workspaceId !== workspace.id) setChosen(null)
+  if (searching && searching.workspaceId !== workspace.id) setSearching(null)
+  const isSearching = isWide && searching !== null
+  useBackButton(isSearching ? closeSearch : null)
   const selectedRoomId = chosen?.workspaceId === workspace.id ? chosen.roomId : null
   const openRoom = useMemo(
     () =>
@@ -93,6 +125,9 @@ const SplitView = ({ children }: { children: ReactNode }) => {
                   ? current
                   : { workspaceId, roomId, place: options.place, openedAt: Date.now() },
               )
+            },
+            openSearch: (asked: AskedSearch) => {
+              setSearching({ workspaceId: workspace.id, asked, openedAt: Date.now() })
             },
           }
         : null,
@@ -116,10 +151,29 @@ const SplitView = ({ children }: { children: ReactNode }) => {
               : styles.main
           }
         >
-          <View style={styles.main}>{children}</View>
+          <View style={styles.main}>
+            {/* Kept under the search, with its scroll, and hidden from screen readers while it's covered */}
+            <View
+              style={styles.main}
+              importantForAccessibility={isSearching ? 'no-hide-descendants' : 'auto'}
+              accessibilityElementsHidden={isSearching}
+            >
+              {children}
+            </View>
+            {openRoom && searching && (
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]}>
+                <SearchScreen
+                  key={searching.openedAt}
+                  asked={searching.asked}
+                  onClose={closeSearch}
+                  onOpenRoom={openRoom.openRoom}
+                />
+              </View>
+            )}
+          </View>
           {isWide && <SidebarTabBar />}
         </View>
-        {isWide &&
+        {openRoom &&
           (selectedRoomId ? (
             <View style={[styles.main, { paddingRight: insets.right }]}>
               <RoomScreen
@@ -127,6 +181,7 @@ const SplitView = ({ children }: { children: ReactNode }) => {
                 key={chosen?.place ? `${selectedRoomId}:${chosen.openedAt}` : selectedRoomId}
                 roomId={selectedRoomId}
                 place={chosen?.place}
+                onSearch={openRoom.openSearch}
               />
             </View>
           ) : (

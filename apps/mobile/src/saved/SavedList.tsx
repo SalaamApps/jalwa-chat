@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 import ReminderSheet from './ReminderSheet.tsx'
-import SavedRow, { savedTextOf } from './SavedRow.tsx'
+import SavedRow from './SavedRow.tsx'
 import useSavedRows from './useSavedRows.ts'
 import SectionedSwipeList from '../components/SectionedSwipeList.tsx'
 import { Chip } from '../rooms/RoomFilters.tsx'
@@ -15,9 +15,8 @@ type SavedFilter = 'all' | 'reminder' | `room:${string}`
  * The Saved tab: every saved message, the latest saved first, in every workspace, with chips for those with a
  * reminder and for each room. Swipe left to unsave; long-press to set or change a reminder.
  */
-const SavedList = ({ search }: { search: string }) => {
+const SavedList = () => {
   const { saved, isLoading, extraData, rowProps, changing, stopChanging } = useSavedRows()
-  const { nameOf } = rowProps
   const [filter, setFilter] = useState<SavedFilter>('all')
 
   const rooms = useMemo(() => {
@@ -29,18 +28,13 @@ const SavedList = ({ search }: { search: string }) => {
     filter.startsWith('room:') && !rooms.some(([roomId]) => `room:${roomId}` === filter) ? 'all' : filter
 
   const items = useMemo(() => {
-    const query = search.trim().toLowerCase()
     return saved
       .filter((row) => {
         if (shownFilter === 'reminder' && !row.remind_at) return false
-        if (shownFilter.startsWith('room:') && `room:${row.room_id}` !== shownFilter) return false
-        if (!query) return true
-        return (
-          savedTextOf(row, nameOf).toLowerCase().includes(query) || (row.room_name ?? '').toLowerCase().includes(query)
-        )
+        return !shownFilter.startsWith('room:') || `room:${row.room_id}` === shownFilter
       })
       .map((row) => ({ type: 'saved' as const, key: row.id, saved: row }))
-  }, [saved, shownFilter, search, nameOf])
+  }, [saved, shownFilter])
 
   const chips: { filter: SavedFilter; label: string }[] = [
     { filter: 'all', label: 'All' },

@@ -52,10 +52,12 @@ appId: chat.jalwa.app
 - tapOn:
     id: tab-header-search
 - inputText: trip
-- assertVisible:
-    id: room-Year 8 trip
-- eraseText
-- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: search-room-Year 8 trip
+    timeout: 5000
+- tapOn:
+    id: search-close
 
 # Long-press for the room's options: pin Whole school, then unpin it
 - longPressOn:
@@ -97,10 +99,10 @@ appId: chat.jalwa.app
     id: tab-header-search
 - inputText: whole
 - longPressOn:
-    id: room-Whole school
+    id: search-room-Whole school
 - tapOn: 'Show in my list'
-- eraseText
-- hideKeyboard
+- tapOn:
+    id: search-close
 - assertVisible:
     id: room-Whole school
 
