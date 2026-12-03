@@ -36,6 +36,7 @@ cd apps/mobile && npx expo run:ios     # or run:android; see docs/getting-starte
 - **Every mobile feature ships with** Vitest tests for its logic, a Maestro flow run on the iPhone simulator and the Android emulator, its developer docs in `docs/`, and its help article in `help/`.
 - **Native packages in `apps/mobile` go in with `npx expo install`**, so they match the Expo SDK.
 - **Commits** are a short imperative subject line with no body and no trailers, such as `Add rooms table`.
+- **Changes reach `main` by pull request once Jalwa is deployed**, and merge only when the checks pass, since a merge deploys. Until the first deployment, commit to `main`.
 - **British spelling** in docs, help articles and the app's words.
 
 ## Where to read next

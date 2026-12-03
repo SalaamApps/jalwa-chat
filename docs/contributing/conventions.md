@@ -21,3 +21,7 @@ Prettier formats every file: no semicolons, single quotes, trailing commas and a
 ## Commits
 
 A commit subject is a short imperative phrase with no full stop, such as `Add rooms table`. Each commit makes one step.
+
+## Pull requests
+
+Once Jalwa is deployed, every change reaches `main` through a pull request, because a merge deploys. It merges only when the checks in `.github/workflows/ci.yml` pass. A ruleset on GitHub requires them by name, so renaming a job means changing the ruleset too. Until the first deployment, commit to `main`.
