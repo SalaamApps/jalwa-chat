@@ -35,7 +35,7 @@ const ConfigSchema = z.object({
   APNS_TEAM_ID: z.string().min(1).optional(),
   APNS_BUNDLE_ID: z.string().min(1).optional(),
   APNS_SANDBOX: z.stringbool().default(false),
-  // The hosted service's address for links that open the app, such as https://jalwa.chat: invite emails link to it,
+  // The hosted service's address for links that open the app, such as https://go.jalwachat.com: invite emails link to it,
   // and it serves the association files that let it open the app (APNS_TEAM_ID and APNS_BUNDLE_ID for iPhone,
   // ANDROID_PACKAGE and ANDROID_CERT_SHA256 for Android). A server of its own leaves it unset, as the app opens only
   // the addresses it was built with.
@@ -50,7 +50,7 @@ const ConfigSchema = z.object({
   ALERT_EMAIL: z.email().optional(),
   // Set on the hosted service only. Turns on the /provisioning routes, which accept this key and nothing else.
   PROVISIONING_API_KEY: z.string().min(32).optional(),
-  // Shown in the app and on the store listing, and where a report about an organisation's only owner goes
+  // Where replies to the backend's emails go, and a report about an organisation's only owner
   SUPPORT_EMAIL: z.email().optional(),
   // open: anyone signed in can create an organisation. closed: the route does not exist.
   SIGNUP: z.enum(['open', 'closed']).default('open'),

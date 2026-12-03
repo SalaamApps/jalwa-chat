@@ -17,7 +17,11 @@ import createTypingHub from './typing/createTypingHub.ts'
 const db = createDatabase(config.DATABASE_URL)
 await migrateToLatest(db)
 
-const mailer = createSmtpMailer({ smtpUrl: config.SMTP_URL, from: config.MAIL_FROM })
+const mailer = createSmtpMailer({
+  smtpUrl: config.SMTP_URL,
+  from: config.MAIL_FROM,
+  replyTo: config.SUPPORT_EMAIL,
+})
 
 const { storage, ensureBucket } = createS3Storage({
   endpoint: config.S3_ENDPOINT,
