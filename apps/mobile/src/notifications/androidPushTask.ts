@@ -16,7 +16,7 @@ export const CHANNEL_ID = 'messages'
 const DUPLICATE_WITHIN_MS = 60 * 1000 // 1 min
 const receivedAtByPush = new Map<string, number>()
 
-// The latest message pushed in each room, as two pushes' texts can arrive in the other order
+// The latest message in each notification, as two pushes' texts can arrive in the other order
 const latestMessageIds = new Map<string, string>()
 
 // How long the text has to arrive before a push shows without it
@@ -37,18 +37,19 @@ const schedulePush = (push: PushData, text: PushText | null, trigger: Notificati
   })
 }
 
-const identifierOf = ({ roomId }: PushData) => `room-${roomId}`
+// By account too, as a parent and child on one phone can be in the same room, and each gets their own push
+const identifierOf = ({ userId, roomId }: PushData) => `room-${userId}-${roomId}`
 
 /**
  * Android's pushes are data messages, which wake the app: it counts the room on the icon, fetches the text, which says
  * the push arrived, and shows the notification itself, with a locked account's text hidden, as the extension does on
- * iPhone. One notification for each room, the latest message replacing the one before.
+ * iPhone. One notification for each account's room, the latest message replacing the one before.
  */
 export const showDataPush = async (push: PushData) => {
-  const key = `${push.kind}:${push.messageId}`
+  const key = `${push.userId}:${push.kind}:${push.messageId}`
   if (Date.now() - (receivedAtByPush.get(key) ?? 0) < DUPLICATE_WITHIN_MS) return
   receivedAtByPush.set(key, Date.now())
-  latestMessageIds.set(push.roomId, push.messageId)
+  latestMessageIds.set(identifierOf(push), push.messageId)
   addUnreadRoom(push.userId, push.roomId)
 
   // Left to Android in case the connection hangs or the app is stopped, as JavaScript's timers don't run in the
@@ -65,7 +66,7 @@ export const showDataPush = async (push: PushData) => {
   })
 
   // A later message in the room shows instead
-  if (latestMessageIds.get(push.roomId) !== push.messageId) return
+  if (latestMessageIds.get(identifierOf(push)) !== push.messageId) return
   await Notifications.cancelScheduledNotificationAsync(identifierOf(push))
   await schedulePush(push, text, { channelId: CHANNEL_ID })
 }

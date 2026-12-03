@@ -38,14 +38,14 @@ vi.mock('../src/notifications/pushState.ts', () => ({
   readPushState: () => ({ unreadRoomIds: {}, lockedUserIds: phone.lockedUserIds }),
 }))
 vi.mock('../src/notifications/pushReceipts.ts', () => ({
-  fetchPushText: ({ messageId }: { messageId: string }) =>
+  fetchPushText: ({ messageId, userId }: { messageId: string; userId: string }) =>
     new Promise((resolve) => {
-      phone.answers.set(messageId, resolve)
+      phone.answers.set(userId === 'mo' ? messageId : `${userId}:${messageId}`, resolve)
     }),
 }))
 
-const push = (messageId: string, roomId: string) => ({
-  userId: 'mo',
+const push = (messageId: string, roomId: string, userId = 'mo') => ({
+  userId,
   roomId,
   messageId,
   kind: 'message',
@@ -70,7 +70,7 @@ describe('showDataPush', () => {
     const showing = showDataPush(push('m1', 'football'))
     await showDataPush(push('m1', 'football'))
     await vi.waitFor(() => {
-      expect([...phone.scheduled]).toEqual([['room-football', 'New message']])
+      expect([...phone.scheduled]).toEqual([['room-mo-football', 'New message']])
     })
 
     await answer('m1', { title: 'Football club', body: 'Tara: Hi' })
@@ -90,6 +90,20 @@ describe('showDataPush', () => {
     await first
 
     expect(phone.shown).toEqual(['Tara: Second'])
+  })
+
+  it('should show a message to each account on the phone that is in its room', async () => {
+    const parent = showDataPush(push('m6', 'trips'))
+    const child = showDataPush(push('m6', 'trips', 'adam'))
+    await vi.waitFor(() => {
+      expect([...phone.scheduled.keys()]).toEqual(['room-mo-trips', 'room-adam-trips'])
+    })
+
+    await answer('m6', { title: 'Trips', body: 'Tara: For Mo' })
+    await answer('adam:m6', { title: 'Trips', body: 'Tara: For Adam' })
+    await Promise.all([parent, child])
+
+    expect(phone.shown.toSorted()).toEqual(['Tara: For Adam', 'Tara: For Mo'])
   })
 
   it('should show no text for a locked account, or when there is none', async () => {

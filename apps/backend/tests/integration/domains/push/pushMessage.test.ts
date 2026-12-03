@@ -2,12 +2,14 @@ import { DevicePlatform } from '@jalwa/shared/devices'
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { NotificationLevel } from '@jalwa/shared/preferences'
 import { PushKind } from '@jalwa/shared/pushes'
+import { RoomHistory } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
 import { signPushReceipt } from '../../../../src/domains/push/pushReceipt.ts'
 import { makeReadCursorId } from '../../../../src/domains/reading/setReadCursor.ts'
+import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import leaveRoom from '../../../../src/domains/rooms/leaveRoom.ts'
 import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
 import createTodo from '../../../../src/domains/todos/createTodo.ts'
@@ -264,6 +266,7 @@ describe('push receipts', () => {
     const response = await postReceipt({ userId: jane.userId, messageId: reply.id })
 
     expect(await response.json()).toMatchObject({ body: expect.stringContaining('Me too') as string })
+    expect((await postReceipt({ userId: jane.userId, messageId: reply.id }, { read: true })).status).toBe(204)
     expect(await cursorOf(jane.userId, room.id)).toEqual(before)
   })
 
@@ -288,6 +291,18 @@ describe('push receipts', () => {
       .where('id', '=', message.id)
       .execute()
     expect((await postReceipt({ userId: jane.userId, messageId: message.id })).status).toBe(204)
+  })
+
+  it('should answer no text from before someone added from when they joined', async () => {
+    const { ownerActor, room, jane, olly } = await setUpRoomWithMembers(testDatabase.db)
+    const before = await postTestMessage(testDatabase.db, jane, { roomId: room.id, content: 'Before' })
+    await run((trx) =>
+      addRoomMembers(trx, ownerActor, { roomId: room.id, userIds: [olly.userId], history: RoomHistory.fromJoining }),
+    )
+    const after = await postTestMessage(testDatabase.db, jane, { roomId: room.id, content: 'After' })
+
+    expect((await postReceipt({ userId: olly.userId, messageId: before.id })).status).toBe(204)
+    expect((await postReceipt({ userId: olly.userId, messageId: after.id })).status).toBe(200)
   })
 
   it('should refuse a receipt from someone who left the room', async () => {

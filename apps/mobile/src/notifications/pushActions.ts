@@ -26,8 +26,8 @@ export const setUpPushActions = () =>
 
 // shortcut: on iPhone a Reply or Mark read pressed while the app is closed (not just in the background) reaches no JS
 // listener, so it is lost; a notification content extension, or answering in the service extension, would fix it
-// The listener and Android's background task can both hear the same answer. By message, as Android's notifications
-// for a room share one identifier
+// The listener and Android's background task can both hear the same answer. By account and message, as an account's
+// notifications for a room share one identifier on Android
 const answered = new Set<string>()
 
 const sayNotSent = (push: PushData, body: string) =>
@@ -52,7 +52,7 @@ export const answerPushAction = async ({
 }: Notifications.NotificationResponse) => {
   const push = pushDataOfRequest(notification.request)
   if (!push || (actionIdentifier !== REPLY_ACTION && actionIdentifier !== MARK_READ_ACTION)) return
-  const key = `${push.kind}:${push.messageId}:${actionIdentifier}`
+  const key = `${push.userId}:${push.kind}:${push.messageId}:${actionIdentifier}`
   if (answered.has(key)) return
   answered.add(key)
 

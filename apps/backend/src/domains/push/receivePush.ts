@@ -1,7 +1,7 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import { PushKind } from '@jalwa/shared/pushes'
-import type { Kysely } from 'kysely'
+import { type Kysely, sql } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import assertCan from '../../permissions/assertCan.ts'
@@ -43,6 +43,10 @@ const receivePush = async (db: Kysely<Database>, actor: Actor, { messageId, kind
   // transaction is kept short, with the text read before it
   if (!message.thread_id && !message.thread_user_id) {
     await db.transaction().execute(async (trx) => {
+      // A big room's phones all answer at once, and one at a time waiting for the disk is too slow for them. A crash
+      // could lose the last moment's ticks, which reading the message or the room's next push makes good
+      if (!read) await sql`SET LOCAL synchronous_commit = off`.execute(trx)
+
       // As Mark read in the app, which also clears a room marked unread by hand
       if (read) {
         await setRoomPreference(trx, actor, {

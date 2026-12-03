@@ -59,7 +59,7 @@ Someone whose `digest` preference is `daily` gets an email each day, the first t
 ## On the phone
 
 - **iPhone**: the push asks for the notification service extension with `mutable-content`. The extension adds the push's room to its account's unread rooms, kept in a file the app shares with it, sets the number on the app icon from them, and fetches the text, which it doesn't show for a locked account. Pushes from one room are grouped by `thread-id`.
-- **Android**: the push is a data message at high priority, which wakes the app. The app counts the room the same way, fetches the text and shows the notification itself, with a locked account's text hidden, one notification for each room.
+- **Android**: the push is a data message at high priority, which wakes the app. The app counts the room the same way, fetches the text and shows the notification itself, with a locked account's text hidden, one notification for each account's room.
 
 ## The text, receipts and Mark read
 
@@ -78,7 +78,7 @@ With `read: true`, from Mark read or Reply on the notification, it moves the rea
 
 The route takes no session, as the iPhone's extension can't read the app's session tokens. It needs two things instead. The receipt limits it to one message and one person: it answers that message's text while they can still read it, and moves only their cursor, up to that message. The `installId`, which the app made and registered with its [device](#devices), must be of an install the person is still signed in on. It never goes in a push, so Apple and Google, who carry the receipts, can't use them.
 
-Every phone in a room posts at about the same time, and each cursor move waits for the room's one `project_room_receipts` job, so the text is read before that transaction rather than in it.
+Every phone in a room posts at about the same time, and each cursor move waits for the room's one `project_room_receipts` job, so the text is read before that transaction rather than in it, and the transaction doesn't wait for the disk (`synchronous_commit = off`) unless the push is marked read. Waiting, on a server whose disk took 3 ms or more to save, 742 of 2,000 receipts posted at once failed; without it, all were answered within about 1.2 seconds. A crash can lose the last moment's delivered ticks, which reading the message or the room's next push makes good.
 
 See [Notifications and the icon badge](mobile/notifications.md) for the app's side.
 
