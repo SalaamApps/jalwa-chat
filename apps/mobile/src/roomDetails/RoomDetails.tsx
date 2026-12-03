@@ -12,8 +12,8 @@ import type { Action } from '@jalwa/shared/permissions/actions'
 import { NotificationLevel } from '@jalwa/shared/preferences'
 import { RoomRole } from '@jalwa/shared/roles'
 import { RoomHistory, RoomKind, RoomPostPermission } from '@jalwa/shared/rooms'
-import { useEffect, useState } from 'react'
-import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { useCallback, useEffect, useState } from 'react'
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import RoomMedia from './RoomMedia.tsx'
@@ -28,6 +28,7 @@ import SettingsView, { type SettingRow, type SettingSection } from '../component
 import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
 import SheetAction from '../components/SheetAction.tsx'
 import TextField from '../components/TextField.tsx'
+import useBackButton from '../components/useBackButton.ts'
 import LabelChips from '../rooms/LabelChips.tsx'
 import { isMutedAt, MUTE_CHOICES, mutedText, NOTIFY_CHOICES } from '../rooms/mutes.ts'
 import useRoomActions from '../rooms/useRoomActions.ts'
@@ -128,17 +129,13 @@ const RoomDetails = ({
   const labelNameOf = (labelId: string) => labelsById.get(labelId)?.name ?? 'a'
 
   // Android's back closes an open sheet, then the media, then the details
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+  useBackButton(
+    useCallback(() => {
       if (step) setStep(null)
       else if (page === 'media') setPage('details')
       else onBack()
-      return true
-    })
-    return () => {
-      subscription.remove()
-    }
-  }, [step, page, onBack])
+    }, [step, page, onBack]),
+  )
 
   const loadSources = () => {
     if (!canManage) return

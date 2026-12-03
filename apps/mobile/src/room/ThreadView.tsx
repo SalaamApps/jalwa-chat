@@ -2,11 +2,13 @@ import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import useMarkRead from '@jalwa/hooks/useMarkRead'
 import useThreadMessages from '@jalwa/hooks/useThreadMessages'
 import { LegendList } from '@legendapp/list/react-native'
-import { type ReactNode, useEffect } from 'react'
-import { BackHandler, StyleSheet, Text, View } from 'react-native'
+import { useIsFocused } from 'expo-router'
+import type { ReactNode } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 
 import RoomHeader from './RoomHeader.tsx'
 import timelineOf from './timelineOf.ts'
+import useBackButton from '../components/useBackButton.ts'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {
@@ -36,17 +38,10 @@ const ThreadView = (props: Props) => {
   const { roomId, rootId, threadUserId, userId, onBack } = props
   const theme = useTheme()
   const { root, replies, isLoading } = useThreadMessages({ threadId: rootId, threadUserId })
-  useMarkRead({ userId, roomId, threadId: rootId, threadUserId, newestSeq: newestSeqOf(replies) })
+  const isFocused = useIsFocused()
+  useMarkRead({ userId, roomId, threadId: rootId, threadUserId, newestSeq: isFocused ? newestSeqOf(replies) : 0 })
 
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onBack()
-      return true
-    })
-    return () => {
-      subscription.remove()
-    }
-  }, [onBack])
+  useBackButton(onBack)
 
   const title = threadUserId ? `Task thread with ${props.nameOf(threadUserId)}` : 'Thread'
   // No New messages line here: the thread's count is small, and it opens at its newest reply

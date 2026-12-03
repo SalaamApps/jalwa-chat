@@ -31,7 +31,7 @@ import { RoomRole } from '@jalwa/shared/roles'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import * as Clipboard from 'expo-clipboard'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -205,7 +205,9 @@ const Room = ({ roomId, onBack, place, readSeqAtOpen }: Props & { readSeqAtOpen:
   const { nameOf } = usePeopleNames(workspace.id)
   const { peopleLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const { receipts } = useReadReceipts(roomId)
-  useMarkRead({ userId, roomId, threadId: null, newestSeq: newestSeqOf(messages) })
+  // What comes while a search or another room is over this one isn't read yet
+  const isFocused = useIsFocused()
+  useMarkRead({ userId, roomId, threadId: null, newestSeq: isFocused ? newestSeqOf(messages) : 0 })
 
   // Files shared from another app open on the send screen, with the text shared with them as the caption, in a room
   // opening or one already open; the composer takes text shared alone
@@ -1291,12 +1293,14 @@ const RoomScreen = ({ roomId, onBack, place }: Props) => {
   useAskForNotificationsOnce()
 
   // Its pushes don't show while it's on screen
-  useEffect(() => {
-    setRoomOnScreen({ userId, roomId })
-    return () => {
-      setRoomOnScreen(null)
-    }
-  }, [userId, roomId])
+  useFocusEffect(
+    useCallback(() => {
+      setRoomOnScreen({ userId, roomId })
+      return () => {
+        setRoomOnScreen(null)
+      }
+    }, [userId, roomId]),
+  )
   const { readSeq, isLoading } = useReadCursor({ userId, roomId, threadId: null })
   // Where the person had read to when the room opened, kept while reading moves the cursor on
   const [readSeqAtOpen, setReadSeqAtOpen] = useState<number | null>(null)

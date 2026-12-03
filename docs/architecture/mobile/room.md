@@ -30,7 +30,7 @@ An admin whose devices don't hold every room asks the server for this one when t
 - Each message marked as the first or last of a run: the same author, a minute or less apart, with nothing between. The first shows the author's name and up to two people labels; the last shows their avatar.
 - Messages still on their way have no seq and come last.
 
-Opening a room marks it read up to its newest message, as WhatsApp does, so the room list's count goes and the senders' ticks move on. The New messages line still shows where the person had got to.
+Opening a room marks it read up to its newest message, as WhatsApp does, so the room list's count goes and the senders' ticks move on. It only does so, and only holds back the room's pushes and takes Android's back button (`useBackButton`), while its screen is the one showing. A room under another screen stays mounted, and what arrives there isn't read yet. The New messages line still shows where the person had got to.
 
 The list is Legend List with `alignItemsAtEnd` and `maintainScrollAtEnd`, so new messages keep the newest in view, and `maintainVisibleContentPosition`, so older pages load above without moving what is on screen. Legend List caches each row by its item, so the screen passes what else rows draw from (reactions, receipts, names, the highlight) as `extraData`, or a reaction would not show until a message arrived.
 
