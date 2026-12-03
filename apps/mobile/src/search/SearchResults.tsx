@@ -1,13 +1,13 @@
 import { toEditableText } from '@jalwa/client/mentionText'
-import { ftsQueryOf, MATCH_END, MATCH_START, type MessageSearchRow } from '@jalwa/client/messageSearch'
+import { ftsQueryOf, MATCH_END, MATCH_START, type MessageSearchRow, type SearchHas } from '@jalwa/client/messageSearch'
 import type { RoomListRow } from '@jalwa/client/queries/selectRoomList'
 import useMessageSearch from '@jalwa/hooks/useMessageSearch'
 import { stripFormatting } from '@jalwa/shared/formatting'
-import { AttachmentKind } from '@jalwa/shared/messages'
 import useHiddenPeople from '@jalwa/hooks/useHiddenPeople'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Sheet from '../components/Sheet.tsx'
 import SheetAction from '../components/SheetAction.tsx'
@@ -19,11 +19,11 @@ import useTheme from '../theme/useTheme.ts'
 export type SearchFilters = {
   roomId: string | null
   authorUserId: string | null
-  kind: AttachmentKind | null
+  has: SearchHas | null
   roomLabelId: string | null
 }
 
-export const NO_FILTERS: SearchFilters = { roomId: null, authorUserId: null, kind: null, roomLabelId: null }
+export const NO_FILTERS: SearchFilters = { roomId: null, authorUserId: null, has: null, roomLabelId: null }
 
 export const hasFilters = (filters: SearchFilters) => Object.values(filters).some((value) => value !== null)
 
@@ -43,11 +43,12 @@ type Props = {
   onSearch: (search: string) => void
 }
 
-const KINDS = [
-  { kind: AttachmentKind.image, label: 'Photos' },
-  { kind: AttachmentKind.file, label: 'Files' },
-  { kind: AttachmentKind.audio, label: 'Voice notes' },
+const KINDS: { has: SearchHas; label: string }[] = [
+  { has: 'photos', label: 'Photos' },
+  { has: 'files', label: 'Files' },
+  { has: 'voice', label: 'Voice notes' },
 ]
+const RESULTS_SHOWN = 50
 const PEOPLE_SHOWN = 5
 // Messages wait for a pause in typing, and two letters, as one matches nearly every message
 const TYPING_PAUSE_MS = 200
@@ -94,6 +95,7 @@ const Snippet = ({
 const SearchResults = (props: Props) => {
   const { search, filters, onFilters, nameOf } = props
   const theme = useTheme()
+  const { session } = useSession()
   const openRoom = useOpenRoom()
   const [picking, setPicking] = useState<'room' | 'person' | null>(null)
   const { hiddenUserIds } = useHiddenPeople()
@@ -107,7 +109,17 @@ const SearchResults = (props: Props) => {
     }
   }, [search])
   const query = typed.trim().length >= SHORTEST_WORDS ? ftsQueryOf(typed) : ''
-  const { results, isLoading, error } = useMessageSearch({ workspaceId: props.workspaceId, query, ...filters })
+  const messageSearch =
+    query || hasFilters(filters)
+      ? { workspaceId: props.workspaceId, userId: session?.userId ?? '', query, limit: RESULTS_SHOWN, ...filters }
+      : null
+  const messages = useMessageSearch(messageSearch)
+  const tasks = useMessageSearch(messageSearch, { areTasks: true })
+  const isLoading = messages.isLoading || tasks.isLoading
+  const error = messages.error ?? tasks.error
+  const results = [...messages.results, ...tasks.results].sort((a, b) =>
+    (b.created_at ?? '').localeCompare(a.created_at ?? ''),
+  )
   const words = search.trim().toLowerCase()
   // Someone the person hid stays hidden here too
   const people = [...props.namesById].filter(([personId]) => !hiddenUserIds.has(personId))
@@ -153,12 +165,12 @@ const SearchResults = (props: Props) => {
         />
         {KINDS.map((each) => (
           <Chip
-            key={each.kind}
-            testID={`search-filter-${each.kind}`}
+            key={each.has}
+            testID={`search-filter-${each.has}`}
             label={each.label}
-            isSelected={filters.kind === each.kind}
+            isSelected={filters.has === each.has}
             onPress={() => {
-              set({ kind: filters.kind === each.kind ? null : each.kind })
+              set({ has: filters.has === each.has ? null : each.has })
             }}
           />
         ))}

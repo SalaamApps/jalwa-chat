@@ -48,12 +48,12 @@ appId: chat.jalwa.app
 
 # A filter narrows it: no photo of a volcano was sent in a room
 - tapOn:
-    id: search-filter-image
+    id: search-filter-photos
 - extendedWaitUntil:
     visible: 'No messages on this phone match.'
     timeout: 5000
 - tapOn:
-    id: search-filter-image
+    id: search-filter-photos
 
 # A person shows their messages
 - eraseText

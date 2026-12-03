@@ -2,10 +2,12 @@ import { AttachmentKind } from '@jalwa/shared/messages'
 import { sql } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
+import selectFileSearch from '../src/fileSearch.ts'
 import {
   ftsQueryOf,
   MATCH_END,
   MATCH_START,
+  type MessageSearch,
   messageSearchRebuildOf,
   messageSearchSetupOf,
   selectMessageSearch,
@@ -13,6 +15,7 @@ import {
 import createTestDatabase from './createTestDatabase.ts'
 
 const WORKSPACE = 'north'
+const MO = 'ab12cd34-0000-4000-8000-000000000000'
 // The test database keeps each table's rows in store_<table>, a column each, where PowerSync keeps JSON
 const STORE = {
   table: 'store_message',
@@ -37,9 +40,27 @@ const setUp = async () => {
   return database
 }
 
-const search = async (db: Awaited<ReturnType<typeof setUp>>['db'], text: string, filters = {}) =>
-  (await selectMessageSearch({ workspaceId: WORKSPACE, query: ftsQueryOf(text), ...filters }, STORE.table).execute(db))
-    .rows
+type Filters = Partial<MessageSearch> & { areTasks?: boolean }
+
+const searchOf = (text: string, filters: Partial<MessageSearch>): MessageSearch => ({
+  workspaceId: WORKSPACE,
+  userId: MO,
+  query: ftsQueryOf(text),
+  limit: 50,
+  ...filters,
+})
+
+const search = async (
+  db: Awaited<ReturnType<typeof setUp>>['db'],
+  text: string,
+  { areTasks = false, ...filters }: Filters = {},
+) => (await selectMessageSearch(searchOf(text, filters), { areTasks, table: STORE.table }).execute(db)).rows
+
+const searchFiles = async (
+  db: Awaited<ReturnType<typeof setUp>>['db'],
+  text: string,
+  filters: Partial<MessageSearch> = {},
+) => (await selectFileSearch(searchOf(text, filters), { table: STORE.table }).execute(db)).rows
 
 describe('ftsQueryOf', () => {
   it('should make each word a prefix phrase, every one needed, and drop what would break the query', () => {
@@ -81,7 +102,7 @@ describe('selectMessageSearch', () => {
     expect(await search(db, 'boots')).toEqual([])
   })
 
-  it('should narrow to a room, a person, a kind of file and a room label', async () => {
+  it('should narrow to a room, a person, what it has, its dates and a room label', async () => {
     const { db, insert } = await setUp()
     const photo = insert('message', {
       room_id: 'football',
@@ -91,11 +112,77 @@ describe('selectMessageSearch', () => {
     })
     insert('attachment', { message_id: photo, kind: AttachmentKind.image })
 
-    const ids = async (filters: object) => (await search(db, 'volcano', filters)).map((row) => row.id)
+    const link = insert('message', {
+      room_id: 'football',
+      author_user_id: 'mo',
+      content: 'Volcano pictures: https://example.com/volcanoes',
+      created_at: '2026-11-22T09:00:00.000Z',
+    })
+
+    const ids = async (filters: Filters) => (await search(db, 'volcano', filters)).map((row) => row.id)
     expect(await ids({ roomId: 'science' })).toEqual(['early'])
-    expect(await ids({ authorUserId: 'mo' })).toEqual([photo])
-    expect(await ids({ kind: AttachmentKind.image })).toEqual([photo])
+    expect(await ids({ authorUserId: 'mo' })).toEqual([link, photo])
+    expect(await ids({ has: 'photos' })).toEqual([photo])
+    expect(await ids({ has: 'voice' })).toEqual([])
+    expect(await ids({ has: 'links' })).toEqual([link])
     expect(await ids({ roomLabelId: 'year7' })).toEqual(['early'])
+    expect(await ids({ since: '2026-11-21T09:00:00.000Z', until: '2026-11-22T09:00:00.000Z' })).toEqual([photo])
+    expect(await ids({ limit: 1 })).toEqual([link])
+  })
+
+  it('should narrow to messages that mention the person, or that they saved', async () => {
+    const { db, insert } = await setUp()
+    const post = (id: string, content: string, author = 'tara') =>
+      insert('message', {
+        id,
+        room_id: 'science',
+        author_user_id: author,
+        content,
+        created_at: '2026-11-21T09:00:00.000Z',
+      })
+    post('me', `Goggles please, <@${MO}>`)
+    post('everyone', '<!all> goggles on Friday')
+    post('important', '<!important> goggles are needed')
+    post('mine', '<!all> I have spare goggles', MO)
+    post('other', '<@ab12cd34-0000-4000-8000-000000000001> has goggles')
+    insert('saved_message', { message_id: 'other' })
+
+    const ids = async (text: string, filters: Filters) => (await search(db, text, filters)).map((row) => row.id).sort()
+    expect(await ids('goggles', { only: 'mentions' })).toEqual(['everyone', 'important', 'me'])
+    expect(await ids('', { only: 'mentions' })).toEqual(['everyone', 'important', 'me'])
+    expect(await ids('goggles', { only: 'saved' })).toEqual(['other'])
+  })
+
+  it('should find a poll by its question, and give what a message with no text holds', async () => {
+    const { db, insert } = await setUp()
+    const poll = insert('message', {
+      room_id: 'science',
+      author_user_id: 'tara',
+      content: '',
+      created_at: '2026-11-21T09:00:00.000Z',
+    })
+    insert('poll', { message_id: poll, question: 'Which day suits the Volcano visit?' })
+
+    expect((await search(db, 'visit volc')).map((row) => [row.id, row.poll_question])).toEqual([
+      [poll, 'Which day suits the Volcano visit?'],
+    ])
+    expect((await search(db, 'volcano', { has: 'polls' })).map((row) => row.id)).toEqual([poll])
+    expect((await search(db, 'volcano trip', { has: 'polls' })).map((row) => row.id)).toEqual([])
+  })
+
+  it('should keep tasks apart from other messages', async () => {
+    const { db, insert } = await setUp()
+    insert('message', {
+      id: 'homework',
+      room_id: 'science',
+      author_user_id: 'tara',
+      content: 'Hand in your volcano diagram',
+      created_at: '2026-11-21T09:00:00.000Z',
+    })
+    insert('todo', { message_id: 'homework' })
+
+    expect((await search(db, 'volcano')).map((row) => row.id)).toEqual(['early'])
+    expect((await search(db, 'volcano', { areTasks: true })).map((row) => row.id)).toEqual(['homework'])
   })
 
   it('should give the messages a filter finds with no words, such as everything one person sent', async () => {
@@ -164,5 +251,39 @@ describe('selectMessageSearch', () => {
     expect(await search(db, 'volcano')).toEqual([])
     for (const statement of messageSearchRebuildOf(STORE)) await sql.raw(statement).execute(db)
     expect((await search(db, 'volcano')).map((row) => row.id)).toEqual(['early'])
+  })
+})
+
+describe('selectFileSearch', () => {
+  it('should find files by their name, then by their message, and all of them with no words', async () => {
+    const { db, insert } = await setUp()
+    const post = (id: string, content: string, day: number) =>
+      insert('message', {
+        id,
+        room_id: 'football',
+        author_user_id: 'mo',
+        content,
+        created_at: `2026-11-${day}T09:00:00.000Z`,
+      })
+    post('named', 'The sheet', 20)
+    post('about', 'My volcano', 21)
+    post('spoken', '', 22)
+    insert('attachment', { id: 'sheet', message_id: 'named', kind: AttachmentKind.file, name: 'Volcano-sheet.pdf' })
+    insert('attachment', { id: 'photo', message_id: 'about', kind: AttachmentKind.image, name: 'IMG_1.jpg' })
+    insert('attachment', { id: 'note', message_id: 'spoken', kind: AttachmentKind.audio, name: 'volcano-note.m4a' })
+
+    const ids = async (text: string, filters: Partial<MessageSearch> = {}) =>
+      (await searchFiles(db, text, filters)).map((row) => [row.id, row.is_name_match])
+    expect(await ids('volcano')).toEqual([
+      ['sheet', 1],
+      ['photo', 0],
+    ])
+    expect(await ids('#volcano')).toEqual([])
+    expect(await ids('volcano', { has: 'photos' })).toEqual([['photo', 0]])
+    expect(await ids('', { authorUserId: 'mo' })).toEqual([
+      ['note', 0],
+      ['photo', 0],
+      ['sheet', 0],
+    ])
   })
 })
