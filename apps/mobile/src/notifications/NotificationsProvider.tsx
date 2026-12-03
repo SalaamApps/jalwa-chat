@@ -84,11 +84,13 @@ const NotificationsProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (!ready || response?.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return
-    const id = response.notification.request.identifier
-    if (handled.current === id) return
-    handled.current = id
+    // By date too, as a room's later notification has the same identifier on Android
+    const { date, request } = response.notification
+    const key = `${request.identifier}:${date}`
+    if (handled.current === key) return
+    handled.current = key
 
-    const push = pushDataOfRequest(response.notification.request)
+    const push = pushDataOfRequest(request)
     // A push for an account no longer on the phone opens nothing
     if (!push || !accounts.some((account) => account.userId === push.userId)) return
     openFromPush(push)
