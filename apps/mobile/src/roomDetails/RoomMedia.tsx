@@ -1,14 +1,13 @@
 import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import { AttachmentKind } from '@jalwa/shared/messages'
-import { Image } from 'expo-image'
 import { useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import MediaViewer from '../attachments/MediaViewer.tsx'
 import { isMedia, openFile } from '../attachments/MessageAttachments.tsx'
-import { formatDuration, formatSize } from '../attachments/pickedFiles.ts'
-import useFileSource from '../attachments/useFileSource.ts'
+import PhotoTile from '../attachments/PhotoTile.tsx'
+import { formatSize } from '../attachments/pickedFiles.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import Icon from '../components/Icon.tsx'
 import { Chip } from '../rooms/RoomFilters.tsx'
@@ -27,31 +26,6 @@ type Props = {
 
 const COLUMNS = 3
 const GAP = 2
-
-const Tile = ({ attachment, size, onPress }: { attachment: AttachmentRow; size: number; onPress: () => void }) => {
-  const source = useFileSource(attachment.kind === AttachmentKind.image ? attachment.stored_file_id : null)
-  const isVideo = attachment.kind === AttachmentKind.video
-  return (
-    <Pressable
-      accessibilityRole='imagebutton'
-      accessibilityLabel={isVideo ? 'Video' : 'Photo'}
-      style={{ width: size, height: size }}
-      onPress={onPress}
-    >
-      <Image
-        style={StyleSheet.absoluteFill}
-        source={source}
-        placeholder={attachment.thumbhash ? { thumbhash: attachment.thumbhash } : null}
-        placeholderContentFit='cover'
-        contentFit='cover'
-        recyclingKey={attachment.id}
-      />
-      {isVideo && attachment.duration_ms !== null && (
-        <Text style={styles.duration}>{formatDuration(attachment.duration_ms)}</Text>
-      )}
-    </Pressable>
-  )
-}
 
 /**
  * A room's photos and videos as a grid, its files and its voice notes, the newest first, as WhatsApp's media pages
@@ -121,9 +95,9 @@ const RoomMedia = ({ attachments, authorNameOf, onBack }: Props) => {
         renderItem={({ item, index }) => {
           if (tab === 'media') {
             return (
-              <Tile
+              <PhotoTile
                 attachment={item}
-                size={tile}
+                style={{ width: tile, height: tile }}
                 onPress={() => {
                   setOpened(index)
                 }}
@@ -193,6 +167,5 @@ const styles = StyleSheet.create({
   rows: { paddingHorizontal: 16, gap: 14 },
   file: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   fileText: { flex: 1, minWidth: 0 },
-  duration: { position: 'absolute', left: 6, bottom: 4, color: '#ffffff', fontSize: 12, fontWeight: '600' },
   empty: { textAlign: 'center', padding: 32, fontSize: 15 },
 })
