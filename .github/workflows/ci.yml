@@ -7,7 +7,7 @@ on:
 
 jobs:
   check:
-    name: Lint, format and types
+    name: Lint, format, types and image
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +19,8 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      # A broken image would only show once the change is merged and deploying
+      - run: docker build -f apps/backend/Dockerfile .
 
   test:
     name: Tests (${{ matrix.project }})
