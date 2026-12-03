@@ -1,3 +1,4 @@
+import { PushKind } from '@jalwa/shared/pushes'
 import type { Transaction } from 'kysely'
 import { z } from 'zod'
 
@@ -9,7 +10,6 @@ import defineJobKind from '../JobKind.ts'
 
 // How long before a task is due the people who have not answered are reminded
 const REMIND_BEFORE_DUE_MS = 24 * 60 * 60 * 1000 // 1 day
-const BODY_MAX_LENGTH = 180
 
 /**
  * Reminds the people a task asks, who have not answered yet, a day before it is due. Their quiet hours hold it back.
@@ -26,7 +26,6 @@ const remindTodoDueJob = defineJobKind({
   run: async ({ db, push }, { todoId }) => {
     const todo = await db
       .selectFrom('sync.todo')
-      .innerJoin('sync.message', 'sync.message.id', 'sync.todo.message_id')
       .innerJoin('app.room', 'app.room.id', 'sync.todo.room_id')
       .select([
         'sync.todo.id',
@@ -35,8 +34,6 @@ const remindTodoDueJob = defineJobKind({
         'sync.todo.room_id',
         'sync.todo.workspace_id',
         'sync.todo.message_id',
-        'sync.message.content',
-        'app.room.name as room_name',
       ])
       .where('sync.todo.id', '=', todoId)
       .where('app.room.deleted_at', 'is', null)
@@ -71,10 +68,8 @@ const remindTodoDueJob = defineJobKind({
       workspaceId: todo.workspace_id,
       ignoreQuietHours: false,
     })
-    const text = todo.content.trim() || 'A task'
     await sendPushes(db, push, devices, {
-      title: `Due tomorrow: ${todo.room_name}`,
-      body: text.length > BODY_MAX_LENGTH ? `${text.slice(0, BODY_MAX_LENGTH - 1)}…` : text,
+      kind: PushKind.due,
       roomId: todo.room_id,
       messageId: todo.message_id,
       important: false,

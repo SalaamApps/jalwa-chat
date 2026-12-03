@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications'
 import { v4 as uuid } from 'uuid'
 
 import { type PushData, pushDataOfRequest } from './pushData.ts'
-import { postPushReceipt } from './pushReceipts.ts'
+import { markPushRead } from './pushReceipts.ts'
 import { readPushState } from './pushState.ts'
 import request from '../api/request.ts'
 import { readAccounts } from '../auth/sessionStorage.ts'
@@ -52,7 +52,7 @@ export const answerPushAction = async ({
 }: Notifications.NotificationResponse) => {
   const push = pushDataOfRequest(notification.request)
   if (!push || (actionIdentifier !== REPLY_ACTION && actionIdentifier !== MARK_READ_ACTION)) return
-  const key = `${push.messageId}:${actionIdentifier}`
+  const key = `${push.kind}:${push.messageId}:${actionIdentifier}`
   if (answered.has(key)) return
   answered.add(key)
 
@@ -84,7 +84,7 @@ export const answerPushAction = async ({
 
   try {
     await Notifications.dismissNotificationAsync(notification.request.identifier)
-    await postPushReceipt(push, { read: true })
+    await markPushRead(push)
   } catch (error) {
     console.warn('[PUSH] Could not mark the room read', error)
   }

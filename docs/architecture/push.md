@@ -32,7 +32,7 @@ Posting a message adds a `push_message` job in the same transaction. The job wor
 4. A muted room, the person's quiet hours kept in each device's own time zone, and the workspace's quiet hours kept in the workspace's, hold a push back. `@important` comes through both, and on iPhone it is time-sensitive, so it breaks through focus modes.
 5. Only devices of live sessions that allow notifications and have a token.
 
-The push shows the room's name as its title and "Sender: text" as its body, with mentions shown as names, cut short at 180 characters. It carries the room and message ids, and the id of the person it is for, so a phone with several accounts opens the right one on a tap and counts each account's badge.
+The push carries the room and message ids, the id of the person it is for, so a phone with several accounts opens the right one on a tap and counts each account's badge, its `kind` (`message`, `reminder` or `due`) and a [receipt](#the-text-receipts-and-mark-read). It carries no names and no text, so Apple and Google never hold them: Apple's developer agreement also asks for no confidential personal information in pushes. The phone fetches the text instead. Until it has, or if it can't, the notification says "Jalwa" and "New message", or "Reminder" (`fallbackPushTextOf` in `@jalwa/shared/pushes`).
 
 Pushes go out in batches of 500. A request to Apple that hangs is closed after 10 seconds. A token Apple or Google says is no longer valid is cleared from its device.
 
@@ -58,12 +58,25 @@ Someone whose `digest` preference is `daily` gets an email each day, the first t
 
 ## On the phone
 
-- **iPhone**: the push asks for the notification service extension with `mutable-content`. The extension adds the push's room to its account's unread rooms, kept in a file the app shares with it, sets the number on the app icon from them, and hides the text of a locked account's push. Pushes from one room are grouped by `thread-id`. It also posts the delivery receipt.
-- **Android**: the push is a data message at high priority, which wakes the app. The app counts the room the same way and shows the notification itself, with a locked account's text hidden, one notification for each room, and posts the delivery receipt.
+- **iPhone**: the push asks for the notification service extension with `mutable-content`. The extension adds the push's room to its account's unread rooms, kept in a file the app shares with it, sets the number on the app icon from them, and fetches the text, which it doesn't show for a locked account. Pushes from one room are grouped by `thread-id`.
+- **Android**: the push is a data message at high priority, which wakes the app. The app counts the room the same way, fetches the text and shows the notification itself, with a locked account's text hidden, one notification for each room.
 
-## Delivery receipts and Mark read
+## The text, receipts and Mark read
 
-A push for a message in a room, rather than a thread, carries the message's `seq` and a `receipt`: an HMAC of the person, the room and the `seq`, keyed by `SECRET_KEY` (`src/domains/push/pushReceipt.ts`). The phone posts them back to `POST /push/receipts` as soon as the push arrives, which moves that person's received cursor to the message while the phone is still asleep. The app's ticks count only reads (`tickOf`), so the received cursor alone doesn't change them. With `read: true`, from Mark read or Reply on the notification, it moves the read cursor too and, as Mark read in the app does, clears the room's marked-unread flag. The route takes no session, as the iPhone's extension can't read the app's session tokens; the receipt can only move that person's cursor in that room, up to that message, and someone removed from the room since is refused. Anyone holding a receipt can therefore mark that one message read, which is why it is limited to that message and that person. Received means everything up to that message, so ones a mute or quiet hours held back count as received too, as they're on the phone once it next syncs. Reminders carry no receipt, as their message has arrived already.
+Every push carries a `receipt`: an HMAC of the person and the message, keyed by `SECRET_KEY` (`src/domains/push/pushReceipt.ts`). The phone posts it as soon as the push arrives:
+
+```http
+POST /push/receipts
+{ "userId": "...", "messageId": "...", "kind": "message", "receipt": "..." }
+```
+
+`receivePush` answers with the `title` and `body` to show: the room's name, after "Reminder: " or "Due tomorrow: " for those kinds, and "Sender: text" as it is now, with mentions shown as names, cut short at 180 characters. It answers `204` for a message deleted since, or one the person can no longer read. Someone removed from the room is refused.
+
+For a message in a room, rather than a thread, it also moves the person's received cursor to the message while the phone is still asleep. The app's ticks count only reads (`tickOf`), so the received cursor alone doesn't change them. Received means everything up to that message, so ones a mute or quiet hours held back count as received too, as they're on the phone once it next syncs.
+
+With `read: true`, from Mark read or Reply on the notification, it moves the read cursor too and, as Mark read in the app does, clears the room's marked-unread flag, and answers `204`. This works on reminders as well.
+
+The route takes no session, as the iPhone's extension can't read the app's session tokens. Anyone holding a receipt, which Apple and Google pass along, could use it, so it is limited to that one message and that person: it answers that message's text while they can still read it, and moves only their cursor, up to that message.
 
 See [Notifications and the icon badge](mobile/notifications.md) for the app's side.
 

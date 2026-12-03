@@ -1,8 +1,8 @@
+import { PushKind } from '@jalwa/shared/pushes'
 import { z } from 'zod'
 
 import findPushDevices from '../../domains/push/findPushDevices.ts'
 import findPushRecipients from '../../domains/push/findPushRecipients.ts'
-import renderPushText from '../../domains/push/renderPushText.ts'
 import sendPushes from '../../domains/push/sendPushes.ts'
 import enqueue from '../enqueue.ts'
 import defineJobKind from '../JobKind.ts'
@@ -32,7 +32,7 @@ const remindImportantJob = defineJobKind({
     const room = message
       ? await db
           .selectFrom('app.room')
-          .select('name')
+          .select('id')
           .where('id', '=', message.room_id)
           .where('deleted_at', 'is', null)
           .executeTakeFirst()
@@ -43,10 +43,8 @@ const remindImportantJob = defineJobKind({
     if (!important) return
 
     const devices = await findPushDevices(db, { userIds, workspaceId: message.workspace_id, ignoreQuietHours: false })
-    const { title, body } = await renderPushText(db, message, room.name)
     await sendPushes(db, push, devices, {
-      title: `Reminder: ${title}`,
-      body,
+      kind: PushKind.reminder,
       roomId: message.room_id,
       messageId: message.id,
       important: true,

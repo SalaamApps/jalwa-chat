@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto'
 
 import { DevicePlatform } from '@jalwa/shared/devices'
+import { PushKind } from '@jalwa/shared/pushes'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import createFcmSender from '../../../../src/infra/push/createFcmSender.ts'
@@ -15,13 +16,12 @@ const serviceAccount = JSON.stringify({
 const notification = (token: string) => ({
   platform: DevicePlatform.android,
   token,
-  title: 'Year 7',
-  body: 'Bring a form',
   userId: crypto.randomUUID(),
   roomId: crypto.randomUUID(),
   messageId: crypto.randomUUID(),
+  kind: PushKind.message,
   important: false,
-  receipt: null,
+  receipt: 'signed',
 })
 
 afterEach(() => {
@@ -33,15 +33,17 @@ describe('createFcmSender', () => {
   it('should give up on a request that hangs, and forget only tokens Google says are gone', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const signals: (AbortSignal | null | undefined)[] = []
-    const sentUserIds: string[] = []
+    const sentData: Record<string, string>[] = []
     vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
       signals.push(init.signal)
       if (url.startsWith('https://oauth2.googleapis.com')) {
         return Promise.resolve(Response.json({ access_token: 'access', expires_in: 3600 }))
       }
 
-      const { message } = JSON.parse(init.body as string) as { message: { token: string; data: { userId: string } } }
-      sentUserIds.push(message.data.userId)
+      const { message } = JSON.parse(init.body as string) as {
+        message: { token: string; data: Record<string, string> }
+      }
+      sentData.push(message.data)
       if (message.token === 'gone') {
         return Promise.resolve(Response.json({ error: { status: 'UNREGISTERED' } }, { status: 404 }))
       }
@@ -57,8 +59,17 @@ describe('createFcmSender', () => {
 
     expect(invalidTokens).toEqual(['gone'])
     expect(signals).toHaveLength(4)
-    // Which account each push is for, so a phone with several opens the right one
-    expect(sentUserIds).toEqual(notifications.map(({ userId }) => userId))
+    // Ids and the receipt alone: Google never gets a name or the text
+    expect(sentData).toEqual(
+      notifications.map(({ userId, roomId, messageId }) => ({
+        userId,
+        roomId,
+        messageId,
+        kind: 'message',
+        receipt: 'signed',
+        important: 'false',
+      })),
+    )
     expect(signals.every((signal) => signal instanceof AbortSignal)).toBe(true)
   })
 })

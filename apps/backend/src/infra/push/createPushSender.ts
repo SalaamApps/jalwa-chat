@@ -28,14 +28,7 @@ const createPushSender = ({ apns, fcmServiceAccount, secretKey }: CreatePushSend
     send: async (unsigned) => {
       const notifications = unsigned.map((notification) => ({
         ...notification,
-        receipt:
-          notification.seq === undefined
-            ? null
-            : signPushReceipt(secretKey, {
-                userId: notification.userId,
-                roomId: notification.roomId,
-                seq: notification.seq,
-              }),
+        receipt: signPushReceipt(secretKey, { userId: notification.userId, messageId: notification.messageId }),
       }))
       const [apple, google] = await Promise.all([
         sendApns?.(byPlatform(notifications, DevicePlatform.ios)) ?? [],

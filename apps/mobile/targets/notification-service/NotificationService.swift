@@ -2,24 +2,25 @@ import UserNotifications
 
 /// Runs for every push before iOS shows it. It can't open the accounts' encrypted databases, so it reads what it needs
 /// from the app's files in the shared App Group: it adds the push's room to its account's unread rooms in
-/// push-state.json, sets the icon's number to every account's total, and shows only "New message" for an account in
-/// locked-accounts.json, which only the app writes. It also tells the backend the push arrived, for the sender's two
-/// ticks, at the address the app keeps in api.json, and offers Reply and Mark read on any account that isn't locked.
+/// push-state.json and sets the icon's number to every account's total. Pushes carry no text, so it fetches it from the
+/// backend, at the address the app keeps in api.json, which also says the push arrived. An account in
+/// locked-accounts.json, which only the app writes, keeps the push's own "New message"; any other shows the text and
+/// offers Reply and Mark read.
 class NotificationService: UNNotificationServiceExtension {
   private static let appGroup = "group.chat.jalwa.app"
-  // The receipt gives up well inside iOS's 30 seconds, and the notification shows either way
-  private static let receipts: URLSession = {
+  // Gives up well inside iOS's 30 seconds, and the notification then shows without the text
+  private static let backend: URLSession = {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForResource = 8
     return URLSession(configuration: configuration)
   }()
 
-  // What iOS shows if time runs out first: the edited content, so a locked account's text stays hidden
+  // What iOS shows if time runs out first
   private var edited: UNMutableNotificationContent?
   private var handler: ((UNNotificationContent) -> Void)?
   private let lock = NSLock()
 
-  /// Shows the notification once, whichever of the receipt and iOS's deadline comes first
+  /// Shows the notification once, whichever of the text and iOS's deadline comes first
   private func finish() {
     lock.lock()
     let (handler, edited) = (self.handler, self.edited)
@@ -63,37 +64,47 @@ class NotificationService: UNNotificationServiceExtension {
     let locked =
       (try? Data(contentsOf: folder.appendingPathComponent("locked-accounts.json")))
       .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String] } ?? []
-    if let userId, locked.contains(userId) {
-      content.title = "Jalwa"
-      content.subtitle = ""
-      content.body = "New message"
-    } else {
-      content.categoryIdentifier = "message"
-    }
+    let isLocked = userId.map(locked.contains) ?? false
+    if !isLocked { content.categoryIdentifier = "message" }
     edited = content
     handler = contentHandler
-    postReceipt(content.userInfo, folder: folder) { self.finish() }
+    fetchText(content.userInfo, folder: folder) { text in
+      if let text, !isLocked {
+        content.title = text.title
+        content.body = text.body
+      }
+      self.finish()
+    }
   }
 
-  /// Posts the push's signed receipt, then shows the notification either way. Reminders carry none.
-  private func postReceipt(_ info: [AnyHashable: Any], folder: URL, then done: @escaping () -> Void) {
+  private struct Text: Decodable {
+    let title: String
+    let body: String
+  }
+
+  /// Posts the push's signed receipt, which the backend answers with the text, or with nothing for a message deleted
+  /// since or that the person can no longer read
+  private func fetchText(_ info: [AnyHashable: Any], folder: URL, then done: @escaping (Text?) -> Void) {
     let api =
       (try? Data(contentsOf: folder.appendingPathComponent("api.json")))
       .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] }?["url"]
     guard
       let api, let url = URL(string: "\(api)/push/receipts"),
-      let userId = info["userId"], let roomId = info["roomId"], let seq = info["seq"], let receipt = info["receipt"],
+      let userId = info["userId"], let messageId = info["messageId"], let kind = info["kind"],
+      let receipt = info["receipt"],
       let body = try? JSONSerialization.data(withJSONObject: [
-        "userId": userId, "roomId": roomId, "seq": seq, "receipt": receipt,
+        "userId": userId, "messageId": messageId, "kind": kind, "receipt": receipt,
       ])
     else {
-      done()
+      done(nil)
       return
     }
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.httpBody = body
-    Self.receipts.dataTask(with: request) { _, _, _ in done() }.resume()
+    Self.backend.dataTask(with: request) { data, _, _ in
+      done(data.flatMap { try? JSONDecoder().decode(Text.self, from: $0) })
+    }.resume()
   }
 }

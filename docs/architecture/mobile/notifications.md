@@ -40,20 +40,20 @@ A push's room is added only for an account the app has opened on this phone, as 
 
 ## The notification service extension
 
-`targets/notification-service` is an iOS notification service extension, added to the Xcode project by `@bacons/apple-targets` at prebuild. Every push asks for it with `mutable-content`. In Swift, it reads `push-state.json`, adds the push's room to its account's unread rooms if it isn't there, writes back only the unread rooms, sets the badge to the total, and, reading `locked-accounts.json`, for a locked account replaces the title and text with "Jalwa" and "New message"; any other account's gets the `message` category, for Reply and Mark read. Last, it posts the push's delivery receipt to the backend at the address the app keeps in `api.json` in the App Group (`rememberApiUrl`), then shows the notification whether or not that worked. The receipt gives up after 8 seconds, and if iOS's 30 seconds run out first, `serviceExtensionTimeWillExpire` shows the edited content, never the original, so a locked account's text stays hidden. The app re-reads the file when it comes back.
+`targets/notification-service` is an iOS notification service extension, added to the Xcode project by `@bacons/apple-targets` at prebuild. Every push asks for it with `mutable-content`. In Swift, it reads `push-state.json`, adds the push's room to its account's unread rooms if it isn't there, writes back only the unread rooms, sets the badge to the total, and posts the push's receipt to the backend at the address the app keeps in `api.json` in the App Group (`rememberApiUrl`), which answers the text, as [pushes carry none](../push.md#the-text-receipts-and-mark-read). It then shows the notification with the text, and with the `message` category, for Reply and Mark read. An account in `locked-accounts.json` posts its receipt too, but shows neither, so it says only "New message". The request gives up after 8 seconds, and if iOS's 30 seconds run out first, `serviceExtensionTimeWillExpire` shows what there is; both leave the push's own "New message". The app re-reads the file when it comes back.
 
 ## Android
 
-Android's pushes are data messages at high priority, which wake the app. `src/notifications/androidPushTask.ts` defines a background task (`expo-task-manager`) that `showDataPush`es each one: it counts the room the same way, then shows the notification itself on the Messages channel, with a locked account's text hidden. The task must be defined before the app starts, so `index.ts`, the app's entry in `package.json`, imports it before `expo-router/entry`. Each room has one notification, its identifier `room-<roomId>`, so a room's latest message replaces the one before, and the task posts the delivery receipt with `postPushReceipt`. `NotificationsProvider` creates the channel and registers the task. While the app is open, the received listener shows the push the same way unless its room is on screen; a push both see is shown once.
+Android's pushes are data messages at high priority, which wake the app. `src/notifications/androidPushTask.ts` defines a background task (`expo-task-manager`) that `showDataPush`es each one: it counts the room the same way, fetches the text with `fetchPushText`, then shows the notification itself on the Messages channel, with a locked account's text hidden. JavaScript's timers don't run while the app is in the background, so a request that hangs can't be timed out there: before fetching, the task schedules a notification without the text for 8 seconds later, which Android shows by itself unless the text comes first and replaces it. The task must be defined before the app starts, so `index.ts`, the app's entry in `package.json`, imports it before `expo-router/entry`. Each room has one notification, its identifier `room-<roomId>`, so a room's latest message replaces the one before, even when the earlier one's text arrives last. `NotificationsProvider` creates the channel and registers the task. While the app is open, the received listener shows the push the same way unless its room is on screen; a push both see within a minute is shown once.
 
 ## Reply and Mark read
 
-`src/notifications/pushActions.ts` registers the `message` category, with Reply (a text field) and Mark read, neither opening the app. A locked account's notifications have no category, so they can't be answered from outside its lock, and an account locked after its notification came is refused when answered: a reply says to open Jalwa and unlock it. `answerPushAction` handles both, once for each message: Reply posts the message to `POST /rooms/:roomId/messages` with the push's account's token, read from the phone's stored accounts; then both dismiss the notification and post the receipt with `read: true`. A reply that fails to send shows a notification saying it wasn't sent, with its text; a failed receipt after a sent reply only logs, so the person doesn't send it twice. `NotificationsProvider` hears the actions while the app is open or in the background, and on Android the background task hears them while the app is closed too.
+`src/notifications/pushActions.ts` registers the `message` category, with Reply (a text field) and Mark read, neither opening the app. A locked account's notifications have no category, so they can't be answered from outside its lock, and an account locked after its notification came is refused when answered: a reply says to open Jalwa and unlock it. `answerPushAction` handles both, once for each message: Reply posts the message to `POST /rooms/:roomId/messages` with the push's account's token, read from the phone's stored accounts; then both dismiss the notification and post the receipt with `read: true` (`markPushRead`). A reply that fails to send shows a notification saying it wasn't sent, with its text; a failed receipt after a sent reply only logs, so the person doesn't send it twice. `NotificationsProvider` hears the actions while the app is open or in the background, and on Android the background task hears them while the app is closed too.
 
 ## Not yet
 
 - On iPhone, Reply or Mark read pressed while the app is closed, not just in the background, reaches no JavaScript, so nothing happens. Answering in a notification content extension would fix it.
-- Android's path is untested until the build has Firebase's `google-services.json`; iPhone's needs the team's APNs key on the backend for real pushes. On the Simulator, `xcrun simctl push` delivers a push and shows it, but doesn't run the extension, so the badge and a locked account's hidden text need a real phone.
+- Android's path is untested until the build has Firebase's `google-services.json`; iPhone's needs the team's APNs key on the backend for real pushes. On the Simulator, `xcrun simctl push` delivers a push and shows it, but doesn't run the extension, so the text and the badge need a real phone.
 
 ## Testing it
 
@@ -62,7 +62,7 @@ Android's pushes are data messages at high priority, which wake the app. `src/no
 ```json
 {
   "aps": {
-    "alert": { "title": "7B Science", "body": "Tara: Hello" },
+    "alert": { "title": "Jalwa", "body": "New message" },
     "thread-id": "<roomId>",
     "mutable-content": 1,
     "category": "message"
@@ -70,7 +70,7 @@ Android's pushes are data messages at high priority, which wake the app. `src/no
   "userId": "<userId>",
   "roomId": "<roomId>",
   "messageId": "<messageId>",
-  "seq": 11,
-  "receipt": "<HMAC-SHA256 of push-receipt:<userId>:<roomId>:<seq>, keyed by SECRET_KEY>"
+  "kind": "message",
+  "receipt": "<HMAC-SHA256 of push-receipt:<userId>:<messageId>, keyed by SECRET_KEY>"
 }
 ```

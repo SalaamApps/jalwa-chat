@@ -1,6 +1,7 @@
 import { DevicePlatform } from '@jalwa/shared/devices'
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { NotificationLevel } from '@jalwa/shared/preferences'
+import { PushKind } from '@jalwa/shared/pushes'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
@@ -9,6 +10,7 @@ import { signPushReceipt } from '../../../../src/domains/push/pushReceipt.ts'
 import { makeReadCursorId } from '../../../../src/domains/reading/setReadCursor.ts'
 import leaveRoom from '../../../../src/domains/rooms/leaveRoom.ts'
 import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
+import createTodo from '../../../../src/domains/todos/createTodo.ts'
 import pushMessageJob from '../../../../src/jobs/kinds/pushMessageJob.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
@@ -45,7 +47,7 @@ const pushFor = async (messageId: string, invalidTokens: string[] = []) => {
 }
 
 describe('push', () => {
-  it('should push to members who can read the message, with the room and the sender', async () => {
+  it('should push to members who can read the message, without its text', async () => {
     const { ownerActor, room, jane, sam, olly } = await setUpRoomWithMembers(testDatabase.db)
     const [janeDevice, samDevice] = await Promise.all([
       addDevice(jane.userId),
@@ -66,9 +68,16 @@ describe('push', () => {
         [samDevice.token, sam.userId],
       ].toSorted(),
     )
-    expect(sent[0]).toMatchObject({ title: room.name, roomId: room.id, messageId: message.id, important: false })
-    expect(sent[0]?.body).toMatch(/^.+: Hello @.+$/)
-    expect(sent[0]?.body).not.toContain('<@')
+    const pushed = sent.find((notification) => notification.userId === jane.userId)
+    expect(pushed).toEqual({
+      platform: DevicePlatform.ios,
+      token: janeDevice.token,
+      userId: jane.userId,
+      roomId: room.id,
+      messageId: message.id,
+      kind: PushKind.message,
+      important: false,
+    })
   })
 
   it('should follow notification levels, hidden people, mutes and quiet hours, and let @important through', async () => {
@@ -151,26 +160,32 @@ describe('push receipts', () => {
       .where('id', '=', makeReadCursorId(userId, roomId, null, null))
       .executeTakeFirst()
 
-  it('should push the message’s position, and take it back as received or read with its receipt', async () => {
-    const app = createTestApp(testDatabase)
-    const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
-    await addDevice(jane.userId)
-    const message = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id, content: 'Hello' })
-    const [sent] = await pushFor(message.id)
-    expect(sent?.seq).toBe(message.seq)
+  const postReceipt = (
+    { userId, messageId }: { userId: string; messageId: string },
+    body: Record<string, unknown> = {},
+  ) =>
+    createTestApp(testDatabase).request('POST', '/push/receipts', {
+      body: {
+        userId,
+        messageId,
+        kind: PushKind.message,
+        receipt: signPushReceipt(TEST_SECRET_KEY, { userId, messageId }),
+        ...body,
+      },
+    })
 
-    const receipt = signPushReceipt(TEST_SECRET_KEY, { userId: jane.userId, roomId: room.id, seq: message.seq })
-    const post = (body: Record<string, unknown>) =>
-      app.request('POST', '/push/receipts', {
-        body: { userId: jane.userId, roomId: room.id, seq: message.seq, receipt, ...body },
-      })
+  it('should take a push as received or read with its receipt, and refuse it for anything else', async () => {
+    const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const message = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id, content: 'Hello' })
+    const other = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id, content: 'Other' })
+    const push = { userId: jane.userId, messageId: message.id }
 
     const before = await cursorOf(jane.userId, room.id)
-    expect((await post({ seq: message.seq + 1 })).status).toBe(401)
-    expect((await post({ userId: ownerActor.userId })).status).toBe(401)
+    expect((await postReceipt(push, { messageId: other.id })).status).toBe(401)
+    expect((await postReceipt(push, { userId: ownerActor.userId })).status).toBe(401)
     expect(await cursorOf(jane.userId, room.id)).toEqual(before)
 
-    expect((await post({})).status).toBe(204)
+    expect((await postReceipt(push)).status).toBe(200)
     expect(await cursorOf(jane.userId, room.id)).toEqual({ read_seq: before?.read_seq ?? 0, received_seq: message.seq })
     await setPreference('sync.room_preference', {
       id: makeKeyedId('room_preference', jane.userId, room.id),
@@ -179,7 +194,7 @@ describe('push receipts', () => {
       marked_unread: true,
       updated_at: new Date(Date.now() - 1000),
     })
-    expect((await post({ read: true })).status).toBe(204)
+    expect((await postReceipt(push, { read: true })).status).toBe(204)
     expect(await cursorOf(jane.userId, room.id)).toEqual({ read_seq: message.seq, received_seq: message.seq })
     const preference = await testDatabase.db
       .selectFrom('sync.room_preference')
@@ -189,23 +204,77 @@ describe('push receipts', () => {
     expect(preference?.marked_unread).toBe(false)
   })
 
-  it('should give a thread’s messages no receipt, and refuse one from someone who left the room', async () => {
-    const app = createTestApp(testDatabase)
-    const { ownerActor, room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
-    await addDevice(jane.userId)
-    const root = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id })
-    const reply = await postTestMessage(testDatabase.db, sam, { roomId: room.id, threadId: root.id })
-    const sent = await pushFor(reply.id)
-    expect(sent.length).toBeGreaterThan(0)
-    expect(sent.every((notification) => notification.seq === undefined)).toBe(true)
+  it('should answer the text to show, with the room, the sender and what a reminder is for', async () => {
+    const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const message = await postTestMessage(testDatabase.db, ownerActor, {
+      roomId: room.id,
+      content: `*Hello* <@${jane.userId}>`,
+    })
+    const push = { userId: jane.userId, messageId: message.id }
+    const textOf = async (kind: PushKind) =>
+      (await (await postReceipt(push, { kind })).json()) as { title: string; body: string }
 
+    const { title, body } = await textOf(PushKind.message)
+    expect(title).toBe(room.name)
+    expect(body).toMatch(/^.+: Hello @.+$/)
+    expect(body).not.toContain('<@')
+    expect((await textOf(PushKind.reminder)).title).toBe(`Reminder: ${room.name}`)
+    expect((await textOf(PushKind.due)).title).toBe(`Due tomorrow: ${room.name}`)
+  })
+
+  it('should answer an admin with a support message’s text, without their joining it', async () => {
+    const { ownerActor, workspace, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const support = await run((trx) => openSupportConversation(trx, jane, { workspaceId: workspace.id }))
+    const currentJane = await loadActor(testDatabase.db, jane.userId)
+    const message = await postTestMessage(testDatabase.db, currentJane, { roomId: support.id, content: 'Help' })
+
+    const response = await postReceipt({ userId: ownerActor.userId, messageId: message.id })
+
+    expect(await response.json()).toMatchObject({ body: expect.stringContaining('Help') as string })
+  })
+
+  it('should answer a thread message’s text and move no cursor', async () => {
+    const { ownerActor, room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
+    const root = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id })
+    const reply = await postTestMessage(testDatabase.db, sam, { roomId: room.id, threadId: root.id, content: 'Me too' })
+    const before = await cursorOf(jane.userId, room.id)
+
+    const response = await postReceipt({ userId: jane.userId, messageId: reply.id })
+
+    expect(await response.json()).toMatchObject({ body: expect.stringContaining('Me too') as string })
+    expect(await cursorOf(jane.userId, room.id)).toEqual(before)
+  })
+
+  it('should answer no text for a message deleted since, or one the person can’t read', async () => {
+    const { ownerActor, room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
+    const message = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id, content: 'Secret plans' })
+    const todoId = crypto.randomUUID()
+    await run((trx) => createTodo(trx, ownerActor, { id: todoId, messageId: message.id, dueAt: null }))
+    const handIn = await postTestMessage(testDatabase.db, sam, {
+      roomId: room.id,
+      threadId: message.id,
+      threadUserId: sam.userId,
+      content: 'My homework',
+    })
+
+    expect((await postReceipt({ userId: sam.userId, messageId: handIn.id })).status).toBe(200)
+    expect((await postReceipt({ userId: jane.userId, messageId: handIn.id })).status).toBe(204)
+
+    await testDatabase.db
+      .updateTable('sync.message')
+      .set({ deleted_at: new Date() })
+      .where('id', '=', message.id)
+      .execute()
+    expect((await postReceipt({ userId: jane.userId, messageId: message.id })).status).toBe(204)
+  })
+
+  it('should refuse a receipt from someone who left the room', async () => {
+    const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const message = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id })
     await run((trx) => leaveRoom(trx, jane, { roomId: room.id }))
     const before = await cursorOf(jane.userId, room.id)
-    const receipt = signPushReceipt(TEST_SECRET_KEY, { userId: jane.userId, roomId: room.id, seq: root.seq })
-    const response = await app.request('POST', '/push/receipts', {
-      body: { userId: jane.userId, roomId: room.id, seq: root.seq, receipt, read: true },
-    })
-    expect(response.status).toBe(403)
+
+    expect((await postReceipt({ userId: jane.userId, messageId: message.id }, { read: true })).status).toBe(403)
     expect(await cursorOf(jane.userId, room.id)).toEqual(before)
   })
 })

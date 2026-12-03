@@ -1,14 +1,14 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-type PushReceipt = { userId: string; roomId: string; seq: number }
+type PushReceipt = { userId: string; messageId: string }
 
 /**
- * A push's receipt: proof that the backend pushed this message's position to this person, so the phone can say it
+ * A push's receipt: proof that the backend pushed this message to this person, so the phone can fetch its text, say it
  * arrived, or mark the room read from the notification, without the session token, which the iPhone's extension can't
- * read. It can only move that person's cursor in that room up to that message.
+ * read. It only answers with that message, while that person can still read it, and only moves their cursor up to it.
  */
-export const signPushReceipt = (secretKey: string, { userId, roomId, seq }: PushReceipt) =>
-  createHmac('sha256', secretKey).update(`push-receipt:${userId}:${roomId}:${seq}`).digest('hex')
+export const signPushReceipt = (secretKey: string, { userId, messageId }: PushReceipt) =>
+  createHmac('sha256', secretKey).update(`push-receipt:${userId}:${messageId}`).digest('hex')
 
 export const isPushReceipt = (secretKey: string, receipt: PushReceipt, signature: string) => {
   const expected = Buffer.from(signPushReceipt(secretKey, receipt))

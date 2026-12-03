@@ -28,10 +28,10 @@ let where: Directory | null | undefined
 export const pushFolder = (): Directory | null => {
   if (where !== undefined) return where
   if (Platform.OS !== 'ios') return (where = Paths.document)
-  // Without the App Group, as in a build missing its entitlement, the extension would see no locks and show every
-  // locked account's text: nothing is kept rather than kept where it can't look
+  // Missing in a build without its entitlement: the extension then shows pushes without their text, as it can't see
+  // which accounts are locked
   where = (Paths.appleSharedContainers as Partial<Record<string, Directory>>)[APP_GROUP] ?? null
-  if (!where) console.error('[PUSH] The App Group is missing, so pushes can’t hide a locked account’s text')
+  if (!where) console.error('[PUSH] The App Group is missing, so pushes show no text and the icon no number')
   return where
 }
 

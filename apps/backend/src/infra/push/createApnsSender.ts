@@ -1,5 +1,7 @@
 import { connect } from 'node:http2'
 
+import { fallbackPushTextOf } from '@jalwa/shared/pushes'
+
 import type { SignedPushNotification } from './PushSender.ts'
 import signJwt from './signJwt.ts'
 
@@ -18,7 +20,8 @@ const REQUEST_TIMEOUT_MS = 10 * 1000
 
 /**
  * Sends to Apple's push service over HTTP/2, one request per device on one connection. The notification service
- * extension on the phone sets the badge and posts the delivery receipt, so the push asks for it with mutable-content.
+ * extension on the phone sets the badge and posts the receipt for the text, so the push asks for it with
+ * mutable-content, and shows what its alert says only if that fails.
  */
 const createApnsSender = ({ key, keyId, teamId, bundleId, sandbox }: ApnsOptions) => {
   let cached: { token: string; madeAt: number } | null = null
@@ -62,7 +65,7 @@ const sendOne = (
   new Promise<{ token: string; invalid: boolean }>((resolve) => {
     const payload = {
       aps: {
-        alert: { title: notification.title, body: notification.body },
+        alert: fallbackPushTextOf(notification.kind),
         'thread-id': notification.roomId,
         'mutable-content': 1,
         sound: 'default',
@@ -71,7 +74,8 @@ const sendOne = (
       userId: notification.userId,
       roomId: notification.roomId,
       messageId: notification.messageId,
-      ...(notification.receipt && { seq: notification.seq, receipt: notification.receipt }),
+      kind: notification.kind,
+      receipt: notification.receipt,
     }
     const request = session.request({
       ':method': 'POST',

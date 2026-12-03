@@ -5,23 +5,26 @@ import { API_URL } from '../api/request.ts'
 import request from '../api/request.ts'
 import type { PushData } from './pushData.ts'
 
+export type PushText = { title: string; body: string }
+
+const postReceipt = ({ userId, messageId, kind, receipt }: PushData, { read }: { read: boolean }) =>
+  request<PushText | null>('/push/receipts', { method: 'POST', body: { userId, messageId, kind, receipt, read } })
+
 /**
- * Tells the backend a push arrived, for the sender's two ticks, or that it was marked read from the notification.
- * Signed by the push's own receipt, so no session is needed. Reminders and messages in a thread carry none.
+ * Tells the backend a push arrived and answers the text to show, as pushes carry none. Null for a message deleted since,
+ * or that the person can no longer read. Signed by the push's own receipt, so no session is needed.
  */
-export const postPushReceipt = async (push: PushData, { read = false } = {}) => {
-  if (!push.receipt || push.seq === undefined) return
-  await request('/push/receipts', {
-    method: 'POST',
-    body: { userId: push.userId, roomId: push.roomId, seq: push.seq, receipt: push.receipt, read },
-  })
+export const fetchPushText = async (push: PushData) => (push.receipt ? postReceipt(push, { read: false }) : null)
+
+export const markPushRead = async (push: PushData) => {
+  if (push.receipt) await postReceipt(push, { read: true })
 }
 
-// Where the iPhone's notification service extension posts its receipts, as it can't read the app's settings
+// Where the iPhone's notification service extension fetches its text, as it can't read the app's settings
 export const rememberApiUrl = () => {
   const folder = pushFolder()
   if (!folder) return
   new File(folder, 'api.json').write(JSON.stringify({ url: API_URL })).catch((error: unknown) => {
-    console.warn('[PUSH] Could not save the API address for receipts', error)
+    console.warn('[PUSH] Could not save the API address for the extension', error)
   })
 }

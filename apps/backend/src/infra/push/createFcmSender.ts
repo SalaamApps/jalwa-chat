@@ -9,8 +9,8 @@ const CONCURRENCY = 50
 const REQUEST_TIMEOUT_MS = 10 * 1000 // 10 secs
 
 /**
- * Sends to Firebase Cloud Messaging as data messages at high priority, which wake the app so it can show the
- * notification itself and post the delivery receipt.
+ * Sends to Firebase Cloud Messaging as data messages at high priority, which wake the app so it can post the
+ * receipt for the text and show the notification itself.
  */
 const createFcmSender = (serviceAccountJson: string) => {
   const account = JSON.parse(serviceAccountJson) as ServiceAccount
@@ -63,10 +63,9 @@ const createFcmSender = (serviceAccountJson: string) => {
                   userId: notification.userId,
                   roomId: notification.roomId,
                   messageId: notification.messageId,
-                  title: notification.title,
-                  body: notification.body,
+                  kind: notification.kind,
+                  receipt: notification.receipt,
                   important: String(notification.important),
-                  ...(notification.receipt && { seq: String(notification.seq), receipt: notification.receipt }),
                 },
                 android: { priority: 'HIGH' },
               },

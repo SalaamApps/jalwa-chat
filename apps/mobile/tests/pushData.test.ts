@@ -13,26 +13,18 @@ describe('pushDataOf', () => {
     expect(pushDataOf({ type: 'push', payload: { aps: { alert: 'Hi' }, ...ids } })).toEqual(ids)
   })
 
-  it('should read an FCM data message on Android, with its title and text', () => {
-    const data = { ...ids, title: 'Football club', body: 'Tara: Hi', important: 'false' }
+  it('should read an FCM data message on Android', () => {
+    const data = { ...ids, important: 'false' }
 
-    expect(pushDataOf({ type: 'push', remoteMessage: { data } })).toEqual({
-      ...ids,
-      title: 'Football club',
-      body: 'Tara: Hi',
-    })
-    expect(pushDataOf({ data })).toEqual({ ...ids, title: 'Football club', body: 'Tara: Hi' })
+    expect(pushDataOf({ type: 'push', remoteMessage: { data } })).toEqual(ids)
+    expect(pushDataOf({ data })).toEqual(ids)
   })
 
-  it('should read the receipt, whose position is a number on iPhone and a string on Android', () => {
-    const receipt = { seq: 12, receipt: 'signed' }
+  it('should read the kind and receipt, which fetch the text, only together', () => {
+    const signed = { kind: 'message', receipt: 'signed' }
 
-    expect(pushDataOf({ payload: { ...ids, ...receipt } })).toEqual({ ...ids, ...receipt })
-    expect(pushDataOf({ remoteMessage: { data: { ...ids, seq: '12', receipt: 'signed' } } })).toEqual({
-      ...ids,
-      ...receipt,
-    })
-    expect(pushDataOf({ ...ids, seq: 'twelve', receipt: 'signed' })).toEqual(ids)
+    expect(pushDataOf({ payload: { ...ids, ...signed } })).toEqual({ ...ids, ...signed })
+    expect(pushDataOf({ ...ids, receipt: 'signed' })).toEqual(ids)
   })
 
   it('should find nothing in a push that isn’t Jalwa’s', () => {

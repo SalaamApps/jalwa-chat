@@ -1,8 +1,8 @@
+import { PushKind } from '@jalwa/shared/pushes'
 import { z } from 'zod'
 
 import findPushDevices from '../../domains/push/findPushDevices.ts'
 import findPushRecipients from '../../domains/push/findPushRecipients.ts'
-import renderPushText from '../../domains/push/renderPushText.ts'
 import sendPushes from '../../domains/push/sendPushes.ts'
 import defineJobKind from '../JobKind.ts'
 
@@ -27,7 +27,7 @@ const pushMessageJob = defineJobKind({
     if (!message) return
     const room = await db
       .selectFrom('app.room')
-      .select('name')
+      .select('id')
       .where('id', '=', message.room_id)
       .where('deleted_at', 'is', null)
       .executeTakeFirst()
@@ -39,16 +39,10 @@ const pushMessageJob = defineJobKind({
       workspaceId: message.workspace_id,
       ignoreQuietHours: important,
     })
-    if (devices.length === 0) return
-    const { title, body } = await renderPushText(db, message, room.name)
-
     await sendPushes(db, push, devices, {
-      title,
-      body,
+      kind: PushKind.message,
       roomId: message.room_id,
       messageId: message.id,
-      // A thread's messages have no receipts
-      ...(!message.thread_id && !message.thread_user_id && { seq: message.seq }),
       important,
     })
   },

@@ -26,6 +26,10 @@ In **Settings**, under **Notifications**, choose every message, only mentions or
 
 It opens the message, in the right account if more than one is on the phone. A locked account asks for Face ID, a fingerprint or its passcode first, and its notifications say only "New message".
 
+## A notification that says only "New message"
+
+Your phone fetches each message from Jalwa when its notification arrives, so Apple and Google never get your messages. If the connection is too weak to fetch it, the notification says only "New message", or "Reminder". Open Jalwa to read it. An account with its own lock always says this.
+
 ## The number on the icon
 
 It's how many rooms have something unread, in every account on the phone, so you see when something is waiting for your child's account too. Muted rooms don't count.
