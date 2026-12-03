@@ -1,3 +1,4 @@
+import { LegendList } from '@legendapp/list/react-native'
 import { type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 
@@ -32,6 +33,8 @@ type Props = {
 // The most of the window the filters take, so the results still show behind them
 const HEIGHT_SHARE = 0.55
 
+const PICKER_ICONS = { authorUserId: 'person-outline', roomId: 'chatbubbles-outline' } as const
+
 const entriesOf = <Key extends string>(labels: Record<Key, string>) =>
   (Object.keys(labels) as Key[]).map((value) => ({ value, label: labels[value] }))
 
@@ -43,6 +46,13 @@ const SearchFiltersSheet = ({ isShown, filters, people, rooms, labels, names, on
   const theme = useTheme()
   const { height } = useWindowDimensions()
   const [picking, setPicking] = useState<'authorUserId' | 'roomId' | null>(null)
+
+  // One height whichever page shows, as the platform's sheet doesn't follow its content
+  const pageStyle = { height: height * HEIGHT_SHARE }
+  const choices =
+    picking === 'roomId'
+      ? rooms.map((room) => ({ id: room.room_id, name: room.name }))
+      : people.map((person) => ({ id: person.userId, name: person.name }))
 
   const handleClose = () => {
     setPicking(null)
@@ -129,56 +139,51 @@ const SearchFiltersSheet = ({ isShown, filters, people, rooms, labels, names, on
           </Pressable>
         )}
       </View>
-      {/* One height whichever page shows, as the platform's sheet doesn't follow its content */}
-      <ScrollView key={picking} style={{ height: height * HEIGHT_SHARE }}>
-        {picking === 'authorUserId' &&
-          people.map((person) => (
-            <SheetAction
-              key={person.userId}
-              testID={`search-pick-${person.name}`}
-              icon={filters.authorUserId === person.userId ? 'checkmark' : 'person-outline'}
-              label={person.name}
-              onPress={() => {
-                handlePick({ authorUserId: filters.authorUserId === person.userId ? null : person.userId })
-              }}
-            />
-          ))}
-        {picking === 'roomId' &&
-          rooms.map((room) => (
-            <SheetAction
-              key={room.room_id}
-              testID={`search-pick-${room.name}`}
-              icon={filters.roomId === room.room_id ? 'checkmark' : 'chatbubbles-outline'}
-              label={room.name}
-              onPress={() => {
-                handlePick({ roomId: filters.roomId === room.room_id ? null : room.room_id })
-              }}
-            />
-          ))}
-        {!picking && (
-          <>
-            {renderPicker('authorUserId', 'From', 'Anyone')}
-            {renderPicker('roomId', 'In', 'Any room')}
-            {renderGroup(
-              'Has',
-              entriesOf(HAS_LABELS).map(({ value, label }) => renderChip({ key: 'has', value }, label)),
+      {picking ? (
+        <View style={pageStyle}>
+          <LegendList
+            // Each list starts at its top
+            key={picking}
+            data={choices}
+            keyExtractor={(choice) => choice.id}
+            estimatedItemSize={46}
+            recycleItems
+            extraData={filters}
+            renderItem={({ item }) => (
+              <SheetAction
+                testID={`search-pick-${item.name}`}
+                icon={filters[picking] === item.id ? 'checkmark' : PICKER_ICONS[picking]}
+                label={item.name}
+                onPress={() => {
+                  handlePick({ [picking]: filters[picking] === item.id ? null : item.id })
+                }}
+              />
             )}
-            {renderGroup(
-              'Only',
-              entriesOf(ONLY_LABELS).map(({ value, label }) => renderChip({ key: 'only', value }, label)),
+          />
+        </View>
+      ) : (
+        <ScrollView style={pageStyle}>
+          {renderPicker('authorUserId', 'From', 'Anyone')}
+          {renderPicker('roomId', 'In', 'Any room')}
+          {renderGroup(
+            'Has',
+            entriesOf(HAS_LABELS).map(({ value, label }) => renderChip({ key: 'has', value }, label)),
+          )}
+          {renderGroup(
+            'Only',
+            entriesOf(ONLY_LABELS).map(({ value, label }) => renderChip({ key: 'only', value }, label)),
+          )}
+          {renderGroup(
+            'Date',
+            dateChoicesOf(names.now).map(({ value, label }) => renderChip({ key: 'date', value }, label)),
+          )}
+          {labels.length > 0 &&
+            renderGroup(
+              'Rooms labelled',
+              labels.map((label) => renderChip({ key: 'roomLabelId', value: label.id }, label.name)),
             )}
-            {renderGroup(
-              'Date',
-              dateChoicesOf(names.now).map(({ value, label }) => renderChip({ key: 'date', value }, label)),
-            )}
-            {labels.length > 0 &&
-              renderGroup(
-                'Rooms labelled',
-                labels.map((label) => renderChip({ key: 'roomLabelId', value: label.id }, label.name)),
-              )}
-          </>
-        )}
-      </ScrollView>
+        </ScrollView>
+      )}
       {!picking && <Button testID='search-filters-done' label='Show results' onPress={handleClose} />}
     </Sheet>
   )

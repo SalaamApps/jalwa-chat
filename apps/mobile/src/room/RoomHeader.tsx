@@ -67,7 +67,7 @@ const RoomHeader = ({
           testID='room-search'
           accessibilityRole='button'
           accessibilityLabel='Search this room'
-          hitSlop={10}
+          hitSlop={12}
           onPress={onSearch}
         >
           <Icon name='search' size={22} color={theme.accent} />

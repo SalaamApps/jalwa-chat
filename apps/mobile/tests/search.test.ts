@@ -162,6 +162,8 @@ describe('searchItemsOf', () => {
   it('should put the kind it was opened from first', () => {
     expect(keysOf(results, { first: 'tasks' }).keys[0]).toBe('Tasks 1')
     expect(kindsFrom('tasks')).toEqual(['tasks', 'rooms', 'people', 'messages', 'files'])
+    // A link can ask for anything
+    expect(kindsFrom('nothing' as SearchKind)).toEqual(kindsFrom(undefined))
   })
 
   it('should show photos as a grid, and leave out the messages they are on when they are what is searched for', () => {

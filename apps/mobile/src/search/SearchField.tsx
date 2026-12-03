@@ -60,7 +60,7 @@ const SearchField = ({ words, filterCount, autoFocus, onChange, onClear, onFilte
             testID='search-clear'
             accessibilityRole='button'
             accessibilityLabel='Clear the search'
-            hitSlop={8}
+            hitSlop={{ top: 13, bottom: 13, left: 13, right: 4 }}
             onPress={handleClear}
           >
             <Icon name='close-circle' size={18} color={theme.textMuted} />
@@ -70,7 +70,7 @@ const SearchField = ({ words, filterCount, autoFocus, onChange, onClear, onFilte
           testID='search-filters'
           accessibilityRole='button'
           accessibilityLabel={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
-          hitSlop={8}
+          hitSlop={{ top: 13, bottom: 13, left: 4, right: 13 }}
           style={styles.filters}
           onPress={onFilters}
         >

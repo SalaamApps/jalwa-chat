@@ -39,7 +39,7 @@ export const PHOTO_COLUMNS = 3
 
 /** The kinds in order, with the one the search was opened from first, such as tasks from the Tasks tab. */
 export const kindsFrom = (first: SearchKind | undefined) =>
-  first ? [first, ...KINDS.filter((kind) => kind !== first)] : KINDS
+  [...KINDS].sort((a, b) => Number(b === first) - Number(a === first))
 
 /** How many results there are of a kind: "50+" once there are as many as the search asks for at a time. */
 export const countTextOf = (kind: SearchKind, results: SearchResults, limit: number) => {

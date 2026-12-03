@@ -54,7 +54,7 @@ When you type a person, a room, a date or something like "photos", Jalwa offers 
 
 ## Search one room
 
-Open the room and tap the magnifying glass at the top right. Tap **In** and the room's name above the results to search everywhere instead.
+Open the room and tap the magnifying glass at the top right. To search everywhere instead, tap the room's name above the results, such as **In 7B Science**.
 
 ## Search a tag
 

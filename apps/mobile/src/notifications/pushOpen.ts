@@ -7,7 +7,7 @@ import type { PushData } from './pushData.ts'
  * don't show while it is.
  */
 let pending: PushData | null = null
-let roomOnScreen: { userId: string; roomId: string } | null = null
+let roomOnScreen: Room | null = null
 const listeners = new Set<() => void>()
 
 export const openFromPush = (data: PushData) => {
@@ -34,9 +34,16 @@ export const usePendingOpen = () =>
     () => pending,
   )
 
-export const setRoomOnScreen = (room: { userId: string; roomId: string } | null) => {
+type Room = { userId: string; roomId: string }
+
+export const setRoomOnScreen = (room: Room) => {
   roomOnScreen = room
 }
 
-export const isRoomOnScreen = ({ userId, roomId }: PushData) =>
+export const isRoomOnScreen = ({ userId, roomId }: Room) =>
   roomOnScreen?.userId === userId && roomOnScreen.roomId === roomId
+
+// Only the room itself clears it, as a room opened over another shows before the one under it knows it's covered
+export const clearRoomOnScreen = (room: Room) => {
+  if (isRoomOnScreen(room)) roomOnScreen = null
+}

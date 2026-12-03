@@ -100,12 +100,13 @@ const SearchScreen = ({ asked, onClose, onOpenRoom }: Props) => {
     const roomNames = new Map(rooms.map((room) => [room.room_id, room.name]))
     const labelNames = new Map(roomLabels.map((label) => [label.id, label.name]))
     return {
-      personName: (personId) => namesById.get(personId),
+      // Someone hidden has no name here, which takes the recent searches for them out of sight
+      personName: (personId) => (hiddenUserIds.has(personId) ? undefined : namesById.get(personId)),
       roomName: (roomId) => roomNames.get(roomId),
       labelName: (labelId) => labelNames.get(labelId),
       now,
     }
-  }, [rooms, roomLabels, namesById, now])
+  }, [rooms, roomLabels, namesById, hiddenUserIds, now])
   const taskSummaries = useMemo(() => {
     // The last for a message counts: the person's own, then one of someone they look after, then one they sent
     const tasks = [

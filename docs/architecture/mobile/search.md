@@ -28,9 +28,9 @@ A room under the pushed search is still mounted, but marks nothing read until it
 `useSearchResults` gathers them and `searchItemsOf` turns them into the list's rows:
 
 - **Rooms and people** match by name as each letter is typed: every word typed must be somewhere in it (`searchWords.ts`). Rooms include hidden ones, as the way back to one, and holding a room opens its actions. People leave out the person and anyone they hid. Tapping someone clears the words and shows everything they sent, as their name was how to find them, not a word in their messages.
-- **Tasks, messages and files** come from the queries below once typing pauses for 200 ms and there are two letters, as one matches nearly every message. Open tasks come before finished ones, and each shows when it is due and how far along it is (`taskSummaryOf`).
+- **Tasks, messages and files** come from the queries below once typing pauses for 200 ms and there are two letters, as one matches nearly every message. Among the newest, open tasks come before finished ones, and each shows when it is due and how far along it is (`taskSummaryOf`).
 
-Each kind has a tab with its count, "50+" when there are more than one page. **All** shows three of each kind with **See all**, or everything when only one kind has any. Under All, a search with words leaves out files whose own name doesn't have them, as the messages they are on are there already, and one for photos, files or voice notes shows those alone. Reaching the end of a kind shown whole asks for 50 more.
+Each kind has a tab with its count, "50+" once there is a full page of them. **All** shows three of each kind with **See all**, or everything when only one kind has any. Under All, a search with words leaves out files whose own name doesn't have them, as the messages they are on are there already, and one for photos, files or voice notes shows those alone. Reaching the end of a kind shown whole asks for 50 more.
 
 Messages are newest first, drawn like the room list: the room, who wrote it, two lines of text (`resultTextOf`) and the time, with the matched words in bold (`MarkedText`). One the person saved has a bookmark, or an alarm clock while its reminder waits, rather than a tab of its own. Photos and videos are a grid of `PhotoTile`s, shared with a room's media.
 
@@ -88,7 +88,7 @@ The last five searches in each workspace, newest first, are kept for each accoun
 
 - A search is remembered when it leads somewhere: opening a message, a room or a person. What is typed and given up isn't.
 - One is the words with their filters, a room, or a person. Searching the same again, in any case, moves it to the top.
-- One whose room, person or label is no longer on the phone isn't shown.
+- One whose room, person or label is no longer on the phone, or whose person is hidden, isn't shown.
 - The cross beside one forgets it, and **Clear** forgets this workspace's.
 
 Lists keep taps while the keyboard is up (`keyboardShouldPersistTaps`), so a tap on a result, a chip or a recent search acts at once rather than only putting the keyboard away.

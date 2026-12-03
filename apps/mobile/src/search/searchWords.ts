@@ -1,11 +1,15 @@
 import { MATCH_END, MATCH_START } from '@jalwa/client/messageSearch'
 
 const ACCENT = /[̀-ͯ]/
+// Printable ASCII and spaces
+const PLAIN = /^[\s\x20-\x7e]*$/
 
 // Case and accents fold away, as in the message index, and curly apostrophes straighten. The text keeps its length, so
 // a place in one is the same place in the other
-const foldText = (text: string) =>
-  text
+const foldText = (text: string) => {
+  // Most names, and quick, as every name is folded with each letter typed
+  if (PLAIN.test(text)) return text.toLowerCase()
+  return text
     .split('')
     .map((letter) => {
       if (letter === '’') return "'"
@@ -13,6 +17,7 @@ const foldText = (text: string) =>
       return (base && mark && ACCENT.test(mark) ? base : letter).toLowerCase().charAt(0)
     })
     .join('')
+}
 
 export const wordsIn = (search: string) => foldText(search).split(/\s+/).filter(Boolean)
 

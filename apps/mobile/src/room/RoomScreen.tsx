@@ -78,7 +78,7 @@ import { useVoicePlayerActions, type VoiceNote } from '../voice/VoicePlayerConte
 import voiceQueueOf from '../voice/voiceQueueOf.ts'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
 import { useAskForNotificationsOnce } from '../notifications/permission.ts'
-import { setRoomOnScreen } from '../notifications/pushOpen.ts'
+import { clearRoomOnScreen, setRoomOnScreen } from '../notifications/pushOpen.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useTypingUserIds } from '../typing/TypingContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -1300,7 +1300,7 @@ const RoomScreen = ({ roomId, onBack, onSearch, place }: Props) => {
     useCallback(() => {
       setRoomOnScreen({ userId, roomId })
       return () => {
-        setRoomOnScreen(null)
+        clearRoomOnScreen({ userId, roomId })
       }
     }, [userId, roomId]),
   )
