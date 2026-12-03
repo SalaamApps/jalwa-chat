@@ -160,19 +160,23 @@ describe('push receipts', () => {
       .where('id', '=', makeReadCursorId(userId, roomId, null, null))
       .executeTakeFirst()
 
-  const postReceipt = (
+  // As the person's phone posts it, signed in on an install of its own
+  const postReceipt = async (
     { userId, messageId }: { userId: string; messageId: string },
     body: Record<string, unknown> = {},
-  ) =>
-    createTestApp(testDatabase).request('POST', '/push/receipts', {
+  ) => {
+    const { installId } = await addDevice(userId)
+    return createTestApp(testDatabase).request('POST', '/push/receipts', {
       body: {
         userId,
+        installId,
         messageId,
         kind: PushKind.message,
         receipt: signPushReceipt(TEST_SECRET_KEY, { userId, messageId }),
         ...body,
       },
     })
+  }
 
   it('should take a push as received or read with its receipt, and refuse it for anything else', async () => {
     const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
@@ -202,6 +206,24 @@ describe('push receipts', () => {
       .where('id', '=', makeKeyedId('room_preference', jane.userId, room.id))
       .executeTakeFirst()
     expect(preference?.marked_unread).toBe(false)
+  })
+
+  it('should refuse a receipt from anywhere but an install the person is signed in on', async () => {
+    const { ownerActor, room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
+    const message = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id, content: 'Secret plans' })
+    const push = { userId: jane.userId, messageId: message.id }
+    const samDevice = await addDevice(sam.userId)
+    const signedOut = await addDevice(jane.userId)
+    await testDatabase.db
+      .updateTable('app.session')
+      .set({ revoked_at: new Date() })
+      .where('id', '=', signedOut.sessionId)
+      .execute()
+
+    // Apple and Google have the receipt, and no install's id
+    expect((await postReceipt(push, { installId: crypto.randomUUID() })).status).toBe(401)
+    expect((await postReceipt(push, { installId: samDevice.installId })).status).toBe(401)
+    expect((await postReceipt(push, { installId: signedOut.installId })).status).toBe(401)
   })
 
   it('should answer the text to show, with the room, the sender and what a reminder is for', async () => {

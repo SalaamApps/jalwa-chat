@@ -25,9 +25,17 @@ const remindSavedMessageJob = defineJobKind({
   run: async ({ db, push }, { savedMessageId }) => {
     const saved = await db
       .selectFrom('sync.saved_message')
-      .select(['user_id', 'room_id', 'message_id', 'remind_at'])
-      .where('id', '=', savedMessageId)
-      .where('completed_at', 'is', null)
+      .innerJoin('sync.message', 'sync.message.id', 'sync.saved_message.message_id')
+      .innerJoin('app.room', 'app.room.id', 'sync.saved_message.room_id')
+      .selectAll('sync.message')
+      .select([
+        'sync.saved_message.user_id as saved_by_user_id',
+        'sync.saved_message.remind_at',
+        'app.room.organisation_id',
+      ])
+      .where('sync.saved_message.id', '=', savedMessageId)
+      .where('sync.saved_message.completed_at', 'is', null)
+      .where('app.room.deleted_at', 'is', null)
       .executeTakeFirst()
     if (!saved?.remind_at) return
     if (saved.remind_at.getTime() > Date.now() + 60 * 1000) {
@@ -35,15 +43,21 @@ const remindSavedMessageJob = defineJobKind({
       return
     }
 
+    const { saved_by_user_id: userId, remind_at: _remindAt, organisation_id: organisationId, ...message } = saved
+    const target = {
+      type: 'room' as const,
+      organisationId,
+      workspaceId: message.workspace_id,
+      roomId: message.room_id,
+    }
     // Someone who lost access to the message since saving it is not reminded of it
-    const actor = await loadActor(db, saved.user_id)
-    if (!(await db.transaction().execute((trx) => canReadMessage(trx, actor, saved.message_id)))) return
+    if (!(await canReadMessage(db, await loadActor(db, userId), message, target))) return
 
-    const devices = await findPushDevices(db, { userIds: [saved.user_id], workspaceId: null, ignoreQuietHours: true })
+    const devices = await findPushDevices(db, { userIds: [userId], workspaceId: null, ignoreQuietHours: true })
     await sendPushes(db, push, devices, {
       kind: PushKind.reminder,
-      roomId: saved.room_id,
-      messageId: saved.message_id,
+      roomId: message.room_id,
+      messageId: message.id,
       important: false,
     })
   },

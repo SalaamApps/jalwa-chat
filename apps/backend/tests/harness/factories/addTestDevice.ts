@@ -17,13 +17,14 @@ const addTestDevice = async (
     .values({ user_id: userId, token_hash: crypto.randomUUID() })
     .returning('id')
     .executeTakeFirstOrThrow()
+  const installId = crypto.randomUUID()
   const token = `token-${crypto.randomUUID()}`
   await db.transaction().execute((trx) =>
     registerDevice(trx, {
       deviceId: crypto.randomUUID(),
       userId,
       sessionId: session.id,
-      installId: crypto.randomUUID(),
+      installId,
       platform,
       appVersion: '1.0.0',
       timeZone,
@@ -31,7 +32,7 @@ const addTestDevice = async (
       pushToken: token,
     }),
   )
-  return { token, sessionId: session.id }
+  return { token, installId, sessionId: session.id }
 }
 
 export default addTestDevice

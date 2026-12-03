@@ -1,8 +1,6 @@
 import type { Actor, Target } from '@jalwa/shared/permissions/Actor'
 import can from '@jalwa/shared/permissions/can'
-import type { Transaction } from 'kysely'
-
-import type { Database } from '../../database/types.ts'
+import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import isMainAccountOf from './isMainAccountOf.ts'
 
 type Thread = {
@@ -15,7 +13,7 @@ type Thread = {
  * task's sender, and anyone who reviews tasks in the room. The same people the thread streams send it to.
  */
 const canReadThread = async (
-  trx: Transaction<Database>,
+  db: DatabaseExecutor,
   actor: Actor,
   target: Target,
   { threadUserId, todoSenderId }: Thread,
@@ -24,7 +22,7 @@ const canReadThread = async (
   if (actor.userId === threadUserId || actor.userId === todoSenderId) return true
   if (can(actor, 'todo.review_any', target)) return true
 
-  return isMainAccountOf(trx, actor.userId, { linkedUserId: threadUserId, workspaceId: target.workspaceId })
+  return isMainAccountOf(db, actor.userId, { linkedUserId: threadUserId, workspaceId: target.workspaceId })
 }
 
 export default canReadThread

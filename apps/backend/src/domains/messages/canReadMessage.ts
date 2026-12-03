@@ -1,24 +1,29 @@
-import type { Actor } from '@jalwa/shared/permissions/Actor'
+import type { Actor, Target } from '@jalwa/shared/permissions/Actor'
 import can from '@jalwa/shared/permissions/can'
-import type { Transaction } from 'kysely'
+import canReadPeriod from '@jalwa/shared/permissions/canReadPeriod'
 
-import type { Database } from '../../database/types.ts'
-import MessageDeletedError from '../../errors/MessageDeletedError.ts'
-import ParentMissingError from '../../errors/ParentMissingError.ts'
-import findReactableMessageOrFail from './findReactableMessageOrFail.ts'
+import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
+import type { Message } from '../../database/types.ts'
+import canReadThread from '../todos/canReadThread.ts'
 
 /**
- * Whether the actor can read a message now: it is there, not deleted, and in a room, history period and thread they
- * can read.
+ * Whether the actor can read a message now: it is not deleted, and its room, history period and thread are ones they
+ * can read. Takes no lock, so to write a row that hangs from the message, use findReactableMessageOrFail.
  */
-const canReadMessage = async (trx: Transaction<Database>, actor: Actor, messageId: string): Promise<boolean> => {
-  try {
-    const { target } = await findReactableMessageOrFail(trx, actor, messageId)
-    return can(actor, 'room.read', target)
-  } catch (error) {
-    if (error instanceof ParentMissingError || error instanceof MessageDeletedError) return false
-    throw error
-  }
+const canReadMessage = async (
+  db: DatabaseExecutor,
+  actor: Actor,
+  message: Message,
+  target: Target,
+): Promise<boolean> => {
+  if (message.deleted_at || !can(actor, 'room.read', target)) return false
+  if (!canReadPeriod(actor, message.room_id, message.room_period_id)) return false
+  if (!message.thread_user_id) return true
+
+  return canReadThread(db, actor, target, {
+    threadUserId: message.thread_user_id,
+    todoSenderId: message.todo_sender_id,
+  })
 }
 
 export default canReadMessage

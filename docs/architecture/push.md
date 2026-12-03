@@ -67,7 +67,7 @@ Every push carries a `receipt`: an HMAC of the person and the message, keyed by 
 
 ```http
 POST /push/receipts
-{ "userId": "...", "messageId": "...", "kind": "message", "receipt": "..." }
+{ "userId": "...", "installId": "...", "messageId": "...", "kind": "message", "receipt": "..." }
 ```
 
 `receivePush` answers with the `title` and `body` to show: the room's name, after "Reminder: " or "Due tomorrow: " for those kinds, and "Sender: text" as it is now, with mentions shown as names, cut short at 180 characters. It answers `204` for a message deleted since, or one the person can no longer read. Someone removed from the room is refused.
@@ -76,7 +76,9 @@ For a message in a room, rather than a thread, it also moves the person's receiv
 
 With `read: true`, from Mark read or Reply on the notification, it moves the read cursor too and, as Mark read in the app does, clears the room's marked-unread flag, and answers `204`. This works on reminders as well.
 
-The route takes no session, as the iPhone's extension can't read the app's session tokens. Anyone holding a receipt, which Apple and Google pass along, could use it, so it is limited to that one message and that person: it answers that message's text while they can still read it, and moves only their cursor, up to that message.
+The route takes no session, as the iPhone's extension can't read the app's session tokens. It needs two things instead. The receipt limits it to one message and one person: it answers that message's text while they can still read it, and moves only their cursor, up to that message. The `installId`, which the app made and registered with its [device](#devices), must be of an install the person is still signed in on. It never goes in a push, so Apple and Google, who carry the receipts, can't use them.
+
+Every phone in a room posts at about the same time, and each cursor move waits for the room's one `project_room_receipts` job, so the text is read before that transaction rather than in it.
 
 See [Notifications and the icon badge](mobile/notifications.md) for the app's side.
 

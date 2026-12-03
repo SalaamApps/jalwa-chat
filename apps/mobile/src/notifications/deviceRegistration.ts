@@ -5,10 +5,11 @@ import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 import { v4 as uuid } from 'uuid'
 
-import request from '../api/request.ts'
+import request, { API_URL } from '../api/request.ts'
 import type { Account } from '../auth/sessionStorage.ts'
 import { databaseSizeOf } from '../sync/accountDatabases.ts'
 import { type Install, keepAccounts, shouldSend } from './installEdits.ts'
+import { pushFolder } from './pushState.ts'
 
 const file = new File(Paths.document, 'push-install.json')
 
@@ -19,6 +20,19 @@ const readInstall = (): Install => {
     // Unreadable: a new install, whose registering moves the token off the old one
   }
   return { installId: uuid(), deviceIds: {}, sent: {} }
+}
+
+// This install's id, which proves to the backend that a push's receipt comes from the phone it was sent to
+export const installIdOf = () => readInstall().installId
+
+// Where the iPhone's notification service extension fetches a push's text, and the install's id to do it with, as it
+// can't read the app's own files
+const rememberForExtension = (installId: string) => {
+  const folder = pushFolder()
+  if (!folder) return
+  new File(folder, 'api.json').write(JSON.stringify({ url: API_URL, installId })).catch((error: unknown) => {
+    console.warn('[PUSH] Could not save the API address for the extension', error)
+  })
 }
 
 export const isNotificationsAllowed = (permission: Notifications.NotificationPermissionsStatus) =>
@@ -45,6 +59,9 @@ let registering: Promise<void> = Promise.resolve()
 export const registerDevices = (accounts: Account[], { force = false } = {}) => {
   registering = registering.then(async () => {
     let install = readInstall()
+    // Kept before the backend hears of it, as a push can come as soon as it has
+    if (!file.exists) await file.write(JSON.stringify(install))
+    rememberForExtension(install.installId)
     const allowed = isNotificationsAllowed(await Notifications.getPermissionsAsync())
     const pushToken = await pushTokenOf(allowed)
     const device = {

@@ -52,7 +52,8 @@ export const showDataPush = async (push: PushData) => {
   addUnreadRoom(push.userId, push.roomId)
 
   // Left to Android in case the connection hangs or the app is stopped, as JavaScript's timers don't run in the
-  // background
+  // background. shortcut: Android may show it some minutes late on a sleeping phone; exact alarms need a permission
+  // that Google Play reviews, so ask for it only if people miss messages
   await schedulePush(push, null, {
     type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
     seconds: FALLBACK_AFTER_SECONDS,

@@ -1,15 +1,13 @@
-import type { Transaction } from 'kysely'
-
-import type { Database } from '../../database/types.ts'
+import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 
 // Whether a person is the main account of another in a workspace, and so acts for them on their tasks
 const isMainAccountOf = async (
-  trx: Transaction<Database>,
+  db: DatabaseExecutor,
   userId: string,
   { linkedUserId, workspaceId }: { linkedUserId: string; workspaceId: string },
 ): Promise<boolean> =>
   Boolean(
-    await trx
+    await db
       .selectFrom('sync.workspace_member')
       .select('id')
       .where('workspace_id', '=', workspaceId)

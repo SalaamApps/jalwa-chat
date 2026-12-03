@@ -8,7 +8,6 @@ import { registerDevices } from './deviceRegistration.ts'
 import { answerPushAction, setUpPushActions } from './pushActions.ts'
 import { pushDataOfRequest } from './pushData.ts'
 import { isRoomOnScreen, openFromPush, takePendingOpen, usePendingOpen } from './pushOpen.ts'
-import { rememberApiUrl } from './pushReceipts.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import { useAppLock } from '../lock/AppLockContext.tsx'
 
@@ -49,7 +48,6 @@ const NotificationsProvider = ({ children }: { children: ReactNode }) => {
     const token = Notifications.addPushTokenListener(() => {
       void registerDevices(latestAccounts.current, { force: true })
     })
-    rememberApiUrl()
     setUpPushActions().catch((error: unknown) => {
       console.warn('[PUSH] Could not set up Reply and Mark read', error)
     })
