@@ -89,7 +89,7 @@ type Props = {
   place?: RoomPlace
   // Shown on a phone, where the room is its own screen; beside the list there is nothing to go back to
   onBack?: () => void
-  // Opens the search for a tapped tag, beside the room or over it
+  // Opens the search, such as on this room, beside the room or over it
   onSearch: (asked: AskedSearch) => void
 }
 
@@ -837,6 +837,9 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
               onOpenDetails={() => {
                 Keyboard.dismiss()
                 setDetailsShown(true)
+              }}
+              onSearch={() => {
+                onSearch({ roomId })
               }}
             />
             {/* Beside the list on a wide screen, the tab's own shows it */}

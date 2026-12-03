@@ -15,10 +15,20 @@ type Props = {
   onBack?: () => void
   // Opens the room's details, from its avatar and name; none in a thread
   onOpenDetails?: () => void
+  // Searches the room; none in a thread
+  onSearch?: () => void
 }
 
-// Back, then the room's avatar and name, as in WhatsApp, which open its details
-const RoomHeader = ({ name, subtitle, isTyping = false, avatarName = name, onBack, onOpenDetails }: Props) => {
+// Back, then the room's avatar and name, as in WhatsApp, which open its details, and its search
+const RoomHeader = ({
+  name,
+  subtitle,
+  isTyping = false,
+  avatarName = name,
+  onBack,
+  onOpenDetails,
+  onSearch,
+}: Props) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
 
@@ -52,6 +62,17 @@ const RoomHeader = ({ name, subtitle, isTyping = false, avatarName = name, onBac
           </Text>
         </View>
       </Pressable>
+      {onSearch && (
+        <Pressable
+          testID='room-search'
+          accessibilityRole='button'
+          accessibilityLabel='Search this room'
+          hitSlop={10}
+          onPress={onSearch}
+        >
+          <Icon name='search' size={22} color={theme.accent} />
+        </Pressable>
+      )}
     </View>
   )
 }

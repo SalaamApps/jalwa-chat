@@ -189,3 +189,22 @@ appId: chat.jalwa.app
       id: search-tab-rooms
 - tapOn:
     id: search-close
+
+# A room's search button looks in that room
+- tapOn: 'Rooms'
+- tapOn:
+    id: room-Football club
+- extendedWaitUntil:
+    visible:
+      id: room-search
+    timeout: 10000
+- tapOn:
+    id: room-search
+- extendedWaitUntil:
+    visible:
+      id: search-on-In Football club
+    timeout: 5000
+- tapOn:
+    id: search-close
+- assertVisible:
+    id: room-title

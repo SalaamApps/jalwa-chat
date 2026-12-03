@@ -119,6 +119,10 @@ See [Search Jalwa](messages/search.md).
 
 No. Your recent searches are kept on this phone only. Tap the cross beside one to forget it, or **Clear** to forget them all. See [Search Jalwa](messages/search.md#recent-searches).
 
+## How do I search just one room?
+
+Open it and tap the magnifying glass at the top right. See [Search Jalwa](messages/search.md#search-one-room).
+
 ## What do the ticks on my messages mean?
 
 A clock means it's still sending. One tick means it's sent, two ticks that someone has read it, and two filled ticks that everyone in the room has. See [Read messages in a room](messages/read-messages.md).

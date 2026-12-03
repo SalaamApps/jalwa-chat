@@ -48,7 +48,7 @@ The list is Legend List with `alignItemsAtEnd` and `maintainScrollAtEnd`, so new
 
 ## Around the messages
 
-- **The header** has back (on a phone), the room's avatar and name, and how many members it has. A broadcast room says only admins post.
+- **The header** has back (on a phone), the room's avatar and name, how many members it has, and a button that [searches](search.md) the room. A broadcast room says only admins post.
 - **The pinned bar** under the header shows one pinned message. Tapping it jumps there and moves on to the next.
 - **Notes** at the top say when messages delete themselves after a time, or the room is deleted on a day.
 - **The mentions chip** above the bottom says how many unread messages mention the person, and steps through them.

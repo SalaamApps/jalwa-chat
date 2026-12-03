@@ -1,6 +1,6 @@
 ---
 title: Search Jalwa
-description: Find rooms, people, tasks, messages and files from any tab, narrow a search, and go back to a recent search.
+description: Find rooms, people, tasks, messages and files from any tab, narrow a search, look in one room, and go back to a recent search.
 audience: [everyone]
 platforms: [ios, android]
 related: [rooms/find-a-room, rooms/room-details, messages/read-messages]
@@ -51,6 +51,10 @@ You can use several together, such as photos from one person in November. Each o
 When you type a person, a room, a date or something like "photos", Jalwa offers it as a filter. Type "volcano tara" and tap **From Tara Thompson** to see only what Tara said about volcanoes.
 
 ![A name offered as a filter](../images/search-suggestion.png)
+
+## Search one room
+
+Open the room and tap the magnifying glass at the top right. Tap **In** and the room's name above the results to search everywhere instead.
 
 ## Search a tag
 

@@ -12,6 +12,7 @@ One search covers the open workspace, whichever tab it is opened from: rooms, pe
 `useOpenSearch()` in `SplitView` opens it, with what to start from (`AskedSearch`: words, a room to look in, and the kind of result to put first):
 
 - **The box in every tab's header** is a button that opens it. From Tasks, tasks come first (`searchFirst` on `TabScreen`).
+- **The search button in a room's header** opens it with that room as a filter. A thread has none.
 - **A tapped hashtag** opens it with the tag and the room. See [Hashtags](#hashtags).
 
 On a phone it is its own route, `(app)/search.tsx`, pushed over the tabs or the room, so going back from a result returns to what it found. On a wide screen it opens over the list in the sidebar, and results open in the room beside it.
@@ -94,4 +95,4 @@ Lists keep taps while the keyboard is up (`keyboardShouldPersistTaps`), so a tap
 
 ## Testing it
 
-`.maestro/search.yaml` walks the search as Tara: words, a suggestion, a shortcut, the filters, each tab, a person, recent searches and tasks first from the Tasks tab. It takes the help pictures `search`, `search-suggestion`, `search-filters` and `search-recent`. `.maestro/hashtags.yaml` taps a tag. `tests/search.test.ts` tests the plain functions, and `packages/client/tests/messageSearch.test.ts` the queries against a real database.
+`.maestro/search.yaml` walks the search as Tara: words, a suggestion, a shortcut, the filters, each tab, a person, recent searches, tasks first from the Tasks tab, and a room's own search. It takes the help pictures `search`, `search-suggestion`, `search-filters` and `search-recent`. `.maestro/hashtags.yaml` taps a tag. `tests/search.test.ts` tests the plain functions, and `packages/client/tests/messageSearch.test.ts` the queries against a real database.
