@@ -6,20 +6,28 @@ import { describe, expect, it } from 'vitest'
 import { formatShortWhen } from '../src/components/dateTime.ts'
 import reminderItemsOf, { dayTitleOf } from '../src/saved/reminderItemsOf.ts'
 import taskListItemsOf from '../src/tasks/taskListItemsOf.ts'
+import taskSummaryOf from '../src/tasks/taskSummaryOf.ts'
 
-const task = (id: string, extra: Partial<TaskAskedRow> = {}): TaskAskedRow => ({
-  id,
-  message_id: `m-${id}`,
+const SENT: TaskRow = {
+  id: 'sent',
+  message_id: 'm-sent',
   room_id: 'science',
   workspace_id: 'north',
   sender_user_id: 'tara',
   due_at: null,
   closed_at: null,
   needs_hand_in: 0,
-  content: id,
+  content: 'sent',
   room_name: 'Science',
   answered: 0,
   asked: 1,
+}
+
+const task = (id: string, extra: Partial<TaskAskedRow> = {}): TaskAskedRow => ({
+  ...SENT,
+  id,
+  message_id: `m-${id}`,
+  content: id,
   for_user_id: 'me',
   submitted_at: null,
   verdict: null,
@@ -63,6 +71,23 @@ describe('taskListItemsOf', () => {
     const asked = [task('Diagram'), task('Essay', { room_name: 'English' })]
     const items = taskListItemsOf(asked, [], { search: 'engl', textOf: (row) => row.content ?? '' })
     expect(titlesAndKeys(items)).toEqual(['header:To do', '  Essay:me'])
+  })
+})
+
+describe('taskSummaryOf', () => {
+  it('should say when an open task is due and where it is, and how many answered one sent', () => {
+    const now = new Date(2026, 10, 25, 12, 0)
+    const due_at = new Date(2026, 10, 27, 9, 0).toISOString()
+    const answered = { submitted_at: '2026-11-20T10:00:00.000Z' }
+    const sent: TaskRow = { ...SENT, due_at, answered: 2, asked: 5 }
+
+    expect(taskSummaryOf(task('open', { due_at }), now)).toEqual({ isOpen: true, text: 'Due Fri 09:00 · Not done' })
+    expect(taskSummaryOf(task('done', { due_at, ...answered }), now)).toEqual({ isOpen: false, text: 'Done' })
+    expect(taskSummaryOf(sent, now)).toEqual({ isOpen: true, text: 'Due Fri 09:00 · 2 of 5 done' })
+    expect(taskSummaryOf({ ...sent, closed_at: due_at }, now)).toEqual({
+      isOpen: false,
+      text: 'Closed · 2 of 5 done',
+    })
   })
 })
 
