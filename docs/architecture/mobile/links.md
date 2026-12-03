@@ -16,7 +16,7 @@ Three kinds of link open the app: a managed account's sign-in slip, an invite, a
 ## Two kinds of address
 
 - **The app's own scheme**, `jalwa://add-account#…`, opens the app where it's installed, and nothing where it isn't. It needs no setup, so it is what a development build and a server of its own use.
-- **Universal links** on the hosted service's address, such as `https://jalwa.chat/add-account#…`, open the app where it's installed and a page saying to install it where it isn't. The app opens only the addresses it was built with, so these work for the hosted service, not a server of its own.
+- **Universal links** on the hosted service's address, such as `https://go.jalwachat.com/add-account#…`, open the app where it's installed and a page saying to install it where it isn't. The app opens only the addresses it was built with, so these work for the hosted service, not a server of its own.
 
 The address comes from `EXPO_PUBLIC_LINK_URL` in the app (`src/links.ts`), `LINK_URL` on the backend, and `VITE_LINK_URL` in the web test client; each falls back to `jalwa://`. When `EXPO_PUBLIC_LINK_URL` is an `https` address, `app.config.js` adds its host as an associated domain on iPhone and a verified App Link on Android.
 

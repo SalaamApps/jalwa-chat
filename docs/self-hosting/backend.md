@@ -37,21 +37,40 @@ During a rolling update the previous version keeps serving against the migrated 
 
 ### Required
 
-| Variable                | Example                                        | What it is                                                                                                   |
-| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `NODE_ENV`              | `production`                                   | Set by the image.                                                                                            |
-| `DATABASE_URL`          | `postgres://postgres:...@<db host>:5432/jalwa` | The app database, as its owner. Use the internal URL Coolify shows for the database.                         |
-| `SECRET_KEY`            | 64 random characters                           | Hashes sign-in codes. At least 32 characters. Changing it makes codes already sent stop working.             |
-| `SMTP_URL`              | `smtps://user:pass@smtp.example.com:465`       | Where email is sent from.                                                                                    |
-| `MAIL_FROM`             | `Jalwa <hello@example.com>`                    | The sender of every email.                                                                                   |
-| `S3_BUCKET`             | `jalwa`                                        | The bucket for attachments. Create it first.                                                                 |
-| `S3_ACCESS_KEY_ID`      |                                                | A key that can read and write the bucket.                                                                    |
-| `S3_SECRET_ACCESS_KEY`  |                                                |                                                                                                              |
-| `POWERSYNC_URL`         | `https://sync.example.com`                     | PowerSync's public URL. The backend gives it to devices with each token.                                     |
-| `POWERSYNC_PRIVATE_KEY` | `{"kty":"OKP",...}`                            | The key from [Make the token key](#make-the-token-key). Without it the backend starts, but no device syncs.  |
-| `TRUSTED_PROXY_COUNT`   | `1`                                            | The proxies in front of the backend. `1` behind Coolify's proxy, `2` with a CDN such as Cloudflare in front. |
+| Variable                | Example                                        | What it is                                                                                                           |
+| ----------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`              | `production`                                   | Set by the image.                                                                                                    |
+| `DATABASE_URL`          | `postgres://postgres:...@<db host>:5432/jalwa` | The app database, as its owner. Use the internal URL Coolify shows for the database.                                 |
+| `SECRET_KEY`            | 64 random characters                           | Hashes sign-in codes. At least 32 characters. Changing it makes codes already sent stop working.                     |
+| `SMTP_URL`              | `smtps://user:pass@smtp.example.com:465`       | Where email is sent from.                                                                                            |
+| `MAIL_FROM`             | `Jalwa <hello@example.com>`                    | The sender of every email.                                                                                           |
+| `S3_BUCKET`             | `jalwa`                                        | The bucket for attachments. Create it first.                                                                         |
+| `S3_ACCESS_KEY_ID`      |                                                | A key that can read and write the bucket.                                                                            |
+| `S3_SECRET_ACCESS_KEY`  |                                                |                                                                                                                      |
+| `POWERSYNC_URL`         | `https://sync.example.com`                     | PowerSync's public URL. The backend gives it to devices with each token.                                             |
+| `POWERSYNC_PRIVATE_KEY` | `{"kty":"OKP",...}`                            | The key from [Make the token key](#make-the-token-key). Without it the backend starts, but no device syncs.          |
+| `TRUSTED_PROXY_COUNT`   | `1`                                            | The proxies in front of the backend. `1` behind Coolify's proxy, `2` with [Cloudflare in front](#behind-cloudflare). |
 
 `TRUSTED_PROXY_COUNT` decides which address in `X-Forwarded-For` is the client's, for rate limits. Left at `0`, every request counts as coming from the proxy, so one person's sign-in attempts can block everyone's.
+
+### Behind Cloudflare
+
+Coolify's proxy, Traefik, replaces `X-Forwarded-For` with the address that connected to it unless it trusts that address. Behind Cloudflare's proxy or a Cloudflare Tunnel, that is Cloudflare or the tunnel, so every request seems to come from one person, and they all share one limit on sign-in codes.
+
+For a tunnel on the same server, add these to the `command` list in Coolify, under the server's Proxy page, and restart the proxy:
+
+```yaml
+- '--entrypoints.http.forwardedHeaders.trustedIPs=127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
+- '--entrypoints.https.forwardedHeaders.trustedIPs=127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16'
+```
+
+With Cloudflare's proxy and no tunnel, list [Cloudflare's addresses](https://www.cloudflare.com/ips/) instead. Either way, set `TRUSTED_PROXY_COUNT` to `2`. Then sign in once and check that the address is your own:
+
+```sql
+SELECT key FROM app.rate_limit WHERE key LIKE 'sign_in_code:ip:%';
+```
+
+Cloudflare closes a WebSocket that has been quiet for about two minutes. The app's typing socket is often quiet, and connects again by itself. Messages come through PowerSync, whose connection is never quiet for that long.
 
 ### Storage other than AWS S3
 
@@ -72,7 +91,7 @@ During a rolling update the previous version keeps serving against the migrated 
 | `POWERSYNC_AUDIENCE`                                        | `powersync`             | The audience in each token. Must match `client_auth.audience` in `powersync/service.yaml`.                                                   |
 | `S3_CREATE_BUCKET`                                          | `false`                 | Creates the bucket when the backend starts. For local development.                                                                           |
 | `PROVISIONING_API_KEY`                                      | unset                   | For the hosted service only. Turns on the `/provisioning` routes.                                                                            |
-| `SUPPORT_EMAIL`                                             | unset                   | Your support address. A report about an organisation's only owner is sent here.                                                              |
+| `SUPPORT_EMAIL`                                             | unset                   | Your support address. Replies to the backend's emails go here, and so does a report about an organisation's only owner.                      |
 | `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` | unset                   | Apple push credentials. Without them, iPhones get no pushes. See [Push notifications](../architecture/push.md#settings).                     |
 | `APNS_SANDBOX`                                              | `false`                 | Sends Apple pushes to development builds.                                                                                                    |
 | `FCM_SERVICE_ACCOUNT`                                       | unset                   | A Firebase service account's JSON key. Without it, Android phones get no pushes.                                                             |

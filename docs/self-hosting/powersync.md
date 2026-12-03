@@ -43,7 +43,7 @@ The backend's migrations create the tables and the publication PowerSync reads, 
 4. Set the backend's post-deployment command:
 
    ```sh
-   until wget -qO- http://localhost:3000/health; do sleep 2; done; wget -qO- --header "Authorization: Bearer $COOLIFY_DEPLOY_TOKEN" "$POWERSYNC_DEPLOY_WEBHOOK"
+   until wget -qO- http://localhost:3000/health; do sleep 2; done; wget -qO- --post-data= --header "Authorization: Bearer $COOLIFY_DEPLOY_TOKEN" "$POWERSYNC_DEPLOY_WEBHOOK"
    ```
 
 Coolify runs the command inside the new backend container. It waits until the backend answers `/health`, which happens only after the migrations have run, then asks Coolify to deploy PowerSync.

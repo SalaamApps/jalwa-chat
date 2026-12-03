@@ -49,6 +49,8 @@ PowerSync keeps its buckets in a Postgres database of its own. Add a second Post
 
 Back up the app database. In Coolify, turn on scheduled backups for it, sent to S3-compatible storage outside the server.
 
+A backup of one database does not hold its server's roles. Before restoring onto a new server, run the `CREATE ROLE` line from [The PowerSync role](#the-powersync-role) there.
+
 After restoring a backup, PowerSync's storage no longer matches the app database. Stop PowerSync, empty its storage database, drop its replication slot in the app database, and start it again:
 
 ```sql
