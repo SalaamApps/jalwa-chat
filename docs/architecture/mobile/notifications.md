@@ -23,7 +23,7 @@ The install id, each account's device id and what each last sent live in `push-i
 
 In the foreground a push shows as a banner, except for the room on screen (`setRoomOnScreen`), which shows the message itself. The handler never sets the badge: the app does that from the push state below.
 
-A push carries the id of the person it is for, the room and the message (`pushDataOf` finds them wherever each platform puts them). Tapping it switches to its account, which asks for its lock first if it has one, then `PushOpener`, inside the tabs once the account is open and unlocked, opens the room at the message. `PushOpener` waits while the app is locked, so the room opens only after Face ID or the passcode. A tap is handled once, by its notification's id and date (on Android a room's notifications share an id), as both the last response and the listener can report it. On a wide screen the room opens over the split, with Back. A push for an account no longer on the phone opens nothing.
+A push carries the id of the person it is for, the room and the message (`pushDataOf` finds them wherever each platform puts them). Tapping it switches to its account, which asks for its lock first if it has one, then `PushOpener`, inside the tabs once the account is open and unlocked, opens the room at the message. `PushOpener` waits while the app is locked, so the room opens only after Face ID or the passcode. A tap is handled once, by its notification's id and date (on Android a room's notifications share an id), as the last response is still there when the accounts change or the app draws again. On a wide screen the room opens over the split, with Back. A push for an account no longer on the phone opens nothing.
 
 ## The icon badge
 
