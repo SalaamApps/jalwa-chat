@@ -19,7 +19,7 @@ There are two kinds of label:
 
 1. Tap your picture at the top right, then **Labels**.
 2. Tap **New label**.
-3. Type its name. An emoji in the name works as an icon.
+3. Type its name. You can put an emoji in it, such as ⚽ Football.
 4. Choose whether it's for **People** or **Rooms**.
 5. Choose its group, if it belongs in one, and its colour.
 6. Choose who can see it. A label for **Admins only** never reaches anyone else's phone.
