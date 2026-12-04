@@ -32,7 +32,6 @@ cd apps/mobile && npx expo run:ios     # or run:android; see docs/getting-starte
 
 - **Screens write no SQL.** Every read is a Kysely query in `@jalwa/client/queries` with a hook in `@jalwa/hooks`; every write is a function in `@jalwa/client/writes`. See [Client packages](docs/architecture/client-packages.md).
 - **Permissions come from `can()`** in `@jalwa/shared/permissions`. Never compare a role; ESLint refuses it. Hiding a button is a convenience; the backend checks again.
-- **The mobile prototype never goes on `main`.** It lives on the `prototype` branch in `prototypes/mobile`, as a design reference to copy from.
 - **Every mobile feature ships with** Vitest tests for its logic, a Maestro flow run on the iPhone simulator and the Android emulator, its developer docs in `docs/`, and its help article in `help/`.
 - **Native packages in `apps/mobile` go in with `npx expo install`**, so they match the Expo SDK.
 - **Commits** are a short imperative subject line with no body and no trailers, such as `Add rooms table`.

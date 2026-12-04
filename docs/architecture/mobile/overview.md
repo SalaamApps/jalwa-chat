@@ -29,7 +29,7 @@ Code that the web client could use too does not live here. Queries and writes go
 
 ## The design it follows
 
-The look and behaviour were chosen in a throwaway prototype, on the `prototype` branch in `prototypes/mobile`, where each feature had several variations side by side. One was chosen for each. The app copies only the chosen one. The prototype never goes on `main`; read it with `git show prototype:prototypes/mobile/<path>` or in a worktree.
+The look and behaviour were chosen in a throwaway prototype, where each feature had several variations side by side. One was chosen for each. The app has only the chosen one, and the prototype isn't in this repository.
 
 Some choices that shape every screen:
 

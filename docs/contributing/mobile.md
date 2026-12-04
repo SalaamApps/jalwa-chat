@@ -11,7 +11,7 @@ The rules every screen in `apps/mobile` follows, on top of the repository's [con
 
 One feature at a time, and a feature is done only when it has all of these:
 
-1. **The screens**, copied from the chosen variation in the prototype (`prototype` branch, `prototypes/mobile`), with the in-memory data swapped for the shared queries, hooks and writes. Keep the gestures, sheets and timings that took work to get right.
+1. **The screens**, built from the components the app already has, with the shared queries, hooks and writes. Keep the gestures, sheets and timings that took work to get right.
 2. **Vitest tests** for its logic: formatting, grouping, dates, anything with a branch. Put logic that the web client could use in `@jalwa/client` and test it there.
 3. **A Maestro flow** that signs in as a seeded person and walks the feature, run on the iPhone simulator and the Android emulator.
 4. **A look on real screens:** both platforms, light and dark, a phone and the unfolded Pixel Fold.
