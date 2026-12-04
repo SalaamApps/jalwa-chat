@@ -34,7 +34,7 @@ const COPIED_COLUMNS = [
 ] as const
 
 // Postgres takes at most 65,535 parameters in a statement
-const UPDATE_BATCH_SIZE = 1000
+const BATCH_SIZE = 1000
 
 /**
  * Recomputes people's room list entries within the scope. A person gets an entry for every room they are a member
@@ -179,10 +179,12 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
 
   if (staleIds.length > 0) await trx.deleteFrom('sync.user_room').where('id', 'in', staleIds).execute()
 
-  if (missing.length > 0) {
+  for (let start = 0; start < missing.length; start += BATCH_SIZE) {
     await trx
       .insertInto('sync.user_room')
-      .values(missing.map((row) => ({ ...row, label_ids: JSON.stringify(row.label_ids) })))
+      .values(
+        missing.slice(start, start + BATCH_SIZE).map((row) => ({ ...row, label_ids: JSON.stringify(row.label_ids) })),
+      )
       .onConflict((conflict) => conflict.columns(['user_id', 'room_id']).doNothing())
       .execute()
   }
@@ -197,7 +199,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
   }
 
   for (const { row, ids } of changesBySet.values()) {
-    for (let start = 0; start < ids.length; start += UPDATE_BATCH_SIZE) {
+    for (let start = 0; start < ids.length; start += BATCH_SIZE) {
       await trx
         .updateTable('sync.user_room')
         .set({
@@ -212,7 +214,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
           joined: row.joined,
           label_ids: JSON.stringify(row.label_ids),
         })
-        .where('id', 'in', ids.slice(start, start + UPDATE_BATCH_SIZE))
+        .where('id', 'in', ids.slice(start, start + BATCH_SIZE))
         .execute()
     }
   }
