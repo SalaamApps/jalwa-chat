@@ -22,14 +22,15 @@ const timeFirstSync = (
   let countingSince: number | null = null
 
   const update = () => {
-    const now = Date.now()
+    // Not the clock, which can be set back part way
+    const now = performance.now()
     if (countingSince !== null) total += now - countingSince
     const isComingIn = db.currentStatus.downloadProgress !== null && AppState.currentState !== 'background'
     countingSince = isComingIn ? now : null
 
     if (!db.currentStatus.hasSynced) return
     stop()
-    onDone(total)
+    onDone(Math.round(total))
   }
 
   const stopListening = db.registerListener({ statusChanged: update })

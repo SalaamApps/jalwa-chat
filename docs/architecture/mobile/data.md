@@ -33,7 +33,7 @@ Syncing runs while the app is open. The connector asks `GET /sync/token` for a t
 
 A new account on the phone has nothing yet, so `FirstSyncScreen` shows how much has arrived, from PowerSync's download progress, with a Sign out button so nobody is stuck there. The `me` and `my_state` streams have priority 1, so the room list arrives first. The app opens as soon as it has, and messages carry on arriving behind it. `firstSyncOf` in `src/sync/firstSyncOf.ts` makes that call from PowerSync's status, and says when the download is failing, such as offline, so the screen can say it is waiting for a connection.
 
-`timeFirstSync` times it, from the first data until everything is on the phone, counting only while data is coming in and the app isn't in the background. The time goes to the backend with the account's [device](../push.md#devices), straight away or with the next heartbeat if that fails. A first sync the app was closed in the middle of isn't timed.
+`timeFirstSync` times it, from the first data until everything is on the phone, counting only while data is coming in and the app isn't in the background. The time goes to the backend with the account's [device](../push.md#devices), straight away or with the next heartbeat if that fails. A first sync the app was closed in the middle of, once the room list had arrived, isn't timed.
 
 ## Reading and writing
 
