@@ -35,7 +35,7 @@ const SlipScanner = ({ visible, onScanned, onClose }: Props) => {
     lastScanned.current = data
     const slip = slipOfScanned(data)
     if (!slip) {
-      setMessage('That isn’t a Jalwa sign-in slip. Scan the QR on the slip from your school.')
+      setMessage('That isn’t a Jalwa sign-in slip. Scan the QR on your slip.')
       return
     }
     onScanned(slip)

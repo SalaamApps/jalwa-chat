@@ -51,7 +51,7 @@ const CreateOrganisation = ({ onCancel }: Props) => {
           <TextField
             testID='organisation-name'
             label='Organisation'
-            hint='Such as the name of your school.'
+            hint='The name of your team, club, school or business.'
             value={field.value}
             autoCapitalize='words'
             returnKeyType='next'
@@ -74,7 +74,7 @@ const CreateOrganisation = ({ onCancel }: Props) => {
           <TextField
             testID='organisation-handle'
             label='Handle'
-            hint="Lowercase letters, numbers and dashes. Pupils' accounts sign in with it."
+            hint='Lowercase letters, numbers and dashes. People with a sign-in slip type it to sign in.'
             value={field.value}
             autoCapitalize='none'
             autoCorrect={false}
@@ -94,7 +94,7 @@ const CreateOrganisation = ({ onCancel }: Props) => {
             ref={workspaceField}
             testID='organisation-workspace'
             label='First workspace'
-            hint='A part of your organisation with its own rooms, such as a school site. You can add more later.'
+            hint='A part of your organisation with its own rooms, such as a site or a branch. You can add more later.'
             value={field.value}
             autoCapitalize='words'
             returnKeyType='done'

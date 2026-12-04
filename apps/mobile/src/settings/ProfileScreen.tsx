@@ -105,7 +105,7 @@ const Profile = ({ me }: { me: Me }) => {
             </Text>
             {isManaged && (
               <Text style={{ color: theme.textMuted }}>
-                Your school manages this account, so it sets your name and title.
+                Your organisation manages this account, so it sets your name and title.
               </Text>
             )}
           </View>

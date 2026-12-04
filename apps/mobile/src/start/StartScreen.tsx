@@ -46,7 +46,7 @@ const StartScreen = () => {
       lede={
         invites.length > 0
           ? 'You have been invited to join:'
-          : `You're not in any workspace yet. Ask your school to invite ${email ?? 'you'}, and the invite will show up here.`
+          : `You're not in any workspace yet. Ask your organisation to invite ${email ?? 'you'}, and the invite will show up here.`
       }
     >
       {invites.map((invite) => (

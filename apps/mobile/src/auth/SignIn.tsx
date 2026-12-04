@@ -286,7 +286,7 @@ const ledeOf = (mode: Mode, hasSlip: boolean) => {
   if (mode === 'email') return "We'll email you a code. There's no password to remember."
   return hasSlip
     ? 'Check these are the details on the sign-in slip, then sign in.'
-    : 'With the details on the sign-in slip from your school.'
+    : 'With the details on your sign-in slip.'
 }
 
 type Props = FormProps & {
