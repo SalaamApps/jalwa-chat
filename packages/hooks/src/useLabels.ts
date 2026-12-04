@@ -1,3 +1,4 @@
+import compareLabels from '@jalwa/client/compareLabels'
 import selectLabelGroups from '@jalwa/client/queries/selectLabelGroups'
 import selectLabels from '@jalwa/client/queries/selectLabels'
 import { LabelAppliesTo } from '@jalwa/shared/labels'
@@ -9,8 +10,8 @@ import useClientDatabase from './useClientDatabase.ts'
 type UseLabels = { organisationId: string; workspaceId: string }
 
 /**
- * The labels and label groups used in a workspace, kept live, in the order admins set. Archived ones are in labels
- * and groups, for admins; the active ones are split by what they apply to, for pickers.
+ * The labels and label groups used in a workspace, kept live, in the order they show in. Archived ones are in
+ * labels and groups, for admins; the active ones are split by what they apply to, for pickers.
  */
 const useLabels = ({ organisationId, workspaceId }: UseLabels) => {
   const db = useClientDatabase()
@@ -20,11 +21,11 @@ const useLabels = ({ organisationId, workspaceId }: UseLabels) => {
     // useQuery keeps the last workspace's rows while the new queries run
     const isHere = (row: { organisation_id: string | null; workspace_id: string | null }) =>
       row.organisation_id === organisationId && (row.workspace_id === null || row.workspace_id === workspaceId)
-    const labels = labelQuery.data.filter(isHere)
+    const labels = labelQuery.data.filter(isHere).sort(compareLabels)
     const active = labels.filter((label) => !label.archived_at)
     return {
       labels,
-      groups: groupQuery.data.filter(isHere),
+      groups: groupQuery.data.filter(isHere).sort(compareLabels),
       peopleLabels: active.filter((label) => label.applies_to === LabelAppliesTo.people),
       roomLabels: active.filter((label) => label.applies_to === LabelAppliesTo.rooms),
       isLoading: labelQuery.isLoading || groupQuery.isLoading,

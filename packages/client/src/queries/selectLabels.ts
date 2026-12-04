@@ -5,7 +5,7 @@ import type { Database } from '../schema.ts'
 
 type SelectLabels = { organisationId: string; workspaceId: string }
 
-// The labels used in a workspace: its own and the organisation's, archived ones too, in the order admins set
+// The labels used in a workspace: its own and the organisation's, archived ones too. Sort them with compareLabels
 const selectLabels = (db: Kysely<Database>, { organisationId, workspaceId }: SelectLabels) =>
   db
     .selectFrom('label')
@@ -18,12 +18,11 @@ const selectLabels = (db: Kysely<Database>, { organisationId, workspaceId }: Sel
       'workspace_id',
       'audience',
       'color',
+      'position',
       'archived_at',
     ])
     .where('organisation_id', '=', organisationId)
     .where((eb) => eb.or([eb('workspace_id', 'is', null), eb('workspace_id', '=', workspaceId)]))
-    .orderBy('position')
-    .orderBy('name')
     .$narrowType<{ name: NotNull; applies_to: LabelAppliesTo; audience: LabelAudience }>()
 
 export type LabelRow = InferResult<ReturnType<typeof selectLabels>>[number]

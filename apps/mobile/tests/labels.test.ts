@@ -26,6 +26,7 @@ const label = (id: string, extra: Partial<LabelRow> = {}): LabelRow => ({
   applies_to: LabelAppliesTo.rooms,
   audience: LabelAudience.everyone,
   color: null,
+  position: 0,
   archived_at: null,
   ...extra,
 })

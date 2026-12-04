@@ -47,7 +47,7 @@ Changing someone's workspace role is not on the phone or the web yet; the backen
 - **`LabelScreen`** (`/manage/label`, with `labelId` to edit one) makes or changes a label. Editing starts from `GET /labels/:id`, as whether a label shows beside names never syncs. What a label is for and where it's used are set once, as the backend moves it only between groups that match both (`groupsForLabel`). A save sends only what changed (`changedOf`), since the backend brings every copy of a label in step when its audience or group is sent.
 - **`LabelGroupScreen`** (`/manage/label-group`, with `groupId`) does the same for a group. Delete shows only once it holds no labels, archived ones included.
 
-A label still in use can't be deleted: the backend's reason shows on the form, and Archive is above Delete. Nothing in the app sets the order of labels or groups, so they sort by name, and Year 10 comes before Year 7.
+A label still in use can't be deleted: the backend's reason shows on the form, and Archive is above Delete. Nothing in the app sets the order of labels or groups, so they sort by name, with numbers in order: Under 9s, then Under 10s (`compareLabels` in `@jalwa/client`).
 
 ## Invites, managed accounts and new rooms
 

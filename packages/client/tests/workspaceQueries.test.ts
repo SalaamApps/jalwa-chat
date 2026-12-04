@@ -2,6 +2,7 @@ import { LabelAppliesTo } from '@jalwa/shared/labels'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { describe, expect, it } from 'vitest'
 
+import compareLabels from '../src/compareLabels.ts'
 import countTasksWaiting from '../src/queries/countTasksWaiting.ts'
 import selectLabels from '../src/queries/selectLabels.ts'
 import selectPeopleNames from '../src/queries/selectPeopleNames.ts'
@@ -135,7 +136,10 @@ describe('selectLabels and selectWorkspaceRooms', () => {
     room('Art', 0)
     room('Support', 1, RoomKind.support)
 
-    expect((await selectLabels(db, NORTH).execute()).map((row) => row.name)).toEqual(['Year 7', 'Clubs'])
+    expect((await selectLabels(db, NORTH).execute()).sort(compareLabels).map((row) => row.name)).toEqual([
+      'Year 7',
+      'Clubs',
+    ])
     const names = async (options: { kind?: RoomKind; isJoined?: boolean }) =>
       (await selectWorkspaceRooms(db, { workspaceId: 'north', ...options }).execute()).map((row) => row.name)
     expect(await names({ kind: RoomKind.room })).toEqual(['Art', 'science'])

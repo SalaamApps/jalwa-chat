@@ -1,3 +1,4 @@
+import compareLabels from '@jalwa/client/compareLabels'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import selectLabels from '@jalwa/client/queries/selectLabels'
 import selectRoomGrouping from '@jalwa/client/queries/selectRoomGrouping'
@@ -22,13 +23,15 @@ const useRoomGrouping = ({ userId, organisationId, workspaceId }: UseRoomGroupin
   return useMemo(
     () =>
       groupId
-        ? labels.filter(
-            (label) =>
-              label.group_id === groupId &&
-              label.organisation_id === organisationId &&
-              (label.workspace_id === null || label.workspace_id === workspaceId) &&
-              !label.archived_at,
-          )
+        ? labels
+            .filter(
+              (label) =>
+                label.group_id === groupId &&
+                label.organisation_id === organisationId &&
+                (label.workspace_id === null || label.workspace_id === workspaceId) &&
+                !label.archived_at,
+            )
+            .sort(compareLabels)
         : [],
     [groupId, labels, organisationId, workspaceId],
   )
