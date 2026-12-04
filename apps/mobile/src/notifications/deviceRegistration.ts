@@ -51,14 +51,21 @@ const pushTokenOf = async (allowed: boolean) => {
 
 let registering: Promise<void> = Promise.resolve()
 
+type RegisterOptions = {
+  force?: boolean
+  // An account's first sync, just finished. Kept, so it's sent later if the phone is offline now
+  firstSync?: { userId: string; ms: number }
+}
+
 /**
  * Tells the backend about each account on the phone, as its own device row with the install's push token, so each
  * gets its pushes even while another is open. Only what changed, or once a day as the heartbeat member health reads,
  * unless forced, as when the token changes. Runs one at a time.
  */
-export const registerDevices = (accounts: Account[], { force = false } = {}) => {
+export const registerDevices = (accounts: Account[], { force = false, firstSync }: RegisterOptions = {}) => {
   registering = registering.then(async () => {
     let install = readInstall()
+    if (firstSync) install.firstSyncMs = { ...install.firstSyncMs, [firstSync.userId]: firstSync.ms }
     // Kept before the backend hears of it, as a push can come as soon as it has
     if (!file.exists) await file.write(JSON.stringify(install))
     rememberForExtension(install.installId)
@@ -72,16 +79,17 @@ export const registerDevices = (accounts: Account[], { force = false } = {}) => 
       notificationsAllowed: allowed,
       pushToken,
     }
-    const what = JSON.stringify(device)
 
     for (const { userId, token } of accounts) {
+      const firstSyncMs = install.firstSyncMs?.[userId]
+      const what = JSON.stringify({ ...device, firstSyncMs })
       if (!shouldSend(install.sent[userId], what, Date.now(), force)) continue
 
       const deviceId = (install.deviceIds[userId] ??= uuid())
       try {
         await request(`/devices/${deviceId}`, {
           method: 'PUT',
-          body: { ...device, databaseBytes: databaseSizeOf(userId) },
+          body: { ...device, firstSyncMs, databaseBytes: databaseSizeOf(userId) },
           token,
         })
         install.sent[userId] = { at: Date.now(), what }

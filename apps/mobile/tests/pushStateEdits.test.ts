@@ -107,12 +107,14 @@ describe('keepAccounts', () => {
       installId: 'phone',
       deviceIds: { mo: 'd1', tara: 'd2' },
       sent: { mo: { at: 1, what: 'x' }, tara: { at: 2, what: 'y' } },
+      firstSyncMs: { mo: 900, tara: 1200 },
     }
 
     expect(keepAccounts(install, ['tara'])).toEqual({
       installId: 'phone',
       deviceIds: { tara: 'd2' },
       sent: { tara: { at: 2, what: 'y' } },
+      firstSyncMs: { tara: 1200 },
     })
   })
 })

@@ -1,12 +1,14 @@
 import createConnector from '@jalwa/client/createConnector'
 import { PowerSyncContext, useStatus } from '@powersync/react'
 import type { PowerSyncDatabase } from '@powersync/react-native'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { closeAccountDatabase, openAccountDatabase } from './accountDatabases.ts'
 import firstSyncOf from './firstSyncOf.ts'
 import FirstSyncScreen from './FirstSyncScreen.tsx'
+import timeFirstSync from './timeFirstSync.ts'
 import { useSession } from '../auth/SessionContext.tsx'
+import { registerDevices } from '../notifications/deviceRegistration.ts'
 
 // Shows the first sync's progress until the room list is on the phone, then the app
 const FirstSyncGate = ({ children }: { children: ReactNode }) => {
@@ -23,7 +25,9 @@ const FirstSyncGate = ({ children }: { children: ReactNode }) => {
  * stays on the phone between launches, so a later launch opens straight away, even offline.
  */
 const DatabaseProvider = ({ children }: { children: ReactNode }) => {
-  const { session, request } = useSession()
+  const { session, accounts, request } = useSession()
+  const latestAccounts = useRef(accounts)
+  latestAccounts.current = accounts
   const [db, setDb] = useState<PowerSyncDatabase | null>(null)
   const [failed, setFailed] = useState(false)
   const userId = session?.userId
@@ -32,10 +36,14 @@ const DatabaseProvider = ({ children }: { children: ReactNode }) => {
     if (!userId) return
 
     let cancelled = false
+    let stopTiming: (() => void) | undefined
     const start = async () => {
       const database = await openAccountDatabase(userId)
       if (cancelled) return
 
+      stopTiming = timeFirstSync(database, (ms) => {
+        void registerDevices(latestAccounts.current, { firstSync: { userId, ms } })
+      })
       void database.connect(createConnector(request))
       setDb(database)
     }
@@ -46,6 +54,7 @@ const DatabaseProvider = ({ children }: { children: ReactNode }) => {
 
     return () => {
       cancelled = true
+      stopTiming?.()
       setDb(null)
       setFailed(false)
       void closeAccountDatabase(userId)

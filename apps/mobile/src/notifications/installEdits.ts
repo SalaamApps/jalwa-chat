@@ -8,6 +8,8 @@ export type Install = {
   installId: string
   deviceIds: Record<string, string>
   sent: Record<string, { at: number; what: string }>
+  // How long each account's first sync took here, for those timed
+  firstSyncMs?: Record<string, number>
 }
 
 /** Whether to tell the backend again: when forced, when what it knows changed, or once a day as the heartbeat */
@@ -20,5 +22,10 @@ const pick = <T>(record: Record<string, T>, userIds: Set<string>) =>
 /** The install with only the accounts still on the phone */
 export const keepAccounts = (install: Install, userIds: string[]): Install => {
   const keep = new Set(userIds)
-  return { ...install, deviceIds: pick(install.deviceIds, keep), sent: pick(install.sent, keep) }
+  return {
+    ...install,
+    deviceIds: pick(install.deviceIds, keep),
+    sent: pick(install.sent, keep),
+    firstSyncMs: pick(install.firstSyncMs ?? {}, keep),
+  }
 }
