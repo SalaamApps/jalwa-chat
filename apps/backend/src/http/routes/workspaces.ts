@@ -23,6 +23,7 @@ import setPersonLabels from '../../domains/labels/setPersonLabels.ts'
 import linkAccount from '../../domains/members/linkAccount.ts'
 import openSupportConversation from '../../domains/support/openSupportConversation.ts'
 import removeWorkspaceMember from '../../domains/members/removeWorkspaceMember.ts'
+import setWorkspaceRole from '../../domains/members/setWorkspaceRole.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
 import setAdminsHoldAll from '../../domains/workspaces/setAdminsHoldAll.ts'
@@ -68,6 +69,10 @@ const CreateManagedAccountSchema = z.object({
 
 const AddManagedAccountSchema = z.object({
   fromWorkspaceId: IdSchema,
+})
+
+const SetWorkspaceRoleSchema = z.object({
+  role: z.enum(WorkspaceRole),
 })
 
 const SetLabelsSchema = z.object({
@@ -182,6 +187,15 @@ const workspaces = new Hono<ActorEnv>()
     const userId = parseIdParam(c, 'userId', 'member')
 
     await c.var.db.transaction().execute((trx) => removeWorkspaceMember(trx, c.var.actor, { workspaceId, userId }))
+
+    return c.body(null, 204)
+  })
+  .put('/:workspaceId/members/:userId/role', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const userId = parseIdParam(c, 'userId', 'member')
+    const { role } = await parseJson(c, SetWorkspaceRoleSchema)
+
+    await c.var.db.transaction().execute((trx) => setWorkspaceRole(trx, c.var.actor, { workspaceId, userId, role }))
 
     return c.body(null, 204)
   })

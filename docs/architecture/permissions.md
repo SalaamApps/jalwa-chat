@@ -41,7 +41,7 @@ Checked against the person's role in the organisation.
 | Action                       | What it allows                                                                                            | Owner | Organisation member |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------- | ----- | ------------------- |
 | `organisation.edit`          | Change the organisation's name, handle and archive retention, and whether admins' devices hold every room | ✓     |                     |
-| `organisation.manage_owners` | Make someone an owner, and read reports about admins' messages                                            | ✓     |                     |
+| `organisation.manage_owners` | Make someone an owner, or stop them being one, and read reports about admins' messages                    | ✓     |                     |
 | `workspace.create`           | Add a workspace                                                                                           | ✓     |                     |
 | `workspace.manage`           | Change a workspace itself, such as its name                                                               | ✓     |                     |
 | `member.suspend`             | Suspend someone in the organisation, or lift it                                                           | ✓     |                     |
@@ -63,6 +63,7 @@ Checked against the person's role in the workspace.
 | `member.manage_accounts` | Make managed accounts, reset their passwords, rename them and add them to another workspace | ✓               |                  |
 | `member.link`            | Link a managed account to the person who looks after it, or unlink it                       | ✓               |                  |
 | `member.remove`          | Take someone out of the workspace                                                           | ✓               |                  |
+| `member.set_role`        | Make a member of the workspace an admin, or an admin a member                               | ✓               |                  |
 | `label.manage`           | Make and change the workspace's labels, put them on people and fill rooms with them         | ✓               |                  |
 | `support.open`           | Message the workspace's admins                                                              | ✓               | ✓                |
 | `archive.read`           | Read the archive of edited, deleted and expired messages                                    | ✓               |                  |

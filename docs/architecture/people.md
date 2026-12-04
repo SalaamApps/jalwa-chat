@@ -107,6 +107,16 @@ How it works:
 
 The triggers are `room_member_linked_account_has_main` and `workspace_member_linked_account_has_main`, in `apps/backend/src/database/triggers`. They are deferred, so they check at the end of the transaction, after the reconcile has written every row.
 
+## Changing someone's role
+
+`PUT /workspaces/:workspaceId/members/:userId/role` with `{ "role": "admin" }` or `{ "role": "member" }` changes what a person is in one workspace. It needs `member.set_role`, which its admins have.
+
+- Nobody can change their own role, and that gets `403`.
+- Owners are admins of every workspace, so changing one answers `409` with the code `cannot_change_owner_role`. As an organisation always has an owner, a workspace always has an admin.
+- A managed account, or one linked in that workspace, stays a member, since an admin reads every room. Trying answers `409` with the code `cannot_run_workspace`. The same goes for making one an owner.
+- Someone who stops being an admin keeps the rooms they joined. They leave the ones they only wrote in as an admin, which have the source `posted`. These include other people's [private conversations with the admins](support.md).
+- The audit log records it as `member.set_role`, with the role before and after.
+
 ## Leaving a workspace
 
 `DELETE /workspaces/:workspaceId/members/:userId` takes a person out of a workspace and every room in it. Admins of the workspace may call it.

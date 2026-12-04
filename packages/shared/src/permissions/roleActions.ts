@@ -28,6 +28,7 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'member.manage_accounts',
     'member.link',
     'member.remove',
+    'member.set_role',
     'label.manage',
     'support.open',
     'archive.read',

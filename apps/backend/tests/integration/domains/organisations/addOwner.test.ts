@@ -2,8 +2,10 @@ import { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/rol
 import { RoomAudience } from '@jalwa/shared/rooms'
 import { describe, expect, it } from 'vitest'
 
+import createManagedAccount from '../../../../src/domains/members/createManagedAccount.ts'
 import addOwner from '../../../../src/domains/organisations/addOwner.ts'
 import createWorkspace from '../../../../src/domains/workspaces/createWorkspace.ts'
+import CannotRunWorkspaceError from '../../../../src/errors/CannotRunWorkspaceError.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -175,5 +177,20 @@ describe('addOwner', () => {
         .executeTakeFirst()
       expect(membership?.role).toBe(WorkspaceRole.admin)
     }
+  })
+
+  it('should refuse a managed account, which never runs a workspace', async () => {
+    const { organisation, workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+    const { userId } = await testDatabase.db
+      .transaction()
+      .execute((trx) =>
+        createManagedAccount(trx, ownerActor, { workspaceId: workspace.id, name: 'Ali', username: 'ali' }),
+      )
+
+    await expect(
+      testDatabase.db
+        .transaction()
+        .execute((trx) => addOwner(trx, ownerActor, { organisationId: organisation.id, userId })),
+    ).rejects.toThrow(CannotRunWorkspaceError)
   })
 })

@@ -18,6 +18,7 @@ export const ACTION_TARGETS = {
   'member.manage_accounts': 'workspace',
   'member.link': 'workspace',
   'member.remove': 'workspace',
+  'member.set_role': 'workspace',
   'label.manage': 'workspace',
   'support.open': 'workspace',
   'archive.read': 'workspace',

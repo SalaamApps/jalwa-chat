@@ -88,6 +88,7 @@ const EXPECTED: Record<
   },
   'member.link': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'member.remove': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
+  'member.set_role': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'label.manage': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'room.read_all': { owner: true, workspaceAdmin: true, roomAdmin: false, roomMember: false, outsider: false },
   'room.edit': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },

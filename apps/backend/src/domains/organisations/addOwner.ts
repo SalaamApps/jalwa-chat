@@ -6,6 +6,7 @@ import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import assertCanRunWorkspace from '../members/assertCanRunWorkspace.ts'
 import addOwnersToWorkspace from '../workspaces/addOwnersToWorkspace.ts'
 import lockOrganisation from './lockOrganisation.ts'
 
@@ -28,6 +29,7 @@ const addOwner = async (trx: Transaction<Database>, actor: Actor, { organisation
     .where('status', '=', MemberStatus.active)
     .executeTakeFirst()
   if (updated.numUpdatedRows === 0n) throw new NotFoundError('member')
+  await assertCanRunWorkspace(trx, { organisationId, userId })
 
   const workspaces = await trx
     .selectFrom('app.workspace')
