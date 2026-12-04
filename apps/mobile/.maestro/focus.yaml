@@ -79,7 +79,7 @@ appId: chat.jalwa.app
 - tapOn:
     id: report-send
 - extendedWaitUntil:
-    visible: '.*admins have it.*'
+    visible: '.*report has been sent.*'
     timeout: 10000
 - tapOn: 'Done'
 - waitForAnimationToEnd

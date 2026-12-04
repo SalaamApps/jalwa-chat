@@ -14,7 +14,8 @@ type Props = {
   onClose: () => void
 }
 
-// Reports a message to the workspace's admins, with an optional note. It goes into the person's support conversation
+// Reports a message, with an optional note. It goes into the person's support conversation, or to the organisation's
+// owners when the writer runs the workspace
 const ReportSheet = ({ messageId, onClose }: Props) => {
   const theme = useTheme()
   const { request } = useSession()
@@ -40,14 +41,15 @@ const ReportSheet = ({ messageId, onClose }: Props) => {
       {isSent ? (
         <>
           <Text style={[styles.text, { color: theme.textMuted }]}>
-            Thanks. Your school&apos;s admins have it, and can reply in your conversation with them under Support.
+            Thanks. Your report has been sent. If the admins reply, you&apos;ll see it under Support.
           </Text>
           <Button label='Done' onPress={handleClose} />
         </>
       ) : (
         <>
           <Text style={[styles.text, { color: theme.textMuted }]}>
-            Only the admins see that you reported it. The person who wrote it isn&apos;t told.
+            The workspace&apos;s admins see your report. If one of them wrote the message, the organisation&apos;s
+            owners see it instead. The person who wrote it isn&apos;t told.
           </Text>
           <TextField
             testID='report-note'
