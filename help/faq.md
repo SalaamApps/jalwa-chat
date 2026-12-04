@@ -104,7 +104,7 @@ An unread message in that room mentions you, everyone in the room, or is marked 
 
 ## I can't find a room someone told me about
 
-Make sure you're in the right workspace: tap the square at the top left to switch. Then search for it. If it's open to everyone, it's under **Rooms you have not joined**. Otherwise, ask the room's admin to add you.
+Make sure you're in the right workspace: tap the square at the top left to switch. Then search for it. If it isn't there, you're not in it. You can't join a room by yourself, so ask one of its admins to add you.
 
 ## Why can't I find a message I know is there?
 

@@ -24,7 +24,11 @@ Each room shows:
 
 Your school may group rooms by a set of labels, such as year groups. Each group is a section, with a heading. Tap a heading to fold the section away; a folded section shows how many of its rooms have something unread. Tap it again to open it.
 
-Rooms in none of the groups are under **Other rooms**. **Support** holds your conversation with your school's admins, and **Rooms you have not joined** lists rooms open to everyone that you can join.
+Rooms in none of the groups are under **Other rooms**. **Support** holds your conversation with your school's admins.
+
+Your list shows the rooms you're in. Admins choose who is in each room, and you can't join one by yourself. If one is missing, ask one of its admins to add you.
+
+Workspace admins also see **Rooms you have not joined**, which lists every other room in the workspace. They can open and read any of them. Posting in one adds them to it.
 
 ## Filters
 
