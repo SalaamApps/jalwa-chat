@@ -27,11 +27,7 @@ const deleteAccount = async (trx: Transaction<Database>, actor: Actor) => {
     .selectFrom('app.organisation')
     .select('id')
     .where('id', 'in', (eb) =>
-      eb
-        .selectFrom('sync.organisation_member')
-        .select('organisation_id')
-        .where('user_id', '=', userId)
-        .where('role', 'in', OWNER_ROLES),
+      eb.selectFrom('sync.organisation_member').select('organisation_id').where('user_id', '=', userId),
     )
     .orderBy('id')
     .forNoKeyUpdate()
