@@ -5,17 +5,18 @@ sidebar_position: 40
 
 # Admin
 
-Admins manage day-to-day things from the phone, and heavy setup stays on the web. On the avatar's sheet (`src/shell/AccountSheet.tsx`), each entry shows only when `can()` allows it for the open workspace:
+Admins run their workspace from the phone, as it's the only app customers get. On the avatar's sheet (`src/shell/AccountSheet.tsx`), each entry shows only when `can()` allows it for the open workspace:
 
 | Entry             | Action                       | Screen                                       |
 | ----------------- | ---------------------------- | -------------------------------------------- |
 | New room          | `room.create`                | `/manage/new-room`, `NewRoomScreen`          |
 | Manage people     | `member.list`                | `/manage/people`, `PeopleScreen`             |
+| Labels            | `label.manage`               | `/manage/labels`, `LabelsScreen`             |
 | Message archive   | `archive.read`               | `/manage/archive`, `ArchiveScreen`           |
 | Organisation      | `organisation.edit`          | `/manage/organisation`, `OrganisationScreen` |
 | Reported messages | `organisation.manage_owners` | `/manage/reports`, `ReportsScreen`           |
 
-Members never see them. The screens live in `src/manage/`, with routes in `src/app/(app)/manage/`. The backend checks every action again, so hiding an entry is only a convenience.
+Members never see them. The sheet scrolls, as an owner's entries are taller than a small phone. The screens live in `src/manage/`, with routes in `src/app/(app)/manage/`. The backend checks every action again, so hiding an entry is only a convenience.
 
 ## Read over HTTP, not synced
 
@@ -38,6 +39,15 @@ Invite and Make an account sit above the chips, for those who can. The list is a
 - **Make owner**, for owners, **Suspend** or **Let back in** (`PUT` and `DELETE …/suspension`), and **Remove from the workspace**, each after a confirmation, and never on yourself. The backend refuses to suspend an owner or to remove someone who is in the workspace as an owner, so those aren't offered (`canBeSuspended`, `canBeRemoved`).
 
 Changing someone's workspace role is not on the phone or the web yet; the backend has no route for it.
+
+## Labels
+
+`LabelsScreen` is drawn through `SettingsView`, from the synced labels and groups (`useLabels`), so it shows offline and stays live. `labelSectionsOf` in `labels.ts` puts them in order: each group with its labels, the labels in no group, then archived groups. Archived labels come last. Labels of the whole organisation show to every admin, but only owners (`label.manage_organisation`) can tap them. **Group rooms by** sets the workspace's default grouping to one group (`PUT /workspaces/:id/default-grouping`); the backend takes three, but the app's room list uses the first.
+
+- **`LabelScreen`** (`/manage/label`, with `labelId` to edit one) makes or changes a label. Editing starts from `GET /labels/:id`, as whether a label shows beside names never syncs. What a label is for and where it's used are set once, as the backend moves it only between groups that match both (`groupsForLabel`). A save sends only what changed (`changedOf`), since the backend brings every copy of a label in step when its audience or group is sent.
+- **`LabelGroupScreen`** (`/manage/label-group`, with `groupId`) does the same for a group. Delete shows only once it holds no labels, archived ones included.
+
+A label still in use can't be deleted: the backend's reason shows on the form, and Archive is above Delete. Nothing in the app sets the order of labels or groups, so they sort by name, and Year 10 comes before Year 7.
 
 ## Invites, managed accounts and new rooms
 
@@ -64,12 +74,14 @@ Owners see reports about messages from the people who run a workspace (`GET /org
 - **Keep for** is a picker of how long the archive keeps messages (`retentionOptionsOf` in `organisationSettings.ts`: 30 and 90 days, 6 months, then 1, 2, 5 and 10 years, with the current number of days among them if it's none of those). It saves with `PATCH /organisations/:id` and `archiveRetentionDays`. A shorter time asks first, as the hourly `expire_archive` job then removes what's older, for good.
 - **Blocked words** lists the words, as the backend keeps them: each once, lower-cased and sorted. **Block words** opens `AddBlockedWordsSheet`, where spaces, commas and new lines split what's typed into words (`blockedWordsOf`), as the backend takes one word each. Tapping a word asks, then stops blocking it. Each change reads the list again, applies the word added or taken out, so another owner's change since the screen opened isn't lost, and sends the whole list with `PUT /organisations/:id/blocked-words`, then shows what comes back. The screen makes one change at a time, retention included, as two at once could undo each other. See [Safety](../safety.md#word-filter).
 
-## Kept on the web
+## Not in the app yet
 
-CSV import and export, bulk changes to many people, building label groups and labels, the workspace's settings, renaming the organisation or changing its handle, and adding a workspace.
+Only the [web client](../../getting-started/web-test-client.md) has these, and customers don't get it: CSV import and export, bulk changes to many people, the workspace's quiet hours and what its admins' devices hold, renaming the organisation or changing its handle, and adding or renaming a workspace.
 
 ## Testing it
 
 `.maestro/admin.yaml` signs in as Adam, the seeded admin, and walks the people list's chips and search, a label change with its preview (Cancel, then Give the label), an invite sent and withdrawn, a managed account and its slip, and a new room opening. It takes the help pictures `admin-people`, `admin-person`, `admin-invite` and `admin-slip`.
+
+`.maestro/labels.yaml` makes a group and a label in it as Adam, changes the label, archives and deletes it, deletes the group, and groups the room list another way. It takes `admin-new-label` and `admin-labels`. `tests/labels.test.ts` tests the helpers.
 
 `.maestro/organisation.yaml` opens the archive as Adam, who has no Organisation entry, and finds Sam's message as first written and the one he deleted, then filters to 7B Science. As Olivia, the seeded owner, it sets Keep for to 2 years, blocks two words, and stops blocking one. It takes `admin-archive` and `admin-organisation`. `tests/archive.test.ts` and `tests/organisationSettings.test.ts` test the helpers.

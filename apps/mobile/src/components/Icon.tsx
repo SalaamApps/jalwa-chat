@@ -77,6 +77,7 @@ export const NATIVE_ICONS = {
   'document-attach': { sf: 'doc.text.fill', md: 'assignment' },
   'document-attach-outline': { sf: 'doc.text', md: 'assignment' },
   'document-text': { sf: 'doc.text.fill', md: 'description' },
+  ellipse: { sf: 'circle.fill', md: 'circle' },
   'ellipse-outline': { sf: 'circle', md: 'radio_button_unchecked' },
   'eye-off': { sf: 'eye.slash', md: 'visibility_off' },
   'flag-outline': { sf: 'flag', md: 'flag' },

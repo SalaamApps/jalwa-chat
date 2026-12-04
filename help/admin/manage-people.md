@@ -3,7 +3,7 @@ title: See and manage people
 description: Find someone, see who may be missing messages, give people labels, and suspend or remove someone.
 audience: [admins]
 platforms: [ios, android]
-related: [admin/invite-someone, admin/make-an-account-for-a-child, admin/reported-messages]
+related: [admin/make-labels, admin/invite-someone, admin/make-an-account-for-a-child, admin/reported-messages]
 ---
 
 # See and manage people
@@ -31,7 +31,7 @@ A red note beside someone means they may miss messages:
 
 ![A person's page](../images/admin-person.png)
 
-They join or leave those rooms. They aren't told about the label itself.
+They join or leave those rooms. They aren't told about the label itself. To make a label first, see [Make and change labels](make-labels.md).
 
 ## Suspend or remove someone
 

@@ -1,0 +1,132 @@
+# Labels: an admin makes a group and a label in it, lists everyone's rooms by the group, changes the label, archives it
+# and deletes it
+appId: chat.jalwa.app
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: admin@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+
+# Labels, from the avatar's sheet
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-labels
+- extendedWaitUntil:
+    visible: 'New label'
+    timeout: 10000
+- assertVisible: 'Group rooms by'
+
+# A group for room labels, where each room has one at most
+- tapOn: 'New group'
+- tapOn:
+    id: label-group-name
+- inputText: House
+- pressKey: Enter
+- tapOn:
+    id: label-group-selection-One at most
+- tapOn:
+    id: label-group-save
+- extendedWaitUntil:
+    visible: 'New label'
+    timeout: 10000
+
+# A label in it
+- tapOn: 'New label'
+- tapOn:
+    id: label-name
+- inputText: Oak
+- pressKey: Enter
+- tapOn:
+    id: label-for-Rooms
+- tapOn:
+    id: label-group-House
+- tapOn:
+    id: label-color-Green
+- takeScreenshot: help/images/admin-new-label
+- tapOn:
+    id: label-save
+- extendedWaitUntil:
+    visible: 'Edit House'
+    timeout: 10000
+- assertVisible: 'Oak'
+- takeScreenshot: help/images/admin-labels
+
+# The label's name and who sees it
+- tapOn: 'Oak'
+- extendedWaitUntil:
+    visible:
+      id: label-name
+    timeout: 10000
+- tapOn:
+    id: label-name
+- eraseText
+- inputText: Elm
+- pressKey: Enter
+- tapOn:
+    id: label-audience-Admins only
+- tapOn:
+    id: label-save
+- extendedWaitUntil:
+    visible: 'Elm'
+    timeout: 10000
+- assertVisible: 'Admins only'
+
+# Archived, it moves to the end, where it can be deleted as nothing uses it
+- tapOn: 'Elm'
+- scrollUntilVisible:
+    element:
+      id: label-archive
+- tapOn:
+    id: label-archive
+- tapOn: 'Archive label'
+- extendedWaitUntil:
+    visible: 'New label'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'Elm'
+- tapOn: 'Elm'
+- extendedWaitUntil:
+    visible:
+      id: label-restore
+    timeout: 10000
+- tapOn:
+    id: label-delete
+- tapOn: 'Delete label'
+- extendedWaitUntil:
+    visible:
+      id: labels-back
+    timeout: 10000
+- assertNotVisible: 'Elm'
+
+# The group, empty now, goes too
+- scrollUntilVisible:
+    element: 'Edit House'
+    direction: UP
+- tapOn: 'Edit House'
+- tapOn:
+    id: label-group-delete
+- tapOn: 'Delete group'
+- extendedWaitUntil:
+    notVisible: 'Edit House'
+    timeout: 10000
+
+# Everyone's room list, grouped another way
+- scrollUntilVisible:
+    element: 'Group rooms by'
+    direction: UP
+- tapOn: 'Group rooms by'
+- tapOn: 'Kind'
+- tapOn:
+    id: labels-back
+- extendedWaitUntil:
+    visible: '.*Staff.*'
+    timeout: 10000

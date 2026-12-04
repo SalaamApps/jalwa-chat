@@ -45,6 +45,6 @@ Room admins and workspace admins can also:
 - Turn forwarding on or off.
 - Have messages deleted after a day, a week, 30 or 90 days. This turns forwarding off.
 - Delete the whole room on a day you choose (workspace admins).
-- Change the room's labels, which sort everyone's room list.
+- Change the room's labels, which sort everyone's room list. Workspace admins [make the labels](../admin/make-labels.md).
 - **Add people**, and choose whether they see messages from before they joined. Workspace admins can also **Bring in everyone with a label**, such as every Coach.
 - Tap someone to make them a room admin, or to remove them. Each person's row says why they're in the room, such as **Came with the Coach label**. People who came with a label, or are there because the whole workspace is, can't be removed one by one. To remove people who came with a label, take the label off the room.

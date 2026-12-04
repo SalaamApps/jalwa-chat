@@ -19,7 +19,11 @@ export type SettingRow = (
       onChange: (value: string) => void
     }
   | { type: 'link'; key: string; label: string; detail?: string; destructive?: boolean; onPress?: () => void }
-) & { icon?: IconName }
+) & {
+  icon?: IconName
+  // In place of the usual grey, such as a label's dot in its own colour
+  iconColor?: string
+}
 
 export type SettingSection = { key: string; title?: string; footer?: string; rows: SettingRow[] }
 
@@ -36,7 +40,7 @@ const SettingIcon = ({ row }: { row: SettingRow }) => {
   const isDestructive = row.type === 'link' && row.destructive
   return (
     <RNHostView matchContents>
-      <Icon name={row.icon} size={22} color={isDestructive ? theme.danger : theme.textMuted} />
+      <Icon name={row.icon} size={22} color={isDestructive ? theme.danger : (row.iconColor ?? theme.textMuted)} />
     </RNHostView>
   )
 }

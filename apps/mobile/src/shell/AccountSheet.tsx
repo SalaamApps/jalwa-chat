@@ -2,7 +2,7 @@ import useActor from '@jalwa/hooks/useActor'
 import useUserProfile from '@jalwa/hooks/useUserProfile'
 import can from '@jalwa/shared/permissions/can'
 import { useRouter } from 'expo-router'
-import { StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 
 import AccountSwitcher from './AccountSwitcher.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
@@ -29,6 +29,7 @@ const AccountSheet = ({ visible, onClose }: Props) => {
   const name = profile?.preferred_name ?? profile?.name ?? ''
   const { workspace } = useWorkspace()
   const actor = useActor(session?.userId ?? '')
+  const { height } = useWindowDimensions()
   const workspaceTarget = {
     type: 'workspace',
     organisationId: workspace.organisationId,
@@ -38,6 +39,7 @@ const AccountSheet = ({ visible, onClose }: Props) => {
   const open = (
     path:
       | '/manage/archive'
+      | '/manage/labels'
       | '/manage/new-room'
       | '/manage/organisation'
       | '/manage/people'
@@ -53,100 +55,116 @@ const AccountSheet = ({ visible, onClose }: Props) => {
 
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <View style={styles.header}>
-        <Avatar name={name} size={64} />
-        <Text testID='account-name' style={[styles.name, { color: theme.text }]}>
-          {name}
-        </Text>
-        {profile?.email && <Text style={{ color: theme.textMuted }}>{profile.email}</Text>}
-      </View>
-      <AccountSwitcher
-        onSwitched={onClose}
-        onAdd={() => {
-          onClose()
-          afterSheetCloses(() => {
-            router.push('/add-account')
-          })
-        }}
-      />
-      {can(actor, 'room.create', workspaceTarget) && (
-        <SheetAction
-          testID='account-new-room'
-          icon='add-circle-outline'
-          label='New room'
-          onPress={() => {
-            open('/manage/new-room')
+      {/* An owner's rows are taller than a small phone, or any phone on its side */}
+      <ScrollView style={{ maxHeight: height * 0.8 }} contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Avatar name={name} size={64} />
+          <Text testID='account-name' style={[styles.name, { color: theme.text }]}>
+            {name}
+          </Text>
+          {profile?.email && <Text style={{ color: theme.textMuted }}>{profile.email}</Text>}
+        </View>
+        <AccountSwitcher
+          onSwitched={onClose}
+          onAdd={() => {
+            onClose()
+            afterSheetCloses(() => {
+              router.push('/add-account')
+            })
           }}
         />
-      )}
-      {can(actor, 'member.list', workspaceTarget) && (
+        {can(actor, 'room.create', workspaceTarget) && (
+          <SheetAction
+            testID='account-new-room'
+            icon='add-circle-outline'
+            label='New room'
+            onPress={() => {
+              open('/manage/new-room')
+            }}
+          />
+        )}
+        {can(actor, 'member.list', workspaceTarget) && (
+          <SheetAction
+            testID='account-manage-people'
+            icon='people-outline'
+            label='Manage people'
+            onPress={() => {
+              open('/manage/people')
+            }}
+          />
+        )}
+        {can(actor, 'label.manage', workspaceTarget) && (
+          <SheetAction
+            testID='account-labels'
+            icon='pricetags-outline'
+            label='Labels'
+            onPress={() => {
+              open('/manage/labels')
+            }}
+          />
+        )}
+        {can(actor, 'archive.read', workspaceTarget) && (
+          <SheetAction
+            testID='account-archive'
+            icon='archive-outline'
+            label='Message archive'
+            onPress={() => {
+              open('/manage/archive')
+            }}
+          />
+        )}
+        {can(actor, 'organisation.edit', { type: 'organisation', organisationId: workspace.organisationId }) && (
+          <SheetAction
+            testID='account-organisation'
+            icon='business-outline'
+            label='Organisation'
+            onPress={() => {
+              open('/manage/organisation')
+            }}
+          />
+        )}
+        {can(actor, 'organisation.manage_owners', {
+          type: 'organisation',
+          organisationId: workspace.organisationId,
+        }) && (
+          <SheetAction
+            testID='account-reports'
+            icon='flag-outline'
+            label='Reported messages'
+            onPress={() => {
+              open('/manage/reports')
+            }}
+          />
+        )}
         <SheetAction
-          testID='account-manage-people'
-          icon='people-outline'
-          label='Manage people'
+          testID='account-scheduled'
+          icon='time-outline'
+          label='Scheduled messages'
           onPress={() => {
-            open('/manage/people')
+            open('/scheduled')
           }}
         />
-      )}
-      {can(actor, 'archive.read', workspaceTarget) && (
         <SheetAction
-          testID='account-archive'
-          icon='archive-outline'
-          label='Message archive'
+          testID='account-settings'
+          icon='settings-outline'
+          label='Settings'
           onPress={() => {
-            open('/manage/archive')
+            open('/settings')
           }}
         />
-      )}
-      {can(actor, 'organisation.edit', { type: 'organisation', organisationId: workspace.organisationId }) && (
         <SheetAction
-          testID='account-organisation'
-          icon='business-outline'
-          label='Organisation'
+          testID='account-sign-out'
+          icon='log-out-outline'
+          label='Sign out'
           onPress={() => {
-            open('/manage/organisation')
+            onClose()
+            // Signing out may ask first, and iOS shows nothing while the sheet is still going away
+            afterSheetCloses(() => {
+              void signOut()
+            })
           }}
         />
-      )}
-      {can(actor, 'organisation.manage_owners', { type: 'organisation', organisationId: workspace.organisationId }) && (
-        <SheetAction
-          testID='account-reports'
-          icon='flag-outline'
-          label='Reported messages'
-          onPress={() => {
-            open('/manage/reports')
-          }}
-        />
-      )}
-      <SheetAction
-        testID='account-scheduled'
-        icon='time-outline'
-        label='Scheduled messages'
-        onPress={() => {
-          open('/scheduled')
-        }}
-      />
-      <SheetAction
-        testID='account-settings'
-        icon='settings-outline'
-        label='Settings'
-        onPress={() => {
-          open('/settings')
-        }}
-      />
-      <SheetAction
-        testID='account-sign-out'
-        icon='log-out-outline'
-        label='Sign out'
-        onPress={() => {
-          onClose()
-          // Signing out may ask first, and iOS shows nothing while the sheet is still going away
-          afterSheetCloses(() => {
-            void signOut()
-          })
-        }}
-      />
+      </ScrollView>
     </Sheet>
   )
 }
@@ -154,6 +172,7 @@ const AccountSheet = ({ visible, onClose }: Props) => {
 export default AccountSheet
 
 const styles = StyleSheet.create({
+  content: { gap: 8 },
   header: { alignItems: 'center', gap: 4, paddingVertical: 8 },
   name: { fontSize: 20, fontWeight: '700', marginTop: 4 },
 })
