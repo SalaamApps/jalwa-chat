@@ -1,4 +1,4 @@
-import { WorkspaceRole } from '@jalwa/shared/roles'
+import { MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
@@ -44,8 +44,8 @@ const setUp = async () => {
     addTestWorkspaceMember(testDatabase.db, { organisationId: organisation.id, workspaceId, ...options })
   const addToSouth = (userId = ali, as = actor) =>
     run((trx) => addManagedAccountToWorkspace(trx, as, { workspaceId: south.id, userId, fromWorkspaceId: north.id }))
-  const link = (mainUserId: string) =>
-    run((trx) => linkAccount(trx, actor, { workspaceId: north.id, linkedUserId: ali, mainUserId }))
+  const link = (mainUserId: string, linkedUserId = ali) =>
+    run((trx) => linkAccount(trx, actor, { workspaceId: north.id, linkedUserId, mainUserId }))
   const southMember = (userId: string) =>
     testDatabase.db
       .selectFrom('sync.workspace_member')
@@ -68,7 +68,34 @@ describe('addManagedAccountToWorkspace', () => {
     expect(people.find((person) => person.id === ali)?.workspace_ids?.toSorted()).toEqual(
       [north.id, south.id].toSorted(),
     )
+  })
+
+  it('should change nothing when the same request arrives twice, and refuse one linked to someone else there', async () => {
+    const { north, ali, addMember, addToSouth, link, southMember } = await setUp()
+    await addToSouth()
+    await addToSouth()
+
+    const parent = await addMember(north.id)
+    await link(parent.userId)
+
     await expect(addToSouth()).rejects.toThrow(AlreadyMemberError)
+    expect(await southMember(ali)).toMatchObject({ linked_to_user_id: null })
+    expect(await southMember(parent.userId)).toBeUndefined()
+  })
+
+  it('should bring a parent once when two of their children are added at the same time', async () => {
+    const { north, actor, ali, addMember, addToSouth, link, southMember } = await setUp()
+    const parent = await addMember(north.id)
+    const { userId: maya } = await run((trx) =>
+      createManagedAccount(trx, actor, { workspaceId: north.id, name: 'Maya Khan', username: 'maya' }),
+    )
+    await link(parent.userId)
+    await link(parent.userId, maya)
+
+    await Promise.all([addToSouth(ali), addToSouth(maya)])
+
+    expect(await southMember(ali)).toMatchObject({ linked_to_user_id: parent.userId })
+    expect(await southMember(maya)).toMatchObject({ linked_to_user_id: parent.userId })
   })
 
   it('should bring whoever looks after the account, linked there too, until the same day for a guest', async () => {
@@ -109,6 +136,32 @@ describe('addManagedAccountToWorkspace', () => {
     await link(parent.userId)
     await run((trx) => removeWorkspaceMember(trx, actor, { workspaceId: north.id, userId: parent.userId }))
 
+    await expect(addToSouth()).rejects.toThrow(MainAccountUnavailableError)
+    expect(await southMember(ali)).toBeUndefined()
+  })
+
+  it('should refuse a linked account whose main account is suspended, or a guest whose time is up', async () => {
+    const { organisation, north, ali, addMember, addToSouth, link, southMember } = await setUp()
+    const parent = await addMember(north.id)
+    await link(parent.userId)
+    const setStatus = (status: MemberStatus) =>
+      testDatabase.db
+        .updateTable('sync.organisation_member')
+        .set({ status })
+        .where('organisation_id', '=', organisation.id)
+        .where('user_id', '=', parent.userId)
+        .execute()
+
+    await setStatus(MemberStatus.suspended)
+    await expect(addToSouth()).rejects.toThrow(MainAccountUnavailableError)
+
+    await setStatus(MemberStatus.active)
+    await testDatabase.db
+      .updateTable('sync.workspace_member')
+      .set({ expires_at: new Date(Date.now() - 1000) })
+      .where('workspace_id', '=', north.id)
+      .where('user_id', '=', parent.userId)
+      .execute()
     await expect(addToSouth()).rejects.toThrow(MainAccountUnavailableError)
     expect(await southMember(ali)).toBeUndefined()
   })

@@ -72,19 +72,18 @@ const addManagedAccountToWorkspace = async (
     })
 
   const mainUserId = account.linked_to_user_id
+
+  // The same request can arrive twice
+  const existing = await trx
+    .selectFrom('sync.workspace_member')
+    .select('linked_to_user_id')
+    .where('workspace_id', '=', workspaceId)
+    .where('user_id', '=', userId)
+    .executeTakeFirst()
+  if (existing && existing.linked_to_user_id === mainUserId) return
+
   const mainMemberships = mainUserId
-    ? await trx
-        .selectFrom('sync.workspace_member')
-        .innerJoin('sync.organisation_member', (on) =>
-          on
-            .onRef('sync.organisation_member.user_id', '=', 'sync.workspace_member.user_id')
-            .onRef('sync.organisation_member.organisation_id', '=', 'sync.workspace_member.organisation_id'),
-        )
-        .select(['sync.workspace_member.workspace_id', 'sync.workspace_member.expires_at'])
-        .where('sync.workspace_member.user_id', '=', mainUserId)
-        .where('sync.workspace_member.workspace_id', 'in', [workspaceId, fromWorkspaceId])
-        .where('sync.organisation_member.status', '=', MemberStatus.active)
-        .execute()
+    ? await findMainMemberships(trx, { organisationId, mainUserId, workspaceIds: [workspaceId, fromWorkspaceId] })
     : []
   // A link outlives its main account leaving, which keeps the linked account out of every room. Adding it without the
   // link would let it into rooms here alone
@@ -110,3 +109,27 @@ const addManagedAccountToWorkspace = async (
 }
 
 export default addManagedAccountToWorkspace
+
+// Where the main account is, of these workspaces. None while it is suspended, nor where its time as a guest is up
+const findMainMemberships = async (
+  trx: Transaction<Database>,
+  { organisationId, mainUserId, workspaceIds }: { organisationId: string; mainUserId: string; workspaceIds: string[] },
+) => {
+  // Locked before the memberships are read, so adding a brother and sister at once brings their parent in once
+  const main = await trx
+    .selectFrom('sync.organisation_member')
+    .select('status')
+    .where('organisation_id', '=', organisationId)
+    .where('user_id', '=', mainUserId)
+    .forUpdate()
+    .executeTakeFirst()
+  if (main?.status !== MemberStatus.active) return []
+
+  return trx
+    .selectFrom('sync.workspace_member')
+    .select(['workspace_id', 'expires_at'])
+    .where('user_id', '=', mainUserId)
+    .where('workspace_id', 'in', workspaceIds)
+    .where((eb) => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', new Date())]))
+    .execute()
+}

@@ -77,8 +77,8 @@ PUT /workspaces/:workspaceId/managed-accounts/:userId
 - The caller needs `member.manage_accounts` in both workspaces, so nobody can bring in an account they cannot already see.
 - It joins as a member, in the workspace's rooms for everyone. A guest stays one until the same day.
 - [Links](#linked-accounts) are kept per workspace. The one in `fromWorkspaceId` is made in the new workspace too, and the main account joins if it isn't there yet, all in one transaction.
-- If the main account has left `fromWorkspaceId` or is suspended, the answer is `409` with the code `main_account_unavailable`. An admin links the account to someone else, or unlinks it, first.
-- An account already in the workspace answers `409` with the code `already_member`.
+- If the main account is in neither workspace, or is suspended, the answer is `409` with the code `main_account_unavailable`. An admin links the account to someone else, or unlinks it, first.
+- Asking again changes nothing. An account already in the workspace and linked to someone else there, or to nobody, answers `409` with the code `already_member`.
 - The audit log records it as `member.add_managed_account`.
 
 ## Linked accounts
