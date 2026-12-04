@@ -137,7 +137,7 @@ appId: chat.jalwa.app
     element: 'Add to another workspace'
 - tapOn: 'Add to another workspace'
 - extendedWaitUntil:
-    visible: '.*Priya Khan looks after them, so is added too.*'
+    visible: '.*Priya Khan looks after them, and is added too unless already there.*'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: help/images/admin-add-to-workspace

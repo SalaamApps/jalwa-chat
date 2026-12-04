@@ -30,7 +30,7 @@ import ScreenBar from '../components/ScreenBar.tsx'
 import { afterSheetCloses } from '../components/Sheet.tsx'
 import SettingsView, { type SettingRow, type SettingSection } from '../components/SettingsView.tsx'
 import useTheme from '../theme/useTheme.ts'
-import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
+import { useWorkspace, type Workspace } from '../workspace/WorkspaceContext.tsx'
 
 const NOBODY = 'nobody'
 
@@ -39,7 +39,7 @@ type Method = 'POST' | 'PUT' | 'DELETE'
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Try again.')
 
 // Asks before a change that's hard to take back, with the change as the red button
-const confirm = (title: string, message: string, verb: string, onConfirm: () => Promise<void>) => {
+const confirm = (title: string, message: string, verb: string, onConfirm: () => Promise<unknown>) => {
   Alert.alert(title, message, [
     { text: 'Cancel', style: 'cancel' },
     { text: verb, style: 'destructive', onPress: () => void onConfirm() },
@@ -68,6 +68,7 @@ const Person = ({ member, members, reload }: Props) => {
   const isMe = member.id === session?.userId
   const name = member.preferred_name ?? member.name ?? 'them'
   const health = healthWordsOf(member)
+  const main = members.find(({ id }) => id === member.linked_to_user_id)
 
   // The organisation's other workspaces the admin runs, split by whether the person is in them
   const otherWorkspaces = workspaces.filter(
@@ -83,11 +84,23 @@ const Person = ({ member, members, reload }: Props) => {
   const change = async (what: string, path: string, init: { method: Method; body?: unknown }) => {
     try {
       await request(path, init)
+      return true
     } catch (error) {
       console.warn(`[MANAGE] Could not ${what}`, error)
       Alert.alert(`Couldn’t ${what}`, messageOf(error))
+      return false
     } finally {
       await reload()
+    }
+  }
+
+  const handleAddToWorkspace = async (added: Workspace) => {
+    const isAdded = await change(`add them to ${added.name}`, `/workspaces/${added.id}/managed-accounts/${member.id}`, {
+      method: 'PUT',
+      body: { fromWorkspaceId: workspace.id },
+    })
+    if (isAdded) {
+      Alert.alert(`${name} is in ${added.name} now`, `Switch to ${added.name} to add them to its other rooms.`)
     }
   }
 
@@ -360,19 +373,13 @@ const Person = ({ member, members, reload }: Props) => {
             }}
           />
           <AddToWorkspaceSheet
-            member={member}
-            mainName={members.find((each) => each.id === member.linked_to_user_id)?.name ?? null}
+            name={name}
+            mainName={main ? (main.preferred_name ?? main.name) : null}
             workspaces={canBeAddedTo}
             visible={isAddingToWorkspace}
-            onAdded={(added) => {
+            onPick={(picked) => {
               setAddingToWorkspace(false)
-              void reload()
-              afterSheetCloses(() => {
-                Alert.alert(
-                  `${name} is in ${added.name} now`,
-                  `Switch to ${added.name} to add them to its other rooms.`,
-                )
-              })
+              afterSheetCloses(() => void handleAddToWorkspace(picked))
             }}
             onClose={() => {
               setAddingToWorkspace(false)
