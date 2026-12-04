@@ -64,6 +64,17 @@ const setRoomAdmin = async (trx: Transaction<Database>, actor: Actor, { roomId, 
 
   await reconcileRoomMembers(trx, room, { userIds: [userId] })
 
+  // Nobody hides an admin of a room they are in, so members who hid them before see them again
+  if (admin) {
+    await trx
+      .deleteFrom('sync.hidden_person')
+      .where('hidden_user_id', '=', userId)
+      .where('user_id', 'in', (eb) =>
+        eb.selectFrom('sync.room_member').select('user_id').where('room_id', '=', roomId).where('left_at', 'is', null),
+      )
+      .execute()
+  }
+
   await recordAuditEvent(trx, {
     organisationId: room.organisation_id,
     workspaceId: room.workspace_id,

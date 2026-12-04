@@ -72,6 +72,19 @@ const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId 
       // Another transaction projecting the same workspace may have added the row since it was read
       .onConflict((conflict) => conflict.columns(['user_id', 'workspace_id']).doNothing())
       .execute()
+
+    // Nobody hides an admin, so people who hid someone before they became one see them again
+    await trx
+      .deleteFrom('sync.hidden_person')
+      .where(
+        'hidden_user_id',
+        'in',
+        missing.map((admin) => admin.user_id),
+      )
+      .where('user_id', 'in', (eb) =>
+        eb.selectFrom('sync.workspace_member').select('user_id').where('workspace_id', '=', workspaceId),
+      )
+      .execute()
   }
 }
 
