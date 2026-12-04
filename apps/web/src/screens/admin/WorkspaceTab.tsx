@@ -96,7 +96,7 @@ const QuietHours = () => {
   return (
     <Section
       title='Quiet hours'
-      description='No pushes between these times, in each person’s own time zone, except @important. Leave both empty to turn them off.'
+      description='No pushes between these times, in the workspace’s time zone, except @important. Leave both empty to turn them off.'
     >
       <form className='flex items-end gap-3' onSubmit={handleSave}>
         <Field label='From'>
