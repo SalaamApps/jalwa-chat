@@ -23,6 +23,13 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
     throw new ForbiddenError()
   }
 
+  // Only workspaces the actor runs too, as another workspace's admins see only their own people
+  const runWorkspaceIds = [...actor.workspaces]
+    .filter(([id, { organisationId }]) =>
+      can(actor, 'member.list', { type: 'workspace', organisationId, workspaceId: id }),
+    )
+    .map(([id]) => id)
+
   const members = await db
     .selectFrom('sync.workspace_member')
     .innerJoin('app.user', 'app.user.id', 'sync.workspace_member.user_id')
@@ -61,6 +68,15 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
             ]),
           )
           .as('label_ids'),
+      // The organisation's workspaces they're in, this one among them, of those the actor runs
+      (eb) =>
+        eb
+          .selectFrom('sync.workspace_member as membership')
+          .select(sql<string[]>`json_agg(membership.workspace_id)`.as('ids'))
+          .whereRef('membership.user_id', '=', 'sync.workspace_member.user_id')
+          .whereRef('membership.organisation_id', '=', 'sync.workspace_member.organisation_id')
+          .where('membership.workspace_id', 'in', runWorkspaceIds)
+          .as('workspace_ids'),
       // Their installs of the app, from live sessions, for member health
       (eb) =>
         eb

@@ -1,0 +1,112 @@
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import { MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
+import type { Transaction } from 'kysely'
+
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
+import type { Database } from '../../database/types.ts'
+import MainAccountUnavailableError from '../../errors/MainAccountUnavailableError.ts'
+import NotFoundError from '../../errors/NotFoundError.ts'
+import assertCan from '../../permissions/assertCan.ts'
+import joinWorkspace from './joinWorkspace.ts'
+import linkAccount from './linkAccount.ts'
+
+type AddManagedAccountToWorkspace = {
+  workspaceId: string
+  userId: string
+  // One it's in already. The link to whoever looks after it comes from here.
+  fromWorkspaceId: string
+}
+
+/**
+ * Puts a managed account in another workspace of its organisation, with the same username and password. Someone with
+ * their own email is invited instead. Takes the right to manage accounts in both workspaces, so nobody can bring in an
+ * account they can't already see.
+ *
+ * A linked account is never in a room without its main account, so the main account joins the workspace too if it
+ * isn't in it, and the link is made there in the same transaction.
+ */
+const addManagedAccountToWorkspace = async (
+  trx: Transaction<Database>,
+  actor: Actor,
+  { workspaceId, userId, fromWorkspaceId }: AddManagedAccountToWorkspace,
+) => {
+  const workspace = await trx
+    .selectFrom('app.workspace')
+    .select('organisation_id')
+    .where('id', '=', workspaceId)
+    .where('deleted_at', 'is', null)
+    .executeTakeFirst()
+  if (!workspace) throw new NotFoundError('workspace')
+
+  const organisationId = workspace.organisation_id
+  assertCan(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId })
+  assertCan(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId: fromWorkspaceId })
+
+  // Locked, so the link can't change in between
+  const account = await trx
+    .selectFrom('sync.workspace_member')
+    .innerJoin('sync.organisation_member', (on) =>
+      on
+        .onRef('sync.organisation_member.user_id', '=', 'sync.workspace_member.user_id')
+        .onRef('sync.organisation_member.organisation_id', '=', 'sync.workspace_member.organisation_id'),
+    )
+    .select(['sync.workspace_member.linked_to_user_id', 'sync.workspace_member.expires_at'])
+    .where('sync.workspace_member.workspace_id', '=', fromWorkspaceId)
+    .where('sync.workspace_member.user_id', '=', userId)
+    .where('sync.workspace_member.organisation_id', '=', organisationId)
+    .where('sync.organisation_member.managed', '=', true)
+    .forUpdate()
+    .executeTakeFirst()
+  if (!account) throw new NotFoundError('account')
+
+  // A guest stays one, until the same day
+  const join = (joiningUserId: string, expiresAt: Date | null) =>
+    joinWorkspace(trx, {
+      organisationId,
+      workspaceId,
+      userId: joiningUserId,
+      role: WorkspaceRole.member,
+      expiresAt,
+      roomIds: [],
+      addedByUserId: actor.userId,
+    })
+
+  const mainUserId = account.linked_to_user_id
+  const mainMemberships = mainUserId
+    ? await trx
+        .selectFrom('sync.workspace_member')
+        .innerJoin('sync.organisation_member', (on) =>
+          on
+            .onRef('sync.organisation_member.user_id', '=', 'sync.workspace_member.user_id')
+            .onRef('sync.organisation_member.organisation_id', '=', 'sync.workspace_member.organisation_id'),
+        )
+        .select(['sync.workspace_member.workspace_id', 'sync.workspace_member.expires_at'])
+        .where('sync.workspace_member.user_id', '=', mainUserId)
+        .where('sync.workspace_member.workspace_id', 'in', [workspaceId, fromWorkspaceId])
+        .where('sync.organisation_member.status', '=', MemberStatus.active)
+        .execute()
+    : []
+  // A link outlives its main account leaving, which keeps the linked account out of every room. Adding it without the
+  // link would let it into rooms here alone
+  if (mainUserId && mainMemberships.length === 0) throw new MainAccountUnavailableError()
+
+  await join(userId, account.expires_at)
+
+  const isMainHere = mainMemberships.some((membership) => membership.workspace_id === workspaceId)
+  if (mainUserId) {
+    if (!isMainHere) await join(mainUserId, mainMemberships[0]?.expires_at ?? null)
+    await linkAccount(trx, actor, { workspaceId, linkedUserId: userId, mainUserId })
+  }
+
+  await recordAuditEvent(trx, {
+    organisationId,
+    workspaceId,
+    actorUserId: actor.userId,
+    action: 'member.add_managed_account',
+    subjectType: 'user',
+    subjectId: userId,
+    details: { fromWorkspaceId, addedMainUserId: isMainHere ? null : mainUserId },
+  })
+}
+
+export default addManagedAccountToWorkspace

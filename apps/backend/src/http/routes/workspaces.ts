@@ -7,6 +7,7 @@ import { z } from 'zod'
 
 import listWorkspaceInvites from '../../domains/admin/listWorkspaceInvites.ts'
 import listWorkspaceMembers from '../../domains/admin/listWorkspaceMembers.ts'
+import addManagedAccountToWorkspace from '../../domains/members/addManagedAccountToWorkspace.ts'
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
 import checkBulkChange from '../../domains/members/checkBulkChange.ts'
@@ -63,6 +64,10 @@ const CreateManagedAccountSchema = z.object({
   username: UsernameSchema,
   roomIds: z.array(IdSchema).max(500).default([]),
   labelIds: z.array(IdSchema).max(100).default([]),
+})
+
+const AddManagedAccountSchema = z.object({
+  fromWorkspaceId: IdSchema,
 })
 
 const SetLabelsSchema = z.object({
@@ -144,6 +149,17 @@ const workspaces = new Hono<ActorEnv>()
       .execute((trx) => createManagedAccount(trx, c.var.actor, { workspaceId, ...input }))
 
     return c.json(result, 201)
+  })
+  .put('/:workspaceId/managed-accounts/:userId', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const userId = parseIdParam(c, 'userId', 'account')
+    const { fromWorkspaceId } = await parseJson(c, AddManagedAccountSchema)
+
+    await c.var.db
+      .transaction()
+      .execute((trx) => addManagedAccountToWorkspace(trx, c.var.actor, { workspaceId, userId, fromWorkspaceId }))
+
+    return c.body(null, 204)
   })
   .post('/:workspaceId/links', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

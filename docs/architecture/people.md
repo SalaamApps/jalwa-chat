@@ -65,6 +65,22 @@ The backend returns the password only this once. It stores an argon2id hash of i
 
 `PUT /organisations/:id/members/:userId/profile` with `{ "name", "preferredName", "title" }` changes the name the account goes by, the same way [changing a name](authentication.md#changing-a-name) does for anyone else. The same admins may do it. The account cannot change its own name.
 
+### In more than one workspace
+
+The account belongs to the organisation, so one username and password reach every workspace it is in. It has no email address to invite, so an admin puts it in another workspace:
+
+```http
+PUT /workspaces/:workspaceId/managed-accounts/:userId
+{ "fromWorkspaceId": "..." }
+```
+
+- The caller needs `member.manage_accounts` in both workspaces, so nobody can bring in an account they cannot already see.
+- It joins as a member, in the workspace's rooms for everyone. A guest stays one until the same day.
+- [Links](#linked-accounts) are kept per workspace. The one in `fromWorkspaceId` is made in the new workspace too, and the main account joins if it isn't there yet, all in one transaction.
+- If the main account has left `fromWorkspaceId` or is suspended, the answer is `409` with the code `main_account_unavailable`. An admin links the account to someone else, or unlinks it, first.
+- An account already in the workspace answers `409` with the code `already_member`.
+- The audit log records it as `member.add_managed_account`.
+
 ## Linked accounts
 
 A linked account is linked to one main account, such as a pupil's account to a parent's. The main account is in every room the linked account is in, so a parent can always see what their child sees.
@@ -117,11 +133,11 @@ A suspended person keeps their messages and their sources, but every projected r
 
 Admin screens read over HTTP when they open. They are rarely needed offline. Since they are not synced, giving a role one of these permissions changes no stream.
 
-| Route                           | Who may call it                                         | What it returns                                                                                          |
-| ------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `GET /workspaces/:id/members`   | Roles with `member.list`: workspace admins              | Everyone in the workspace: name, email, role, guest end date, linked account, managed, username, status. |
-| `GET /workspaces/:id/invites`   | Roles with `member.invite`: workspace admins            | Pending invites.                                                                                         |
-| `GET /rooms/:id/member-sources` | Roles with `room.add_member`: workspace and room admins | Why each person is in the room: every source, who added it and when.                                     |
+| Route                           | Who may call it                                         | What it returns                                                                                                                                                                                |
+| ------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /workspaces/:id/members`   | Roles with `member.list`: workspace admins              | Everyone in the workspace: name, email, role, guest end date, linked account, managed, username, status, and which of the organisation's workspaces they are in, out of those the caller runs. |
+| `GET /workspaces/:id/invites`   | Roles with `member.invite`: workspace admins            | Pending invites.                                                                                                                                                                               |
+| `GET /rooms/:id/member-sources` | Roles with `room.add_member`: workspace and room admins | Why each person is in the room: every source, who added it and when.                                                                                                                           |
 
 ## Member health
 
