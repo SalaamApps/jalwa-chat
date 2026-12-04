@@ -36,9 +36,10 @@ Invite and Make an account sit above the chips, for those who can. The list is a
 
 - **Labels:** a switch for each people label. Before a label changes, the screen asks `POST /workspaces/:id/members/bulk` with `preview: true` for what it does to their rooms, and says so, such as "Adds Mo Rahman to 3 rooms", with Cancel. Only then does it save with `PUT /workspaces/:id/members/:userId/labels`, which takes the whole set: `nextLabelIdsOf` leaves out archived labels, which the backend refuses, and gives one label at most from a group that takes one, so another from it replaces theirs. The switches show what the server holds, read again after every change, even a refused one. A label can bring someone into many rooms, so this is the plan's "Adds Jane to 12 rooms" first.
 - **Managed account:** Name and title (`PUT /organisations/:id/members/:userId/profile`), Reset password (`POST …/password-reset`, which signs them out everywhere and gives a new slip), and Looked after by, a picker of the people who aren't managed accounts, which links (`POST /workspaces/:id/links`) or unlinks (`DELETE /workspaces/:id/links/:userId`). An account is linked to one person at a time, so a change unlinks the old one first. `mainAccountsOf` offers people with their own sign-in who aren't suspended or linked themselves, and whoever looks after it now. Add to another workspace opens `AddToWorkspaceSheet` with the organisation's other workspaces the admin runs and the account isn't in (`PUT /workspaces/:id/managed-accounts/:userId`), and says that whoever looks after it is added too. Above the sections, "Also in" names the other workspaces the admin runs that the person is in.
-- **Make owner**, for owners, **Suspend** or **Let back in** (`PUT` and `DELETE …/suspension`), and **Remove from the workspace**, each after a confirmation, and never on yourself. The backend refuses to suspend an owner or to remove someone who is in the workspace as an owner, so those aren't offered (`canBeSuspended`, `canBeRemoved`).
+- **Make admin** or **Remove as admin** (`PUT /workspaces/:id/members/:userId/role`), for the workspace's admins, and **Make owner** or **Remove as owner** (`POST` and `DELETE /organisations/:id/owners`), for owners. Someone who stops being an owner is still an admin of every workspace, and the confirmation says so. Managed, linked and suspended people can't be made either (`canRunWorkspace`), and an owner has to stop being one before their role in a workspace can change.
+- **Suspend** or **Let back in** (`PUT` and `DELETE …/suspension`), for owners, and **Remove from the workspace**. The backend refuses to suspend an owner or to remove someone who is in the workspace as an owner, so those aren't offered (`canBeSuspended`, `canBeRemoved`).
 
-Changing someone's workspace role is not on the phone or the web yet; the backend has no route for it.
+Each of these asks first, and none shows on your own page, as the backend refuses to let people change their own.
 
 ## Labels
 
@@ -77,12 +78,14 @@ Owners see reports about messages from the people who run a workspace (`GET /org
 
 ## Not in the app yet
 
-Only the [web client](../../getting-started/web-test-client.md) has these, and customers don't get it: CSV import and export, bulk changes to many people, the workspace's quiet hours and what its admins' devices hold, and renaming the organisation or changing its handle.
+Only the [web client](../../getting-started/web-test-client.md) has these, decided on 4 December 2026: CSV import and export, as people prepare the file on a computer; bulk changes to many people; the workspace's quiet hours, as each person sets their own; what its admins' devices hold; and renaming the organisation or changing its handle.
+
+No client can delete a workspace or put labels in a chosen order yet.
 
 ## Testing it
 
-`.maestro/admin.yaml` signs in as Adam, the seeded admin, and walks the people list's chips and search, a label change with its preview (Cancel, then Give the label), an invite sent and withdrawn, a managed account and its slip, and a new room opening. It takes the help pictures `admin-people`, `admin-person`, `admin-invite` and `admin-slip`.
+`.maestro/admin.yaml` signs in as Adam, the seeded admin, and walks the people list's chips and search, a label change with its preview (Cancel, then Give the label), someone made an admin and a member again, an invite sent and withdrawn, a managed account and its slip, and a new room opening. It takes the help pictures `admin-people`, `admin-person`, `admin-change-role`, `admin-invite` and `admin-slip`.
 
 `.maestro/labels.yaml` makes a group and a label in it as Adam, changes the label, archives and deletes it, deletes the group, and groups the room list another way. It takes `admin-new-label` and `admin-labels`. `tests/labels.test.ts` tests the helpers.
 
-`.maestro/organisation.yaml` opens the archive as Adam, who has no Organisation entry, and finds Sam's message as first written and the one he deleted, then filters to 7B Science. As Olivia, the seeded owner, it sets Keep for to 2 years, blocks two words, stops blocking one, makes a workspace and renames it, then adds Ali's account to South and finds Priya there too. It takes `admin-archive`, `admin-organisation`, `admin-new-workspace` and `admin-add-to-workspace`. `tests/archive.test.ts` and `tests/organisationSettings.test.ts` test the helpers.
+`.maestro/organisation.yaml` opens the archive as Adam, who has no Organisation entry, and finds Sam's message as first written and the one he deleted, then filters to 7B Science. As Olivia, the seeded owner, it sets Keep for to 2 years, blocks two words, stops blocking one, makes a workspace and renames it, then adds Ali's account to South and finds Priya there too, then makes Priya an owner and stops it again. It takes `admin-archive`, `admin-organisation`, `admin-new-workspace` and `admin-add-to-workspace`. `tests/archive.test.ts` and `tests/organisationSettings.test.ts` test the helpers.

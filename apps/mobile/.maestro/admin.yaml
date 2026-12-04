@@ -100,6 +100,32 @@ appId: chat.jalwa.app
       - extendedWaitUntil:
           visible: 'Needs follow-up'
           timeout: 10000
+
+# An admin, then a member again. The alert's button is above the row of the same name
+- scrollUntilVisible:
+    element: 'Make admin'
+- tapOn: 'Make admin'
+- extendedWaitUntil:
+    visible: 'Make Mo Rahman an admin\?'
+    timeout: 10000
+- tapOn:
+    text: 'Make admin'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Remove as admin'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: help/images/admin-change-role
+- tapOn: 'Remove as admin'
+- extendedWaitUntil:
+    visible: 'Stop Mo Rahman being an admin\?'
+    timeout: 10000
+- tapOn:
+    text: 'Remove as admin'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Make admin'
+    timeout: 10000
 - tapOn:
     id: person-back
 

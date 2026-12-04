@@ -2,6 +2,7 @@ import useActor from '@jalwa/hooks/useActor'
 import useLabels from '@jalwa/hooks/useLabels'
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import can from '@jalwa/shared/permissions/can'
+import { WorkspaceRole } from '@jalwa/shared/roles'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native'
@@ -13,7 +14,9 @@ import useWorkspaceMembers from './useWorkspaceMembers.ts'
 import {
   canBeRemoved,
   canBeSuspended,
+  canRunWorkspace,
   healthWordsOf,
+  isAdmin,
   isOwner,
   isSuspended,
   labelChangeWordsOf,
@@ -240,9 +243,67 @@ const Person = ({ member, members, reload }: Props) => {
       : []),
   ]
 
+  const handleRole = (role: WorkspaceRole) => {
+    const isPromoting = role === WorkspaceRole.admin
+    confirm(
+      isPromoting ? `Make ${name} an admin?` : `Stop ${name} being an admin?`,
+      isPromoting
+        ? `Admins of ${workspace.name} read every room in it, and can add and remove people.`
+        : `They stay in ${workspace.name} and in the rooms they joined.`,
+      isPromoting ? 'Make admin' : 'Remove as admin',
+      () =>
+        change('change their role', `/workspaces/${workspace.id}/members/${member.id}/role`, {
+          method: 'PUT',
+          body: { role },
+        }),
+    )
+  }
+
+  const handleRemoveOwner = () => {
+    confirm(
+      `Stop ${name} being an owner?`,
+      'They stay an admin of every workspace. You can change that on their page in each one.',
+      'Remove as owner',
+      () =>
+        change('stop them being an owner', `/organisations/${workspace.organisationId}/owners/${member.id}`, {
+          method: 'DELETE',
+        }),
+    )
+  }
+
   const suspensionPath = `/organisations/${workspace.organisationId}/members/${member.id}/suspension`
   const actionRows: SettingRow[] = [
-    ...(!isMe && !isOwner(member) && can(actor, 'organisation.manage_owners', organisationTarget)
+    ...(!isMe &&
+    !isOwner(member) &&
+    (isAdmin(member) || canRunWorkspace(member)) &&
+    can(actor, 'member.set_role', workspaceTarget)
+      ? [
+          {
+            type: 'link' as const,
+            key: 'admin',
+            icon: 'people-circle-outline' as const,
+            label: isAdmin(member) ? 'Remove as admin' : 'Make admin',
+            onPress: () => {
+              handleRole(isAdmin(member) ? WorkspaceRole.member : WorkspaceRole.admin)
+            },
+          },
+        ]
+      : []),
+    ...(!isMe && isOwner(member) && can(actor, 'organisation.manage_owners', organisationTarget)
+      ? [
+          {
+            type: 'link' as const,
+            key: 'remove-owner',
+            icon: 'key-outline' as const,
+            label: 'Remove as owner',
+            onPress: handleRemoveOwner,
+          },
+        ]
+      : []),
+    ...(!isMe &&
+    !isOwner(member) &&
+    canRunWorkspace(member) &&
+    can(actor, 'organisation.manage_owners', organisationTarget)
       ? [
           {
             type: 'link' as const,
@@ -401,8 +462,8 @@ const Person = ({ member, members, reload }: Props) => {
 /**
  * A person in the workspace, for its admins: their role and whether they get messages, then what an admin can change:
  * their people labels, each change saying first what it does to their rooms; a managed account's name, password, who
- * looks after it and which workspaces it is in; and making them an owner, suspending them or removing them, where the
- * backend allows it.
+ * looks after it and which workspaces it is in; and making them an admin or an owner or stopping that, suspending them
+ * or removing them, where the backend allows it.
  */
 const PersonScreen = () => {
   const theme = useTheme()

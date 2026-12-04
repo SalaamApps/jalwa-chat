@@ -1,6 +1,6 @@
 ---
 title: See and manage people
-description: Find someone, see who may be missing messages, give people labels, and suspend or remove someone.
+description: Find someone, see who may be missing messages, give people labels, make someone an admin or owner, and suspend or remove someone.
 audience: [admins]
 platforms: [ios, android]
 related: [admin/make-labels, admin/invite-someone, admin/make-an-account-for-a-child, admin/reported-messages]
@@ -33,8 +33,27 @@ A red note beside someone means they may miss messages:
 
 They join or leave those rooms. They aren't told about the label itself. To make a label first, see [Make and change labels](make-labels.md).
 
+## Make someone an admin
+
+Admins of a workspace read every room in it, and can add and remove people.
+
+1. On the person's page, tap **Make admin**.
+2. Tap **Make admin** again to confirm.
+
+To undo it, tap **Remove as admin**. They stay in the workspace and in the rooms they joined.
+
+![Someone who is now an admin](../images/admin-change-role.png)
+
+You can't change your own role. An account made for someone without an email address, such as a child's, can't be an admin. Nor can one that someone else looks after.
+
+## Make someone an owner
+
+Owners run the whole organisation and every workspace in it. Only an owner can do this.
+
+On the person's page, tap **Make owner**. To undo it, tap **Remove as owner**. They're still an admin of every workspace. To change that too, open their page in each workspace and tap **Remove as admin**.
+
+You can't remove yourself as an owner, so your organisation always has one. Ask another owner to do it.
+
 ## Suspend or remove someone
 
 On the person's page, tap **Suspend** to sign them out and stop them signing in until you tap **Let back in**. Only some admins can suspend people. Tap **Remove from** and the workspace's name to take them out of it and all its rooms. You can't do either to yourself, or to an owner of the organisation.
-
-Owners can also tap **Make owner**, which lets them run the whole organisation.

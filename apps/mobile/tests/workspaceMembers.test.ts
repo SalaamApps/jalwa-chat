@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   canBeRemoved,
   canBeSuspended,
+  canRunWorkspace,
   healthWordsOf,
   mainAccountsOf,
   nextLabelIdsOf,
@@ -133,6 +134,13 @@ describe('canBeSuspended and canBeRemoved', () => {
   it('should refuse owners, as the backend does', () => {
     expect([canBeSuspended(olivia), canBeSuspended(mo)]).toEqual([false, true])
     expect([canBeRemoved({ ...olivia, via_ownership: true }), canBeRemoved(mo)]).toEqual([false, true])
+  })
+})
+
+describe('canRunWorkspace', () => {
+  it('should refuse managed, linked and suspended people, as the backend does', () => {
+    const people = [mo, { ...mo, managed: true }, { ...mo, linked_to_user_id: 'priya' }, { ...mo, status: 'suspended' }]
+    expect(people.map(canRunWorkspace)).toEqual([true, false, false, false])
   })
 })
 

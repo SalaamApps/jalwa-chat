@@ -1,6 +1,6 @@
 # The archive and the organisation's settings: an admin reads what messages said before they were edited or deleted,
 # and an owner sets how long the archive keeps them, blocks words, makes and
-# renames a workspace, and puts a child's account in a second one
+# renames a workspace, puts a child's account in a second one, and makes someone an owner and stops it again
 appId: chat.jalwa.app
 ---
 - runFlow:
@@ -167,3 +167,30 @@ appId: chat.jalwa.app
     timeout: 10000
 - assertVisible:
     id: person-Priya Khan
+
+# Priya, made an owner, then an admin who isn't one
+- tapOn:
+    id: person-Priya Khan
+- scrollUntilVisible:
+    element: 'Make owner'
+- tapOn: 'Make owner'
+- extendedWaitUntil:
+    visible: 'Make Priya Khan an owner\?'
+    timeout: 10000
+- tapOn:
+    text: 'Make owner'
+    index: -1
+- extendedWaitUntil:
+    visible: 'Remove as owner'
+    timeout: 10000
+- assertNotVisible: 'Remove as admin'
+- tapOn: 'Remove as owner'
+- extendedWaitUntil:
+    visible: 'Stop Priya Khan being an owner\?'
+    timeout: 10000
+- tapOn:
+    text: 'Remove as owner'
+    index: -1
+- extendedWaitUntil:
+    visible: 'Remove as admin'
+    timeout: 10000

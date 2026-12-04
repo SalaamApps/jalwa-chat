@@ -205,6 +205,37 @@ const MemberRow = ({
               </Button>
             </>
           )}
+          {!isMe && member.organisation_role !== 'owner' && (
+            <Button
+              variant='ghost'
+              busy={busy}
+              onClick={() =>
+                void act(() =>
+                  request(`/workspaces/${workspace.id}/members/${member.id}/role`, {
+                    method: 'PUT',
+                    body: { role: member.role === 'admin' ? 'member' : 'admin' },
+                  }),
+                )
+              }
+            >
+              {member.role === 'admin' ? 'Remove as admin' : 'Make admin'}
+            </Button>
+          )}
+          {!isMe &&
+            member.organisation_role === 'owner' &&
+            can(actor, 'organisation.manage_owners', organisationTarget) && (
+              <Button
+                variant='ghost'
+                busy={busy}
+                onClick={() =>
+                  void act(() =>
+                    request(`/organisations/${workspace.organisation_id}/owners/${member.id}`, { method: 'DELETE' }),
+                  )
+                }
+              >
+                Remove as owner
+              </Button>
+            )}
           {!isMe &&
             member.organisation_role !== 'owner' &&
             can(actor, 'organisation.manage_owners', organisationTarget) && (

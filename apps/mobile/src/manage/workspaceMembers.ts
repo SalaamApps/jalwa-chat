@@ -138,6 +138,10 @@ export const nextLabelIdsOf = (
 export const canBeSuspended = (member: WorkspaceMember) => !isOwner(member)
 export const canBeRemoved = (member: WorkspaceMember) => !member.via_ownership
 
+// An admin reads every room, so the backend refuses a managed or linked account
+export const canRunWorkspace = (member: WorkspaceMember) =>
+  !member.managed && !member.linked_to_user_id && !isSuspended(member)
+
 /**
  * Who can look after a managed account: someone with their own sign-in who isn't suspended or linked themselves, and
  * whoever looks after it now, so the picker always shows the current choice.
