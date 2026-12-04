@@ -1,3 +1,4 @@
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
@@ -6,6 +7,7 @@ import type { Database } from '../../../../src/database/types.ts'
 import createManagedAccount from '../../../../src/domains/members/createManagedAccount.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
 import setWorkspaceRole from '../../../../src/domains/members/setWorkspaceRole.ts'
+import hidePerson from '../../../../src/domains/safety/hidePerson.ts'
 import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
 import CannotChangeOwnerRoleError from '../../../../src/errors/CannotChangeOwnerRoleError.ts'
 import CannotRunWorkspaceError from '../../../../src/errors/CannotRunWorkspaceError.ts'
@@ -120,5 +122,61 @@ describe('setWorkspaceRole', () => {
     await expect(setRole(ali, admin)).rejects.toThrow(CannotRunWorkspaceError)
     await expect(setRole(linked.userId, admin)).rejects.toThrow(CannotRunWorkspaceError)
     expect(await roleOf(linked.userId)).toBe(member)
+  })
+
+  it('should never leave an admin linked when they are linked and made an admin at once', async () => {
+    const { workspace, ownerActor, addMember, setRole } = await setUp()
+    const parent = await addMember()
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const person = await addMember()
+      await Promise.allSettled([
+        setRole(person.userId, admin),
+        run((trx) =>
+          linkAccount(trx, ownerActor, {
+            workspaceId: workspace.id,
+            linkedUserId: person.userId,
+            mainUserId: parent.userId,
+          }),
+        ),
+      ])
+
+      const row = await testDatabase.db
+        .selectFrom('sync.workspace_member')
+        .select(['role', 'linked_to_user_id'])
+        .where('user_id', '=', person.userId)
+        .executeTakeFirstOrThrow()
+      expect(row.role === admin).toBe(row.linked_to_user_id === null)
+    }
+  })
+
+  it('should refuse a post from someone who stopped being an admin after the request began', async () => {
+    const { workspace, addMember, setRole } = await setUp()
+    const adam = await addMember(admin)
+    const sam = await addMember()
+    const conversation = await run((trx) => openSupportConversation(trx, sam.actor, { workspaceId: workspace.id }))
+
+    await setRole(adam.userId, member)
+
+    // Their facts from before, as the request had loaded them
+    await expect(postTestMessage(testDatabase.db, adam.actor, { roomId: conversation.id })).rejects.toThrow()
+    expect((await readRoomState(testDatabase.db, conversation.id)).activeMemberIds).toEqual([sam.userId])
+  })
+
+  it('should show a new admin to people who hid them before', async () => {
+    const { addMember, setRole } = await setUp()
+    const sam = await addMember()
+    const tara = await addMember()
+    const id = makeKeyedId('hidden_person', sam.userId, tara.userId)
+    await run((trx) => hidePerson(trx, sam.actor, { id, hiddenUserId: tara.userId }))
+
+    await setRole(tara.userId, admin)
+
+    const hidden = await testDatabase.db
+      .selectFrom('sync.hidden_person')
+      .select('id')
+      .where('user_id', '=', sam.userId)
+      .execute()
+    expect(hidden).toEqual([])
   })
 })

@@ -17,6 +17,7 @@ import projectRoomSummary from '../projections/projectRoomSummary.ts'
 import recordMentions from '../mentions/recordMentions.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
+import lockMembers from '../rooms/lockMembers.ts'
 import lockRoom from '../rooms/lockRoom.ts'
 import assertCanPost from './assertCanPost.ts'
 import censorText from '../safety/censorText.ts'
@@ -119,6 +120,14 @@ const postMessage = async (
 
   // Granting takes the members' locks before the room's, so it comes before this transaction locks the room itself
   if (!actor.rooms.has(roomId)) {
+    // Someone who stopped being an admin since the request began must not be let in here for good
+    await lockMembers(trx, {
+      organisationId: unlockedRoom.organisation_id,
+      workspaceId: unlockedRoom.workspace_id,
+      userIds: [actor.userId],
+    })
+    await assertCanWrite(await loadActor(trx, actor.userId), unlockedRoom)
+
     await grantRoomAccess(trx, {
       roomId,
       userIds: [actor.userId],

@@ -10,9 +10,10 @@ import CannotChangeOwnerRoleError from '../../errors/CannotChangeOwnerRoleError.
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import lockRoom from '../rooms/lockRoom.ts'
+import reconcileRoomMembers from '../rooms/reconcileRoomMembers.ts'
 import refreshWorkspaceAccess from '../workspaces/refreshWorkspaceAccess.ts'
 import assertCanRunWorkspace from './assertCanRunWorkspace.ts'
-import reconcileRoomsOf from './reconcileRoomsOf.ts'
 
 type SetWorkspaceRole = {
   workspaceId: string
@@ -59,13 +60,19 @@ const setWorkspaceRole = async (
   if (updated.numUpdatedRows === 0n) return
 
   if (!runsWorkspace) {
-    await trx
+    const left = await trx
       .deleteFrom('app.room_member_source')
       .where('user_id', '=', userId)
       .where('source', '=', RoomMemberSource.posted)
       .where('room_id', 'in', (eb) => eb.selectFrom('app.room').select('id').where('workspace_id', '=', workspaceId))
+      .returning('room_id')
       .execute()
-    await reconcileRoomsOf(trx, { workspaceId, userIds: [userId] })
+
+    // In order of id, so two of these running at once never wait on each other in a circle
+    for (const roomId of left.map((source) => source.room_id).toSorted()) {
+      const room = await lockRoom(trx, roomId)
+      await reconcileRoomMembers(trx, room, { userIds: [userId] })
+    }
   }
   await refreshWorkspaceAccess(trx, { workspaceId, userIds: [userId] })
 
