@@ -8,7 +8,7 @@ related: [getting-started/sign-in, faq]
 
 # Use Jalwa without the internet
 
-Jalwa keeps your rooms and messages on your phone. You can read them on a train, on a school trip or anywhere with no signal, and Jalwa catches up the next time you open it with a connection.
+Jalwa keeps your rooms and messages on your phone. You can read them on a train or anywhere else with no signal, and Jalwa catches up the next time you open it with a connection.
 
 ## The first time you sign in
 

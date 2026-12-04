@@ -1,6 +1,6 @@
 ---
 title: Switch between workspaces
-description: See the rooms of another workspace you're in, such as another school site or another school.
+description: See the rooms of another workspace you're in, such as another site or another organisation.
 audience: [everyone]
 platforms: [ios, android]
 related: [getting-started/find-your-way-around]
@@ -8,10 +8,10 @@ related: [getting-started/find-your-way-around]
 
 # Switch between workspaces
 
-A workspace is one part of a school, such as a site, with its own rooms. If you're in more than one, perhaps because you work at two sites, or your children are at two schools, Jalwa shows one at a time.
+A workspace is one part of an organisation, such as a site or a branch, with its own rooms. If you're in more than one, perhaps because you work at two sites or belong to two clubs, Jalwa shows one at a time.
 
 1. Tap the square with your workspace's initial, at the top left of any tab.
-2. Your workspaces are listed by school, each saying how many of its rooms have something unread.
+2. Your workspaces are listed by organisation. Each says how many of its rooms have something unread.
 3. Tap the one you want.
 
 ![Choosing a workspace](../images/switch-workspace.png)

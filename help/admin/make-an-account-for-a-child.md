@@ -16,7 +16,7 @@ Workspace admins can do this, for anyone without an email address, such as a chi
 4. Tap the rooms they should be in, and any labels.
 5. Tap **Make account**.
 
-Jalwa shows their sign-in slip: your school's name on Jalwa, their username and a password.
+Jalwa shows their sign-in slip. It has the organisation, their username and a password.
 
 ![A sign-in slip](../images/admin-slip.png)
 

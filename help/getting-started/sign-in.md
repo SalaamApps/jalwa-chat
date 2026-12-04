@@ -1,6 +1,6 @@
 ---
 title: Sign in
-description: Sign in to Jalwa with a code sent to your email address, or with the details on the sign-in slip from your school.
+description: Sign in to Jalwa with a code sent to your email address, or with the details on your sign-in slip.
 audience: [everyone]
 platforms: [ios, android]
 related: [faq]
@@ -8,7 +8,7 @@ related: [faq]
 
 # Sign in
 
-There are two ways in. Most people sign in with their email address. Pupils whose school gave them an account sign in with the details on their sign-in slip.
+There are two ways in. Most people sign in with their email address. If your organisation made an account for you, sign in with the details on your sign-in slip.
 
 ## With your email address
 
@@ -25,11 +25,11 @@ You don't need a password. Jalwa emails you a code each time you sign in on a ne
 - The code works for 10 minutes, and only once. If it has run out, tap **Send a new code**.
 - If you leave Jalwa to check your email, it opens on the code step when you come back.
 
-If your email address has no account yet, signing in makes one. Ask your school to invite that address so you see its rooms.
+If your email address has no account yet, signing in makes one. Ask an admin of your organisation to invite that address, so you see your rooms.
 
 ## With a sign-in slip
 
-Your school's admins make these accounts, usually for pupils. The slip has three things on it: the organisation, the username and the password.
+Admins make these accounts for people without an email address, such as children. The slip has three things on it: the organisation, the username and the password.
 
 1. Open Jalwa and tap **Sign in with a username and password**.
 2. Type the organisation, such as `greenfield`, then the username and the password, exactly as they are on the slip.
@@ -37,7 +37,7 @@ Your school's admins make these accounts, usually for pupils. The slip has three
 
 If your slip has a QR code, you can scan it instead of typing: point the phone's camera at it and tap the link, or in Jalwa tap **Sign in with a username and password**, then **Scan the QR on your slip**. Jalwa fills in the details for you to check. Then tap **Sign in**.
 
-Lost the slip, or the password doesn't work? Ask an admin at your school for a new one.
+Lost the slip, or the password doesn't work? Ask an admin for a new one.
 
 ## Signing out
 

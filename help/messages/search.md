@@ -39,7 +39,7 @@ Before you type anything, tap **Photos**, **Files**, **Voice notes**, **Links**,
    - **Has**, such as photos, files or links.
    - **Only**, messages that mention you or that you saved.
    - **Date**, such as today, the last 7 days or a month.
-   - **Rooms labelled**, such as Year 7.
+   - **Rooms labelled**, such as Clubs.
 3. Tap **Show results**.
 
 ![The filters](../images/search-filters.png)
@@ -54,7 +54,7 @@ When you type a person, a room, a date or something like "photos", Jalwa offers 
 
 ## Search one room
 
-Open the room and tap the magnifying glass at the top right. To search everywhere instead, tap the room's name above the results, such as **In 7B Science**.
+Open the room and tap the magnifying glass at the top right. To search everywhere instead, tap the room's name above the results, such as **In Football club**.
 
 ## Search a tag
 

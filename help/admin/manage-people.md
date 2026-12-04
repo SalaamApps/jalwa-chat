@@ -1,12 +1,12 @@
 ---
-title: See and manage the people in your school
+title: See and manage people
 description: Find someone, see who may be missing messages, give people labels, and suspend or remove someone.
 audience: [admins]
 platforms: [ios, android]
 related: [admin/invite-someone, admin/make-an-account-for-a-child, admin/reported-messages]
 ---
 
-# See and manage the people in your school
+# See and manage people
 
 Workspace admins can do this. Members don't see it.
 
@@ -35,10 +35,6 @@ They join or leave those rooms. They aren't told about the label itself.
 
 ## Suspend or remove someone
 
-On the person's page, tap **Suspend** to sign them out and stop them signing in until you tap **Let back in**. Only some admins can suspend people. Tap **Remove from** and the workspace's name to take them out of it and all its rooms. You can't do either to yourself, or to an owner of your school's organisation.
+On the person's page, tap **Suspend** to sign them out and stop them signing in until you tap **Let back in**. Only some admins can suspend people. Tap **Remove from** and the workspace's name to take them out of it and all its rooms. You can't do either to yourself, or to an owner of the organisation.
 
 Owners can also tap **Make owner**, which lets them run the whole organisation.
-
-## On the web
-
-Importing people from a spreadsheet, changing many people at once, and building labels are on the web, under **Manage workspace**.

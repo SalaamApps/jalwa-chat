@@ -8,7 +8,7 @@ related: [messages/write-a-message, messages/do-more-with-a-message]
 
 # Reply in a thread
 
-A thread keeps replies to one message together, so the room's main chat stays easy to follow. It's useful for questions, such as one about homework.
+A thread keeps replies to one message together, so the room's main chat stays easy to follow. It's useful for questions, such as what time to meet.
 
 ## Start a thread
 

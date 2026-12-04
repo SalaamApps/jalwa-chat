@@ -17,14 +17,14 @@ Each room shows:
 - **Who wrote last and what they said.** A poll, a task, a voice note or a photo says so in words, such as "Poll: Which day suits?".
 - **When it came**: the time today, "Yesterday", the day of the week, then the date.
 - **How many messages you haven't read.** An **@** beside the number means one of them mentions you, everyone in the room, or is marked important. The number is grey while the room is muted.
-- **Its labels**, such as a year group, as small tags under the message.
+- **Its labels**, such as a team or a year group, as small tags under the message.
 - Small signs after the name: a **megaphone** for a room where only admins post, a **timer** for a room whose messages delete themselves after a while, and a **bell with a line through it** for a muted room. "Deletes on" says when a room will be deleted.
 
 ## Sections
 
-Your school may group rooms by a set of labels, such as year groups. Each group is a section, with a heading. Tap a heading to fold the section away; a folded section shows how many of its rooms have something unread. Tap it again to open it.
+Your organisation may group rooms by a set of labels, such as teams or year groups. Each group is a section, with a heading. Tap a heading to fold the section away; a folded section shows how many of its rooms have something unread. Tap it again to open it.
 
-Rooms in none of the groups are under **Other rooms**. **Support** holds your conversation with your school's admins.
+Rooms in none of the groups are under **Other rooms**. **Support** holds your conversation with the admins.
 
 Your list shows the rooms you're in. Admins choose who is in each room, and you can't join one by yourself. If one is missing, ask one of its admins to add you.
 
@@ -37,7 +37,7 @@ The buttons above the list narrow it down:
 - **All** shows every room.
 - **Unread** shows rooms with something you haven't read.
 - **@ Mentions** shows rooms where an unread message mentions you.
-- Any label your school or you chose to keep there, such as **Clubs**, shows rooms with that label.
+- Any label your organisation or you chose to keep there, such as **Clubs**, shows rooms with that label.
 
 Tap the chosen button again to go back to all rooms.
 
@@ -47,7 +47,7 @@ Tap **Search** at the top and type part of the room's name. It finds rooms you'v
 
 ## Message the admins
 
-At the bottom of the list, **Message the admins** starts a private conversation with your school's admins. Once it exists, it's under **Support**.
+At the bottom of the list, **Message the admins** starts a private conversation with the workspace's admins. Once it exists, it's under **Support**.
 
 ## On a tablet
 

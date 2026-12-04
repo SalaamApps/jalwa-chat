@@ -34,7 +34,7 @@ The members list shows everyone in the room, with the room's admins first.
 
 ## Leave the room
 
-Scroll down and tap **Leave room**. If you were added because of a label, such as Pupil, you can't leave: an admin has to take the label off the room.
+Scroll down and tap **Leave room**. You can't leave a room you're in because of a label such as Coach, because the whole workspace is in it, or because a child linked to you is in it. Ask an admin if you think you shouldn't be there.
 
 ## For room admins
 
@@ -46,5 +46,5 @@ Room admins and workspace admins can also:
 - Have messages deleted after a day, a week, 30 or 90 days. This turns forwarding off.
 - Delete the whole room on a day you choose (workspace admins).
 - Change the room's labels, which sort everyone's room list.
-- **Add people**, and choose whether they see messages from before they joined. Workspace admins can also **Bring in everyone with a label**, such as everyone in Year 7.
-- Tap someone to make them a room admin, or to remove them. Each person's row says why they're in the room, such as **Came with the Pupil label**. People who came with a label, or are there because the whole workspace is, can't be removed one by one: take the label off the room instead.
+- **Add people**, and choose whether they see messages from before they joined. Workspace admins can also **Bring in everyone with a label**, such as every Coach.
+- Tap someone to make them a room admin, or to remove them. Each person's row says why they're in the room, such as **Came with the Coach label**. People who came with a label, or are there because the whole workspace is, can't be removed one by one. To remove people who came with a label, take the label off the room.

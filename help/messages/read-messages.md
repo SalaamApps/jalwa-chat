@@ -14,9 +14,9 @@ Tap a room in **Rooms** to open it. It opens at the first message you haven't re
 
 ## How messages show
 
-- Messages from other people are on the left, with their name and labels, such as **Teacher** or **Parent**, over the first of several in a row.
+- Messages from other people are on the left, with their name and labels, such as **Coach** or **Parent**, over the first of several in a row.
 - Your own messages are on the right, in colour.
-- A message marked **Important** has an outline. The school sends reminders to anyone who hasn't read it.
+- A message marked **Important** has an outline. Jalwa reminds anyone who hasn't read it.
 - A reply shows the message it answers above it. Tap that to go to the original.
 - **edited** means the writer changed it. **This message was deleted** means it was removed.
 - **Hidden person · Show** is a message from someone you hid. Tap **Show** to read it.

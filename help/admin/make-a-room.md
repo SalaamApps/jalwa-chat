@@ -1,6 +1,6 @@
 ---
 title: Make a room
-description: Make a new room for a class, a club or a team.
+description: Make a new room for a team, a committee or a class.
 audience: [admins]
 platforms: [ios, android]
 related: [rooms/room-details, admin/manage-people]

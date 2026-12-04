@@ -1,6 +1,6 @@
 ---
 title: Read reported messages
-description: See messages people reported about the people who run your school's workspaces.
+description: See messages people reported about the people who run your workspaces.
 audience: [admins]
 platforms: [ios, android]
 related: [messages/do-more-with-a-message, admin/manage-people, admin/read-the-message-archive]
@@ -8,7 +8,7 @@ related: [messages/do-more-with-a-message, admin/manage-people, admin/read-the-m
 
 # Read reported messages
 
-Owners of your school's organisation can do this.
+Owners of the organisation can do this.
 
 When someone reports a message from a workspace admin, it comes to the owners rather than to the admins, so it never reaches the person it's about.
 

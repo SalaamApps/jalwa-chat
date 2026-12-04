@@ -1,14 +1,16 @@
 ---
 title: Set a task
 description: Ask people to do something or hand work in, see who has, and approve it.
-audience: [staff]
+audience: [admins]
 platforms: [ios, android]
 related: [tasks-and-reminders/answer-a-task, messages/polls]
 ---
 
 # Set a task
 
-## Set a task
+Room admins and workspace admins can do this.
+
+## Send the task
 
 1. In a room, tap the paperclip next to where you write.
 2. Tap **Task**.

@@ -16,7 +16,7 @@ While notifications are off, a bar at the top of your rooms says so. Tap it to t
 
 You can also tap your picture at the top right, then **Settings**, then **Notifications on this phone**.
 
-Your school's admins can see when someone's notifications are off, as they may miss what's sent.
+Admins can see when someone's notifications are off, as they may miss what's sent.
 
 ## Choosing what you hear about
 

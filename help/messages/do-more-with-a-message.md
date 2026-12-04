@@ -28,6 +28,6 @@ Tap an emoji above the message, or **+** for any other. You have one reaction pe
 - **Forward** sends a copy to up to five of your rooms. Some rooms don't allow forwarding, and messages in your conversation with the admins can't be forwarded.
 - **Pin** keeps it at the top of the room. Only admins can pin.
 - **Message info** shows who has read your message and who hasn't yet. You can also swipe your message to the left.
-- **Report to admins** tells your school's admins about a message that worries you. The writer isn't told. You can add a note, and the admins can reply under **Support** on your room list.
-- **Hide this person** folds their messages away for you, and they no longer notify you or count as unread. They aren't told. You can't hide the school's admins.
+- **Report to admins** tells the workspace's admins about a message that worries you. The writer isn't told. You can add a note, and the admins can reply under **Support** on your room list. If one of those admins wrote the message, the report goes to the organisation's owners instead.
+- **Hide this person** folds their messages away for you, and they no longer notify you or count as unread. They aren't told. You can't hide admins.
 - **Delete** removes your own message for everyone. Admins can delete anyone's.

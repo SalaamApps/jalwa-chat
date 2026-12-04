@@ -28,7 +28,7 @@ To keep accounts safe, Jalwa only allows a few tries in a short time. It shows h
 
 ## Do I need a password?
 
-Not with an email address: Jalwa sends you a code instead. Accounts your school made for you, usually for pupils, have a password on a sign-in slip. See [Sign in](getting-started/sign-in.md).
+Not if you sign in with your email address. Jalwa sends you a code instead. If your organisation made your account for you, the password is on your sign-in slip. See [Sign in](getting-started/sign-in.md).
 
 ## Does Jalwa work without the internet?
 
@@ -44,19 +44,19 @@ Jalwa keeps your messages on your phone in an encrypted form that only Jalwa can
 
 ## I signed in but Jalwa says I'm not in any workspace
 
-Your school invited a different email address, or hasn't sent the invite yet. Ask them which address they used, and sign in with it. See [Join your school on Jalwa](getting-started/join-your-school.md).
+Your organisation invited a different email address, or hasn't sent the invite yet. Ask one of its admins which address they used, and sign in with it. See [Join your organisation on Jalwa](getting-started/join-your-organisation.md).
 
 ## My invite has run out
 
-Invites last 30 days. Ask your school to send a new one.
+Invites last 30 days. Ask an admin to send a new one.
 
 ## Why can't I change my name?
 
-If your account came on a sign-in slip, your school manages it and sets your name. Ask them to change it.
+If your account came on a sign-in slip, your organisation manages it and sets your name. Ask an admin to change it.
 
 ## I don't see "Start a new organisation"
 
-The Jalwa server you use sets up organisations itself. Ask whoever runs it. See [Start your school on Jalwa](admin/start-an-organisation.md).
+The Jalwa server you use sets up organisations itself. Ask whoever runs it. See [Start an organisation on Jalwa](admin/start-an-organisation.md).
 
 ## Where are my settings, and how do I sign out?
 
@@ -68,7 +68,7 @@ Yes, on their own account. Add it from your picture at the top right, then lock 
 
 ## What can I see of my linked child's account?
 
-If your school linked your child's account to yours, you're in every room your child is in, so you see what they see there. Your child sees nothing of your own rooms.
+If an admin linked your child's account to yours, you're in every room your child is in, so you see what they see there. Your child sees nothing of your own rooms.
 
 ## Why didn't my other account get new messages?
 
@@ -109,7 +109,7 @@ Make sure you're in the right workspace: tap the square at the top left to switc
 ## Why can't I find a message I know is there?
 
 - Make sure you're in the right workspace: tap the square at the top left to switch. Search looks in one workspace at a time.
-- Look for filters above the results, such as **In 7B Science**, and tap them to take them off.
+- Look for filters above the results, such as **In Football club**, and tap them to take them off.
 - Search finds the start of a word, so "volc" finds "volcano" but "cano" doesn't.
 - The message may have been deleted, or come from someone you've hidden.
 
@@ -145,7 +145,7 @@ Yes. Press and hold your message and tap **Message info**, or swipe it to the le
 
 ## Someone is upsetting me in a room. What can I do?
 
-Press and hold their message and tap **Report to admins**: your school's admins see it, and the writer isn't told. You can also **Hide this person**, so their messages fold away for you. See [React to, copy, edit, forward or delete a message](messages/do-more-with-a-message.md).
+Press and hold their message and tap **Report to admins**. The workspace's admins see it, and the writer isn't told. If one of those admins wrote it, the organisation's owners see it instead. You can also **Hide this person**, so their messages fold away for you. See [React to, copy, edit, forward or delete a message](messages/do-more-with-a-message.md).
 
 ## Why can't I forward a message?
 
@@ -165,11 +165,11 @@ Send your work in your task thread first, then tap **Hand in**. See [Answer a ta
 
 ## Who can see what I hand in?
 
-Only you, the teacher who set the task, and your school's admins. If a parent's account is linked to yours, they can see it too.
+Only you, the person who set the task and the admins. If your account is linked to a parent's, they can see it too.
 
 ## Someone says they never got my messages
 
-If you're an admin, tap your picture, then **Manage people**, and look for a red note beside them: **No app**, **Notifications off** or **Not seen lately** says what to ask them to fix. See [See and manage the people in your school](admin/manage-people.md).
+If you're an admin, tap your picture, then **Manage people**, and look for a red note beside them: **No app**, **Notifications off** or **Not seen lately** says what to ask them to fix. See [See and manage people](admin/manage-people.md).
 
 ## A child lost their sign-in slip
 
@@ -177,7 +177,7 @@ An admin can make a new one: tap your picture, then **Manage people**, tap the c
 
 ## Why did giving someone a label add them to rooms?
 
-A people label brings everyone who has it into every room it's on. Jalwa says how many rooms before you give it. See [See and manage the people in your school](admin/manage-people.md).
+A people label brings everyone who has it into every room it's on. Jalwa says how many rooms before you give it. See [See and manage people](admin/manage-people.md).
 
 ## I can't see Jalwa when I share a photo
 

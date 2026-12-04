@@ -1,6 +1,6 @@
 ---
 title: Block words
-description: Star out words you don't allow in messages across your school's organisation.
+description: Star out words you don't allow in messages across your organisation.
 audience: [admins]
 platforms: [ios, android]
 related: [admin/read-the-message-archive, admin/reported-messages]
@@ -8,7 +8,7 @@ related: [admin/read-the-message-archive, admin/reported-messages]
 
 # Block words
 
-Owners of your school's organisation can do this.
+Owners of the organisation can do this.
 
 A blocked word is starred out of every new message and edit in the organisation, whoever sends it. "How rude of them" becomes "How \*\*\*\* of them". It matches whole words, ignoring capitals and accents, so blocking **rude** stars out "Rude" but not "rudely".
 

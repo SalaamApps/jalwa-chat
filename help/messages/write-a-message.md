@@ -16,7 +16,7 @@ related: [messages/read-messages, rooms/find-a-room]
 
 Your message shows straight away with a clock, which turns into a tick once it's sent. If you're offline, it's sent when you're back.
 
-In some rooms only admins post, such as announcements to parents. There you'll see "Only admins can post here" instead.
+In some rooms, such as one for announcements, only admins post. There you'll see "Only admins can post here" instead.
 
 ## Mention someone
 
@@ -41,7 +41,7 @@ Put stars, underscores or tildes around words, as on WhatsApp:
 
 ## Hashtags
 
-Put **#** before a word, such as **#volcano** or **#year-7**, to tag a message. As you type after **#**, Jalwa suggests tags people have used in your workspace. Tap one to add it.
+Put **#** before a word, such as **#volcano** or **#summer-fair**, to tag a message. As you type after **#**, Jalwa suggests tags people have used in your workspace. Tap one to add it.
 
 ![Tag suggestions](../images/hashtag-suggestions.png)
 

@@ -1,20 +1,20 @@
 ---
-title: Start your school on Jalwa
-description: Create an organisation for your school, with its first workspace, and become its owner.
+title: Start an organisation on Jalwa
+description: Create an organisation for your team, club, school or business, with its first workspace, and become its owner.
 audience: [admins]
 platforms: [ios, android]
-related: [getting-started/join-your-school, getting-started/sign-in]
+related: [getting-started/join-your-organisation, getting-started/sign-in]
 ---
 
-# Start your school on Jalwa
+# Start an organisation on Jalwa
 
-If your school isn't on Jalwa yet, you can start it. You become its owner, and can invite everyone else.
+If your team, club, school or business isn't on Jalwa yet, you can start an organisation for it. You become its owner, and can invite everyone else.
 
 1. [Sign in](../getting-started/sign-in.md) with your email address, and tell Jalwa your name.
 2. Tap **Start a new organisation**.
-3. Type your organisation's name, such as your school's. Jalwa suggests a **handle** from it.
-4. Check the handle. It is lowercase letters, numbers and dashes, and pupils with a sign-in slip type it when they sign in, so keep it short and easy to spell.
-5. Type a name for the **first workspace**, such as your school's site, then tap **Create organisation**.
+3. Type your organisation's name. Jalwa suggests a **handle** from it.
+4. Check the handle. It is lowercase letters, numbers and dashes, and people with a sign-in slip type it when they sign in, so keep it short and easy to spell.
+5. Type a name for the **first workspace**, such as your main site, then tap **Create organisation**.
 
 ![Starting an organisation](../images/get-started-organisation.png)
 

@@ -1,12 +1,12 @@
 ---
-title: Invite someone to your school
+title: Invite someone to your organisation
 description: Send an invite by email, as a member, an admin or a guest, into the rooms you choose.
 audience: [admins]
 platforms: [ios, android]
-related: [admin/manage-people, getting-started/join-your-school]
+related: [admin/manage-people, getting-started/join-your-organisation]
 ---
 
-# Invite someone to your school
+# Invite someone to your organisation
 
 Workspace admins can do this.
 
