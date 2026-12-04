@@ -17,6 +17,8 @@ export type WorkspaceMember = {
   username: string | null
   status: string
   label_ids: string[]
+  // The organisation's workspaces they are in, of those the admin runs
+  workspace_ids: string[]
   health: { status: string; lastSeenAt: string | null }
 }
 

@@ -28,6 +28,7 @@ const memberOf = (id: string, name: string, changes: Partial<WorkspaceMember> = 
   username: null,
   status: 'active',
   label_ids: [],
+  workspace_ids: ['north'],
   health: { status: 'ok', lastSeenAt: null },
   ...changes,
 })

@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native'
 
+import AddToWorkspaceSheet from './AddToWorkspaceSheet.tsx'
 import RenameSheet from './RenameSheet.tsx'
 import SlipSheet, { type Slip } from './SlipSheet.tsx'
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
@@ -26,6 +27,7 @@ import Avatar from '../components/Avatar.tsx'
 import { formatShortWhen } from '../components/dateTime.ts'
 import ErrorText from '../components/ErrorText.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
+import { afterSheetCloses } from '../components/Sheet.tsx'
 import SettingsView, { type SettingRow, type SettingSection } from '../components/SettingsView.tsx'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -50,10 +52,11 @@ const Person = ({ member, members, reload }: Props) => {
   const theme = useTheme()
   const router = useRouter()
   const { session, request } = useSession()
-  const { workspace } = useWorkspace()
+  const { workspace, workspaces } = useWorkspace()
   const actor = useActor(session?.userId ?? '')
   const { peopleLabels, groups } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const [isRenaming, setRenaming] = useState(false)
+  const [isAddingToWorkspace, setAddingToWorkspace] = useState(false)
   const [slip, setSlip] = useState<Slip | null>(null)
   const [isResetting, setResetting] = useState(false)
   const workspaceTarget = {
@@ -65,6 +68,16 @@ const Person = ({ member, members, reload }: Props) => {
   const isMe = member.id === session?.userId
   const name = member.preferred_name ?? member.name ?? 'them'
   const health = healthWordsOf(member)
+
+  // The organisation's other workspaces the admin runs, split by whether the person is in them
+  const otherWorkspaces = workspaces.filter(
+    ({ id, organisationId }) =>
+      id !== workspace.id &&
+      organisationId === workspace.organisationId &&
+      can(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId: id }),
+  )
+  const alsoIn = otherWorkspaces.filter(({ id }) => member.workspace_ids.includes(id))
+  const canBeAddedTo = isSuspended(member) ? [] : otherWorkspaces.filter(({ id }) => !member.workspace_ids.includes(id))
 
   // Every change reads the people again after, so the screen shows what the server holds, even after a refusal
   const change = async (what: string, path: string, init: { method: Method; body?: unknown }) => {
@@ -199,6 +212,19 @@ const Person = ({ member, members, reload }: Props) => {
           },
         ]
       : []),
+    ...(canBeAddedTo.length > 0
+      ? [
+          {
+            type: 'link' as const,
+            key: 'add-to-workspace',
+            icon: 'business-outline' as const,
+            label: 'Add to another workspace',
+            onPress: () => {
+              setAddingToWorkspace(true)
+            },
+          },
+        ]
+      : []),
   ]
 
   const suspensionPath = `/organisations/${workspace.organisationId}/members/${member.id}/suspension`
@@ -308,6 +334,9 @@ const Person = ({ member, members, reload }: Props) => {
         {health ?? 'Gets messages'}
         {member.health.lastSeenAt && ` · seen ${formatShortWhen(new Date(member.health.lastSeenAt), new Date())}`}
       </Text>
+      {alsoIn.length > 0 && (
+        <Text style={{ color: theme.textMuted }}>Also in {alsoIn.map((each) => each.name).join(', ')}</Text>
+      )}
       {member.expires_at && (
         <Text style={{ color: theme.textMuted }}>
           Guest until {formatShortWhen(new Date(member.expires_at), new Date())}
@@ -320,15 +349,36 @@ const Person = ({ member, members, reload }: Props) => {
     <>
       <SettingsView header={header} sections={sections} />
       {member.managed && (
-        <RenameSheet
-          key={member.name}
-          member={member}
-          visible={isRenaming}
-          onClose={() => {
-            setRenaming(false)
-            void reload()
-          }}
-        />
+        <>
+          <RenameSheet
+            key={member.name}
+            member={member}
+            visible={isRenaming}
+            onClose={() => {
+              setRenaming(false)
+              void reload()
+            }}
+          />
+          <AddToWorkspaceSheet
+            member={member}
+            mainName={members.find((each) => each.id === member.linked_to_user_id)?.name ?? null}
+            workspaces={canBeAddedTo}
+            visible={isAddingToWorkspace}
+            onAdded={(added) => {
+              setAddingToWorkspace(false)
+              void reload()
+              afterSheetCloses(() => {
+                Alert.alert(
+                  `${name} is in ${added.name} now`,
+                  `Switch to ${added.name} to add them to its other rooms.`,
+                )
+              })
+            }}
+            onClose={() => {
+              setAddingToWorkspace(false)
+            }}
+          />
+        </>
       )}
       <SlipSheet
         name={name}
@@ -343,8 +393,9 @@ const Person = ({ member, members, reload }: Props) => {
 
 /**
  * A person in the workspace, for its admins: their role and whether they get messages, then what an admin can change:
- * their people labels, each change saying first what it does to their rooms; a managed account's name, password and
- * who looks after it; and making them an owner, suspending them or removing them, where the backend allows it.
+ * their people labels, each change saying first what it does to their rooms; a managed account's name, password, who
+ * looks after it and which workspaces it is in; and making them an owner, suspending them or removing them, where the
+ * backend allows it.
  */
 const PersonScreen = () => {
   const theme = useTheme()
