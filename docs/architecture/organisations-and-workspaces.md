@@ -16,6 +16,8 @@ A person belongs to an organisation, then to some of its workspaces, then to roo
 
 An owner is an admin of every workspace in the organisation. The backend writes this as a real `workspace_member` row with `role = admin` and `via_ownership = true` in each workspace. Making a workspace adds a row for every owner. Making someone an owner adds a row in every workspace.
 
+An owner can make an owner a member again with `DELETE /organisations/:id/owners/:userId`. They stay an admin of each workspace, where [their role](people.md#changing-someones-role) can then be changed. Nobody can do it to themselves, so there is always an owner. Removing an owner locks the organisation's row, and so does an owner deleting their account, so two at once can't leave it with none.
+
 The rows are real, so PowerSync's streams can find what to send an owner from their own rows. No stream has to know what an owner is.
 
 ## Projected tables
@@ -42,11 +44,12 @@ The route exists only when `SIGNUP=open`, the default. The hosted service sets `
 
 ## Other routes
 
-| Route                                | Who may call it  | What it does                                                                                                                                                                                      |
-| ------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /organisations/:id/workspaces` | Owners           | Creates a workspace. Every owner is its admin.                                                                                                                                                    |
-| `POST /organisations/:id/owners`     | Owners           | Makes a member of the organisation an owner.                                                                                                                                                      |
-| `GET /organisations/:id`             | Owners           | Returns the organisation's `name`, `handle` and `archiveRetentionDays`.                                                                                                                           |
-| `PATCH /organisations/:id`           | Owners           | Renames the organisation or changes its handle, with `name` or `handle`, and sets `archiveRetentionDays`. Managed accounts sign in with a new handle at once, and the old one is free for others. |
-| `PATCH /workspaces/:id`              | Owners           | Renames a workspace, with `{ "name": "South" }`. Apps see the new name the next time they load `/me`.                                                                                             |
-| `GET /me`                            | Anyone signed in | Returns the account, its organisations and its workspaces.                                                                                                                                        |
+| Route                                      | Who may call it  | What it does                                                                                                                                                                                      |
+| ------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /organisations/:id/workspaces`       | Owners           | Creates a workspace. Every owner is its admin.                                                                                                                                                    |
+| `POST /organisations/:id/owners`           | Owners           | Makes a member of the organisation an owner.                                                                                                                                                      |
+| `DELETE /organisations/:id/owners/:userId` | Owners           | Makes another owner a member of the organisation.                                                                                                                                                 |
+| `GET /organisations/:id`                   | Owners           | Returns the organisation's `name`, `handle` and `archiveRetentionDays`.                                                                                                                           |
+| `PATCH /organisations/:id`                 | Owners           | Renames the organisation or changes its handle, with `name` or `handle`, and sets `archiveRetentionDays`. Managed accounts sign in with a new handle at once, and the old one is free for others. |
+| `PATCH /workspaces/:id`                    | Owners           | Renames a workspace, with `{ "name": "South" }`. Apps see the new name the next time they load `/me`.                                                                                             |
+| `GET /me`                                  | Anyone signed in | Returns the account, its organisations and its workspaces.                                                                                                                                        |

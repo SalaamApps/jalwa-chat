@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import createTestApp from '../harness/createTestApp.ts'
+import addTestMemberOverHttp from '../harness/factories/addTestMemberOverHttp.ts'
 import setupTestDatabase from '../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -289,5 +290,40 @@ describe('blocked words over HTTP', () => {
     })
 
     expect(response.status).toBe(422)
+  })
+})
+
+describe('roles over HTTP', () => {
+  it('should make a member an admin and an owner, then neither, and refuse a role that does not exist', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('roles-owner@example.com')
+    const { organisation, workspace } = (await (
+      await request('POST', '/organisations', { token, body: createBody('roles-school') })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const member = await addTestMemberOverHttp({
+      signIn,
+      testDatabase,
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+    const rolePath = `/workspaces/${workspace.id}/members/${member.userId}/role`
+    const rolesOf = async () => {
+      const me = (await (await request('GET', '/me', { token: member.token })).json()) as MeResponse
+      return [me.organisations[0]?.role, me.workspaces[0]?.role]
+    }
+
+    expect((await request('PUT', rolePath, { token, body: { role: 'admin' } })).status).toBe(204)
+    expect(await rolesOf()).toEqual(['member', 'admin'])
+
+    await request('POST', `/organisations/${organisation.id}/owners`, { token, body: { userId: member.userId } })
+    expect(await rolesOf()).toEqual(['owner', 'admin'])
+    expect((await request('PUT', rolePath, { token, body: { role: 'member' } })).status).toBe(409)
+
+    const removed = await request('DELETE', `/organisations/${organisation.id}/owners/${member.userId}`, { token })
+    expect(removed.status).toBe(204)
+    expect((await request('PUT', rolePath, { token, body: { role: 'member' } })).status).toBe(204)
+    expect(await rolesOf()).toEqual(['member', 'member'])
+
+    expect((await request('PUT', rolePath, { token, body: { role: 'king' } })).status).toBe(422)
   })
 })

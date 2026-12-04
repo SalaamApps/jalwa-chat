@@ -7,6 +7,7 @@ import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
 import setMemberSuspended from '../../domains/members/setMemberSuspended.ts'
 import updateManagedProfile from '../../domains/members/updateManagedProfile.ts'
 import addOwner from '../../domains/organisations/addOwner.ts'
+import removeOwner from '../../domains/organisations/removeOwner.ts'
 import updateOrganisation from '../../domains/organisations/updateOrganisation.ts'
 import setBlockedWords from '../../domains/safety/setBlockedWords.ts'
 import setArchiveRetention from '../../domains/archive/setArchiveRetention.ts'
@@ -98,6 +99,15 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
     const { userId } = await parseJson(c, AddOwnerSchema)
 
     await c.var.db.transaction().execute((trx) => addOwner(trx, c.var.actor, { organisationId, userId }))
+
+    return c.body(null, 204)
+  })
+
+  organisations.delete('/:organisationId/owners/:userId', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    const userId = parseIdParam(c, 'userId', 'owner')
+
+    await c.var.db.transaction().execute((trx) => removeOwner(trx, c.var.actor, { organisationId, userId }))
 
     return c.body(null, 204)
   })

@@ -21,6 +21,22 @@ const OWNER_ROLES = getOrganisationRolesAllowing('organisation.manage_owners')
 const deleteAccount = async (trx: Transaction<Database>, actor: Actor) => {
   const userId = actor.userId
 
+  // Held before reading the other owners, as two owners leaving at once could each count on the other. Not against new
+  // rows that name the organisation, so nobody else there waits
+  await trx
+    .selectFrom('app.organisation')
+    .select('id')
+    .where('id', 'in', (eb) =>
+      eb
+        .selectFrom('sync.organisation_member')
+        .select('organisation_id')
+        .where('user_id', '=', userId)
+        .where('role', 'in', OWNER_ROLES),
+    )
+    .orderBy('id')
+    .forNoKeyUpdate()
+    .execute()
+
   const memberships = await trx
     .selectFrom('sync.organisation_member')
     .select(['organisation_id', 'role', 'managed'])
