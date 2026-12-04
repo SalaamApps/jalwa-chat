@@ -71,12 +71,13 @@ Owners see reports about messages from the people who run a workspace (`GET /org
 
 `OrganisationScreen`, for owners, is drawn through `SettingsView`. It reads `GET /organisations/:id` and `GET /organisations/:id/blocked-words` each time it comes into view.
 
+- **Workspaces** lists the organisation's workspaces, from `useWorkspace()`. **New workspace** (`workspace.create`) and tapping one to rename it (`workspace.manage`) open `WorkspaceScreen` (`/manage/workspace`, with `workspaceId` to rename). A new one takes the phone's time zone. It opens once the owner's membership has synced, and its name comes from `/me`, asked again after either change. As with a new room, the screen stops waiting after ten seconds (`useIsWaitOver`).
 - **Keep for** is a picker of how long the archive keeps messages (`retentionOptionsOf` in `organisationSettings.ts`: 30 and 90 days, 6 months, then 1, 2, 5 and 10 years, with the current number of days among them if it's none of those). It saves with `PATCH /organisations/:id` and `archiveRetentionDays`. A shorter time asks first, as the hourly `expire_archive` job then removes what's older, for good.
 - **Blocked words** lists the words, as the backend keeps them: each once, lower-cased and sorted. **Block words** opens `AddBlockedWordsSheet`, where spaces, commas and new lines split what's typed into words (`blockedWordsOf`), as the backend takes one word each. Tapping a word asks, then stops blocking it. Each change reads the list again, applies the word added or taken out, so another owner's change since the screen opened isn't lost, and sends the whole list with `PUT /organisations/:id/blocked-words`, then shows what comes back. The screen makes one change at a time, retention included, as two at once could undo each other. See [Safety](../safety.md#word-filter).
 
 ## Not in the app yet
 
-Only the [web client](../../getting-started/web-test-client.md) has these, and customers don't get it: CSV import and export, bulk changes to many people, the workspace's quiet hours and what its admins' devices hold, renaming the organisation or changing its handle, and adding or renaming a workspace.
+Only the [web client](../../getting-started/web-test-client.md) has these, and customers don't get it: CSV import and export, bulk changes to many people, the workspace's quiet hours and what its admins' devices hold, and renaming the organisation or changing its handle.
 
 ## Testing it
 
@@ -84,4 +85,4 @@ Only the [web client](../../getting-started/web-test-client.md) has these, and c
 
 `.maestro/labels.yaml` makes a group and a label in it as Adam, changes the label, archives and deletes it, deletes the group, and groups the room list another way. It takes `admin-new-label` and `admin-labels`. `tests/labels.test.ts` tests the helpers.
 
-`.maestro/organisation.yaml` opens the archive as Adam, who has no Organisation entry, and finds Sam's message as first written and the one he deleted, then filters to 7B Science. As Olivia, the seeded owner, it sets Keep for to 2 years, blocks two words, and stops blocking one. It takes `admin-archive` and `admin-organisation`. `tests/archive.test.ts` and `tests/organisationSettings.test.ts` test the helpers.
+`.maestro/organisation.yaml` opens the archive as Adam, who has no Organisation entry, and finds Sam's message as first written and the one he deleted, then filters to 7B Science. As Olivia, the seeded owner, it sets Keep for to 2 years, blocks two words, stops blocking one, makes a workspace and renames it. It takes `admin-archive`, `admin-organisation` and `admin-new-workspace`. `tests/archive.test.ts` and `tests/organisationSettings.test.ts` test the helpers.

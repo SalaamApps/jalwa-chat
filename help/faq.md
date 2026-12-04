@@ -175,6 +175,18 @@ If you're an admin, tap your picture, then **Manage people**, and look for a red
 
 An admin can make a new one: tap your picture, then **Manage people**, tap the child, then **Reset password**. See [Make an account for a child](admin/make-an-account-for-a-child.md).
 
+## How do I sort everyone's rooms into sections?
+
+If you're an admin, make a group of room labels, such as your teams, and put them on your rooms. Then tap your picture, **Labels**, and choose the group under **Group rooms by**. See [Make and change labels](admin/make-labels.md).
+
+## Why can't I delete a label?
+
+Someone or a room still has it, or a waiting invite gives it. Take it off them first, or archive it. See [Make and change labels](admin/make-labels.md).
+
+## How do I add another site or branch?
+
+If you own the organisation, tap your picture, **Organisation**, then **New workspace**. See [Add another workspace](admin/add-a-workspace.md).
+
 ## Why did giving someone a label add them to rooms?
 
 A people label brings everyone who has it into every room it's on. Jalwa says how many rooms before you give it. See [See and manage people](admin/manage-people.md).

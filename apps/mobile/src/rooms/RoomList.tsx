@@ -1,5 +1,6 @@
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import type { RoomListRow } from '@jalwa/client/queries/selectRoomList'
+import useActor from '@jalwa/hooks/useActor'
 import useCallAt from '@jalwa/hooks/useCallAt'
 import useLabels from '@jalwa/hooks/useLabels'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
@@ -8,6 +9,7 @@ import useRoomGrouping from '@jalwa/hooks/useRoomGrouping'
 import useRoomList from '@jalwa/hooks/useRoomList'
 import useSupportInbox from '@jalwa/hooks/useSupportInbox'
 import useWriteRejections from '@jalwa/hooks/useWriteRejections'
+import can from '@jalwa/shared/permissions/can'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { LegendList } from '@legendapp/list/react-native'
 import { memo, useCallback, useMemo, useState } from 'react'
@@ -156,6 +158,7 @@ const RoomListContent = () => {
     return `${names} ${typing.length === 1 ? 'is' : 'are'} typing…`
   }
 
+  const actor = useActor(userId)
   const rooms = useRoomList({ userId, workspaceId: workspace.id })
   const inbox = useSupportInbox({ userId, workspaceId: workspace.id })
   const { nameOf } = usePeopleNames(workspace.id)
@@ -269,10 +272,16 @@ const RoomListContent = () => {
     </View>
   )
 
+  // An admin of a new workspace is told where to start
+  const noRooms = can(actor, 'room.create', {
+    type: 'workspace',
+    organisationId: workspace.organisationId,
+    workspaceId: workspace.id,
+  })
+    ? 'No rooms here yet. Tap your picture to make a room or invite people.'
+    : 'No rooms here yet.'
   const empty = !rooms.isLoading && (
-    <Text style={[styles.empty, { color: theme.textMuted }]}>
-      {isSectioned ? 'No rooms here yet.' : 'No rooms match.'}
-    </Text>
+    <Text style={[styles.empty, { color: theme.textMuted }]}>{isSectioned ? noRooms : 'No rooms match.'}</Text>
   )
 
   return (

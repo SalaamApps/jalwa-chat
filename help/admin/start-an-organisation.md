@@ -3,7 +3,7 @@ title: Start an organisation on Jalwa
 description: Create an organisation for your team, club, school or business, with its first workspace, and become its owner.
 audience: [admins]
 platforms: [ios, android]
-related: [getting-started/join-your-organisation, getting-started/sign-in]
+related: [admin/add-a-workspace, getting-started/join-your-organisation, getting-started/sign-in]
 ---
 
 # Start an organisation on Jalwa
@@ -24,4 +24,4 @@ Your new workspace opens. You are its admin, and its organisation's owner.
 
 - **Not every Jalwa server allows this.** If you don't see **Start a new organisation**, organisations on your server are set up for you. Ask whoever runs it.
 - **A handle is unique.** If someone else has yours, Jalwa says so. Pick another.
-- **More workspaces** for more sites can be added later.
+- **You can add more workspaces later**, one for each site or branch. See [Add another workspace](add-a-workspace.md).

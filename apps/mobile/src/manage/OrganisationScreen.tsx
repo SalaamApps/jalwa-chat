@@ -1,3 +1,5 @@
+import useActor from '@jalwa/hooks/useActor'
+import can from '@jalwa/shared/permissions/can'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native'
@@ -8,7 +10,7 @@ import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
-import SettingsView, { type SettingSection } from '../components/SettingsView.tsx'
+import SettingsView, { type SettingRow, type SettingSection } from '../components/SettingsView.tsx'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
@@ -18,14 +20,15 @@ type Organisation = { name: string; handle: string; archiveRetentionDays: number
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong. Try again.')
 
 /**
- * The organisation's settings for its owners: how long the archive keeps what messages said, and the words starred
- * out of every message. Read over HTTP, as the blocked words never reach any device but an owner's, and only here.
+ * The organisation's settings for its owners: its workspaces, how long the archive keeps what messages said, and the
+ * words starred out of every message. Read over HTTP, as the blocked words never reach any device but an owner's, and only here.
  */
 const OrganisationScreen = () => {
   const theme = useTheme()
   const router = useRouter()
-  const { request } = useSession()
-  const { workspace } = useWorkspace()
+  const { session, request } = useSession()
+  const { workspace, workspaces } = useWorkspace()
+  const actor = useActor(session?.userId ?? '')
   const [organisation, setOrganisation] = useState<Organisation | null>(null)
   const [words, setWords] = useState<string[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -132,9 +135,45 @@ const OrganisationScreen = () => {
     ])
   }
 
+  const organisationTarget = { type: 'organisation', organisationId: workspace.organisationId } as const
+  const canRename = can(actor, 'workspace.manage', organisationTarget)
+  const workspaceRows: SettingRow[] = [
+    ...(can(actor, 'workspace.create', organisationTarget)
+      ? [
+          {
+            type: 'link' as const,
+            key: 'new-workspace',
+            icon: 'add-circle-outline' as const,
+            label: 'New workspace',
+            onPress: () => {
+              router.push('/manage/workspace')
+            },
+          },
+        ]
+      : []),
+    ...workspaces
+      .filter((each) => each.organisationId === workspace.organisationId)
+      .map((each) => ({
+        type: 'link' as const,
+        key: `workspace-${each.id}`,
+        label: each.name,
+        onPress: canRename
+          ? () => {
+              router.push({ pathname: '/manage/workspace', params: { workspaceId: each.id } })
+            }
+          : undefined,
+      })),
+  ]
+
   const sections: SettingSection[] =
     organisation && words
       ? [
+          {
+            key: 'workspaces',
+            title: 'Workspaces',
+            footer: 'Each has its own people and rooms. Owners run every one. Tap a workspace to rename it.',
+            rows: workspaceRows,
+          },
           {
             key: 'archive',
             title: 'Archive',

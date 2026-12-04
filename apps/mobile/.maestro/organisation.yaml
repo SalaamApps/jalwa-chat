@@ -1,5 +1,5 @@
 # The archive and the organisation's settings: an admin reads what messages said before they were edited or deleted,
-# and an owner sets how long the archive keeps them and blocks words
+# and an owner sets how long the archive keeps them, blocks words, and makes and renames a workspace
 appId: chat.jalwa.app
 ---
 - runFlow:
@@ -74,3 +74,44 @@ appId: chat.jalwa.app
     notVisible: 'silly'
     timeout: 10000
 - assertVisible: 'rude'
+
+# A workspace, which opens once it's made, then renamed
+- tapOn: 'New workspace'
+- tapOn:
+    id: workspace-name
+- inputText: West
+- takeScreenshot: help/images/admin-new-workspace
+- pressKey: Enter
+- tapOn:
+    id: workspace-create
+- extendedWaitUntil:
+    visible: 'No rooms here yet.*'
+    timeout: 15000
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-organisation
+- extendedWaitUntil:
+    visible: 'West'
+    timeout: 10000
+- tapOn: 'West'
+- tapOn:
+    id: workspace-name
+- eraseText
+- inputText: West site
+- pressKey: Enter
+- tapOn:
+    id: workspace-save
+- extendedWaitUntil:
+    visible:
+      id: organisation-name
+    timeout: 10000
+- assertVisible: 'West site'
+- tapOn:
+    id: organisation-back
+- tapOn:
+    id: tab-header-workspace
+- extendedWaitUntil:
+    visible: 'North, .*'
+    timeout: 10000
+- assertVisible: 'West site, .*'

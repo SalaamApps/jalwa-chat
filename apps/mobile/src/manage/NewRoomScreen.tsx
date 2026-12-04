@@ -6,6 +6,7 @@ import { Text } from 'react-native'
 
 import ChipChoice from './ChipChoice.tsx'
 import FormPage from './FormPage.tsx'
+import useIsWaitOver from './useIsWaitOver.ts'
 import useAction from '../api/useAction.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'
@@ -13,8 +14,6 @@ import ErrorText from '../components/ErrorText.tsx'
 import TextField from '../components/TextField.tsx'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
-
-const SYNC_WAIT_MS = 10 * 1000 // 10 secs
 
 const AUDIENCES = [
   { id: RoomAudience.selected, name: 'People you add' },
@@ -41,24 +40,13 @@ const NewRoomScreen = () => {
   const [postPermission, setPostPermission] = useState(RoomPostPermission.everyone)
   const [createdRoomId, setCreatedRoomId] = useState<string | null>(null)
   const { run, busy, error } = useAction()
-  // Offline, the room is made but can't reach the phone yet, so the screen stops waiting after a while
-  const [isWaitOver, setWaitOver] = useState(false)
+  const isWaitOver = useIsWaitOver(createdRoomId)
   const hasSynced = createdRoomId !== null && rooms.some((room) => room.room_id === createdRoomId)
 
   // Opened only once it's on the phone, as the room screen shows a room the phone holds
   useEffect(() => {
     if (hasSynced) router.replace({ pathname: '/room/[roomId]', params: { roomId: createdRoomId } })
   }, [hasSynced, createdRoomId, router])
-
-  useEffect(() => {
-    if (!createdRoomId) return
-    const timer = setTimeout(() => {
-      setWaitOver(true)
-    }, SYNC_WAIT_MS)
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [createdRoomId])
 
   const handleCreate = () =>
     run(async () => {
