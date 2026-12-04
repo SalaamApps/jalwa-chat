@@ -6,6 +6,7 @@ import createLabel from '../../domains/labels/createLabel.ts'
 import createLabelGroup from '../../domains/labels/createLabelGroup.ts'
 import deleteLabel from '../../domains/labels/deleteLabel.ts'
 import deleteLabelGroup from '../../domains/labels/deleteLabelGroup.ts'
+import readLabel from '../../domains/labels/readLabel.ts'
 import updateLabel from '../../domains/labels/updateLabel.ts'
 import updateLabelGroup from '../../domains/labels/updateLabelGroup.ts'
 import parseIdParam from '../parseIdParam.ts'
@@ -88,6 +89,11 @@ const labels = new Hono<ActorEnv>()
     const label = await c.var.db.transaction().execute((trx) => createLabel(trx, c.var.actor, input))
 
     return c.json({ label }, 201)
+  })
+  .get('/:labelId', async (c) => {
+    const labelId = parseIdParam(c, 'labelId', 'label')
+
+    return c.json({ label: await readLabel(c.var.db, c.var.actor, { labelId }) })
   })
   .patch('/:labelId', async (c) => {
     const labelId = parseIdParam(c, 'labelId', 'label')

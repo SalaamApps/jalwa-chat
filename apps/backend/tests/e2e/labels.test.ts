@@ -67,6 +67,36 @@ describe('labels over HTTP', () => {
     expect(members.find((member) => member.id === user.id)?.label_ids).toEqual([teacher.label.id])
   })
 
+  it('should read a label with whether it shows beside names, for those who may change it', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('label-reads@example.com')
+    const { organisation } = (await (
+      await request('POST', '/organisations', {
+        token,
+        body: { name: 'School', handle: 'label-reads', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string } }
+    const makeLabel = async (body: object) =>
+      (
+        (await (
+          await request('POST', '/labels', { token, body: { organisationId: organisation.id, ...body } })
+        ).json()) as { label: { id: string } }
+      ).label
+    const coach = await makeLabel({ appliesTo: 'people', name: 'Coach', shownBesideName: true })
+    const north = await makeLabel({ appliesTo: 'rooms', name: 'North' })
+
+    expect(await (await request('GET', `/labels/${coach.id}`, { token })).json()).toMatchObject({
+      label: { name: 'Coach', shown_beside_name: true },
+    })
+    expect(await (await request('GET', `/labels/${north.id}`, { token })).json()).toMatchObject({
+      label: { name: 'North', shown_beside_name: null },
+    })
+
+    const stranger = await signIn('label-stranger@example.com')
+    expect((await request('GET', `/labels/${coach.id}`, { token: stranger })).status).toBe(403)
+    expect((await request('GET', `/labels/${crypto.randomUUID()}`, { token })).status).toBe(404)
+  })
+
   it('should delete an unused label and an empty group, and answer 409 for ones in use', async () => {
     const { request, signIn } = createTestApp(testDatabase)
     const token = await signIn('label-deletes@example.com')
