@@ -60,7 +60,7 @@ Mentions are indexed as written, by the person's id, so searching a name finds t
 
 ## Filters
 
-`SearchFilters` (`src/search/searchFilters.ts`) holds one choice of each: who sent it, the room, what it has, the date, the rooms' label, and only mentions or saved messages. They combine. All of them are behind one button in the search field (`SearchFiltersSheet`), which shows how many are on, and each one on is a chip above the results that takes it off. The results follow each choice under the sheet.
+`SearchFilters` (`src/search/searchFilters.ts`) holds one choice of each: who sent it, the room, what it has, the date, the rooms' label, and only mentions or saved messages, which leaves out those with a reminder. They combine. All of them are behind one button in the search field (`SearchFiltersSheet`), which shows how many are on, and each one on is a chip above the results that takes it off. The results follow each choice under the sheet.
 
 A date is kept as what it means (`today`, `last7`, or a month such as `2026-11`), and `dateRangeOf` works out its start and end in the phone's time zone, so a recent search for today is always about today.
 

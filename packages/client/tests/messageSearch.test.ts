@@ -130,7 +130,7 @@ describe('selectMessageSearch', () => {
     expect(await ids({ limit: 1 })).toEqual([link])
   })
 
-  it('should narrow to messages that mention the person, or that they saved', async () => {
+  it('should narrow to messages that mention the person, or that they saved without a reminder', async () => {
     const { db, insert } = await setUp()
     const post = (id: string, content: string, author = 'tara') =>
       insert('message', {
@@ -146,6 +146,7 @@ describe('selectMessageSearch', () => {
     post('mine', '<!all> I have spare goggles', MO)
     post('other', '<@ab12cd34-0000-4000-8000-000000000001> has goggles')
     insert('saved_message', { message_id: 'other' })
+    insert('saved_message', { message_id: 'important', remind_at: '2026-11-22T09:00:00.000Z' })
 
     const ids = async (text: string, filters: Filters) => (await search(db, text, filters)).map((row) => row.id).sort()
     expect(await ids('goggles', { only: 'mentions' })).toEqual(['everyone', 'important', 'me'])

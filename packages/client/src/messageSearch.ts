@@ -148,7 +148,11 @@ const hasConditionOf = (has: SearchHas) => {
 }
 
 const onlyConditionOf = (only: SearchOnly, userId: string) => {
-  if (only === 'saved') return sql`EXISTS (SELECT 1 FROM saved_message WHERE saved_message.message_id = message.id)`
+  // A message with a reminder is in Reminders, not Saved
+  if (only === 'saved') {
+    return sql`EXISTS (SELECT 1 FROM saved_message
+      WHERE saved_message.message_id = message.id AND saved_message.remind_at IS NULL)`
+  }
   const tokens = [`<@${userId}>`, MENTION_ALL, MENTION_IMPORTANT]
   return sql`message.author_user_id != ${userId}
     AND (${sql.join(
