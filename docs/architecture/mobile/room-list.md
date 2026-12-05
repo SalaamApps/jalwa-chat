@@ -46,6 +46,7 @@ A mute that runs out turns its count back from grey without waiting for the rows
 - **With no filter**, the rooms come in sections: Pinned, one per grouping label in order, Other rooms, Support (the person's own conversation with the admins), and Rooms you have not joined. A room with two of the grouping labels shows in both. Tapping a section's header folds it, and a folded section shows how many of its rooms are unread. Admins also get a Support inbox section, waiting conversations first.
 - **The chips** are All, Unread, @ Mentions, then the room labels the person keeps as chips. Tapping the chosen chip again goes back to All. A chip gives one flat list, and its number is how many rooms that list holds, muted ones included.
 - **Hidden rooms** are left out, with "Show 3 hidden" at the bottom. [Search](search.md) finds them too.
+- **With no rooms at all**, the list says so, with a **New room** button for whoever may make rooms (`room.create`), as a new workspace's admin starts there.
 - **Message the admins** at the bottom opens the person's support conversation, making it the first time (`POST /workspaces/:id/support`).
 
 Above the list, a banner says when the phone is offline or still getting messages, and another when invites are waiting. Tapping the invites banner opens a sheet of `InviteCard`s, the same as the start screen's.

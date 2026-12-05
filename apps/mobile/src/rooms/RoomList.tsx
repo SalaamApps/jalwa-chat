@@ -12,6 +12,7 @@ import useWriteRejections from '@jalwa/hooks/useWriteRejections'
 import can from '@jalwa/shared/permissions/can'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { LegendList } from '@legendapp/list/react-native'
+import { useRouter } from 'expo-router'
 import { memo, useCallback, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
@@ -25,6 +26,7 @@ import SupportRow from './SupportRow.tsx'
 import useRoomActions from './useRoomActions.ts'
 import useAction from '../api/useAction.ts'
 import { useSession } from '../auth/SessionContext.tsx'
+import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import Icon from '../components/Icon.tsx'
 import { SwipeListProvider, useListScrollEnabled, useSwipeList } from '../components/SwipeListContext.tsx'
@@ -140,6 +142,7 @@ SwipeableRoom.displayName = 'SwipeableRoom'
 
 const RoomListContent = () => {
   const theme = useTheme()
+  const router = useRouter()
   const { session, request } = useSession()
   const { workspace } = useWorkspace()
   const openRoom = useOpenRoom()
@@ -272,16 +275,27 @@ const RoomListContent = () => {
     </View>
   )
 
-  // An admin of a new workspace is told where to start
-  const noRooms = can(actor, 'room.create', {
+  // Whoever may make rooms is shown where to start
+  const canCreateRoom = can(actor, 'room.create', {
     type: 'workspace',
     organisationId: workspace.organisationId,
     workspaceId: workspace.id,
   })
-    ? 'No rooms here yet. Tap your picture to make a room or invite people.'
-    : 'No rooms here yet.'
   const empty = !rooms.isLoading && (
-    <Text style={[styles.empty, { color: theme.textMuted }]}>{isSectioned ? noRooms : 'No rooms match.'}</Text>
+    <View style={styles.empty}>
+      <Text style={[styles.emptyText, { color: theme.textMuted }]}>
+        {isSectioned ? 'No rooms here yet.' : 'No rooms match.'}
+      </Text>
+      {isSectioned && canCreateRoom && (
+        <Button
+          testID='rooms-new-room'
+          label='New room'
+          onPress={() => {
+            router.push('/manage/new-room')
+          }}
+        />
+      )}
+    </View>
   )
 
   return (
@@ -385,5 +399,6 @@ const styles = StyleSheet.create({
   sectionCount: { fontSize: 13, fontWeight: '700' },
   footer: { alignItems: 'center', gap: 16, padding: 24 },
   footerText: { fontSize: 15, fontWeight: '500' },
-  empty: { textAlign: 'center', padding: 32, fontSize: 15 },
+  empty: { gap: 16, padding: 32 },
+  emptyText: { textAlign: 'center', fontSize: 15 },
 })

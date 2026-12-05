@@ -88,6 +88,9 @@ appId: chat.jalwa.app
 - extendedWaitUntil:
     visible: 'No rooms here yet.*'
     timeout: 15000
+# An empty workspace offers its admin a first room
+- assertVisible:
+    id: rooms-new-room
 - tapOn:
     id: tab-header-account
 - tapOn:

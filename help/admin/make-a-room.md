@@ -10,7 +10,7 @@ related: [rooms/room-details, admin/manage-people]
 
 Workspace admins can do this.
 
-1. Tap your picture at the top right.
+1. Tap your picture at the top right. In a workspace with no rooms yet, you can tap **New room** on the Rooms tab instead.
 2. Tap **New room**.
 3. Type its name, and a description if you like.
 4. Choose who is in it: **People you add**, or **Everyone in the workspace**, which adds everyone now and anyone who joins later.
