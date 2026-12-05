@@ -9,6 +9,8 @@ type Props = {
   nameOf: (userId: string) => string
   // A tapped hashtag's tag, without its #; with none, tags show as plain text
   onHashtag?: (tag: string) => void
+  // Where no long-press opens a menu, as in a timeline it would start selecting text under the menu
+  isSelectable?: boolean
 }
 
 const TOKEN = /(<@[0-9a-f-]{36}>|<!all>|<!important>)/gi
@@ -20,8 +22,8 @@ const MONOSPACE = Platform.select({ ios: 'Menlo', default: 'monospace' })
  * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links and hashtags), with
  * mention tokens shown as names. A hashtag looks like a link and searches the room for it when tapped.
  */
-const MessageText = ({ content, color, mentionColor, nameOf, onHashtag }: Props) => (
-  <Text selectable style={[styles.text, { color }]}>
+const MessageText = ({ content, color, mentionColor, nameOf, onHashtag, isSelectable = false }: Props) => (
+  <Text selectable={isSelectable} style={[styles.text, { color }]}>
     {formattedPiecesOf(content).map((piece, pieceIndex) => {
       const style: TextStyle = {
         ...(piece.bold && styles.bold),

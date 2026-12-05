@@ -38,7 +38,7 @@ The list is Legend List with `alignItemsAtEnd` and `maintainScrollAtEnd`, so new
 
 `MessageBubble` (`src/room/MessageBubble.tsx`) draws, as chosen in the plan's decided design:
 
-- The text, through `MessageText`: WhatsApp-style formatting from `formattedPiecesOf` in `@jalwa/shared/formatting`, the same rules `stripFormatting` follows, and mentions as names. Links open in the browser.
+- The text, through `MessageText`: WhatsApp-style formatting from `formattedPiecesOf` in `@jalwa/shared/formatting`, the same rules `stripFormatting` follows, and mentions as names. Links open in the browser. The text can't be selected, as a long-press there would start selecting it under the message's menu; Copy takes the whole text. The admins' archive lets its text be selected (`isSelectable`), as it has no menu.
 - An `@important` message has an Important label and an outline, so readers know a reminder follows.
 - Forwarded from, a quoted reply that jumps to the original, edited, and deleted messages.
 - A message from someone the person hid, folded as "Hidden person · Show".

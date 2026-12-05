@@ -129,7 +129,13 @@ const ArchiveScreen = () => {
               {entry.room_name} · {nameOf(entry.author_user_id)}
             </Text>
             {entry.content ? (
-              <MessageText content={entry.content} color={theme.text} mentionColor={theme.accent} nameOf={nameOf} />
+              <MessageText
+                content={entry.content}
+                color={theme.text}
+                mentionColor={theme.accent}
+                nameOf={nameOf}
+                isSelectable
+              />
             ) : (
               <Text style={{ color: theme.textMuted }}>No text</Text>
             )}
