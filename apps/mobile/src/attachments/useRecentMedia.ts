@@ -1,5 +1,6 @@
 import { Asset, AssetField, type AssetMetadata, MediaType, Query, usePermissions } from 'expo-media-library'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 
 export type RecentMedia = {
   id: string
@@ -19,13 +20,35 @@ const RECENT_COUNT = 60
  * first time the sheet opens, unless told not to, as the camera's strip doesn't. `isLimited` is iOS's "selected photos" access, which the person can widen.
  */
 const useRecentMedia = (isOpen: boolean, { mayAsk = true }: { mayAsk?: boolean } = {}) => {
-  const [permission, requestPermission] = usePermissions({ granularPermissions: ['photo', 'video'] })
+  const [permission, requestPermission, getPermission] = usePermissions({ granularPermissions: ['photo', 'video'] })
   const [media, setMedia] = useState<RecentMedia[]>([])
   const [version, setVersion] = useState(0)
   const isGranted = Boolean(permission?.granted)
+  const access = permission?.accessPrivileges
 
+  // The hook reads the permission once, so a change in the phone's settings, or from the system's own prompt, would not
+  // show until the room opened again. Read it again each time the sheet opens and each time the app comes back.
   useEffect(() => {
-    if (mayAsk && isOpen && permission && !permission.granted && permission.canAskAgain) void requestPermission()
+    if (!isOpen) return
+    void getPermission()
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void getPermission()
+    })
+    return () => {
+      subscription.remove()
+    }
+  }, [isOpen, getPermission])
+
+  // Once each time the sheet opens, as reading the permission again must not ask again
+  const hasAskedRef = useRef(false)
+  useEffect(() => {
+    if (!isOpen) {
+      hasAskedRef.current = false
+      return
+    }
+    if (!mayAsk || hasAskedRef.current || !permission || permission.granted || !permission.canAskAgain) return
+    hasAskedRef.current = true
+    void requestPermission()
   }, [mayAsk, isOpen, permission, requestPermission])
 
   useEffect(() => {
@@ -58,7 +81,7 @@ const useRecentMedia = (isOpen: boolean, { mayAsk = true }: { mayAsk?: boolean }
     return () => {
       isCurrent = false
     }
-  }, [isOpen, isGranted, version])
+  }, [isOpen, isGranted, access, version])
 
   return {
     media,
