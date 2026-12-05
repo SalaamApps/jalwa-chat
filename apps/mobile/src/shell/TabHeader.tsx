@@ -37,21 +37,23 @@ const TabHeader = ({ searchFirst }: Props) => {
 
   return (
     <View style={styles.bar}>
-      <Pressable
-        testID='tab-header-workspace'
-        disabled={!canSwitch}
-        accessibilityRole='button'
-        accessibilityLabel={canSwitch ? `${workspace.name}, switch workspace` : workspace.name}
-        accessibilityHint={hasUnreadElsewhere ? 'Another workspace has unread rooms' : undefined}
-        onPress={() => {
-          setShown('workspaces')
-        }}
-      >
-        <Avatar name={workspace.name} shape='rounded' size={38} />
-        {hasUnreadElsewhere && (
-          <View style={[styles.unreadElsewhere, { backgroundColor: theme.accent, borderColor: theme.background }]} />
-        )}
-      </Pressable>
+      {/* Only someone in more than one workspace has anything to switch to */}
+      {canSwitch && (
+        <Pressable
+          testID='tab-header-workspace'
+          accessibilityRole='button'
+          accessibilityLabel={`${workspace.name}, switch workspace`}
+          accessibilityHint={hasUnreadElsewhere ? 'Another workspace has unread rooms' : undefined}
+          onPress={() => {
+            setShown('workspaces')
+          }}
+        >
+          <Avatar name={workspace.name} shape='rounded' size={38} />
+          {hasUnreadElsewhere && (
+            <View style={[styles.unreadElsewhere, { backgroundColor: theme.accent, borderColor: theme.background }]} />
+          )}
+        </Pressable>
+      )}
       <Pressable
         testID='tab-header-search'
         style={[styles.search, { backgroundColor: theme.surface }]}

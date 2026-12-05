@@ -10,7 +10,7 @@ related: [getting-started/find-your-way-around]
 
 A workspace is one part of an organisation, such as a site or a branch, with its own rooms. If you're in more than one, perhaps because you work at two sites or belong to two clubs, Jalwa shows one at a time.
 
-1. Tap the square with your workspace's initial, at the top left of any tab.
+1. Tap the square with your workspace's initial, at the top left of any tab. It's only there if you're in more than one workspace.
 2. Your workspaces are listed by organisation. Each says how many of its rooms have something unread.
 3. Tap the one you want.
 
@@ -20,4 +20,4 @@ Jalwa remembers which workspace you were in, and opens on it next time.
 
 **A dot on the workspace square** means another of your workspaces has something unread.
 
-If you're only in one workspace, the square shows its initial and does nothing when tapped.
+If you're only in one workspace, there's no square.
