@@ -607,6 +607,7 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
   await save(pollMessage.id, new Date(Date.now() + DAY_MS))
   await save(rules.id, new Date(Date.now() - DAY_MS), new Date())
   await save(training.id, null)
+  await save(question.id, null)
   await run(async (trx) =>
     hidePerson(trx, await as(trx, mo), { id: makeKeyedId('hidden_person', mo, gina), hiddenUserId: gina }),
   )

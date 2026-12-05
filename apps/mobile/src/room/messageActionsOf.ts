@@ -25,7 +25,9 @@ type Context = {
   // A forwarded copy, whose text belongs to the original's author
   isForward: boolean
   isPinned: boolean
+  // Saved without a reminder. A message with a reminder is in Reminders, not Saved
   isSaved: boolean
+  hasReminder: boolean
   canPost: boolean
   canPin: boolean
   canDeleteAny: boolean
@@ -64,12 +66,12 @@ const messageActionsOf = (context: Context): MessageAction[] => {
     label: 'Edit',
     icon: 'create-outline',
   })
-  add(true, {
+  add(!context.hasReminder, {
     id: 'save',
     label: context.isSaved ? 'Unsave' : 'Save',
     icon: context.isSaved ? 'bookmark' : 'bookmark-outline',
   })
-  add(true, { id: 'remind', label: 'Remind me', icon: 'alarm-outline' })
+  add(true, { id: 'remind', label: context.hasReminder ? 'Change reminder' : 'Remind me', icon: 'alarm-outline' })
   add(context.allowsForwarding && !context.isPollOrTask, {
     id: 'forward',
     label: 'Forward',

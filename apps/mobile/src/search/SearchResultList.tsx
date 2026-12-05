@@ -145,7 +145,7 @@ const SearchResultList = (props: Props) => {
     const time = timeOf(message)
     const task = message.has_task ? (taskSummaries.get(message.id)?.text ?? 'Task') : null
     const saved = savedByMessage.get(message.id)
-    const hasReminder = Boolean(saved?.remind_at && !saved.completed_at)
+    const hasReminder = Boolean(saved?.remind_at)
     const mark = hasReminder ? 'Reminder set' : 'Saved'
     return renderRow(
       {

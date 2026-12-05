@@ -25,6 +25,7 @@ Tap an emoji above the message, or **+** for any other. You have one reaction pe
 - **Copy link** copies a link to the message. Anyone in the room who opens it on their phone goes straight to the message.
 - **Edit** changes your own message. Everyone sees it marked **edited**. If someone changed it on another device first, Jalwa keeps your change for you to copy, and says it wasn't saved.
 - **Save** keeps it in your **Saved** tab. **Unsave** takes it out.
+- **Remind me** puts it in your **Reminders** tab, to come back to at a time you pick. A message with a reminder shows **Change reminder** instead, and no **Save**.
 - **Forward** sends a copy to up to five of your rooms. Some rooms don't allow forwarding, and messages in your conversation with the admins can't be forwarded.
 - **Pin** keeps it at the top of the room. Only admins can pin.
 - **Message info** shows who has read your message and who hasn't yet. You can also swipe your message to the left.

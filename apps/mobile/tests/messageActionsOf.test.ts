@@ -9,6 +9,7 @@ const CONTEXT = {
   isForward: false,
   isPinned: false,
   isSaved: false,
+  hasReminder: false,
   canPost: true,
   canPin: false,
   canDeleteAny: false,
@@ -23,6 +24,12 @@ const idsOf = (context: Partial<typeof CONTEXT>) => messageActionsOf({ ...CONTEX
 describe('messageActionsOf', () => {
   it("should offer a member someone else's message to reply to, copy, link to, save, forward, report and hide", () => {
     expect(idsOf({})).toEqual(['thread', 'quote', 'copy', 'link', 'save', 'remind', 'forward', 'report', 'hide'])
+  })
+
+  it('should offer a message with a reminder no Save, as it is in Reminders rather than Saved', () => {
+    const actions = messageActionsOf({ ...CONTEXT, hasReminder: true })
+    expect(actions.map(({ id }) => id)).not.toContain('save')
+    expect(actions.find(({ id }) => id === 'remind')?.label).toBe('Change reminder')
   })
 
   it('should offer their own message to edit, look into and delete', () => {

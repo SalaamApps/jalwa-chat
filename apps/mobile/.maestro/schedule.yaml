@@ -54,7 +54,10 @@ appId: chat.jalwa.app
 - waitForAnimationToEnd
 - longPressOn: '.*School closes early.*'
 - waitForAnimationToEnd
-- assertVisible: 'Unsave'
+# A reminder isn't saved, so it offers to change the reminder and nothing to save or unsave
+- assertVisible: 'Change reminder'
+- assertNotVisible:
+    id: focus-action-save
 - tapOn:
     point: 50%,10%
 - waitForAnimationToEnd

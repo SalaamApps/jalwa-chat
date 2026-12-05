@@ -1,7 +1,9 @@
 import type { SavedMessageRow } from '@jalwa/client/queries/selectSavedMessages'
 import setReminder from '@jalwa/client/writes/setReminder'
+import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 
+import { useSession } from '../auth/SessionContext.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import SheetAction from '../components/SheetAction.tsx'
 
@@ -9,9 +11,13 @@ const logFailure = (error: unknown) => {
   console.error('[SAVED] Could not change the reminder', error)
 }
 
-/** Sets, moves or takes off a saved message's reminder, from a long-press in the Reminders or Saved tab. */
+/**
+ * Sets or moves a reminder, or deletes it, from a long-press in the Reminders or Saved tab. A reminder is not saved
+ * apart from its time, so deleting it takes the message out of both tabs.
+ */
 const ReminderSheet = ({ saved, onClose }: { saved: SavedMessageRow | null; onClose: () => void }) => {
   const db = useClientDatabase()
+  const { session } = useSession()
   const remindAt = saved?.remind_at ? new Date(saved.remind_at) : null
 
   return (
@@ -29,11 +35,13 @@ const ReminderSheet = ({ saved, onClose }: { saved: SavedMessageRow | null; onCl
         remindAt && (
           <SheetAction
             testID='reminder-remove'
-            icon='alarm-outline'
-            label='Take the reminder off'
+            icon='trash-outline'
+            label='Delete the reminder'
             destructive
             onPress={() => {
-              if (saved) setReminder(db, saved.id, null).catch(logFailure)
+              if (saved && session) {
+                unsaveMessage(db, { messageId: saved.message_id, userId: session.userId }).catch(logFailure)
+              }
               onClose()
             }}
           />

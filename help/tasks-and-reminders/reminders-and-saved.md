@@ -16,17 +16,18 @@ The **Reminders** tab lists messages you asked Jalwa to remind you about, by day
 
 - **Done:** swipe a reminder right and tap **Done**.
 - **Snooze:** swipe it left and tap **1 hour**, **Tomorrow** (at 09:00) or **Next week** (Monday at 09:00).
-- **Another time:** press and hold it, then pick a time, or tap **Take the reminder off**.
+- **Another time:** press and hold it, then pick a time.
+- **Delete it:** press and hold it, then tap **Delete the reminder**.
 
-To set a reminder, press and hold a message in a room and tap **Remind me**.
+To set a reminder, press and hold a message in a room and tap **Remind me**. If it already has one, tap **Change reminder**.
 
 ## Saved messages
 
-The **Saved** tab lists every message you saved, the newest first. Tap **Has a reminder**, or a room's name, at the top to see only those.
+The **Saved** tab lists every message you saved, the newest first. Messages with a reminder are in **Reminders** instead. Tap a room's name at the top to see only its messages.
 
 ![The Saved tab](../images/saved.png)
 
 - **Unsave:** swipe a message left and tap **Unsave**.
-- **Add a reminder:** press and hold it, then pick a time.
+- **Add a reminder:** press and hold it, then pick a time. It moves to **Reminders**.
 
 Tap any reminder or saved message to go to it in its room. If you've left the room, it says the message is no longer on this device.

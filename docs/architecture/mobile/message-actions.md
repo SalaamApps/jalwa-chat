@@ -31,7 +31,8 @@ Screen readers hear each bubble as one element: who wrote it, the text without f
 | Reply            | They may post here (`message.post`, or in a broadcast room `message.post_in_broadcast`)                        | Quotes it in the composer                                         |
 | Copy             | It has text                                                                                                    | Copies it with names for mentions and no formatting               |
 | Edit             | Their own, with text, not a poll, task or forwarded copy, while they may still post here                       | Puts it in the composer to change (`editMessage`)                 |
-| Save, Unsave     | Always                                                                                                         | `saveMessage`, `unsaveMessage`                                    |
+| Save, Unsave     | It has no reminder                                                                                             | `saveMessage`, `unsaveMessage`                                    |
+| Remind me        | Always, as Change reminder when it has one                                                                     | `DateTimeSheet`, then `saveMessage` with the time                 |
 | Forward          | The room allows forwarding, and it isn't a poll or task                                                        | `ForwardSheet`: up to five rooms, `POST /messages/:id/forward`    |
 | Pin, Unpin       | `message.pin`                                                                                                  | `setPinned`                                                       |
 | Message info     | Their own                                                                                                      | `MessageInfoSheet`: who has read it and who hasn't                |

@@ -8,15 +8,17 @@ import SectionedSwipeList from '../components/SectionedSwipeList.tsx'
 import { Chip } from '../rooms/RoomFilters.tsx'
 import { EmptyTab } from '../shell/TabScreen.tsx'
 
-// All, those with a reminder, or one room's
-type SavedFilter = 'all' | 'reminder' | `room:${string}`
+// All, or one room's
+type SavedFilter = 'all' | `room:${string}`
 
 /**
- * The Saved tab: every saved message, the latest saved first, in every workspace, with chips for those with a
- * reminder and for each room. Swipe left to unsave; long-press to set or change a reminder.
+ * The Saved tab: every message saved without a reminder, the latest saved first, in every workspace, with a chip for
+ * each room. Those with a reminder are in the Reminders tab. Swipe left to unsave; long-press to add a reminder, which
+ * moves it to Reminders.
  */
 const SavedList = () => {
-  const { saved, isLoading, extraData, rowProps, changing, stopChanging } = useSavedRows()
+  const { saved: savedAndReminders, isLoading, extraData, rowProps, changing, stopChanging } = useSavedRows()
+  const saved = useMemo(() => savedAndReminders.filter((row) => !row.remind_at), [savedAndReminders])
   const [filter, setFilter] = useState<SavedFilter>('all')
 
   const rooms = useMemo(() => {
@@ -29,16 +31,12 @@ const SavedList = () => {
 
   const items = useMemo(() => {
     return saved
-      .filter((row) => {
-        if (shownFilter === 'reminder' && !row.remind_at) return false
-        return !shownFilter.startsWith('room:') || `room:${row.room_id}` === shownFilter
-      })
+      .filter((row) => shownFilter === 'all' || `room:${row.room_id}` === shownFilter)
       .map((row) => ({ type: 'saved' as const, key: row.id, saved: row }))
   }, [saved, shownFilter])
 
   const chips: { filter: SavedFilter; label: string }[] = [
     { filter: 'all', label: 'All' },
-    { filter: 'reminder', label: 'Has a reminder' },
     ...rooms.map(([roomId, name]) => ({ filter: `room:${roomId}` as const, label: name })),
   ]
 
