@@ -9,7 +9,8 @@
     "android": "expo run:android",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "e2e": "sh scripts/e2e.sh"
+    "e2e": "sh scripts/e2e.sh",
+    "publish-update": "node scripts/publishUpdate.mts"
   },
   "dependencies": {
     "@expo-google-fonts/material-symbols": "0.4.54",
@@ -47,6 +48,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-task-manager": "~58.0.14",
+    "expo-updates": "~58.0.23",
     "expo-video": "~58.0.14",
     "react": "19.3.0",
     "react-hook-form": "7.92.0",

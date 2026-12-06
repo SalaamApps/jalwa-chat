@@ -40,6 +40,8 @@ services:
       POWERSYNC_URL: http://localhost:8080
       # For local development only. Make a new key for any real deployment.
       POWERSYNC_PRIVATE_KEY: '{"kty":"OKP","crv":"Ed25519","x":"R5JFRL4aghsixQebiDW8JjjZXhThcQ1sNYIhmdw8LsI","d":"CyDjcYZF_0SXt6rZDbA7oAUUh-lbk7PdyeZQ8a2foGk","kid":"jalwa-local","alg":"EdDSA"}'
+      # Lets `npm run publish-update` publish to this backend. For local development only.
+      UPDATES_PUBLISH_KEY: local-updates-publish-key-not-for-production
     ports:
       - '3000:3000'
     # The image's own check, run more often so PowerSync starts sooner
