@@ -61,7 +61,9 @@ const DatabaseProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [userId, request])
 
-  if (!db) return <FirstSyncScreen fraction={null} problem={failed ? 'open' : null} />
+  // Opening takes a moment on every launch, too short for the first sync's screen, which says it happens once
+  if (failed) return <FirstSyncScreen fraction={null} problem='open' />
+  if (!db) return null
 
   return (
     <PowerSyncContext value={db}>
