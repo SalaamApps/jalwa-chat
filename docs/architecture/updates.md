@@ -43,9 +43,9 @@ The publish routes exist only when `UPDATES_PUBLISH_KEY` is set, and accept `Aut
 | `POST /updates/files` | Takes `{ files: [{ sha256, contentType, sizeBytes }] }` and answers an upload link for each file the bucket does not have yet.                    |
 | `POST /updates`       | Takes `{ channel, platform, runtimeVersion, kind, body, signature, allowNewRuntime? }`. `kind` is `update` or `rollback`, `body` the signed JSON. |
 
-An update is refused with `update_files_missing` until every file it names is in the bucket, and with `422` if it names a file at another address or another runtime version. Publishing the same update again answers `200` with its id and changes nothing, so a publish that failed halfway can be run again.
+An update is refused with `update_files_missing` until every file it names is in the bucket, and with `422` if it names a file at another address or another runtime version. Publishing the same signed manifest again answers `200` with its id and changes nothing.
 
-A runtime version is recorded in `app.app_update_runtime` the first time a phone asks with it. An update for one no phone has asked with is refused with `unknown_runtime`, as no installed build would get it. That usually means the native code changed and a store build is needed. `allowNewRuntime` publishes it anyway, for a build about to be released.
+`app.app_update_runtime` holds the runtime versions a publisher has said a build is out with, by publishing with `allowNewRuntime`. An update for any other is refused with `unknown_runtime`, as it would reach no phone. That usually means the native code changed and a store build is due. Only publishing writes this table: phones ask without signing in, so what they send is never stored.
 
 ## Settings
 

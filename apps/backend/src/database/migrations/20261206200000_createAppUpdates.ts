@@ -25,13 +25,14 @@ export const up = async (db: Kysely<unknown>) => {
     .columns(['channel', 'platform', 'runtime_version', 'created_at desc'])
     .execute()
 
-  // Each runtime version that has asked for an update, so a publish for one no installed build has can be refused
+  // Each runtime version a publisher has said a build has, so an update for one nobody has is refused rather than
+  // reaching no phone. Only publishing writes here; phones asking for updates never do
   await db.schema
     .createTable('app.app_update_runtime')
     .addColumn('channel', 'text', (column) => column.notNull())
     .addColumn('platform', sql`app.device_platform`, (column) => column.notNull())
     .addColumn('runtime_version', 'text', (column) => column.notNull())
-    .addColumn('first_seen_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
+    .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .addPrimaryKeyConstraint('app_update_runtime_pkey', ['channel', 'platform', 'runtime_version'])
     .execute()
 }

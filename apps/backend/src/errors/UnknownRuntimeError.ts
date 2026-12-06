@@ -6,7 +6,7 @@ class UnknownRuntimeError extends AppError {
   constructor() {
     super(
       'unknown_runtime',
-      'No installed build of the app has this runtime version, so no phone would get the update.',
+      'No build of the app is out with this runtime version. Publish with --allow-new-runtime once one is.',
     )
   }
 }

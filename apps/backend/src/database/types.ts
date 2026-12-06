@@ -1000,7 +1000,7 @@ export type AppUpdateRuntimeTable = {
   platform: DevicePlatform
   runtime_version: string
 
-  first_seen_at: CreatedAt
+  created_at: CreatedAt
 }
 
 export type Database = {

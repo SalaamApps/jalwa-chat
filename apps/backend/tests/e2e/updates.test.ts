@@ -106,7 +106,14 @@ describe('over-the-air updates', () => {
     const runtimeVersion = 'runtime-a'
     const bundle = Buffer.from(`console.log('${randomUUID()}')`)
     const manifest = makeManifest(runtimeVersion, bundle)
-    const publish = { channel: 'production', platform: 'ios', runtimeVersion, kind: 'update', signature: SIGNATURE }
+    const publish = {
+      channel: 'production',
+      platform: 'ios',
+      runtimeVersion,
+      kind: 'update',
+      signature: SIGNATURE,
+      allowNewRuntime: true,
+    }
 
     expect((await askAsPhone(request, { channel: 'production', runtimeVersion })).status).toBe(204)
 
@@ -152,11 +159,10 @@ describe('over-the-air updates', () => {
     const bundle = Buffer.from(`console.log('${randomUUID()}')`)
     const manifest = makeManifest(runtimeVersion, bundle)
     const target = { channel: 'production', platform: 'ios', runtimeVersion, signature: SIGNATURE }
-    await askAsPhone(request, { channel: 'production', runtimeVersion })
     await uploadFiles(request, [bundle])
     await request('POST', '/updates', {
       headers: PUBLISH_HEADERS,
-      body: { ...target, kind: 'update', body: JSON.stringify(manifest) },
+      body: { ...target, kind: 'update', body: JSON.stringify(manifest), allowNewRuntime: true },
     })
 
     const rollback = JSON.stringify({
@@ -177,36 +183,45 @@ describe('over-the-air updates', () => {
     expect((await askAsPhone(request, { channel: 'production', runtimeVersion })).status).toBe(204)
   })
 
-  it('should refuse an update for a runtime version no phone has asked with, unless told to allow it', async () => {
+  it('should refuse an update for a runtime version no publish has said is out, even once phones ask with it', async () => {
     const { request } = createUpdatesApp()
     const runtimeVersion = 'runtime-unreleased'
     const bundle = Buffer.from(`console.log('${randomUUID()}')`)
     await uploadFiles(request, [bundle])
-    const publish = {
+    const publishFor = () => ({
       channel: 'production',
       platform: 'android',
       runtimeVersion,
       kind: 'update',
       body: JSON.stringify(makeManifest(runtimeVersion, bundle)),
       signature: SIGNATURE,
-    }
+    })
+    // Phones are not signed in, so what they send must not count
+    await askAsPhone(request, { channel: 'production', platform: 'android', runtimeVersion })
 
-    const refused = await request('POST', '/updates', { headers: PUBLISH_HEADERS, body: publish })
+    const refused = await request('POST', '/updates', { headers: PUBLISH_HEADERS, body: publishFor() })
     expect(refused.status).toBe(409)
 
     const allowed = await request('POST', '/updates', {
       headers: PUBLISH_HEADERS,
-      body: { ...publish, allowNewRuntime: true },
+      body: { ...publishFor(), allowNewRuntime: true },
     })
     expect(allowed.status).toBe(201)
+    const next = await request('POST', '/updates', { headers: PUBLISH_HEADERS, body: publishFor() })
+    expect(next.status).toBe(201)
   })
 
   it('should refuse a manifest for another runtime version or with a file at the wrong address', async () => {
     const { request } = createUpdatesApp()
     const bundle = Buffer.from(`console.log('${randomUUID()}')`)
     await uploadFiles(request, [bundle])
-    const target = { channel: 'production', platform: 'ios', runtimeVersion: 'runtime-c', kind: 'update' }
-    await askAsPhone(request, { channel: 'production', runtimeVersion: 'runtime-c' })
+    const target = {
+      channel: 'production',
+      platform: 'ios',
+      runtimeVersion: 'runtime-c',
+      kind: 'update',
+      allowNewRuntime: true,
+    }
 
     const otherRuntime = await request('POST', '/updates', {
       headers: PUBLISH_HEADERS,

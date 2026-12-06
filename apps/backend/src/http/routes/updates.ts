@@ -5,14 +5,11 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { AppUpdateKind } from '../../database/types.ts'
-import findAppUpdateRuntime from '../../domains/updates/findAppUpdateRuntime.ts'
-import findLatestAppUpdate, { type AppUpdateTarget } from '../../domains/updates/findLatestAppUpdate.ts'
+import findLatestAppUpdate from '../../domains/updates/findLatestAppUpdate.ts'
 import getUpdateFileKey from '../../domains/updates/getUpdateFileKey.ts'
-import noteAppUpdateRuntime from '../../domains/updates/noteAppUpdateRuntime.ts'
 import publishAppUpdate from '../../domains/updates/publishAppUpdate.ts'
 import requestUpdateFileUploads from '../../domains/updates/requestUpdateFileUploads.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
-import UnknownRuntimeError from '../../errors/UnknownRuntimeError.ts'
 import ValidationError from '../../errors/ValidationError.ts'
 import type { AppEnv } from '../app.ts'
 import parseJson from '../parseJson.ts'
@@ -64,22 +61,9 @@ const PublishSchema = TargetSchema.extend({
     .string()
     .regex(/^[A-Za-z0-9+/]+={0,2}$/)
     .max(2000),
-  // Lets a publish go to a runtime version no installed build has asked with yet, such as a build not yet released
+  // The first publish for a new store build says it is out; until one has, updates for its runtime version are refused
   allowNewRuntime: z.boolean().default(false),
 })
-
-// Each runtime version this process has recorded, so a phone checking again does not write to the database
-const NOTED_RUNTIMES_MAX = 10_000
-const notedRuntimes = new Set<string>()
-
-const noteRuntimeOnce = async (db: AppEnv['Variables']['db'], target: AppUpdateTarget) => {
-  const key = `${target.channel}/${target.platform}/${target.runtimeVersion}`
-  if (notedRuntimes.has(key)) return
-
-  await noteAppUpdateRuntime(db, target)
-  if (notedRuntimes.size >= NOTED_RUNTIMES_MAX) notedRuntimes.clear()
-  notedRuntimes.add(key)
-}
 
 // The answer to a phone, as one multipart part named manifest or directive, with the signature the app checks
 const toMultipart = (partName: 'manifest' | 'directive', body: string, signature: string) => {
@@ -115,10 +99,8 @@ const createUpdatesRoutes = ({ publishKey }: { publishKey: string | undefined })
       })
       if (!request.success) throw ValidationError.fromZodError(request.error)
       const { channel, platform, runtimeVersion, currentUpdateId, embeddedUpdateId } = request.data
-      const target = { channel, platform, runtimeVersion }
 
-      await noteRuntimeOnce(c.var.db, target)
-      const latest = await findLatestAppUpdate(c.var.db, target)
+      const latest = await findLatestAppUpdate(c.var.db, { channel, platform, runtimeVersion })
 
       // iOS sends update ids in capitals
       const runningId = currentUpdateId?.toLowerCase()
@@ -162,11 +144,7 @@ const createUpdatesRoutes = ({ publishKey }: { publishKey: string | undefined })
     })
     .use('/', requireApiKey(publishKey))
     .post('/', async (c) => {
-      const { allowNewRuntime, ...input } = await parseJson(c, PublishSchema)
-      const { channel, platform, runtimeVersion } = input
-
-      const firstSeenAt = await findAppUpdateRuntime(c.var.db, { channel, platform, runtimeVersion })
-      if (!firstSeenAt && !allowNewRuntime) throw new UnknownRuntimeError()
+      const input = await parseJson(c, PublishSchema)
 
       const { id, isNew } = await publishAppUpdate(c.var.db, c.var.storage, input)
 

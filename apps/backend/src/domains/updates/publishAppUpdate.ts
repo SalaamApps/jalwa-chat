@@ -4,9 +4,11 @@ import type { Kysely } from 'kysely'
 import { z } from 'zod'
 
 import { AppUpdateKind, type Database } from '../../database/types.ts'
+import UnknownRuntimeError from '../../errors/UnknownRuntimeError.ts'
 import UpdateFilesMissingError from '../../errors/UpdateFilesMissingError.ts'
 import ValidationError from '../../errors/ValidationError.ts'
 import type { FileStorage } from '../../infra/storage/FileStorage.ts'
+import findAppUpdateRuntime from './findAppUpdateRuntime.ts'
 import type { AppUpdateTarget } from './findLatestAppUpdate.ts'
 import getUpdateFileKey from './getUpdateFileKey.ts'
 
@@ -40,6 +42,8 @@ export type PublishAppUpdate = AppUpdateTarget & {
   // The manifest or directive exactly as signed
   body: string
   signature: string
+  // Says a build with this runtime version is out, or about to be, so the update is not refused for it
+  allowNewRuntime: boolean
 }
 
 const parseBody = <T>(schema: z.ZodType<T>, body: string): T => {
@@ -71,15 +75,18 @@ const findMissingFiles = async (storage: FileStorage, manifest: z.infer<typeof M
 }
 
 /**
- * Records an update or a rollback as the newest for its channel, platform and runtime version. An update is refused
- * until all its files are in storage, as phones would otherwise fail to download it. Publishing the same update twice
- * records it once.
+ * Records an update or a rollback as the newest for its channel, platform and runtime version. It is refused for a
+ * runtime version no publish has said a build has, as it would reach no phone, and an update is refused until all its
+ * files are in storage, as phones would fail to download it. Publishing the same update twice records it once.
  */
 const publishAppUpdate = async (
   db: Kysely<Database>,
   storage: FileStorage,
-  { channel, platform, runtimeVersion, kind, body, signature }: PublishAppUpdate,
+  { channel, platform, runtimeVersion, kind, body, signature, allowNewRuntime }: PublishAppUpdate,
 ) => {
+  const target = { channel, platform, runtimeVersion }
+  if (!allowNewRuntime && !(await findAppUpdateRuntime(db, target))) throw new UnknownRuntimeError()
+
   let id: string
   if (kind === AppUpdateKind.update) {
     const manifest = parseBody(ManifestSchema, body)
@@ -95,12 +102,22 @@ const publishAppUpdate = async (
     id = randomUUID()
   }
 
-  const inserted = await db
-    .insertInto('app.app_update')
-    .values({ id, channel, platform, runtime_version: runtimeVersion, kind, body, signature })
-    .onConflict((conflict) => conflict.column('id').doNothing())
-    .returning('id')
-    .executeTakeFirst()
+  const inserted = await db.transaction().execute(async (trx) => {
+    if (allowNewRuntime) {
+      await trx
+        .insertInto('app.app_update_runtime')
+        .values({ channel, platform, runtime_version: runtimeVersion })
+        .onConflict((conflict) => conflict.doNothing())
+        .execute()
+    }
+
+    return trx
+      .insertInto('app.app_update')
+      .values({ id, channel, platform, runtime_version: runtimeVersion, kind, body, signature })
+      .onConflict((conflict) => conflict.column('id').doNothing())
+      .returning('id')
+      .executeTakeFirst()
+  })
 
   return { id, isNew: inserted !== undefined }
 }
