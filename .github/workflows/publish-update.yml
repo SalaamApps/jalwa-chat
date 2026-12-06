@@ -22,6 +22,10 @@ on:
         description: Roll back to the code the store builds came with
         type: boolean
         default: false
+      new_runtime:
+        description: New store build, the first update for a build with new native code
+        type: boolean
+        default: false
 
 # One publish at a time, so two never race to be the newest
 concurrency:
@@ -53,10 +57,12 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
           URGENT: ${{ inputs.urgent }}
           ROLLBACK: ${{ inputs.rollback }}
+          NEW_RUNTIME: ${{ inputs.new_runtime }}
         # Inputs reach the shell as variables, never pasted into the script
         run: |
           set -- --channel "$CHANNEL"
           if [ "$PLATFORM" != both ]; then set -- "$@" --platform "$PLATFORM"; fi
           if [ "$URGENT" = true ]; then set -- "$@" --urgent; fi
           if [ "$ROLLBACK" = true ]; then set -- "$@" --rollback; fi
+          if [ "$NEW_RUNTIME" = true ]; then set -- "$@" --allow-new-runtime; fi
           npm run publish-update -- "$@"

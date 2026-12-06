@@ -55,9 +55,9 @@ EXPO_PUBLIC_API_URL=https://api.example.com UPDATES_PUBLISH_KEY=... UPDATES_PRIV
   npm run publish-update -- --platform ios --platform android --channel production
 ```
 
-Add `--urgent` to ask people to restart now, `--rollback` to roll back, and `--allow-new-runtime` to publish for a build about to be released that no phone has asked with yet. Without it, the backend refuses an update for a runtime version no installed build has, as nobody would get it; that usually means the native code changed and a store build is due.
+Add `--urgent` to ask people to restart now and `--rollback` to roll back. The first update for each new store build needs `--allow-new-runtime` (**New store build** in the workflow), which tells the backend a build with this runtime version is out. Without it, the backend refuses an update for a runtime version it hasn't been told about, as nobody would get it; that usually means the native code changed and a store build is due.
 
-The script builds the update with `expo export`, uploads files the backend doesn't have yet, signs each platform's manifest and publishes it. It checks the key against the certificate first. Running it again after a failure is safe.
+The script builds the update with `expo export`, uploads files the backend doesn't have yet, signs each platform's manifest and publishes it. It checks the key against the certificate first. Running it again after a failure is safe; if one platform had already published, its phones see the second run as one more update.
 
 ### The signing key
 
@@ -69,8 +69,8 @@ The certificate is valid for 30 years. A server of its own makes its own key and
 
 1. Start the backend with `docker compose up`, which sets a local `UPDATES_PUBLISH_KEY`.
 2. Build a release app with updates on: `EXPO_PUBLIC_API_URL=http://localhost:3000 npx expo run:ios --configuration Release`. Debug builds load from Metro and never update.
-3. Open it once, so the backend sees its runtime version.
-4. Change something, and publish with `EXPO_PUBLIC_API_URL=http://localhost:3000 UPDATES_PUBLISH_KEY=local-updates-publish-key-not-for-production` and a test key whose certificate the build has.
+3. Open it once, to see it ask: nothing is published yet.
+4. Change something, and publish with `EXPO_PUBLIC_API_URL=http://localhost:3000 UPDATES_PUBLISH_KEY=local-updates-publish-key-not-for-production` and the key whose certificate the build has, adding `--allow-new-runtime` the first time.
 
 ## Learned the hard way
 
