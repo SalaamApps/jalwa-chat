@@ -1,0 +1,35 @@
+---
+title: Update Jalwa
+description: How Jalwa updates itself, how to restart onto a new version, and how to see which version you have.
+audience: [everyone]
+platforms: [ios, android]
+related: [account/settings]
+---
+
+# Update Jalwa
+
+Jalwa downloads small updates by itself while you use it. You don't need to visit the App Store or Google Play for them. Bigger updates still come from the store.
+
+## Restart onto a new version
+
+When an update has downloaded, a note at the bottom of your tabs says **A new version of Jalwa is ready**, and a dot shows on your picture at the top right. Tap **Restart**, and Jalwa closes and opens again on the new version in a few seconds. Anything you were typing is kept.
+
+Not a good moment? Tap the cross. Jalwa uses the new version the next time you open it, or you can restart later from **Settings**, with **Restart to update**.
+
+If you're recording a voice note, send it or throw it away first.
+
+## Important updates
+
+An update that fixes a problem asks you to restart straight away, with **Restart now**. You can tap **Later**, but restart as soon as you can.
+
+## If you lock Jalwa
+
+If you use [App lock](../accounts-and-app-lock/lock-the-app.md), Jalwa asks you to unlock it again after a restart.
+
+## Check for an update
+
+In **Settings**, tap **Check for updates**. It says **Up to date** when you have the newest version.
+
+## See which version you have
+
+At the bottom of **Settings**, under **Account**, you'll see the version and the update you have, such as **Update a1b2c3d4 of 6 Dec 2026**. If you contact support, tell them both.

@@ -3,7 +3,7 @@ title: Change your settings and profile
 description: Change your name and email, how Jalwa tells you about messages, your quick reactions, hidden people, storage, and your account.
 audience: [everyone]
 platforms: [ios, android]
-related: [rooms/pin-mute-and-hide-rooms, rooms/room-details]
+related: [rooms/pin-mute-and-hide-rooms, rooms/room-details, account/update-jalwa]
 ---
 
 # Change your settings and profile
@@ -46,3 +46,5 @@ These follow you to your other devices.
 
 - **Sign out on other devices** keeps this phone signed in and signs you out everywhere else.
 - **Delete your account** can't be undone. Your messages stay in your rooms. If your organisation manages your account, ask an admin instead.
+
+Under these, you'll see which version of Jalwa you have. See [Update Jalwa](update-jalwa.md).

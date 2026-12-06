@@ -58,6 +58,14 @@ If your account came on a sign-in slip, your organisation manages it and sets yo
 
 The Jalwa server you use sets up organisations itself. Ask whoever runs it. See [Start an organisation on Jalwa](admin/start-an-organisation.md).
 
+## Jalwa says a new version is ready
+
+Tap **Restart**, and Jalwa opens again on the new version in a few seconds. See [Update Jalwa](account/update-jalwa.md).
+
+## Which version of Jalwa do I have?
+
+It's at the bottom of **Settings**. See [Update Jalwa](account/update-jalwa.md#see-which-version-you-have).
+
 ## Where are my settings, and how do I sign out?
 
 Tap your initials at the top right of any tab. See [Find your way around Jalwa](getting-started/find-your-way-around.md).

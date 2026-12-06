@@ -8,6 +8,7 @@ import { TABS } from '../../../shell/tabs.ts'
 import useIsWide from '../../../shell/useIsWide.ts'
 import useTabBadges from '../../../shell/useTabBadges.ts'
 import useTheme from '../../../theme/useTheme.ts'
+import UrgentUpdateSheet from '../../../updates/UrgentUpdateSheet.tsx'
 
 // The platform's own tab bar: Liquid Glass on iOS 26, the Material 3 navigation bar on Android
 const TabsLayout = () => {
@@ -47,6 +48,7 @@ const TabsLayout = () => {
       <PushOpener />
       {/* And to take what another app shared */}
       <ShareOpener />
+      <UrgentUpdateSheet />
     </>
   )
 }

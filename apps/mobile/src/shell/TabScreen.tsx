@@ -6,6 +6,7 @@ import TabHeader from './TabHeader.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
 import type { SearchKind } from '../search/searchItemsOf.ts'
 import useTheme from '../theme/useTheme.ts'
+import UpdateNotice from '../updates/UpdateNotice.tsx'
 import MiniPlayer from '../voice/MiniPlayer.tsx'
 
 type Props = {
@@ -20,6 +21,7 @@ const TabScreen = ({ searchFirst, children }: Props) => (
     <TabHeader searchFirst={searchFirst} />
     <MiniPlayer />
     <View style={styles.list}>{children}</View>
+    <UpdateNotice />
   </SplitView>
 )
 

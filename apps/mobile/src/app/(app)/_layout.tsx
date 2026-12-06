@@ -6,6 +6,7 @@ import StartGate from '../../start/StartGate.tsx'
 import LockGate from '../../lock/LockGate.tsx'
 import DatabaseProvider from '../../sync/DatabaseProvider.tsx'
 import { TypingProvider } from '../../typing/TypingContext.tsx'
+import { AppUpdateProvider } from '../../updates/AppUpdateContext.tsx'
 import { VoicePlayerProvider } from '../../voice/VoicePlayerContext.tsx'
 import { WorkspaceProvider } from '../../workspace/WorkspaceContext.tsx'
 
@@ -23,7 +24,9 @@ const SignedInLayout = () => {
           <WorkspaceProvider userId={session.userId}>
             <TypingProvider token={session.token}>
               <VoicePlayerProvider>
-                <Stack screenOptions={{ headerShown: false }} />
+                <AppUpdateProvider>
+                  <Stack screenOptions={{ headerShown: false }} />
+                </AppUpdateProvider>
               </VoicePlayerProvider>
             </TypingProvider>
           </WorkspaceProvider>

@@ -10,6 +10,7 @@ import Avatar from '../components/Avatar.tsx'
 import Icon from '../components/Icon.tsx'
 import type { SearchKind } from '../search/searchItemsOf.ts'
 import useTheme from '../theme/useTheme.ts'
+import { useAppUpdate } from '../updates/AppUpdateContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 // The kind of result this tab's search puts first, if any
@@ -25,6 +26,7 @@ const TabHeader = ({ searchFirst }: Props) => {
   const { workspace, workspaces, unread } = useWorkspace()
   const openSearch = useOpenSearch()
   const { profile } = useUserProfile(session?.userId ?? '')
+  const { status: updateStatus } = useAppUpdate()
   const [shown, setShown] = useState<'workspaces' | 'account' | null>(null)
   const canSwitch = workspaces.length > 1
   const hasUnreadElsewhere = workspaces.some(
@@ -70,11 +72,18 @@ const TabHeader = ({ searchFirst }: Props) => {
         testID='tab-header-account'
         accessibilityRole='button'
         accessibilityLabel='Your account and settings'
+        accessibilityHint={updateStatus === 'none' ? undefined : 'An update is ready, in Settings'}
         onPress={() => {
           setShown('account')
         }}
       >
         <Avatar name={profile?.preferred_name ?? profile?.name ?? ''} size={38} />
+        {updateStatus !== 'none' && (
+          <View
+            testID='tab-header-update-dot'
+            style={[styles.unreadElsewhere, { backgroundColor: theme.accent, borderColor: theme.background }]}
+          />
+        )}
       </Pressable>
       <WorkspaceSheet visible={shown === 'workspaces'} onClose={handleClose} />
       <AccountSheet visible={shown === 'account'} onClose={handleClose} />

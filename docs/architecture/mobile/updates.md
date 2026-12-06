@@ -1,0 +1,41 @@
+---
+title: Updates
+sidebar_position: 38
+---
+
+# Updates
+
+The app updates its JavaScript and images over the air with `expo-updates`, from the backend it's built for. Changes to native code still need a store build. The server side is in [Over-the-air updates](../updates.md), and publishing in [Releasing the app](../../contributing/mobile.md#releasing).
+
+## When updates are on
+
+`app.config.js` turns them on when the build has `EXPO_PUBLIC_API_URL` and `certs/certificate.pem` exists. It then sets:
+
+- `updates.url` to `<EXPO_PUBLIC_API_URL>/updates/manifest`, so a build for your own server asks your own server.
+- the channel, from `UPDATES_CHANNEL`, `production` unless set, sent as `expo-channel-name`.
+- the certificate, which every update's signature is checked against.
+- `runtimeVersion` to Expo's fingerprint of the native code, so an update only reaches builds whose native code it was made for. A change to native code, app.json or a native package makes a new runtime version, which needs a store build.
+- `checkAutomatically` to `ON_ERROR_RECOVERY`, as the app asks for updates itself.
+
+Development builds, and builds without the certificate, have updates off. `Updates.isEnabled` is false there and nothing below shows.
+
+## Asking for an update
+
+- **First launch** (`useStartupUpdate`): while nobody is signed in and the app runs the code it was installed with, the splash screen stays up while it asks for an update and downloads one, for up to 15 seconds. If it gets one, the app restarts onto it before showing anything. So someone who installs from the store after several updates signs in on the newest code. One that takes longer is used from the next launch.
+- **While signed in** (`AppUpdateProvider`): on opening and on coming back to the app, at most hourly, it asks and downloads what it finds, on any connection. An update downloaded is used from the next launch anyway; the app offers to restart onto it now.
+
+## What people see
+
+`updateStatusOf` reads `useUpdates()`: `ready` once an update has downloaded, `urgent` when its manifest's `metadata.urgent` is `"true"` (set by `--urgent`) or it's a rollback.
+
+| Where                    | When              | What                                                                                                                             |
+| ------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Bottom of every tab      | `ready`           | "A new version of Jalwa is ready" with Restart, and a cross that hides it until the next update.                                 |
+| Avatar in the tab header | `ready`, `urgent` | A dot, and a hint for screen readers.                                                                                            |
+| Settings, About          | updates on        | Restart to update, or Check for updates with what the last check found.                                                          |
+| A sheet over the tabs    | `urgent`          | Restart now or Later. Later hides it until the next update. Says the app will ask to unlock again when the account has App lock. |
+| Settings, under Account  | always            | The version and the update it runs, such as "Update a1b2c3d4 of 6 Dec 2026", or "No update installed yet".                       |
+
+## Restarting
+
+`restartToUpdate` calls `Updates.reloadAsync` with a reload screen in the splash screen's colour and icon, so a restart reads as the app opening. Drafts are already saved, and files waiting to upload carry on after. A voice note being recorded would be lost, so while one is (`isRecordingVoiceNote`) the app asks to finish it first. A restart is a cold start for App lock, which asks again.

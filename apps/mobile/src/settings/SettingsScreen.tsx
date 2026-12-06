@@ -6,6 +6,7 @@ import useWriteRejections from '@jalwa/hooks/useWriteRejections'
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
 import Constants from 'expo-constants'
+import * as Updates from 'expo-updates'
 import { useRouter } from 'expo-router'
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native'
 
@@ -20,6 +21,8 @@ import { useAppLock } from '../lock/AppLockContext.tsx'
 import { useNotificationPermission } from '../notifications/permission.ts'
 import useSignOut from '../sync/useSignOut.ts'
 import useTheme from '../theme/useTheme.ts'
+import aboutThisVersion from '../updates/aboutThisVersion.ts'
+import { useAppUpdate } from '../updates/AppUpdateContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 // Hours from 00:00 to 23:00, for quiet hours, as the backend takes them
@@ -57,6 +60,7 @@ const SettingsScreen = () => {
   const roomGroups = groups.filter((group) => group.applies_to === LabelAppliesTo.rooms && !group.archived_at)
   const quietStart = preferences?.quiet_hours_start ?? null
   const quietEnd = preferences?.quiet_hours_end ?? null
+  const appUpdate = useAppUpdate()
 
   const page = (path: string) => () => {
     router.push(`/settings/${path}`)
@@ -245,13 +249,7 @@ const SettingsScreen = () => {
       key: 'about',
       title: 'About',
       rows: [
-        {
-          type: 'link',
-          key: 'version',
-          icon: 'information-circle-outline',
-          label: 'Version',
-          detail: Constants.expoConfig?.version ?? 'Unknown',
-        },
+        ...(appUpdate.isEnabled ? [updateRow(appUpdate)] : []),
         { type: 'link', key: 'server', icon: 'link-outline', label: 'Server', detail: API_URL },
         ...(PRIVACY_URL
           ? [
@@ -269,6 +267,13 @@ const SettingsScreen = () => {
     {
       key: 'account',
       title: 'Account',
+      footer: aboutThisVersion({
+        version: Constants.expoConfig?.version,
+        isEnabled: Updates.isEnabled,
+        isEmbeddedLaunch: Updates.isEmbeddedLaunch,
+        updateId: Updates.updateId,
+        createdAt: Updates.createdAt,
+      }),
       rows: [
         {
           type: 'link',
@@ -347,6 +352,34 @@ const SettingsScreen = () => {
 }
 
 export default SettingsScreen
+
+// Restarts onto a downloaded update, or asks for one
+const updateRow = ({ status, isChecking, checkResult, check, restart }: ReturnType<typeof useAppUpdate>) => {
+  if (status !== 'none') {
+    return {
+      type: 'link' as const,
+      key: 'update',
+      icon: 'arrow-up-circle-outline' as const,
+      label: 'Restart to update',
+      detail: 'Ready',
+      onPress: () => void restart(),
+    }
+  }
+
+  let detail: string | undefined
+  if (isChecking) detail = 'Checking…'
+  else if (checkResult === 'up-to-date') detail = 'Up to date'
+  else if (checkResult === 'failed') detail = 'Couldn’t check'
+
+  return {
+    type: 'link' as const,
+    key: 'update',
+    icon: 'arrow-up-circle-outline' as const,
+    label: 'Check for updates',
+    detail,
+    onPress: isChecking ? undefined : () => void check(),
+  }
+}
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

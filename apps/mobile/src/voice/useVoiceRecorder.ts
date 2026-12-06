@@ -12,6 +12,10 @@ export const LIVE_BARS = 32
 // The longest a note records for, which also bounds the peaks kept for its waveform
 export const MAX_NOTE_MS = 30 * 60 * 1000
 
+// Recorders open in any room, so a restart to update can wait rather than lose a note
+let openRecorders = 0
+export const isRecordingVoiceNote = () => openRecorders > 0
+
 export type Recording = { uri: string; durationMs: number; waveform: number[] }
 
 type Session = { recorder: AudioRecorder; context: WorkletAudioContext }
@@ -57,6 +61,7 @@ const useVoiceRecorder = () => {
     setPaused(false)
     peaks.value = []
     if (!current) return
+    openRecorders -= 1
     try {
       current.recorder.disconnect()
       await current.context.close()
@@ -109,6 +114,7 @@ const useVoiceRecorder = () => {
     silence.gain.value = 0
     meter.connect(silence).connect(context.destination)
     session.current = { recorder, context }
+    openRecorders += 1
     // A worklet context starts suspended; resuming starts its clock, and with it the meter
     await context.resume()
     const result = await recorder.start()
