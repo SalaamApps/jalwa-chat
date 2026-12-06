@@ -2,24 +2,10 @@ import * as Updates from 'expo-updates'
 import { useEffect, useState } from 'react'
 
 import restartToUpdate from './restartToUpdate.ts'
+import waitForStartupUpdate from './waitForStartupUpdate.ts'
 
 // The longest a first launch waits for an update before opening on the code it was installed with
-const STARTUP_UPDATE_BUDGET_MS = 15 * 1000 // 15 seconds
-
-const waitFor = (ms: number) =>
-  new Promise<false>((resolve) => {
-    setTimeout(() => {
-      resolve(false)
-    }, ms)
-  })
-
-const fetchNewUpdate = async () => {
-  const check = await Updates.checkForUpdateAsync()
-  if (!check.isAvailable) return false
-
-  const fetched = await Updates.fetchUpdateAsync()
-  return fetched.isNew
-}
+const STARTUP_UPDATE_BUDGET_MS = 10 * 1000 // 10 seconds
 
 /**
  * Someone who has just installed the app gets the newest update before they see anything, rather than signing in and
@@ -39,13 +25,7 @@ const useStartupUpdate = (shouldWait: boolean | null) => {
     }
 
     const run = async () => {
-      // One still downloading when time runs out is used from the next launch
-      const isNew = await Promise.race([fetchNewUpdate(), waitFor(STARTUP_UPDATE_BUDGET_MS)]).catch(
-        (error: unknown) => {
-          console.warn('[UPDATES] Could not fetch an update on first launch', error)
-          return false
-        },
-      )
+      const isNew = await waitForStartupUpdate(Updates, STARTUP_UPDATE_BUDGET_MS)
       // The app reloads on the update, so nothing is shown in between
       if (isNew && (await restartToUpdate())) return
       setDone(true)

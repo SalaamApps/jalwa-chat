@@ -14,14 +14,14 @@ The app updates its JavaScript and images over the air with `expo-updates`, from
 - `updates.url` to `<EXPO_PUBLIC_API_URL>/updates/manifest`, so a build for your own server asks your own server.
 - the channel, from `UPDATES_CHANNEL`, `production` unless set, sent as `expo-channel-name`.
 - the certificate, which every update's signature is checked against.
-- `runtimeVersion` to Expo's fingerprint of the native code, so an update only reaches builds whose native code it was made for. A change to native code, app.json or a native package makes a new runtime version, which needs a store build.
+- `runtimeVersion` to Expo's fingerprint of the native code, so an update only reaches builds whose native code it was made for. A change to native code, app.json or a native package makes a new runtime version, which needs a store build. `fingerprint.config.js` keeps Expo's default skips, so the app's version number doesn't count, and adds `package.json`'s scripts, which build nothing native.
 - `checkAutomatically` to `ON_ERROR_RECOVERY`, as the app asks for updates itself.
 
 Development builds, and builds without the certificate, have updates off. `Updates.isEnabled` is false there and nothing below shows.
 
 ## Asking for an update
 
-- **First launch** (`useStartupUpdate`): while nobody is signed in and the app runs the code it was installed with, the splash screen stays up while it asks for an update and downloads one, for up to 15 seconds. If it gets one, the app restarts onto it before showing anything. So someone who installs from the store after several updates signs in on the newest code. One that takes longer is used from the next launch.
+- **First launch** (`useStartupUpdate`): while nobody is signed in and the app runs the code it was installed with, the splash screen stays up while it asks for an update and downloads one, for up to 10 seconds. If it gets one, the app restarts onto it before showing anything. So someone who installs from the store after several updates signs in on the newest code. One that takes longer is used from the next launch.
 - **While signed in** (`AppUpdateProvider`): on opening and on coming back to the app, at most hourly, it asks and downloads what it finds, on any connection. An update downloaded is used from the next launch anyway; the app offers to restart onto it now.
 
 ## What people see

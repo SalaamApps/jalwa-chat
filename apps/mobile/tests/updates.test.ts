@@ -1,9 +1,10 @@
 // Types only, as the package's code needs React Native
 import type { UpdateInfo } from 'expo-updates'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import aboutThisVersion from '../src/updates/aboutThisVersion.ts'
 import updateStatusOf from '../src/updates/updateStatusOf.ts'
+import waitForStartupUpdate from '../src/updates/waitForStartupUpdate.ts'
 
 const updateWith = (metadata: Record<string, string>) =>
   ({
@@ -57,5 +58,51 @@ describe('aboutThisVersion', () => {
     })
 
     expect(text).toBe('Jalwa 1.2.0\nUpdate a1b2c3d4 of 6 Dec 2026')
+  })
+})
+
+describe('waitForStartupUpdate', () => {
+  const BUDGET_MS = 10_000
+
+  it('should be true once a new update has downloaded', async () => {
+    const updates = {
+      checkForUpdateAsync: () => Promise.resolve({ isAvailable: true }),
+      fetchUpdateAsync: () => Promise.resolve({ isNew: true }),
+    }
+
+    expect(await waitForStartupUpdate(updates, BUDGET_MS)).toBe(true)
+  })
+
+  it('should be false when there is nothing new, so the app opens', async () => {
+    const fetchUpdateAsync = vi.fn(() => Promise.resolve({ isNew: true }))
+    const updates = { checkForUpdateAsync: () => Promise.resolve({ isAvailable: false }), fetchUpdateAsync }
+
+    expect(await waitForStartupUpdate(updates, BUDGET_MS)).toBe(false)
+    expect(fetchUpdateAsync).not.toHaveBeenCalled()
+  })
+
+  it('should be false when the server can not be reached, so nobody is stuck on the splash screen', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const updates = {
+      checkForUpdateAsync: () => Promise.reject(new Error('offline')),
+      fetchUpdateAsync: () => Promise.resolve({ isNew: true }),
+    }
+
+    expect(await waitForStartupUpdate(updates, BUDGET_MS)).toBe(false)
+  })
+
+  it('should give up when a download takes longer than the budget', async () => {
+    vi.useFakeTimers()
+    const updates = {
+      checkForUpdateAsync: () => Promise.resolve({ isAvailable: true }),
+      // A slow connection, never finishing
+      fetchUpdateAsync: () => new Promise<{ isNew: boolean }>(() => undefined),
+    }
+
+    const waiting = waitForStartupUpdate(updates, BUDGET_MS)
+    await vi.advanceTimersByTimeAsync(BUDGET_MS)
+
+    expect(await waiting).toBe(false)
+    vi.useRealTimers()
   })
 })
