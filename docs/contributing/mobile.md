@@ -31,6 +31,47 @@ Flows live in `apps/mobile/.maestro/`, one file per feature, named after it, suc
 - **Take screenshots for the help article** with `takeScreenshot` at the moments the article describes, as `takeScreenshot: help/images/<article-slug>-<step>`. Maestro saves them in its own output folder; `npm run e2e -w @jalwa/mobile` copies them into `help/images/`, except from an Android emulator, as the articles show the iPhone.
 - **Submit forms with the keyboard** (`pressKey: Enter`) when the keyboard covers the button, and dismiss system prompts such as iOS's Save Password with an `optional: true` tap.
 
+## Releasing
+
+A change to JavaScript or images can go out as an over-the-air update. A change to native code, app.json, `app.config.js` or a native package changes the runtime version and needs a store build first. How the app takes updates is in [Updates](../architecture/mobile/updates.md).
+
+### Publishing an update
+
+Run **Publish update** in GitHub Actions, from the branch to ship. It needs the `updates` environment's approval and these secrets:
+
+| Secret                                            | What it is                                                                                                                |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`                             | The backend the store builds were made for. The update must be built with the same settings.                              |
+| `EXPO_PUBLIC_LINK_URL`, `EXPO_PUBLIC_PRIVACY_URL` | As the store builds have them. The update's code is built with them, and the link address is part of the runtime version. |
+| `UPDATES_PUBLISH_KEY`                             | The backend's `UPDATES_PUBLISH_KEY`.                                                                                      |
+| `UPDATES_PRIVATE_KEY`                             | The private key that matches `apps/mobile/certs/certificate.pem`, as PEM.                                                 |
+
+Its options are the platforms, the channel, **Urgent**, which asks people to restart now, and **Roll back**, which sends phones on an update back to the code their build came with.
+
+To publish from your own machine instead, from `apps/mobile`, with the same settings the store build had:
+
+```sh
+EXPO_PUBLIC_API_URL=https://api.example.com UPDATES_PUBLISH_KEY=... UPDATES_PRIVATE_KEY="$(cat private-key.pem)" \
+  npm run publish-update -- --platform ios --platform android --channel production
+```
+
+Add `--urgent` to ask people to restart now, `--rollback` to roll back, and `--allow-new-runtime` to publish for a build about to be released that no phone has asked with yet. Without it, the backend refuses an update for a runtime version no installed build has, as nobody would get it; that usually means the native code changed and a store build is due.
+
+The script builds the update with `expo export`, uploads files the backend doesn't have yet, signs each platform's manifest and publishes it. It checks the key against the certificate first. Running it again after a failure is safe.
+
+### The signing key
+
+The key is made once, with `npx expo-updates codesigning:generate`, which writes `certs/certificate.pem` (in the repository, built into the app) and a private key. Keep the private key out of the repository, in a password manager and the `UPDATES_PRIVATE_KEY` secret. Builds trust only updates signed with it, so losing it means no more updates until a store build with a new certificate is out, and leaking it lets someone who also has the publish key ship code to phones.
+
+The certificate is valid for 30 years. A server of its own makes its own key and replaces `certs/certificate.pem` before building its app.
+
+### Testing an update
+
+1. Start the backend with `docker compose up`, which sets a local `UPDATES_PUBLISH_KEY`.
+2. Build a release app with updates on: `EXPO_PUBLIC_API_URL=http://localhost:3000 npx expo run:ios --configuration Release`. Debug builds load from Metro and never update.
+3. Open it once, so the backend sees its runtime version.
+4. Change something, and publish with `EXPO_PUBLIC_API_URL=http://localhost:3000 UPDATES_PUBLISH_KEY=local-updates-publish-key-not-for-production` and a test key whose certificate the build has.
+
 ## Learned the hard way
 
 From the prototype. Keep this list current when something new bites.

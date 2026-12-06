@@ -1,0 +1,62 @@
+name: Publish update
+
+# Publishes an over-the-air update of the app, or rolls one back. Started by hand, and waits for the updates
+# environment's approval. See docs/contributing/mobile.md#releasing
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platforms
+        type: choice
+        options: [both, ios, android]
+        default: both
+      channel:
+        description: Channel
+        type: string
+        default: production
+      urgent:
+        description: Urgent, asking people to restart now
+        type: boolean
+        default: false
+      rollback:
+        description: Roll back to the code the store builds came with
+        type: boolean
+        default: false
+
+# One publish at a time, so two never race to be the newest
+concurrency:
+  group: publish-update
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: updates
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Publish
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_LINK_URL: ${{ secrets.EXPO_PUBLIC_LINK_URL }}
+          EXPO_PUBLIC_PRIVACY_URL: ${{ secrets.EXPO_PUBLIC_PRIVACY_URL }}
+          UPDATES_PUBLISH_KEY: ${{ secrets.UPDATES_PUBLISH_KEY }}
+          UPDATES_PRIVATE_KEY: ${{ secrets.UPDATES_PRIVATE_KEY }}
+          PLATFORM: ${{ inputs.platform }}
+          CHANNEL: ${{ inputs.channel }}
+          URGENT: ${{ inputs.urgent }}
+          ROLLBACK: ${{ inputs.rollback }}
+        # Inputs reach the shell as variables, never pasted into the script
+        run: |
+          set -- --channel "$CHANNEL"
+          if [ "$PLATFORM" != both ]; then set -- "$@" --platform "$PLATFORM"; fi
+          if [ "$URGENT" = true ]; then set -- "$@" --urgent; fi
+          if [ "$ROLLBACK" = true ]; then set -- "$@" --rollback; fi
+          npm run publish-update -- "$@"
