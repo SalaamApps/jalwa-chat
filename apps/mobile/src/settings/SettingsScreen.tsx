@@ -272,7 +272,6 @@ const SettingsScreen = () => {
         isEnabled: Updates.isEnabled,
         isEmbeddedLaunch: Updates.isEmbeddedLaunch,
         updateId: Updates.updateId,
-        createdAt: Updates.createdAt,
       }),
       rows: [
         {

@@ -32,4 +32,4 @@ In **Settings**, tap **Check for updates**. It says **Up to date** when you have
 
 ## See which version you have
 
-At the bottom of **Settings**, under **Account**, you'll see the version and the update you have, such as **Update a1b2c3d4 of 6 Dec 2026**. If you contact support, tell them both.
+At the bottom of **Settings**, under **Account**, you'll see the version you have, such as **Jalwa 1.0.0 (3f9a2c)**. The letters and numbers in brackets name the update Jalwa downloaded by itself; with none yet, there are none. If you contact support, tell them all of it.

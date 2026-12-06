@@ -38,26 +38,20 @@ describe('updateStatusOf', () => {
 })
 
 describe('aboutThisVersion', () => {
-  const running = { version: '1.2.0', isEnabled: true, isEmbeddedLaunch: false, updateId: null, createdAt: null }
+  const running = { version: '1.2.0', isEnabled: true, isEmbeddedLaunch: false, updateId: null }
 
   it('should give only the version where updates are off', () => {
     expect(aboutThisVersion({ ...running, isEnabled: false })).toBe('Jalwa 1.2.0')
   })
 
-  it('should say when the app runs the code it was installed with', () => {
-    expect(aboutThisVersion({ ...running, isEmbeddedLaunch: true, updateId: 'EMBEDDED' })).toBe(
-      'Jalwa 1.2.0\nNo update installed yet',
-    )
+  it('should give only the version on the code the app was installed with', () => {
+    expect(aboutThisVersion({ ...running, isEmbeddedLaunch: true, updateId: 'EMBEDDED' })).toBe('Jalwa 1.2.0')
   })
 
-  it('should name the update and its day, in lower case as the server does', () => {
-    const text = aboutThisVersion({
-      ...running,
-      updateId: 'A1B2C3D4-0000-0000-0000-000000000000',
-      createdAt: new Date('2026-12-06T12:00:00Z'),
-    })
+  it('should add the end of the update id, in lower case as the server has it', () => {
+    const text = aboutThisVersion({ ...running, updateId: 'A1B2C3D4-0000-0000-0000-00000003F9A2C' })
 
-    expect(text).toBe('Jalwa 1.2.0\nUpdate a1b2c3d4 of 6 Dec 2026')
+    expect(text).toBe('Jalwa 1.2.0 (3f9a2c)')
   })
 })
 

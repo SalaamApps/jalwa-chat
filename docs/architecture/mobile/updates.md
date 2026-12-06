@@ -28,13 +28,13 @@ Development builds, and builds without the certificate, have updates off. `Updat
 
 `updateStatusOf` reads `useUpdates()`: `ready` once an update has downloaded, `urgent` when its manifest's `metadata.urgent` is `"true"` (set by `--urgent`) or it's a rollback.
 
-| Where                    | When              | What                                                                                                                             |
-| ------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Bottom of every tab      | `ready`           | "A new version of Jalwa is ready" with Restart, and a cross that hides it until the next update.                                 |
-| Avatar in the tab header | `ready`, `urgent` | A dot, and a hint for screen readers.                                                                                            |
-| Settings, About          | updates on        | Restart to update, or Check for updates with what the last check found.                                                          |
-| A sheet over the tabs    | `urgent`          | Restart now or Later. Later hides it until the next update. Says the app will ask to unlock again when the account has App lock. |
-| Settings, under Account  | always            | The version and the update it runs, such as "Update a1b2c3d4 of 6 Dec 2026", or "No update installed yet".                       |
+| Where                    | When              | What                                                                                                                                      |
+| ------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Bottom of every tab      | `ready`           | "A new version of Jalwa is ready" with Restart, and a cross that hides it until the next update.                                          |
+| Avatar in the tab header | `ready`, `urgent` | A dot, and a hint for screen readers.                                                                                                     |
+| Settings, About          | updates on        | Restart to update, or Check for updates with what the last check found.                                                                   |
+| A sheet over the tabs    | `urgent`          | Restart now or Later. Later hides it until the next update. Says the app will ask to unlock again when the account has App lock.          |
+| Settings, under Account  | always            | The version, with the end of the running update's id, such as "Jalwa 1.0.0 (3f9a2c)". Only the version on the code it was installed with. |
 
 ## Restarting
 
