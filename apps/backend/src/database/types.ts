@@ -974,6 +974,35 @@ export type UploadFailureTable = {
   last_error: string
 }
 
+export enum AppUpdateKind {
+  update = 'update',
+  rollback = 'rollback',
+}
+
+// An over-the-air update of the app, or a rollback to the code a build came with. `body` is the manifest or directive
+// exactly as it was signed, and `signature` the expo-signature header that goes with it.
+export type AppUpdateTable = {
+  id: string
+  channel: string
+  platform: DevicePlatform
+  runtime_version: string
+
+  kind: AppUpdateKind
+  body: string
+  signature: string
+
+  created_at: CreatedAt
+}
+
+// A runtime version that has asked for updates on a channel
+export type AppUpdateRuntimeTable = {
+  channel: string
+  platform: DevicePlatform
+  runtime_version: string
+
+  first_seen_at: CreatedAt
+}
+
 export type Database = {
   'app.user': UserTable
   'app.session': SessionTable
@@ -1001,6 +1030,8 @@ export type Database = {
   'app.message_revision': MessageRevisionTable
   'app.mention': MentionTable
   'app.device': DeviceTable
+  'app.app_update': AppUpdateTable
+  'app.app_update_runtime': AppUpdateRuntimeTable
   'app.digest_sent': DigestSentTable
   'app.member_import': MemberImportTable
   'app.room_opened': RoomOpenedTable

@@ -50,6 +50,9 @@ const ConfigSchema = z.object({
   ALERT_EMAIL: z.email().optional(),
   // Set on the hosted service only. Turns on the /provisioning routes, which accept this key and nothing else.
   PROVISIONING_API_KEY: z.string().min(32).optional(),
+  // Turns on the routes that publish over-the-air updates of the app, which accept this key and nothing else. Phones
+  // can always ask for updates, and are told there are none until one is published.
+  UPDATES_PUBLISH_KEY: z.string().min(32).optional(),
   // Where replies to the backend's emails go, and a report about an organisation's only owner
   SUPPORT_EMAIL: z.email().optional(),
   // open: anyone signed in can create an organisation. closed: the route does not exist.

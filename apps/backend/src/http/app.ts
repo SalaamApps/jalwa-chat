@@ -27,6 +27,7 @@ import createTypingRoutes from './routes/typing.ts'
 import polls from './routes/polls.ts'
 import push from './routes/push.ts'
 import createProvisioningRoutes from './routes/provisioning.ts'
+import createUpdatesRoutes from './routes/updates.ts'
 import rooms from './routes/rooms.ts'
 import sync from './routes/sync.ts'
 import workspaces from './routes/workspaces.ts'
@@ -89,6 +90,7 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens, typingHub = n
   app.route('/push', push)
   if (typingHub) app.route('/typing', createTypingRoutes(typingHub, db))
   app.route('/sync', sync)
+  app.route('/updates', createUpdatesRoutes({ publishKey: config.UPDATES_PUBLISH_KEY }))
 
   if (config.PROVISIONING_API_KEY) {
     app.route('/provisioning', createProvisioningRoutes({ apiKey: config.PROVISIONING_API_KEY }))

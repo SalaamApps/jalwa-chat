@@ -13,8 +13,8 @@ const keysMatch = (given: string, expected: string): boolean => {
   return givenBuffer.length === expectedBuffer.length && timingSafeEqual(givenBuffer, expectedBuffer)
 }
 
-// Accepts the provisioning key and nothing else, not even a signed-in owner's session
-const requireProvisioningKey = (expectedKey: string) =>
+// Accepts one setting's key and nothing else, not even a signed-in owner's session
+const requireApiKey = (expectedKey: string) =>
   createMiddleware<AppEnv>(async (c, next) => {
     const header = c.req.header('Authorization') ?? ''
     if (!header.startsWith(BEARER_PREFIX) || !keysMatch(header.slice(BEARER_PREFIX.length), expectedKey)) {
@@ -23,4 +23,4 @@ const requireProvisioningKey = (expectedKey: string) =>
     await next()
   })
 
-export default requireProvisioningKey
+export default requireApiKey

@@ -11,7 +11,7 @@ import ValidationError from '../../errors/ValidationError.ts'
 import type { AppEnv } from '../app.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
-import requireProvisioningKey from '../requireProvisioningKey.ts'
+import requireApiKey from '../requireApiKey.ts'
 import { HandleSchema, IdSchema, NameSchema, TimeZoneSchema } from '../validators.ts'
 
 const ProvisionOrganisationSchema = z.object({
@@ -34,7 +34,7 @@ const ListSchema = z.object({
  */
 const createProvisioningRoutes = ({ apiKey }: { apiKey: string }) =>
   new Hono<AppEnv>()
-    .use(requireProvisioningKey(apiKey))
+    .use(requireApiKey(apiKey))
     .post('/organisations', async (c) => {
       const input = await parseJson(c, ProvisionOrganisationSchema)
 
