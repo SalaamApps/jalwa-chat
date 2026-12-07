@@ -89,7 +89,7 @@
           "faceIDPermission": "Jalwa uses Face ID to unlock an account you've locked on this phone."
         }
       ],
-      "expo-notifications",
+      ["expo-notifications", { "icon": "./assets/images/notification-icon.png", "color": "#5636A8" }],
       "@bacons/apple-targets",
       "./plugins/withNewArchFlag.js",
       [
