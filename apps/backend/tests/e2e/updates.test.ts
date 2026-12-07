@@ -209,6 +209,12 @@ describe('over-the-air updates', () => {
     expect(allowed.status).toBe(201)
     const next = await request('POST', '/updates', { headers: PUBLISH_HEADERS, body: publishFor() })
     expect(next.status).toBe(201)
+    // A test channel's phones are the same builds
+    const testChannel = await request('POST', '/updates', {
+      headers: PUBLISH_HEADERS,
+      body: { ...publishFor(), channel: 'feature-x' },
+    })
+    expect(testChannel.status).toBe(201)
   })
 
   it('should refuse a manifest for another runtime version or with a file at the wrong address', async () => {

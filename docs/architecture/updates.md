@@ -45,7 +45,7 @@ The publish routes exist only when `UPDATES_PUBLISH_KEY` is set, and accept `Aut
 
 An update is refused with `update_files_missing` until every file it names is in the bucket, and with `422` if it names a file at another address or another runtime version. Publishing the same signed manifest again answers `200` with its id and changes nothing.
 
-`app.app_update_runtime` holds the runtime versions a publisher has said a build is out with, by publishing with `allowNewRuntime`. An update for any other is refused with `unknown_runtime`, as it would reach no phone. That usually means the native code changed and a store build is due. Only publishing writes this table: phones ask without signing in, so what they send is never stored.
+`app.app_update_runtime` holds the runtime versions a publisher has said a build is out with, by publishing with `allowNewRuntime`. An update for any other is refused with `unknown_runtime`, as it would reach no phone. A runtime version out on one channel counts for all of them, as a test channel's phones are the same store builds. That usually means the native code changed and a store build is due. Only publishing writes this table: phones ask without signing in, so what they send is never stored.
 
 ## Settings
 
