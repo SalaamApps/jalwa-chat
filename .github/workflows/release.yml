@@ -1,0 +1,36 @@
+name: Release
+
+# Makes a GitHub release for each version tag, with notes from the commits that changed that part of the repository
+# since its last tag. See docs/contributing/releases.md
+on:
+  push:
+    tags: ['backend-v*', 'mobile-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        # The tag reaches the shell as a variable, never pasted into the script
+        run: |
+          part="${TAG%%-v*}"
+          # The backend's version covers PowerSync, as each backend deploy is followed by PowerSync's
+          if [ "$part" = backend ]; then paths="apps/backend packages/shared powersync"; else paths="apps/mobile packages"; fi
+
+          previous=$(git describe --tags --abbrev=0 --match "$part-v*" "$TAG^" 2>/dev/null || true)
+          if [ -z "$previous" ]; then
+            notes='The first release.'
+          else
+            notes=$(git log --no-merges --format='- %s' "$previous..$TAG" -- $paths)
+          fi
+
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes "${notes:-Nothing changed here since $previous.}"

@@ -41,6 +41,10 @@ If PowerSync starts first with a sync config that names a table the migrations h
 5. Deploy PowerSync.
 6. Sign in to the app and create your organisation.
 
+## Versions
+
+Deploy a released version, not `main`, which changes daily. Each backend version is a `backend-v*` tag, with its release notes on GitHub, and covers PowerSync too. In Coolify, set each application's branch to the tag. Build your app from a `mobile-v*` tag that came out after your backend's. See [Releases](../contributing/releases.md).
+
 ## Updating
 
-Pull the new version and deploy the backend, then PowerSync. A release that changes `powersync/sync-config.yaml` makes every device download all of its data again, so its release notes say so.
+Read the release notes of each version since yours, as a major version says what to do before or after. Then set the new tag and deploy the backend, then PowerSync. A release that changes `powersync/sync-config.yaml` makes every device download all of its data again, so its release notes say so.
