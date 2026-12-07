@@ -33,7 +33,25 @@ Flows live in `apps/mobile/.maestro/`, one file per feature, named after it, suc
 
 ## Releasing
 
-A change to JavaScript or images can go out as an over-the-air update. A change to native code, app.json, `app.config.js` or a native package changes the runtime version and needs a store build first. How the app takes updates is in [Updates](../architecture/mobile/updates.md).
+A change to JavaScript or images can go out as an over-the-air update. A change to native code, app.json, `app.config.js` or a native package changes the runtime version and needs a store build first. How the app takes updates is in [Updates](../architecture/mobile/updates.md), and version tags in [Releases](releases.md).
+
+### Store builds
+
+Store builds are made with EAS Build, from `apps/mobile`. `eas.json` has two profiles, `production` for the stores, with EAS counting the build numbers, and `preview` for an APK and an iPhone build to install directly for testing. Neither sets `channel`, which would replace the channel the app asks the backend for.
+
+Once, before the first build:
+
+1. `npx eas-cli login`, then `npx eas-cli init` to make the project. If it can't change `app.config.js`, add the `extra.eas.projectId` and `owner` it prints to `app.json`.
+2. In the project's `production` environment on expo.dev, add `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_LINK_URL` and `EXPO_PUBLIC_PRIVACY_URL`, the same as the `updates` environment's secrets below.
+3. Put the Firebase project's `google-services.json` in `apps/mobile` and commit it. Its contents are part of Android's runtime version, so store builds and updates must both see it. Its API key isn't secret, as every Android build carries it, but restrict it to the Android app in Google Cloud.
+
+Then for each release:
+
+1. `npx eas-cli build --platform all --profile production`.
+2. Check each build's runtime version, on its page on expo.dev, matches `npx expo-updates runtimeversion:resolve --platform <platform>` run with the same three settings. If they differ, updates never reach that build.
+3. `npx eas-cli submit --platform ios --latest` sends the iPhone build to App Store Connect. Google's API refuses an app's very first upload, so upload the first Android build by hand in Play Console; `npx eas-cli submit --platform android --latest` works after that, with a Play service account's key.
+4. If the native code changed, publish the next update with **New store build**.
+5. Tag the commit, as in [Releases](releases.md).
 
 ### Publishing an update
 

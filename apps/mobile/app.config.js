@@ -55,5 +55,14 @@ const withAppLinks = (config) => {
   }
 }
 
+// Android gets pushes through Firebase, from the project's google-services.json. It's in the repository like the
+// certificate, as its contents are part of Android's runtime version, so store builds and updates must see the same
+// file. A server of its own replaces it with its own project's, or leaves it out for no pushes on Android
+const GOOGLE_SERVICES_FILE = 'google-services.json'
+const withFirebase = (config) => {
+  if (!fs.existsSync(path.join(__dirname, GOOGLE_SERVICES_FILE))) return config
+  return { ...config, android: { ...config.android, googleServicesFile: `./${GOOGLE_SERVICES_FILE}` } }
+}
+
 // The app's config is app.json; this adds what depends on the build's settings
-module.exports = ({ config }) => withAppLinks(withUpdates(config))
+module.exports = ({ config }) => withFirebase(withAppLinks(withUpdates(config)))
