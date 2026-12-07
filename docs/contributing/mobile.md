@@ -41,7 +41,7 @@ Store builds are made with EAS Build, from `apps/mobile`. `eas.json` has two pro
 
 Once, before the first build:
 
-1. `npx eas-cli login`, then `npx eas-cli init` to make the project. If it can't change `app.config.js`, add the `extra.eas.projectId` and `owner` it prints to `app.json`.
+1. The app is linked to the EAS project `@salaam-apps/jalwa-chat` by `owner`, `slug` and `extra.eas.projectId` in `app.json`. A server of its own changes them with `npx eas-cli init` under its own Expo account, keeping only those three in `app.json`, as `init` also copies in settings the plugins make. Add the Apple team's id as `ios.appleTeamId` too, which the notification extension needs.
 2. In the project's `production` environment on expo.dev, add `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_LINK_URL` and `EXPO_PUBLIC_PRIVACY_URL`, the same as the `updates` environment's secrets below.
 3. Put the Firebase project's `google-services.json` in `apps/mobile` and commit it. Its contents are part of Android's runtime version, so store builds and updates must both see it. Its API key isn't secret, as every Android build carries it.
 

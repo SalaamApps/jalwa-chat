@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "Jalwa",
-    "slug": "jalwa",
+    "slug": "jalwa-chat",
+    "owner": "salaam-apps",
     "scheme": "jalwa",
     "version": "1.0.0",
     "orientation": "default",
@@ -110,6 +111,9 @@
           "androidMultiIntentFilters": ["image/*", "video/*", "*/*"]
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": { "projectId": "466eb078-b4de-4d7b-9b4f-65dbc8233cf3" }
+    }
   }
 }
