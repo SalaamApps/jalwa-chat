@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "489307303895",
+    "project_id": "jalwa-chat-f1682",
+    "storage_bucket": "jalwa-chat-f1682.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:489307303895:android:d08d2020d667a07389e592",
+        "android_client_info": {
+          "package_name": "com.jalwachat.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC8ZfL8qInx_4KQCPV4kYLLCZT0j831PQI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

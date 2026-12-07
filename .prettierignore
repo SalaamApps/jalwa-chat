@@ -7,3 +7,5 @@ powersync/
 apps/mobile/ios/
 apps/mobile/android/
 apps/mobile/.expo/
+# Kept exactly as Firebase gives it, so replacing it is a copy
+apps/mobile/google-services.json
