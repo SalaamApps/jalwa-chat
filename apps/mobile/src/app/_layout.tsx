@@ -1,6 +1,3 @@
-// uuid, which makes ids for local writes, and the database keys need crypto.getRandomValues, which Hermes lacks
-import 'react-native-get-random-values'
-
 import { useFonts } from 'expo-font'
 import { SplashScreen, Stack } from 'expo-router'
 import { ShareIntentProvider } from 'expo-share-intent'

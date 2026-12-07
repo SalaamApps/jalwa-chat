@@ -40,5 +40,15 @@ export const pushDataOf = (value: unknown): PushData | null => {
   )
 }
 
+// Android's background task gets a notification's data as JSON, as a Reply or Mark read pressed with the app closed
+const parsedDataStringOf = (content: unknown) => {
+  if (!isRecord(content) || typeof content.dataString !== 'string') return null
+  try {
+    return JSON.parse(content.dataString) as unknown
+  } catch {
+    return null
+  }
+}
+
 export const pushDataOfRequest = (request: NotificationRequest): PushData | null =>
-  pushDataOf(request.content.data) ?? pushDataOf(request.trigger)
+  pushDataOf(request.content.data) ?? pushDataOf(parsedDataStringOf(request.content)) ?? pushDataOf(request.trigger)

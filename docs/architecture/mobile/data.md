@@ -37,4 +37,4 @@ Opening the database takes a moment on every launch, and nothing shows meanwhile
 
 ## Reading and writing
 
-Screens never write SQL. They read through hooks in `@jalwa/hooks` and write through functions in `@jalwa/client/writes`, as [Client packages](../client-packages.md) describes. `react-native-get-random-values`, imported first in `src/app/_layout.tsx`, gives Hermes `crypto.getRandomValues`, which `uuid` needs for the ids of new rows and `accountDatabases` needs for keys.
+Screens never write SQL. They read through hooks in `@jalwa/hooks` and write through functions in `@jalwa/client/writes`, as [Client packages](../client-packages.md) describes. `react-native-get-random-values`, imported first in `index.ts`, so the Android push task has it too,, gives Hermes `crypto.getRandomValues`, which `uuid` needs for the ids of new rows and `accountDatabases` needs for keys.

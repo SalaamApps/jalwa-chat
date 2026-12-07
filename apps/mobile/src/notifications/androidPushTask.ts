@@ -71,9 +71,7 @@ export const showDataPush = async (push: PushData) => {
   await schedulePush(push, text, { channelId: CHANNEL_ID })
 }
 
-// Defined from the app's entry, index.ts, as a push can start the app without any screen.
-// shortcut: Android's data messages, the channel, the background task and its actions are untested until the build has
-// FCM (google-services.json); check in the Android pass
+// Defined from the app's entry, index.ts, as a push can start the app without any screen
 if (Platform.OS === 'android') {
   TaskManager.defineTask(ANDROID_PUSH_TASK, async ({ data, error }) => {
     if (error) return

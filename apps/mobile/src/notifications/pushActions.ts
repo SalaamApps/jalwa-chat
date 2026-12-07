@@ -56,6 +56,11 @@ export const answerPushAction = async ({
   if (answered.has(key)) return
   answered.add(key)
 
+  // Android keeps a reply spinning until the app changes its notification, so it goes whatever happens next
+  await Notifications.dismissNotificationAsync(notification.request.identifier).catch((error: unknown) => {
+    console.warn('[PUSH] Could not dismiss the notification', error)
+  })
+
   if (readPushState().lockedUserIds.includes(push.userId)) {
     if (actionIdentifier === REPLY_ACTION) await sayNotSent(push, 'Open Jalwa and unlock the account to reply.')
     return
@@ -83,7 +88,6 @@ export const answerPushAction = async ({
   }
 
   try {
-    await Notifications.dismissNotificationAsync(notification.request.identifier)
     await markPushRead(push)
   } catch (error) {
     console.warn('[PUSH] Could not mark the room read', error)

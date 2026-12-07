@@ -1,6 +1,7 @@
+import type { NotificationRequest } from 'expo-notifications'
 import { describe, expect, it } from 'vitest'
 
-import { pushDataOf } from '../src/notifications/pushData.ts'
+import { pushDataOf, pushDataOfRequest } from '../src/notifications/pushData.ts'
 
 const ids = { userId: 'mo', roomId: 'football', messageId: 'm1' }
 
@@ -29,5 +30,18 @@ describe('pushDataOf', () => {
 
   it('should find nothing in a push that isn’t Jalwa’s', () => {
     expect([pushDataOf(null), pushDataOf({ aps: {} }), pushDataOf({ userId: 'mo' })]).toEqual([null, null, null])
+  })
+})
+
+describe('pushDataOfRequest', () => {
+  const requestOf = (content: Record<string, unknown>) =>
+    ({ identifier: 'room-mo-football', content, trigger: { channelId: 'messages' } }) as unknown as NotificationRequest
+
+  it('should read the data of a notification answered with the app closed on Android, which comes as JSON', () => {
+    const signed = { ...ids, kind: 'reminder', receipt: 'signed' }
+
+    expect(pushDataOfRequest(requestOf({ dataString: JSON.stringify(signed), data: null }))).toEqual(signed)
+    expect(pushDataOfRequest(requestOf({ data: signed }))).toEqual(signed)
+    expect(pushDataOfRequest(requestOf({ dataString: '{not json' }))).toBeNull()
   })
 })
