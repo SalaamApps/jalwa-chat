@@ -1,7 +1,9 @@
-// What a push is about: a new message, a reminder of one, or a task due within a day
+// What a push is about: a new message, a reminder the person set on one, a nudge about an @important one they haven't
+// read, or a task due within a day. A reminder's notification offers Snooze and Mark as done rather than Reply
 export enum PushKind {
   message = 'message',
   reminder = 'reminder',
+  important = 'important',
   due = 'due',
 }
 

@@ -66,6 +66,11 @@ const SetReactionSchema = z.object({
   reactedAt: z.coerce.date().optional(),
 })
 
+const SaveMessageSchema = z.object({
+  remindAt: z.coerce.date().nullable().optional(),
+  completedAt: z.coerce.date().nullable().optional(),
+})
+
 const ReportMessageSchema = z.object({
   note: z.string().trim().min(1).max(MESSAGE_CONTENT_MAX_LENGTH).nullable().optional(),
 })
@@ -156,14 +161,16 @@ const messages = new Hono<ActorEnv>()
 
     return c.json({ forwards }, 201)
   })
+  // Left out, the reminder and whether it's done stay as they are, so a notification's Snooze or Mark as done sends
+  // only what it changes
   .put('/:messageId/saved', async (c) => {
     const messageId = parseIdParam(c, 'messageId', 'message')
-    const { remindAt = null } = await parseJson(c, z.object({ remindAt: z.coerce.date().nullable().optional() }))
+    const { remindAt, completedAt } = await parseJson(c, SaveMessageSchema)
     const id = makeKeyedId('saved_message', c.var.actor.userId, messageId)
 
     await c.var.db
       .transaction()
-      .execute((trx) => saveMessage(trx, c.var.actor, { id, messageId, remindAt, savedAt: new Date() }))
+      .execute((trx) => saveMessage(trx, c.var.actor, { id, messageId, remindAt, completedAt, savedAt: new Date() }))
 
     return c.body(null, 204)
   })

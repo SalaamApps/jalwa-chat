@@ -39,7 +39,7 @@ Each row's id comes from `makeKeyedId(table, userId, ...)`, so two devices writi
 
 ## Saved messages
 
-`sync.saved_message` holds messages a person saved, with an optional time to remind them. `PUT /messages/:id/saved` with `{ remindAt? }` saves one, and saving again changes the reminder. `DELETE` unsaves it. A device marks a reminder done by setting `completed_at` in an upload, which keeps the message saved and stops the reminder. Setting the reminder again clears it.
+`sync.saved_message` holds messages a person saved, with an optional time to remind them. `PUT /messages/:id/saved` with `{ remindAt?, completedAt? }` saves one, and saving again changes what it sends; a field left out stays as it is, which a notification's Snooze and Mark as done rely on. `DELETE` unsaves it. A device marks a reminder done by setting `completed_at` in an upload, which keeps the message saved and stops the reminder. Setting the reminder again clears it.
 
 ## Hidden people
 

@@ -14,6 +14,7 @@ import renderPushText from './renderPushText.ts'
 const TITLE_PREFIXES: Record<PushKind, string> = {
   [PushKind.message]: '',
   [PushKind.reminder]: 'Reminder: ',
+  [PushKind.important]: 'Reminder: ',
   [PushKind.due]: 'Due tomorrow: ',
 }
 

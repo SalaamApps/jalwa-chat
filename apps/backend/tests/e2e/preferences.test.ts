@@ -55,6 +55,24 @@ describe('personal settings over HTTP', () => {
     ]
     expect(results.map((response) => response.status)).toEqual([204, 204, 204, 204, 204])
 
+    // A notification's Mark as done and Snooze send only what they change
+    const savedOf = () =>
+      testDatabase.db
+        .selectFrom('sync.saved_message')
+        .select(['remind_at', 'completed_at'])
+        .where('message_id', '=', message.id)
+        .executeTakeFirstOrThrow()
+    const { remind_at: remindAt } = await savedOf()
+    const done = await request('PUT', `/messages/${message.id}/saved`, {
+      token: jane.token,
+      body: { completedAt: new Date().toISOString() },
+    })
+    expect(done.status).toBe(204)
+    expect(await savedOf()).toMatchObject({ remind_at: remindAt, completed_at: expect.any(Date) as Date })
+    const snoozedTo = new Date(Date.now() + 5 * 60 * 1000)
+    await request('PUT', `/messages/${message.id}/saved`, { token: jane.token, body: { remindAt: snoozedTo } })
+    expect(await savedOf()).toEqual({ remind_at: snoozedTo, completed_at: null })
+
     const hideAdmin = await request(
       'PUT',
       `/people/${(await testDatabase.db.selectFrom('app.user').select('id').where('email', '=', 'prefs-owner@example.com').executeTakeFirstOrThrow()).id}/hidden`,

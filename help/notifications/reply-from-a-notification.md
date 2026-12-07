@@ -21,4 +21,6 @@ Notifications from an account with its own lock don't offer **Reply** or **Mark 
 
 On Android, each room has one notification, showing its latest message.
 
+A reminder you set offers **Snooze** and **Mark as done** instead. See [Reminders and saved messages](../tasks-and-reminders/reminders-and-saved.md).
+
 Tapping **Mark read** or **Reply** counts as reading the message, so the person who sent it sees two ticks.

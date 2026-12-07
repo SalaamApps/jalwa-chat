@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications'
 import * as TaskManager from 'expo-task-manager'
 import { Platform } from 'react-native'
 
-import { answerPushAction, MESSAGE_CATEGORY } from './pushActions.ts'
+import { answerPushAction, categoryOf } from './pushActions.ts'
 import { type PushData, pushDataOf } from './pushData.ts'
 import { fetchPushText, type PushText } from './pushReceipts.ts'
 import { addUnreadRoom, readPushState } from './pushState.ts'
@@ -31,7 +31,7 @@ const schedulePush = (push: PushData, text: PushText | null, trigger: Notificati
       ...(isLocked || !text ? fallbackPushTextOf(push.kind ?? PushKind.message) : text),
       data: push,
       sound: 'default',
-      ...(!isLocked && { categoryIdentifier: MESSAGE_CATEGORY }),
+      ...(!isLocked && { categoryIdentifier: categoryOf(push) }),
     },
     trigger,
   })

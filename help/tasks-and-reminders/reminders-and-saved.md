@@ -19,6 +19,8 @@ The **Reminders** tab lists messages you asked Jalwa to remind you about, by day
 - **Another time:** press and hold it, then pick a time.
 - **Delete it:** press and hold it, then tap **Delete the reminder**.
 
+When a reminder comes, its notification offers **Snooze**, which reminds you again in 5 minutes, and **Mark as done**. On iPhone, press and hold the notification to see them. On Android, swipe down on it.
+
 To set a reminder, press and hold a message in a room and tap **Remind me**. If it already has one, tap **Change reminder**.
 
 ## Saved messages

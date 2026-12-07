@@ -44,7 +44,7 @@ const remindImportantJob = defineJobKind({
 
     const devices = await findPushDevices(db, { userIds, workspaceId: message.workspace_id, ignoreQuietHours: false })
     await sendPushes(db, push, devices, {
-      kind: PushKind.reminder,
+      kind: PushKind.important,
       roomId: message.room_id,
       messageId: message.id,
       important: true,

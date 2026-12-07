@@ -23,14 +23,15 @@ vi.mock('../src/auth/sessionStorage.ts', () => ({
   readAccounts: () => Promise.resolve({ accounts: accounts.list }),
 }))
 
-const { answerPushAction, REPLY_ACTION } = await import('../src/notifications/pushActions.ts')
+const { answerPushAction, categoryOf, DONE_ACTION, REPLY_ACTION, SNOOZE_ACTION } =
+  await import('../src/notifications/pushActions.ts')
 
 const IDENTIFIER = 'room-mo-football'
 
-// As Android's background task gets a Reply pressed with the app closed: the data as JSON
-const replyOf = (messageId: string, userText: string) =>
+// As Android's background task gets a button pressed with the app closed: the data as JSON
+const answerOf = (actionIdentifier: string, messageId: string, userText?: string) =>
   ({
-    actionIdentifier: REPLY_ACTION,
+    actionIdentifier,
     userText,
     notification: {
       date: 0,
@@ -43,6 +44,8 @@ const replyOf = (messageId: string, userText: string) =>
       },
     },
   }) as unknown as NotificationResponse
+
+const replyOf = (messageId: string, userText: string) => answerOf(REPLY_ACTION, messageId, userText)
 
 describe('answerPushAction', () => {
   beforeEach(() => {
@@ -96,5 +99,48 @@ describe('answerPushAction', () => {
         content: expect.objectContaining({ body: 'Open Jalwa and sign in to reply.' }) as unknown,
       }),
     )
+  })
+
+  it('should snooze a reminder 5 minutes, without marking the room read', async () => {
+    const before = Date.now()
+
+    await answerPushAction(answerOf(SNOOZE_ACTION, 'm5'))
+
+    const [path, options] = mocks.request.mock.calls[0] as unknown as [string, { body: { remindAt: string } }]
+    expect(path).toBe('/messages/m5/saved')
+    expect(new Date(options.body.remindAt).getTime() - before).toBeGreaterThanOrEqual(5 * 60 * 1000)
+    expect(mocks.dismissNotificationAsync).toHaveBeenCalledWith(IDENTIFIER)
+    expect(mocks.markPushRead).not.toHaveBeenCalled()
+  })
+
+  it('should mark a reminder done', async () => {
+    await answerPushAction(answerOf(DONE_ACTION, 'm6'))
+
+    expect(mocks.request).toHaveBeenCalledWith(
+      '/messages/m6/saved',
+      expect.objectContaining({ method: 'PUT', body: { completedAt: expect.any(String) as string } }),
+    )
+  })
+
+  it('should say a snooze that can’t reach Jalwa didn’t happen', async () => {
+    mocks.request.mockRejectedValueOnce(new Error('offline'))
+
+    await answerPushAction(answerOf(SNOOZE_ACTION, 'm7'))
+
+    expect(mocks.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({ title: 'The reminder wasn’t snoozed' }) as unknown,
+      }),
+    )
+  })
+})
+
+describe('categoryOf', () => {
+  it('should offer Snooze and Mark as done only on a reminder the person set', () => {
+    const push = { userId: 'mo', roomId: 'football', messageId: 'm1' }
+
+    expect(categoryOf({ ...push, kind: 'reminder', receipt: 'r' })).toBe('reminder')
+    expect(categoryOf({ ...push, kind: 'important', receipt: 'r' })).toBe('message')
+    expect(categoryOf(push)).toBe('message')
   })
 })

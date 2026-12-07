@@ -1,3 +1,4 @@
+import { PushKind } from '@jalwa/shared/pushes'
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { DigestFrequency } from '@jalwa/shared/preferences'
 import type { Transaction } from 'kysely'
@@ -28,11 +29,14 @@ const testDatabase = setupTestDatabase()
 const run = <Result>(action: (trx: Transaction<Database>) => Promise<Result>) =>
   testDatabase.db.transaction().execute(action)
 
-const runJob = async (kind: JobKind, payload: unknown) => {
+const runJobSending = async (kind: JobKind, payload: unknown) => {
   const { push, sent } = createRecordingPushSender()
   await kind.run({ db: testDatabase.db, mailer: createRecordingMailer(), storage: createTestStorage(), push }, payload)
-  return sent.map((notification) => notification.token)
+  return sent
 }
+
+const runJob = async (kind: JobKind, payload: unknown) =>
+  (await runJobSending(kind, payload)).map((notification) => notification.token)
 
 const findJobs = (kind: string) =>
   testDatabase.db.selectFrom('app.job').select(['payload', 'due_at']).where('kind', '=', kind).execute()
@@ -57,7 +61,10 @@ describe('reminders', () => {
     const [firstRound] = await findJobs('remind_important')
     expect(firstRound?.due_at.getTime()).toBeGreaterThan(Date.now() + 60 * 60 * 1000)
 
-    expect(await runJob(remindImportantJob, { messageId: message.id, round: 0 })).toEqual([samDevice.token])
+    // Not a reminder the person set, so its notification offers Reply rather than Snooze
+    expect(await runJobSending(remindImportantJob, { messageId: message.id, round: 0 })).toMatchObject([
+      { token: samDevice.token, kind: PushKind.important },
+    ])
     expect((await findJobs('remind_important')).map((job) => job.payload)).toContainEqual({
       messageId: message.id,
       round: 1,
@@ -108,7 +115,9 @@ describe('reminders', () => {
     expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([])
 
     await save(new Date(Date.now() - 1000))
-    expect(await runJob(remindSavedMessageJob, { savedMessageId: savedId })).toEqual([janeDevice.token])
+    expect(await runJobSending(remindSavedMessageJob, { savedMessageId: savedId })).toMatchObject([
+      { token: janeDevice.token, kind: PushKind.reminder },
+    ])
   })
 
   it('should not send a reminder marked done, and send it once it is undone', async () => {

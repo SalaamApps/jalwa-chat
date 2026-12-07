@@ -65,7 +65,10 @@ class NotificationService: UNNotificationServiceExtension {
       (try? Data(contentsOf: folder.appendingPathComponent("locked-accounts.json")))
       .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String] } ?? []
     let isLocked = userId.map(locked.contains) ?? false
-    if !isLocked { content.categoryIdentifier = "message" }
+    // A reminder the person set offers Snooze and Mark as done, anything else Reply and Mark read. Keep in step with
+    // categoryOf in src/notifications/pushActions.ts
+    let category = content.userInfo["kind"] as? String == "reminder" ? "reminder" : "message"
+    if !isLocked { content.categoryIdentifier = category }
     edited = content
     handler = contentHandler
     fetchText(content.userInfo, folder: folder) { text in
