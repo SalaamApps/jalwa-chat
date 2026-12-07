@@ -73,7 +73,10 @@ export const answerPushAction = async ({
       const { accounts } = await readAccounts()
       const account = accounts.find((candidate) => candidate.userId === push.userId)
       // Signed out on this phone since the push
-      if (!account) return
+      if (!account) {
+        await sayNotSent(push, 'Open Jalwa and sign in to reply.')
+        return
+      }
       await request(`/rooms/${push.roomId}/messages`, {
         method: 'POST',
         body: { id: uuid(), content, replyToMessageId: null },

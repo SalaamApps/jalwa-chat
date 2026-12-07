@@ -18,8 +18,9 @@ vi.mock('../src/notifications/pushReceipts.ts', () => ({ markPushRead: mocks.mar
 vi.mock('../src/notifications/pushState.ts', () => ({
   readPushState: () => ({ lockedUserIds: mocks.lockedUserIds }),
 }))
+const accounts = vi.hoisted(() => ({ list: [{ userId: 'mo', token: 'token' }] }))
 vi.mock('../src/auth/sessionStorage.ts', () => ({
-  readAccounts: () => Promise.resolve({ accounts: [{ userId: 'mo', token: 'token' }] }),
+  readAccounts: () => Promise.resolve({ accounts: accounts.list }),
 }))
 
 const { answerPushAction, REPLY_ACTION } = await import('../src/notifications/pushActions.ts')
@@ -47,6 +48,7 @@ describe('answerPushAction', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.lockedUserIds = []
+    accounts.list = [{ userId: 'mo', token: 'token' }]
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
 
@@ -81,5 +83,18 @@ describe('answerPushAction', () => {
 
     expect(mocks.dismissNotificationAsync).toHaveBeenCalledWith(IDENTIFIER)
     expect(mocks.request).not.toHaveBeenCalled()
+  })
+
+  it('should say a reply from an account signed out since wasn’t sent', async () => {
+    accounts.list = []
+
+    await answerPushAction(replyOf('m4', 'On my way'))
+
+    expect(mocks.request).not.toHaveBeenCalled()
+    expect(mocks.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({ body: 'Open Jalwa and sign in to reply.' }) as unknown,
+      }),
+    )
   })
 })
