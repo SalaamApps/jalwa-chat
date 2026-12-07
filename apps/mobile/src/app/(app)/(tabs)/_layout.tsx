@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { NATIVE_ICONS } from '../../../components/Icon.tsx'
 import { PushOpener } from '../../../notifications/NotificationsProvider.tsx'
+import { useAskForNotificationsOnce } from '../../../notifications/permission.ts'
 import ShareOpener from '../../../share/ShareOpener.tsx'
 import { TABS } from '../../../shell/tabs.ts'
 import useIsWide from '../../../shell/useIsWide.ts'
@@ -16,6 +17,8 @@ const TabsLayout = () => {
   const insets = useSafeAreaInsets()
   const isWide = useIsWide()
   const badges = useTabBadges()
+  // Once signed in and past the first steps, so no one has to find the banner to turn them on
+  useAskForNotificationsOnce()
 
   return (
     <>

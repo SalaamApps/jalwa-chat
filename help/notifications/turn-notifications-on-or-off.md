@@ -8,7 +8,7 @@ related: [account/settings, accounts-and-app-lock/lock-the-app]
 
 # Turn notifications on or off
 
-The first time you open a room, Jalwa asks whether to tell you about new messages. Tap **Continue**, then **Allow**.
+When you first sign in, Jalwa asks whether to tell you about new messages. Tap **Continue**, then **Allow**.
 
 ## If you said no
 

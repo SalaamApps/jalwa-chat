@@ -77,7 +77,6 @@ import type { Recording } from '../voice/useVoiceRecorder.ts'
 import { useVoicePlayerActions, type VoiceNote } from '../voice/VoicePlayerContext.tsx'
 import voiceQueueOf from '../voice/voiceQueueOf.ts'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
-import { useAskForNotificationsOnce } from '../notifications/permission.ts'
 import { clearRoomOnScreen, setRoomOnScreen } from '../notifications/pushOpen.ts'
 import useReminderTimes from '../saved/useReminderTimes.ts'
 import useTheme from '../theme/useTheme.ts'
@@ -1297,7 +1296,6 @@ const RoomScreen = ({ roomId, onBack, onSearch, place }: Props) => {
   const theme = useTheme()
   const { session } = useSession()
   const userId = session?.userId ?? ''
-  useAskForNotificationsOnce()
 
   // Its pushes don't show while it's on screen
   useFocusEffect(

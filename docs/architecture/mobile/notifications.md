@@ -15,9 +15,9 @@ The install id, each account's device id and what each last sent live in `push-i
 
 ## Asking
 
-`useAskForNotificationsOnce` runs when a room opens, so the question comes once the person knows what Jalwa is for, not on first launch. It explains first, then asks the phone, which only asks once. Whether the app has asked is kept in the app's documents too, so a reinstall asks again.
+`useAskForNotificationsOnce` runs in the tabs' layout, so the question comes straight after signing in, once the person is past the first steps, such as their name, rather than on first launch. It explains first, then asks the phone, which only asks once. It asks while the phone still can, and notifications aren't allowed: Android reports denied, not undetermined, before it has ever asked. Whether the app has asked is kept in the app's documents too, so a reinstall asks again.
 
-`useNotificationPermission` re-reads the permission whenever the app comes back. Once someone has said no, or chosen Not now, the room list shows a banner while notifications are off, as admins see them as `notifications_off` in member health; and Settings shows **Notifications on this phone**. Both turn them on: the phone's own question if it can still ask, or its settings. Once they are on, the Settings row opens the phone's settings, where they can be turned off. A module-level flag keeps rooms opening at once from asking twice.
+`useNotificationPermission` re-reads the permission whenever the app comes back. Once someone has said no, or chosen Not now, or the phone won't ask again, the room list shows a banner while notifications are off, as admins see them as `notifications_off` in member health; and Settings shows **Notifications on this phone**. Both turn them on: the phone's own question if it can still ask, or its settings. Once they are on, the Settings row opens the phone's settings, where they can be turned off. A module-level flag keeps two screens asking at once from asking twice.
 
 ## Showing and opening
 
@@ -59,7 +59,7 @@ Android's pushes are data messages at high priority, which wake the app. `src/no
 
 On Android, a local backend sends real pushes to the emulator when `FCM_SERVICE_ACCOUNT` is set to a Firebase service account's JSON, as in production. The emulator needs a Google Play system image. Stopping the app with `adb shell am kill com.jalwachat.android` while it is in the background leaves it as Android does once it is swiped away, so the background task starts it. A debug build fetches its code from Metro each time, so the task can take 20 seconds there.
 
-`.maestro/notifications.yaml` opens a room, answers the question, and checks the banner and the settings row. Other flows don't meet the question: in end-to-end runs it is asked only when the app is launched with `e2eAskNotifications`, which `signInWithEmail` passes when given `ASK_NOTIFICATIONS`. Pushes themselves are sent to the Simulator with `xcrun simctl push` and a payload like the backend's:
+`.maestro/notifications.yaml` signs in, answers the question, and checks the banner and the settings row. Other flows don't meet the question: in end-to-end runs it is asked only when the app is launched with `e2eAskNotifications`, which `signInWithEmail` passes when given `ASK_NOTIFICATIONS`. Pushes themselves are sent to the Simulator with `xcrun simctl push` and a payload like the backend's:
 
 ```json
 {

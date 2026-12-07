@@ -10,14 +10,14 @@ import { useSession } from '../auth/SessionContext.tsx'
 const asked = new File(Paths.document, 'notifications-asked')
 
 const hasAsked = () => asked.exists
-// Banners already on screen, such as the room list's under a room, look again once a room has asked
+// Banners already on screen, such as the room list's, look again once the question has been asked
 const askedListeners = new Set<() => void>()
 const markAsked = async () => {
   await asked.write('')
   for (const listener of askedListeners) listener()
 }
 
-// So rooms opening at once ask only once
+// So screens asking at once ask only once
 let isAsking = false
 
 // End-to-end runs open rooms without the question, unless a flow launches the app with e2eAskNotifications, which iOS
@@ -68,16 +68,16 @@ export const useNotificationPermission = () => {
   }, [accounts])
 
   const isAllowed = permission ? isNotificationsAllowed(permission) : null
-  // Off once the person has been asked: before that, the first room asks
-  const isOff =
-    permission !== null && !isAllowed && (permission.status === Notifications.PermissionStatus.DENIED || wasAsked)
+  // Off once the person has been asked, here or in the phone's settings. Android says denied before it has ever asked,
+  // so only the phone's refusing to ask again counts as an answer
+  const isOff = permission !== null && !isAllowed && (wasAsked || !permission.canAskAgain)
 
   return { isAllowed, isOff, turnOn }
 }
 
 /**
- * Asks once whether to tell the person about new messages, after their first room opens rather than on first launch,
- * with a sentence on why first, since the phone's own question can only be asked once.
+ * Asks once whether to tell the person about new messages, once they are signed in and past the first steps, with a
+ * sentence on why first, since the phone's own question can only be asked once.
  */
 export const useAskForNotificationsOnce = () => {
   const { turnOn } = useNotificationPermission()
@@ -87,7 +87,8 @@ export const useAskForNotificationsOnce = () => {
       if (isAsking || hasAsked() || !isAskingInRun()) return
       isAsking = true
       const permission = await Notifications.getPermissionsAsync()
-      if (permission.status !== Notifications.PermissionStatus.UNDETERMINED) return
+      // Android says denied, not undetermined, before it has ever asked, but can still ask then
+      if (isNotificationsAllowed(permission) || !permission.canAskAgain) return
 
       await markAsked()
       Alert.alert(
