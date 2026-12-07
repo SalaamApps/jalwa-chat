@@ -1,5 +1,5 @@
 # Search: messages found by their words open the room at them; recent searches; a person's messages; filters
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

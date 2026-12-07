@@ -1,6 +1,6 @@
 # Admin: from the avatar's sheet, the people list with its search and chips, a person with a label change previewed
 # first, an invite sent and withdrawn, a managed account with its slip, and a new room
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

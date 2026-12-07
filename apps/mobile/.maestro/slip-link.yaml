@@ -1,5 +1,5 @@
 # A sign-in slip's link, as its QR holds, opens the slip's sign-in form filled in, to check and sign in
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - clearKeychain
 - launchApp:

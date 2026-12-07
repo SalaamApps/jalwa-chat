@@ -9,10 +9,11 @@
     "userInterfaceStyle": "automatic",
     "icon": "./assets/images/icon.png",
     "ios": {
-      "bundleIdentifier": "chat.jalwa.app",
+      "bundleIdentifier": "com.jalwachat.ios",
+      "appleTeamId": "F4T983PWPQ",
       "supportsTablet": true,
       "entitlements": {
-        "com.apple.security.application-groups": ["group.chat.jalwa.app"]
+        "com.apple.security.application-groups": ["group.com.jalwachat.ios"]
       },
       "icon": {
         "light": "./assets/images/icon.png",
@@ -21,7 +22,7 @@
       }
     },
     "android": {
-      "package": "chat.jalwa.app",
+      "package": "com.jalwachat.android",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png",
@@ -98,7 +99,7 @@
         "expo-share-intent",
         {
           "iosShareExtensionName": "Jalwa Share",
-          "iosAppGroupIdentifier": "group.chat.jalwa.app",
+          "iosAppGroupIdentifier": "group.com.jalwachat.ios",
           "iosActivationRules": {
             "NSExtensionActivationSupportsText": true,
             "NSExtensionActivationSupportsWebURLWithMaxCount": 1,

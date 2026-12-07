@@ -1,5 +1,5 @@
 # Settings: from your avatar, preferences that sync, your profile, hidden people, storage and quick reactions
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

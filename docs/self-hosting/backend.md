@@ -83,22 +83,22 @@ Cloudflare closes a WebSocket that has been quiet for about two minutes. The app
 
 ### Optional
 
-| Variable                                                    | Default                 | What it does                                                                                                                                 |
-| ----------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                                                      | `3000`                  |                                                                                                                                              |
-| `SIGNUP`                                                    | `open`                  | `closed` stops anyone creating an organisation, once yours exists.                                                                           |
-| `MIN_UPLOAD_SCHEMA_VERSION`                                 | `1`                     | Raise it to ask apps older than a version to update before they send anything more.                                                          |
-| `POWERSYNC_AUDIENCE`                                        | `powersync`             | The audience in each token. Must match `client_auth.audience` in `powersync/service.yaml`.                                                   |
-| `S3_CREATE_BUCKET`                                          | `false`                 | Creates the bucket when the backend starts. For local development.                                                                           |
-| `PROVISIONING_API_KEY`                                      | unset                   | For the hosted service only. Turns on the `/provisioning` routes.                                                                            |
-| `UPDATES_PUBLISH_KEY`                                       | unset                   | Lets you publish updates of the app to your server. See [Over-the-air updates](../architecture/updates.md).                                  |
-| `SUPPORT_EMAIL`                                             | unset                   | Your support address. Replies to the backend's emails go here, and so does a report about an organisation's only owner.                      |
-| `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` | unset                   | Apple push credentials. Without them, iPhones get no pushes. See [Push notifications](../architecture/push.md#settings).                     |
-| `APNS_SANDBOX`                                              | `false`                 | Sends Apple pushes to development builds.                                                                                                    |
-| `FCM_SERVICE_ACCOUNT`                                       | unset                   | A Firebase service account's JSON key. Without it, Android phones get no pushes.                                                             |
-| `LINK_URL`                                                  | unset                   | The hosted service's address for links that open the app. A server of its own leaves it unset. See [Links](../architecture/mobile/links.md). |
-| `ANDROID_PACKAGE`, `ANDROID_CERT_SHA256`                    | `chat.jalwa.app`, unset | The Android app and its signing keys' fingerprints, for App Links on the hosted service.                                                     |
-| `ALERT_EMAIL`                                               | unset                   | Where operational alerts are emailed. Without it they are only logged, with `[ALERT]` in front.                                              |
+| Variable                                                    | Default                        | What it does                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                                      | `3000`                         |                                                                                                                                              |
+| `SIGNUP`                                                    | `open`                         | `closed` stops anyone creating an organisation, once yours exists.                                                                           |
+| `MIN_UPLOAD_SCHEMA_VERSION`                                 | `1`                            | Raise it to ask apps older than a version to update before they send anything more.                                                          |
+| `POWERSYNC_AUDIENCE`                                        | `powersync`                    | The audience in each token. Must match `client_auth.audience` in `powersync/service.yaml`.                                                   |
+| `S3_CREATE_BUCKET`                                          | `false`                        | Creates the bucket when the backend starts. For local development.                                                                           |
+| `PROVISIONING_API_KEY`                                      | unset                          | For the hosted service only. Turns on the `/provisioning` routes.                                                                            |
+| `UPDATES_PUBLISH_KEY`                                       | unset                          | Lets you publish updates of the app to your server. See [Over-the-air updates](../architecture/updates.md).                                  |
+| `SUPPORT_EMAIL`                                             | unset                          | Your support address. Replies to the backend's emails go here, and so does a report about an organisation's only owner.                      |
+| `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` | unset                          | Apple push credentials. Without them, iPhones get no pushes. See [Push notifications](../architecture/push.md#settings).                     |
+| `APNS_SANDBOX`                                              | `false`                        | Sends Apple pushes to development builds.                                                                                                    |
+| `FCM_SERVICE_ACCOUNT`                                       | unset                          | A Firebase service account's JSON key. Without it, Android phones get no pushes.                                                             |
+| `LINK_URL`                                                  | unset                          | The hosted service's address for links that open the app. A server of its own leaves it unset. See [Links](../architecture/mobile/links.md). |
+| `ANDROID_PACKAGE`, `ANDROID_CERT_SHA256`                    | `com.jalwachat.android`, unset | The Android app and its signing keys' fingerprints, for App Links on the hosted service.                                                     |
+| `ALERT_EMAIL`                                               | unset                          | Where operational alerts are emailed. Without it they are only logged, with `[ALERT]` in front.                                              |
 
 ## Check it
 

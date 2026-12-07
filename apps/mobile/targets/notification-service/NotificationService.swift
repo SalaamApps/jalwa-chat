@@ -7,7 +7,7 @@ import UserNotifications
 /// locked-accounts.json, which only the app writes, keeps the push's own "New message"; any other shows the text and
 /// offers Reply and Mark read.
 class NotificationService: UNNotificationServiceExtension {
-  private static let appGroup = "group.chat.jalwa.app"
+  private static let appGroup = "group.com.jalwachat.ios"
   // Gives up well inside iOS's 30 seconds, and the notification then shows without the text
   private static let backend: URLSession = {
     let configuration = URLSessionConfiguration.ephemeral

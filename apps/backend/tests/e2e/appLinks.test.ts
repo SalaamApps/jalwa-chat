@@ -7,7 +7,7 @@ const testDatabase = setupTestDatabase()
 
 const LINKS = {
   APNS_TEAM_ID: 'TEAM123456',
-  APNS_BUNDLE_ID: 'chat.jalwa.app',
+  APNS_BUNDLE_ID: 'com.jalwachat.ios',
   ANDROID_CERT_SHA256: 'AA:BB, CC:DD',
 }
 
@@ -27,7 +27,7 @@ describe('app links', () => {
       applinks: {
         details: [
           {
-            appIDs: ['TEAM123456.chat.jalwa.app'],
+            appIDs: ['TEAM123456.com.jalwachat.ios'],
             components: [{ '/': '/add-account' }, { '/': '/invite' }, { '/': '/message/*' }, { '/': '/test-update/*' }],
           },
         ],
@@ -40,7 +40,7 @@ describe('app links', () => {
         relation: ['delegate_permission/common.handle_all_urls'],
         target: {
           namespace: 'android_app',
-          package_name: 'chat.jalwa.app',
+          package_name: 'com.jalwachat.android',
           sha256_cert_fingerprints: ['AA:BB', 'CC:DD'],
         },
       },

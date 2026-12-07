@@ -1,5 +1,5 @@
 # Opens the account sheet from the tab header, checks whose account it is, and signs out
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - extendedWaitUntil:
     visible:

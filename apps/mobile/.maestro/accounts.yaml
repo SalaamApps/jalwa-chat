@@ -1,6 +1,6 @@
 # Several accounts and app lock: a parent adds their child's account, locks their own, switches between them, unlocks
 # with the passcode, escapes to the child's account from the lock screen, and signs both out
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

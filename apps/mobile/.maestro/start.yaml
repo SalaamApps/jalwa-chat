@@ -1,5 +1,5 @@
 # A new person names themselves, then joins the workspace that invited them; another starts their own organisation
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

@@ -1,7 +1,7 @@
 # The archive and the organisation's settings: an admin reads what messages said before they were edited or deleted,
 # and an owner sets how long the archive keeps them, blocks words, makes and
 # renames a workspace, puts a child's account in a second one, and makes someone an owner and stops it again
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

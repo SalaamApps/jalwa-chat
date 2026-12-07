@@ -1,6 +1,6 @@
 # Notifications: asked once, after the first room opens; not now leaves a banner on the room list and Settings saying
 # they're off; turning them on from the banner asks the phone
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 # shortcut: iPhone only, as only iOS reads the e2eAskNotifications launch argument that lets an end-to-end run ask;
 # Android's question is checked by hand until the app reads Maestro's launch arguments there

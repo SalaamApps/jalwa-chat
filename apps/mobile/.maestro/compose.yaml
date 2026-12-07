@@ -1,5 +1,5 @@
 # Writing in a room: an @ offers people, Send posts, a swipe right quotes a message, and an unsent draft stays
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

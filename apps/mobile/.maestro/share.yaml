@@ -1,6 +1,6 @@
 # Share into Jalwa: a photo shared from the Photos app opens the share screen, then the room's send screen with it,
 # and sends with a caption
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 # iPhone only: it shares from Apple's Photos app. Android's share intent is checked by hand
 - runFlow:

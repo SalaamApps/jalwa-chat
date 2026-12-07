@@ -1,5 +1,5 @@
 # Holding a message opens the focus view, as Tom: react, pick any emoji, save, edit, Message info, forward, report and delete
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

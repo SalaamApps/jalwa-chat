@@ -1,5 +1,5 @@
 # Signs in from a fresh install as EMAIL, a seeded person, with the code Mailpit caught
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - clearKeychain
 # Opening a room doesn't ask about notifications in these runs, unless ASK_NOTIFICATIONS is set

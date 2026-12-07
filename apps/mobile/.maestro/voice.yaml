@@ -1,7 +1,7 @@
 # Voice notes: play one from its message, with the mini player and its speed.
 # shortcut: recording isn't here, as the Mac that runs these has no microphone for the Simulator to record from; add
 # the hands-free and hold-to-record steps when a runner has one
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

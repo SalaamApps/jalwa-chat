@@ -1,5 +1,5 @@
 # The four tabs, each with the same header, and switching between someone's workspaces
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

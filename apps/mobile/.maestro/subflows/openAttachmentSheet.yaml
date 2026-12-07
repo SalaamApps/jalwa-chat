@@ -1,6 +1,6 @@
 # Opens the composer's attachment sheet, letting Jalwa see the photos the first time it asks, and waits for the
 # sheet to settle, as its photos load in after it opens
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - tapOn:
     id: composer-attach

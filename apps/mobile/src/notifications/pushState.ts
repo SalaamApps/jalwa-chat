@@ -21,7 +21,7 @@ export type { PushState } from './pushStateEdits.ts'
  * icon's number and hide a locked account's text, and adds the room a push is about; on Android the app's background
  * task does the same. The icon counts every account's rooms, so nothing waiting for a child's account goes unseen.
  */
-export const APP_GROUP = 'group.chat.jalwa.app'
+export const APP_GROUP = 'group.com.jalwachat.ios'
 
 let where: Directory | null | undefined
 

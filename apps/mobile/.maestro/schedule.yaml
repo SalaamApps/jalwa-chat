@@ -1,5 +1,5 @@
 # Holding Send schedules a message, the Scheduled list changes or cancels it, and Remind me sets a reminder
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

@@ -1,5 +1,5 @@
 # Taps #volcano in Tara's message in 7B Science, once the room is open near it
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 # The room opens with the message near the composer, where Maestro counts it seen, so the list moves up first
 - swipe:

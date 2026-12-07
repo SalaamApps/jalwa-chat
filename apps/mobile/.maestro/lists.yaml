@@ -1,6 +1,6 @@
 # The Tasks, Reminders and Saved tabs: sections, swipes, snoozing, chips, reminders moving out of Saved, and opening a
 # message where it is
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

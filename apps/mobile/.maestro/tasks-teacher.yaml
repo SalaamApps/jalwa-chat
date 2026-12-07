@@ -1,5 +1,5 @@
 # A teacher sends a poll and a task from the attach menu, and approves work handed in
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

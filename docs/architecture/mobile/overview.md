@@ -52,4 +52,4 @@ Some choices that shape every screen:
 
 ## Identity
 
-The app is `chat.jalwa.app` on both platforms, which the backend's `APNS_BUNDLE_ID` must match for iPhone pushes. Its icons follow the system on iOS 18 and later: a light icon, a dark one with a transparent background, and a tinted one. Android gets an adaptive icon with a themed monochrome layer. The splash screen is the white mark on violet `#5636A8` in both light and dark, so it never flashes white.
+The app is `com.jalwachat.ios` on iPhone, which the backend's `APNS_BUNDLE_ID` must match for pushes, and `com.jalwachat.android` on Android, the backend's `ANDROID_PACKAGE`. Its icons follow the system on iOS 18 and later: a light icon, a dark one with a transparent background, and a tinted one. Android gets an adaptive icon with a themed monochrome layer. The splash screen is the white mark on violet `#5636A8` in both light and dark, so it never flashes white.

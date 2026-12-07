@@ -1,5 +1,5 @@
 # Threads: open one from its reply count, reply in it, and start one from a message's menu
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

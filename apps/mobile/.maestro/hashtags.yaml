@@ -1,6 +1,6 @@
 # Hashtags: a tag in a message reads as a link, tapping it searches the room for messages with that tag, and typing
 # a # offers the tags used before
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

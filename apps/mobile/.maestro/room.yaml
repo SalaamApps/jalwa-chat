@@ -1,6 +1,6 @@
 # Reading a room: it opens at the first unread message, the mention chip and pinned bar jump to messages, a reaction
 # can be added and taken back, and reading marks the room read
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

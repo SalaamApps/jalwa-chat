@@ -1,6 +1,6 @@
 # The first sync brings an account's rooms to the phone, they are still there after a relaunch, and signing out
 # leaves nothing of that account for the next person
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

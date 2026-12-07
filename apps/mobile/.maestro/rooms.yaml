@@ -1,6 +1,6 @@
 # The room list: sections that fold, filter chips, search finding a hidden room, the long-press sheet, a swipe, and
 # opening a room
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml

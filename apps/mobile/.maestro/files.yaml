@@ -1,5 +1,5 @@
 # Photos and files: a file in a message, sending two photos from the attachment sheet, which upload and open full screen
-appId: chat.jalwa.app
+appId: ${APP_ID}
 ---
 - runFlow:
     file: subflows/signInWithEmail.yaml
