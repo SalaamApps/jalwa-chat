@@ -1,4 +1,5 @@
 import Constants from 'expo-constants'
+import * as SecureStore from 'expo-secure-store'
 import * as Updates from 'expo-updates'
 
 import restartToUpdate, { canRestartNow } from './restartToUpdate.ts'
@@ -14,6 +15,25 @@ export const testChannelOf = (channel = Updates.channel): string | null =>
   Updates.isEnabled && channel && channel !== BUILD_CHANNEL ? channel : null
 
 const headersFor = (channel: string | null) => (channel ? { ...BUILD_HEADERS, [CHANNEL_HEADER]: channel } : null)
+
+// A restart keeps the link the app was opened with, which would offer the switch again, so the app notes when it
+// restarts for one
+const RESTARTED_AT_KEY = 'jalwa.testChannelRestartedAt'
+const RESTART_LINK_WINDOW_MS = 60 * 1000 // a minute
+
+const restartOnChannel = async () => {
+  SecureStore.setItem(RESTARTED_AT_KEY, String(Date.now()))
+  await restartToUpdate()
+}
+
+// Read and cleared as the app's code starts, which a restart also does, so only the launch straight after a switch
+// passes over its link
+const restartedAt = Number(SecureStore.getItem(RESTARTED_AT_KEY))
+if (restartedAt) void SecureStore.deleteItemAsync(RESTARTED_AT_KEY)
+const isLaunchAfterSwitch = Date.now() - restartedAt < RESTART_LINK_WINDOW_MS
+
+/** Whether this launch is the restart a switch made, so its test update link is passed over. */
+export const isRestartAfterSwitch = (): boolean => isLaunchAfterSwitch
 
 // `busy` when a voice note is being recorded, which the app has already said
 export type SwitchResult = 'switched' | 'nothing-there' | 'failed' | 'busy'
@@ -43,7 +63,7 @@ export const switchToTestChannel = async (channel: string): Promise<SwitchResult
     return 'failed'
   }
 
-  await restartToUpdate()
+  await restartOnChannel()
   return 'switched'
 }
 
@@ -62,5 +82,5 @@ export const leaveTestChannel = async () => {
     console.warn('[UPDATES] Could not check for an update on leaving a test channel', error)
   }
 
-  await restartToUpdate()
+  await restartOnChannel()
 }

@@ -13,6 +13,7 @@ const restart = vi.hoisted(() => ({
 }))
 
 vi.mock('expo-updates', () => updates)
+vi.mock('expo-secure-store', () => ({ setItem: vi.fn(), getItem: vi.fn(), deleteItemAsync: vi.fn() }))
 vi.mock('expo-constants', () => ({
   default: { expoConfig: { updates: { requestHeaders: { 'expo-channel-name': 'production' } } } },
 }))
