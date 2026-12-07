@@ -30,6 +30,12 @@ If you use [App lock](../accounts-and-app-lock/lock-the-app.md), Jalwa asks you 
 
 In **Settings**, tap **Check for updates**. It says **Up to date** when you have the newest version.
 
+## Try a test version
+
+If we ask you to try something before everyone gets it, we'll send you a link or a QR code. Open it on your phone and tap **Switch to the test version**, and Jalwa restarts on it. It may not be finished, so tell us what you find.
+
+To go back, tap **Back to the normal version** in **Settings**. Jalwa restarts on the version everyone has.
+
 ## See which version you have
 
-At the bottom of **Settings**, under **Account**, you'll see the version you have, such as **Jalwa 1.0.0 (3f9a2c)**. The letters and numbers in brackets name the update Jalwa downloaded by itself; with none yet, there are none. If you contact support, tell them all of it.
+At the bottom of **Settings**, under **Account**, you'll see the version you have, such as **Jalwa 1.0.0 (3f9a2c)**. The letters and numbers in brackets name the update Jalwa downloaded by itself; with none yet, there are none. On a test version, the brackets name it too. If you contact support, tell them all of it.

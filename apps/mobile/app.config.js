@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 // Keep the paths in step with APP_LINK_PATHS in packages/shared/src/appLinks.ts
-const PATHS = ['/add-account', '/invite', '/message/']
+const PATHS = ['/add-account', '/invite', '/message/', '/test-update/']
 
 // The certificate the app checks each update's signature against. A server of its own replaces it with its own, made
 // with `npx expo-updates codesigning:generate`, as only the holder of the matching private key can publish

@@ -115,6 +115,7 @@ export const NATIVE_ICONS = {
   'trash-outline': { sf: 'trash', md: 'delete' },
   videocam: { sf: 'video.fill', md: 'videocam' },
   'arrow-up-circle-outline': { sf: 'arrow.up.circle', md: 'arrow_circle_up' },
+  'flask-outline': { sf: 'flask', md: 'science' },
   'calendar-outline': { sf: 'calendar', md: 'calendar_month' },
   'checkmark-circle-outline': { sf: 'checkmark.circle', md: 'check_circle' },
   'contrast-outline': { sf: 'circle.lefthalf.filled', md: 'contrast' },

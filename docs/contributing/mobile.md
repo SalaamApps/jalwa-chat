@@ -65,6 +65,14 @@ The key is made once, with `npx expo-updates codesigning:generate`, which writes
 
 The certificate is valid for 30 years. A server of its own makes its own key and replaces `certs/certificate.pem` before building its app.
 
+### Test versions
+
+To let a few people try a change before everyone has it, publish it from its branch to a channel of its own, such as `feature-x`, with lowercase letters, digits and dashes. The `updates` environment must let that branch deploy. The run's summary gives a link, such as `https://go.jalwachat.com/test-update/feature-x`, and its log a QR code of it.
+
+Opened on a phone with the app, the link offers to switch to the test version, and the app restarts onto it. The phone stays on that channel, and gets its later updates, until **Back to the normal version** in Settings, which restarts onto the newest normal update or the code the app was installed with. While testing, the version at the bottom of Settings names the channel.
+
+A test version must have the store build's runtime version, as it reaches the same builds; the backend takes it once that runtime version is out on any channel. It is signed like any update, so a link can only switch a phone between updates you published, and the app asks before switching.
+
 ### Testing an update
 
 1. Start the backend with `docker compose up`, which sets a local `UPDATES_PUBLISH_KEY`.

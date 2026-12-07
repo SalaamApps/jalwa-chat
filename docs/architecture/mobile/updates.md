@@ -35,6 +35,13 @@ Development builds, and builds without the certificate, have updates off. `Updat
 | Settings, About          | updates on        | Restart to update, or Check for updates with what the last check found.                                                                   |
 | A sheet over the tabs    | `urgent`          | Restart now or Later. Later hides it until the next update. Says the app will ask to unlock again when the account has App lock.          |
 | Settings, under Account  | always            | The version, with the end of the running update's id, such as "Jalwa 1.0.0 (3f9a2c)". Only the version on the code it was installed with. |
+| Settings, About          | on a test channel | Back to the normal version, with the channel. The version under Account names the channel too, such as "Jalwa 1.0.0 (3f9a2c, feature-x)". |
+
+## Test channels
+
+A test update link, `test-update/<channel>` on the app's link address (see [Links](links.md)), opens `TestUpdateScreen` through `+native-intent.tsx`, signed in or not. Nothing in the app links there. Switching (`switchToTestChannel` in `updateChannel.ts`) sets `Updates.setUpdateRequestHeadersOverride` to the build's headers with that `expo-channel-name`, asks for an update and restarts onto it. A channel with nothing for this build puts the previous headers back and says so.
+
+expo-updates keeps the override across launches, and records the headers each update was fetched with, and launches only updates fetched with the headers it now sends, or the code it was installed with. So `leaveTestChannel` only clears the override, asks for the build's own channel's newest, and restarts, and the app is back on the normal version even offline. `testChannelOf` compares `Updates.channel` with the channel in the build's config.
 
 ## Restarting
 

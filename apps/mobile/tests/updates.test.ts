@@ -38,7 +38,7 @@ describe('updateStatusOf', () => {
 })
 
 describe('aboutThisVersion', () => {
-  const running = { version: '1.2.0', isEnabled: true, isEmbeddedLaunch: false, updateId: null }
+  const running = { version: '1.2.0', isEnabled: true, isEmbeddedLaunch: false, updateId: null, testChannel: null }
 
   it('should give only the version where updates are off', () => {
     expect(aboutThisVersion({ ...running, isEnabled: false })).toBe('Jalwa 1.2.0')
@@ -52,6 +52,12 @@ describe('aboutThisVersion', () => {
     const text = aboutThisVersion({ ...running, updateId: 'A1B2C3D4-0000-0000-0000-00000003F9A2C' })
 
     expect(text).toBe('Jalwa 1.2.0 (3f9a2c)')
+  })
+
+  it('should name the test channel the update came from', () => {
+    const text = aboutThisVersion({ ...running, updateId: '00000003F9A2C', testChannel: 'feature-x' })
+
+    expect(text).toBe('Jalwa 1.2.0 (3f9a2c, feature-x)')
   })
 })
 

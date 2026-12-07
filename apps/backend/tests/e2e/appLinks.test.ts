@@ -19,7 +19,7 @@ describe('app links', () => {
     expect((await request('GET', '/.well-known/assetlinks.json')).status).toBe(404)
   })
 
-  it('should let the app open its slip, invite and message links', async () => {
+  it('should let the app open its slip, invite, message and test update links', async () => {
     const { request } = createTestApp(testDatabase, { settings: LINKS })
 
     const apple = await request('GET', '/.well-known/apple-app-site-association')
@@ -28,7 +28,7 @@ describe('app links', () => {
         details: [
           {
             appIDs: ['TEAM123456.chat.jalwa.app'],
-            components: [{ '/': '/add-account' }, { '/': '/invite' }, { '/': '/message/*' }],
+            components: [{ '/': '/add-account' }, { '/': '/invite' }, { '/': '/message/*' }, { '/': '/test-update/*' }],
           },
         ],
       },

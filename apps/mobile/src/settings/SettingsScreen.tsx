@@ -22,6 +22,7 @@ import { useNotificationPermission } from '../notifications/permission.ts'
 import useSignOut from '../sync/useSignOut.ts'
 import useTheme from '../theme/useTheme.ts'
 import aboutThisVersion from '../updates/aboutThisVersion.ts'
+import { leaveTestChannel, testChannelOf } from '../updates/updateChannel.ts'
 import { useAppUpdate } from '../updates/AppUpdateContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
@@ -61,6 +62,7 @@ const SettingsScreen = () => {
   const quietStart = preferences?.quiet_hours_start ?? null
   const quietEnd = preferences?.quiet_hours_end ?? null
   const appUpdate = useAppUpdate()
+  const testChannel = testChannelOf()
 
   const page = (path: string) => () => {
     router.push(`/settings/${path}`)
@@ -250,6 +252,18 @@ const SettingsScreen = () => {
       title: 'About',
       rows: [
         ...(appUpdate.isEnabled ? [updateRow(appUpdate)] : []),
+        ...(testChannel
+          ? [
+              {
+                type: 'link' as const,
+                key: 'test-channel',
+                icon: 'flask-outline' as const,
+                label: 'Back to the normal version',
+                detail: `Testing ${testChannel}`,
+                onPress: () => void leaveTestChannel(),
+              },
+            ]
+          : []),
         { type: 'link', key: 'server', icon: 'link-outline', label: 'Server', detail: API_URL },
         ...(PRIVACY_URL
           ? [
@@ -272,6 +286,7 @@ const SettingsScreen = () => {
         isEnabled: Updates.isEnabled,
         isEmbeddedLaunch: Updates.isEmbeddedLaunch,
         updateId: Updates.updateId,
+        testChannel,
       }),
       rows: [
         {

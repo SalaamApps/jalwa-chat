@@ -5,13 +5,14 @@ sidebar_position: 42
 
 # Links and the sign-in slip QR
 
-Three kinds of link open the app: a managed account's sign-in slip, an invite, and a message. Their paths are in `APP_LINK_PATHS` (`packages/shared/src/appLinks.ts`), which the backend and the app share.
+Four kinds of link open the app: a managed account's sign-in slip, an invite, a message, and a test version of the app. Their paths are in `APP_LINK_PATHS` (`packages/shared/src/appLinks.ts`), which the backend and the app share.
 
-| Link    | Path                           | Opens                                                                   |
-| ------- | ------------------------------ | ----------------------------------------------------------------------- |
-| Slip    | `add-account#o=…&u=…&p=…`      | The username and password sign-in form, filled in, to check and sign in |
-| Invite  | `invite`                       | The app, where the invite waits once signed in with its address         |
-| Message | `message/<roomId>/<messageId>` | The room at the message                                                 |
+| Link        | Path                           | Opens                                                                                 |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------- |
+| Slip        | `add-account#o=…&u=…&p=…`      | The username and password sign-in form, filled in, to check and sign in               |
+| Invite      | `invite`                       | The app, where the invite waits once signed in with its address                       |
+| Message     | `message/<roomId>/<messageId>` | The room at the message                                                               |
+| Test update | `test-update/<channel>`        | The offer to switch to a channel's updates, as in [Updates](updates.md#test-channels) |
 
 ## Two kinds of address
 

@@ -27,6 +27,11 @@ describe('linkTargetOf', () => {
     expect(linkTargetOf('https://jalwa.chat/invite')).toEqual({ path: '/' })
   })
 
+  it('should offer a test update link’s channel', () => {
+    expect(linkTargetOf('https://jalwa.chat/test-update/feature-x')).toEqual({ path: '/test-update?channel=feature-x' })
+    expect(linkTargetOf('jalwa://test-update/feature-x')).toEqual({ path: '/test-update?channel=feature-x' })
+  })
+
   it('should leave the app’s own routes alone, even one ending in invite', () => {
     expect(linkTargetOf('/manage/invite')).toEqual({ path: '/manage/invite' })
     expect(linkTargetOf('jalwa://manage/invite')).toEqual({ path: 'jalwa://manage/invite' })

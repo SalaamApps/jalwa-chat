@@ -4,7 +4,12 @@ import { Hono } from 'hono'
 import type { AppEnv } from '../app.ts'
 
 // The paths that open the app, as universal links on iPhone and App Links on Android
-const APP_PATHS = [`/${APP_LINK_PATHS.addAccount}`, `/${APP_LINK_PATHS.invite}`, `/${APP_LINK_PATHS.message}/*`]
+const APP_PATHS = [
+  `/${APP_LINK_PATHS.addAccount}`,
+  `/${APP_LINK_PATHS.invite}`,
+  `/${APP_LINK_PATHS.message}/*`,
+  `/${APP_LINK_PATHS.testUpdate}/*`,
+]
 
 // Shown when a link is opened where the app isn't, in a browser or on a computer. A slip's details sit after the #,
 // which never reaches the server; the page drops them from the address and the browser's history too, and is never

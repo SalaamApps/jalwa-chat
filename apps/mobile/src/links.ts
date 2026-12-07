@@ -1,4 +1,4 @@
-import { APP_LINK_PATHS, messageOfLink } from '@jalwa/shared/appLinks'
+import { APP_LINK_PATHS, channelOfTestUpdateLink, messageOfLink } from '@jalwa/shared/appLinks'
 import { type SignInSlip, slipOfLink } from '@jalwa/shared/signInSlips'
 
 // Where links to Jalwa point: the hosted service's address, for universal links that open the app or the web, or the
@@ -20,7 +20,7 @@ export type LinkTarget = { slip: SignInSlip } | { path: string }
 
 /**
  * Where a link the app is opened with goes: a sign-in slip, to fill the sign-in form; a message, to its room; an
- * invite, to the app's start; anything else, to its own route. Pure, so it is tested without the router.
+ * invite, to the app's start; a test update, to the screen offering it; anything else, to its own route. Pure, so it is tested without the router.
  */
 export const linkTargetOf = (link: string, linkUrl = LINK_URL): LinkTarget => {
   const slip = isOwnLink(link, linkUrl) ? slipOfLink(link) : null
@@ -29,6 +29,8 @@ export const linkTargetOf = (link: string, linkUrl = LINK_URL): LinkTarget => {
   const message = messageOfLink(link)
   if (message) return { path: `/room/${message.roomId}?messageId=${message.messageId}` }
   if (INVITE_LINK.test(link)) return { path: '/' }
+  const channel = channelOfTestUpdateLink(link)
+  if (channel) return { path: `/test-update?channel=${channel}` }
   return { path: link }
 }
 

@@ -55,6 +55,7 @@ const RootStack = () => {
         <Stack.Protected guard={session === null}>
           <Stack.Screen name='sign-in' options={{ headerShown: false }} />
         </Stack.Protected>
+        <Stack.Screen name='test-update' options={{ headerShown: false, presentation: 'modal' }} />
       </Stack>
     </>
   )

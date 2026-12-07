@@ -5,13 +5,18 @@
 //     npm run publish-update -- [--platform ios|android] [--channel production] [--urgent] [--rollback] \
 //     [--allow-new-runtime]
 //
+// Publishing to a channel other than production prints a link, and its QR, that switches a phone to that channel.
+//
 // See docs/contributing/mobile.md#releasing.
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID, sign, verify, X509Certificate } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+
+import { testUpdateLinkOf } from '@jalwa/shared/appLinks'
+import { qrModulesOf } from '@jalwa/shared/signInSlips'
 
 type Platform = 'ios' | 'android'
 
@@ -22,6 +27,7 @@ type ExportMetadata = {
 type UpdateFile = { path: string; sha256: string; contentType: string; sizeBytes: number }
 
 const CERTIFICATE_PATH = 'certs/certificate.pem'
+const STORE_CHANNEL = 'production'
 
 const CONTENT_TYPES: Record<string, string> = {
   png: 'image/png',
@@ -41,7 +47,7 @@ const CONTENT_TYPES: Record<string, string> = {
 const { values: options } = parseArgs({
   options: {
     platform: { type: 'string', multiple: true, default: ['ios', 'android'] },
-    channel: { type: 'string', default: 'production' },
+    channel: { type: 'string', default: STORE_CHANNEL },
     urgent: { type: 'boolean', default: false },
     rollback: { type: 'boolean', default: false },
     'allow-new-runtime': { type: 'boolean', default: false },
@@ -202,4 +208,36 @@ const publishUpdate = async () => {
   }
 }
 
+// The link's QR for a terminal, two rows of squares to a line. Light squares are drawn, so it scans on a dark
+// background such as GitHub's log, with a margin of light around it
+const terminalQrOf = (text: string) => {
+  const modules = qrModulesOf(text)
+  const MARGIN = 2
+  const size = modules.length + MARGIN * 2
+  const isLight = (row: number, column: number) => !modules[row - MARGIN]?.[column - MARGIN]
+
+  const lines: string[] = []
+  for (let row = 0; row < size; row += 2) {
+    const squares = Array.from({ length: size }, (_, column) => {
+      const top = isLight(row, column)
+      const bottom = isLight(row + 1, column)
+      if (top && bottom) return '█'
+      if (top) return '▀'
+      return bottom ? '▄' : ' '
+    })
+    lines.push(squares.join(''))
+  }
+  return lines.join('\n')
+}
+
+// Testers open this, or scan its QR, to switch their phone to the channel
+const announceTestChannel = () => {
+  const link = testUpdateLinkOf(process.env.EXPO_PUBLIC_LINK_URL ?? 'jalwa://', options.channel)
+  console.log(`[UPDATES] To try it, open ${link} on a phone with the app, or scan this:\n${terminalQrOf(link)}`)
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `To try it, open ${link} on a phone with the app.\n`)
+  }
+}
+
 await (options.rollback ? publishRollback() : publishUpdate())
+if (!options.rollback && options.channel !== STORE_CHANNEL) announceTestChannel()
