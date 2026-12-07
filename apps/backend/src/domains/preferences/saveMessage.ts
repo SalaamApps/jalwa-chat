@@ -47,6 +47,9 @@ const saveMessage = async (
   const keptCompletedAt = isSameTime ? (existing?.completed_at ?? null) : null
   const completed = completedAt === undefined ? keptCompletedAt : completedAt
 
+  // Marked done from a notification, or a device, after the message was unsaved: done needs a reminder, so nothing's saved
+  if (!existing && completed && !remind) return
+
   await trx
     .insertInto('sync.saved_message')
     .values({

@@ -43,10 +43,13 @@ export const setUpPushActions = () =>
 const ACTIONS = new Set([REPLY_ACTION, MARK_READ_ACTION, SNOOZE_ACTION, DONE_ACTION])
 
 // shortcut: on iPhone an action pressed while the app is closed (not just in the background) reaches no JS listener,
-// so it is lost; a notification content extension, or answering in the service extension, would fix it
-// The listener and Android's background task can both hear the same answer. By account and message, as an account's
-// notifications for a room share one identifier on Android
-const answered = new Set<string>()
+// so it is lost; a Snooze or Mark as done leaves the reminder overdue in the Reminders tab. A notification content
+// extension would fix it
+// The listener and Android's background task can both hear the same answer, moments apart. By account and message, as
+// an account's notifications for a room share one identifier on Android. Only for a while, as a snoozed reminder comes
+// back as the same message
+const SAME_ANSWER_WITHIN_MS = 60 * 1000 // 1 min
+const answeredAt = new Map<string, number>()
 
 // Says what didn't happen, in a notification of its own, as the one pressed is gone. Tapping it opens the message
 const sayNotDone = (push: PushData, title: string, body: string) =>
@@ -105,8 +108,8 @@ export const answerPushAction = async ({
   const push = pushDataOfRequest(notification.request)
   if (!push || !ACTIONS.has(actionIdentifier)) return
   const key = `${push.userId}:${push.kind}:${push.messageId}:${actionIdentifier}`
-  if (answered.has(key)) return
-  answered.add(key)
+  if (Date.now() - (answeredAt.get(key) ?? 0) < SAME_ANSWER_WITHIN_MS) return
+  answeredAt.set(key, Date.now())
 
   // Android keeps a reply spinning until the app changes its notification, so it goes whatever happens next
   await Notifications.dismissNotificationAsync(notification.request.identifier).catch((error: unknown) => {
@@ -145,7 +148,7 @@ export const answerPushAction = async ({
       })
     } catch (error) {
       console.warn('[PUSH] Could not send the reply', error)
-      answered.delete(key)
+      answeredAt.delete(key)
       await sayNotDone(push, REPLY_NOT_SENT, content)
       return
     }

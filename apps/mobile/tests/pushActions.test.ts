@@ -113,6 +113,21 @@ describe('answerPushAction', () => {
     expect(mocks.markPushRead).not.toHaveBeenCalled()
   })
 
+  it('should snooze a reminder again when it comes back', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      await answerPushAction(answerOf(SNOOZE_ACTION, 'm8'))
+      await answerPushAction(answerOf(SNOOZE_ACTION, 'm8'))
+      vi.advanceTimersByTime(5 * 60 * 1000)
+      await answerPushAction(answerOf(SNOOZE_ACTION, 'm8'))
+    } finally {
+      vi.useRealTimers()
+    }
+
+    // The second, heard by both the listener and Android's background task, is the same press
+    expect(mocks.request).toHaveBeenCalledTimes(2)
+  })
+
   it('should mark a reminder done', async () => {
     await answerPushAction(answerOf(DONE_ACTION, 'm6'))
 

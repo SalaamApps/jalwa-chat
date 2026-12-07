@@ -146,6 +146,14 @@ describe('saved messages', () => {
     expect(await testDatabase.db.selectFrom('sync.saved_message').select('id').where('id', '=', id).execute()).toEqual(
       [],
     )
+
+    // Mark as done pressed on its notification afterwards
+    await run((trx) =>
+      saveMessage(trx, jane, { id, messageId: message.id, completedAt: new Date(), savedAt: new Date() }),
+    )
+    expect(await testDatabase.db.selectFrom('sync.saved_message').select('id').where('id', '=', id).execute()).toEqual(
+      [],
+    )
   })
 
   it('should refuse saving a message in a room the person cannot read', async () => {
