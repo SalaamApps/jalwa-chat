@@ -14,15 +14,17 @@ const RELOAD_SCREEN = {
   fade: true,
 }
 
-/**
- * Restarts the app on the downloaded update. Drafts are already saved; a voice note being recorded is not, so it waits
- * for that. True once the restart is under way.
- */
+/** Whether the app can restart now. Drafts are already saved; a voice note being recorded is not, so it says so. */
+export const canRestartNow = () => {
+  if (!isRecordingVoiceNote()) return true
+
+  Alert.alert('Finish your voice note first', 'Send it or throw it away, then try again.')
+  return false
+}
+
+/** Restarts the app on the downloaded update, once it can. True once the restart is under way. */
 const restartToUpdate = async () => {
-  if (isRecordingVoiceNote()) {
-    Alert.alert('Finish your voice note first', 'Send it or throw it away, then restart to update.')
-    return false
-  }
+  if (!canRestartNow()) return false
 
   try {
     await Updates.reloadAsync({ reloadScreenOptions: RELOAD_SCREEN })

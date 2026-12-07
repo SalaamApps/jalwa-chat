@@ -22,7 +22,7 @@ import { useNotificationPermission } from '../notifications/permission.ts'
 import useSignOut from '../sync/useSignOut.ts'
 import useTheme from '../theme/useTheme.ts'
 import aboutThisVersion from '../updates/aboutThisVersion.ts'
-import { leaveTestChannel, testChannelOf } from '../updates/updateChannel.ts'
+import { testChannelOf } from '../updates/updateChannel.ts'
 import { useAppUpdate } from '../updates/AppUpdateContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
@@ -260,7 +260,9 @@ const SettingsScreen = () => {
                 icon: 'flask-outline' as const,
                 label: 'Back to the normal version',
                 detail: `Testing ${testChannel}`,
-                onPress: () => void leaveTestChannel(),
+                onPress: () => {
+                  router.push(`/test-update?channel=${testChannel}`)
+                },
               },
             ]
           : []),

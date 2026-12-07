@@ -1,7 +1,7 @@
 import Constants from 'expo-constants'
 import * as Updates from 'expo-updates'
 
-import restartToUpdate from './restartToUpdate.ts'
+import restartToUpdate, { canRestartNow } from './restartToUpdate.ts'
 
 const CHANNEL_HEADER = 'expo-channel-name'
 
@@ -15,7 +15,8 @@ export const testChannelOf = (channel = Updates.channel): string | null =>
 
 const headersFor = (channel: string | null) => (channel ? { ...BUILD_HEADERS, [CHANNEL_HEADER]: channel } : null)
 
-export type SwitchResult = 'switched' | 'nothing-there' | 'failed'
+// `busy` when a voice note is being recorded, which the app has already said
+export type SwitchResult = 'switched' | 'nothing-there' | 'failed' | 'busy'
 
 /**
  * Moves the app to a channel's updates and restarts on its newest, for trying a change before everyone has it. A
@@ -23,10 +24,13 @@ export type SwitchResult = 'switched' | 'nothing-there' | 'failed'
  * launches only updates fetched from the channel it's on.
  */
 export const switchToTestChannel = async (channel: string): Promise<SwitchResult> => {
+  if (!canRestartNow()) return 'busy'
+
   const previous = testChannelOf()
   try {
     Updates.setUpdateRequestHeadersOverride(headersFor(channel))
     const check = await Updates.checkForUpdateAsync()
+    // A rollback published to a test channel leaves nothing to test there
     if (!check.isAvailable) {
       Updates.setUpdateRequestHeadersOverride(headersFor(previous))
       return 'nothing-there'
@@ -48,6 +52,8 @@ export const switchToTestChannel = async (channel: string): Promise<SwitchResult
  * already downloaded from there, or the code it was installed with.
  */
 export const leaveTestChannel = async () => {
+  if (!canRestartNow()) return
+
   Updates.setUpdateRequestHeadersOverride(null)
   try {
     const check = await Updates.checkForUpdateAsync()
