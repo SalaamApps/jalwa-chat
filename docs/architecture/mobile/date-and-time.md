@@ -5,7 +5,7 @@ sidebar_position: 29
 
 # The date and time sheet
 
-`DateTimeSheet` (`src/components/DateTimeSheet.tsx`) picks a time to come, wherever the app asks for one: scheduling a message, Remind me, and moving either. As chosen in the plan's decided design, it has chips for In an hour, This evening (while it's still to come), Tomorrow at 09:00 and Next Monday at 09:00, above day, hour and minute wheels. It is always 24-hour and the same on both phones. The button says what will happen, as in "Send tomorrow at 09:00". A time that goes by while the sheet is open greys the button and asks for a time still to come (`useCallAt` wakes it then).
+`DateTimeSheet` (`src/components/DateTimeSheet.tsx`) picks a time to come, wherever the app asks for one: scheduling a message, Remind me, and moving either. As chosen in the plan's decided design, it has chips for In an hour, This evening (while it's still to come), Tomorrow at 09:00 and Next Monday at 09:00, above day, hour and minute wheels. Remind me has its own chips, `reminderTimes`, passed as `suggestions` from `useReminderTimes`: In 5 minutes, In 30 minutes, In an hour, and Tomorrow as the person's quiet hours end, or at 09:00 without them, as a reminder in quiet hours still comes. It is always 24-hour and the same on both phones. The button says what will happen, as in "Send tomorrow at 09:00". A time that goes by while the sheet is open greys the button and asks for a time still to come (`useCallAt` wakes it then).
 
 The time helpers are in `src/components/dateTime.ts`, tested in `tests/dateTime.test.ts`. They count days in calendar days, not 24-hour steps, so Today and Tomorrow stay right on the two clock-change days (`tests/dateTimeClockChange.test.ts` runs in London time across both). The day wheel runs 60 days ahead, or further for a time set elsewhere further out, such as on the web. The chips work out their time again when tapped, so In an hour means from the tap.
 
@@ -22,6 +22,7 @@ The wheels come from the prototype and keep what took work there:
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Holding Send in the composer | `scheduleMessage` in `@jalwa/client`. It syncs like any write; once on the server, it is posted when due, even with the phone off |
 | Remind me in the focus view  | `saveMessage` with `remindAt`, which saves the message too, or moves its reminder                                                 |
+| Reminders and Saved tabs     | `setReminder`, from a long-press (`ReminderSheet`)                                                                                |
 | The Scheduled list           | Change the time, with `updateScheduledMessage`                                                                                    |
 
 ## The Scheduled list

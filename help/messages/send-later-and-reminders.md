@@ -34,6 +34,7 @@ With a screen reader, swipe up or down on the send button for **Send later**.
 
 1. Press and hold the message.
 2. Tap **Remind me**.
-3. Pick a time, then tap **Remind me** with the time shown.
+3. Tap **In 5 minutes**, **In 30 minutes**, **In an hour** or **Tomorrow**, or turn the wheels to pick a time. Tomorrow's reminder comes as your quiet hours end, or at 09:00 if you have none.
+4. Tap **Remind me** with the time shown.
 
 Jalwa saves the message and reminds you then. To change the time, do the same again. Your reminders are in the **Reminders** tab, where you can snooze them or mark them done. See [Reminders and saved messages](../tasks-and-reminders/reminders-and-saved.md).

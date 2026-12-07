@@ -79,6 +79,7 @@ import voiceQueueOf from '../voice/voiceQueueOf.ts'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
 import { useAskForNotificationsOnce } from '../notifications/permission.ts'
 import { clearRoomOnScreen, setRoomOnScreen } from '../notifications/pushOpen.ts'
+import useReminderTimes from '../saved/useReminderTimes.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useTypingUserIds } from '../typing/TypingContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -132,6 +133,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const { workspace } = useWorkspace()
   const userId = session?.userId ?? ''
   const actor = useActor(userId)
+  const reminderTimes = useReminderTimes()
   const listRef = useRef<LegendListRef>(null)
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const [pinIndex, setPinIndex] = useState(0)
@@ -1214,6 +1216,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         visible={sheet?.kind === 'remind'}
         title='Remind me'
         verb='Remind me'
+        suggestions={reminderTimes}
         initial={(() => {
           const remindAt = sheet && extras.savedByMessage.get(sheet.message.id)?.remind_at
           return remindAt && new Date(remindAt) > new Date() ? new Date(remindAt) : undefined

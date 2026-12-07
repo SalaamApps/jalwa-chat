@@ -1,4 +1,7 @@
-const HOUR_MS = 60 * 60 * 1000
+const MINUTE_MS = 60 * 1000
+const HOUR_MS = 60 * MINUTE_MS
+
+export type SuggestedTime = { label: string; time: Date }
 
 // Calendar days from now's day to time's, not 24-hour steps, as a day around a clock change is 23 or 25 hours long
 export const daysFrom = (now: Date, time: Date) =>
@@ -33,13 +36,34 @@ export const tomorrowMorning = (now: Date) => withClock(withDay(now, 1, now), 9,
 export const nextMondayMorning = (now: Date) => withClock(withDay(now, (8 - now.getDay()) % 7 || 7, now), 9, 0)
 
 /** The chips above the wheels: in an hour, this evening while it is still to come, tomorrow and next Monday morning. */
-export const suggestedTimes = (now: Date) => {
+export const suggestedTimes = (now: Date): SuggestedTime[] => {
   const evening = withClock(now, 18, 0)
   return [
     { label: 'In an hour', time: inAnHour(now) },
     ...(evening > now ? [{ label: 'This evening, 18:00', time: evening }] : []),
     { label: 'Tomorrow, 09:00', time: tomorrowMorning(now) },
     { label: 'Next Monday, 09:00', time: nextMondayMorning(now) },
+  ]
+}
+
+type QuietHours = { start: string | null; end: string | null }
+
+// When quiet hours end, as HH:MM, or 09:00 for someone without them. Their hours are in the person's time zone, which
+// is taken to be the phone's
+const morningOf = ({ start, end }: QuietHours) => {
+  const match = start !== end && end ? /^(\d{2}):(\d{2})$/.exec(end) : null
+  return match ? { hour: Number(match[1]), minute: Number(match[2]) } : { hour: 9, minute: 0 }
+}
+
+/** The chips for a reminder: in 5 minutes, 30 minutes or an hour, or tomorrow as the person's quiet hours end. */
+export const reminderTimes = (now: Date, quietHours: QuietHours): SuggestedTime[] => {
+  const { hour, minute } = morningOf(quietHours)
+  const tomorrow = withClock(withDay(now, 1, now), hour, minute)
+  return [
+    { label: 'In 5 minutes', time: new Date(now.getTime() + 5 * MINUTE_MS) },
+    { label: 'In 30 minutes', time: new Date(now.getTime() + 30 * MINUTE_MS) },
+    { label: 'In an hour', time: inAnHour(now) },
+    { label: `Tomorrow, ${formatClock(tomorrow)}`, time: tomorrow },
   ]
 }
 

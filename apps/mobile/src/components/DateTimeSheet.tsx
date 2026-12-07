@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native'
 
-import { daysFrom, formatWhen, nextHour, suggestedTimes, withClock, withDay } from './dateTime.ts'
+import { daysFrom, formatWhen, nextHour, type SuggestedTime, suggestedTimes, withClock, withDay } from './dateTime.ts'
 import Sheet from './Sheet.tsx'
 import useTheme from '../theme/useTheme.ts'
 
@@ -128,7 +128,12 @@ const Wheel = ({ items, index, align = 'center', label, onChange }: WheelProps) 
 }
 
 // Each change takes the latest time, so two wheels settling together don't undo each other
-type PickerProps = { value: Date; onChange: (change: (time: Date) => Date) => void }
+type PickerProps = {
+  value: Date
+  // The chips: this evening, tomorrow and next Monday when not given
+  suggestions?: (now: Date) => SuggestedTime[]
+  onChange: (change: (time: Date) => Date) => void
+}
 
 const dayLabelsFrom = (now: Date, count: number) =>
   Array.from({ length: count }, (_, dayIndex) =>
@@ -184,11 +189,11 @@ const Wheels = ({ value, onChange }: PickerProps) => {
   )
 }
 
-const Suggestions = ({ value, onChange }: PickerProps) => {
+const Suggestions = ({ value, suggestions = suggestedTimes, onChange }: PickerProps) => {
   const theme = useTheme()
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-      {suggestedTimes(new Date()).map((suggestion, index) => {
+      {suggestions(new Date()).map((suggestion, index) => {
         // "In an hour" moves with the clock, so it is never exactly the value once picked
         const isChosen = Math.abs(suggestion.time.getTime() - value.getTime()) < 60_000
         return (
@@ -200,7 +205,7 @@ const Suggestions = ({ value, onChange }: PickerProps) => {
             accessibilityState={{ selected: isChosen }}
             onPress={() => {
               // Worked out again at the tap, so "In an hour" means from now, however long the sheet was open
-              onChange(() => suggestedTimes(new Date())[index]?.time ?? suggestion.time)
+              onChange(() => suggestions(new Date())[index]?.time ?? suggestion.time)
             }}
           >
             <Text style={{ color: isChosen ? theme.onAccent : theme.text, fontWeight: '600' }}>{suggestion.label}</Text>
@@ -212,9 +217,9 @@ const Suggestions = ({ value, onChange }: PickerProps) => {
 }
 
 /** The chips above the day, hour and minute wheels, for a form that holds its own time, such as a task's due date. */
-export const DateTimePicker = ({ value, onChange }: PickerProps) => (
+export const DateTimePicker = ({ value, suggestions, onChange }: PickerProps) => (
   <View style={styles.picker}>
-    <Suggestions value={value} onChange={onChange} />
+    <Suggestions value={value} suggestions={suggestions} onChange={onChange} />
     <Wheels value={value} onChange={onChange} />
   </View>
 )
@@ -225,16 +230,18 @@ type ChooserProps = {
   verb: string
   // Where the wheels start; the next hour when not given
   initial?: Date
+  suggestions?: PickerProps['suggestions']
   onPick: (time: Date) => void
   // Under the button, such as a link to the scheduled messages
   footer?: ReactNode
 }
 
 /**
- * Picks a time to come: chips for this evening, tomorrow and next Monday above day, hour and minute wheels. A time
+ * Picks a time to come: chips, for this evening, tomorrow and next Monday unless given others, above day, hour and
+ * minute wheels. A time
  * that has gone by greys the button out and says so, even while the sheet stays open.
  */
-const DateTimeChooser = ({ title, verb, initial, onPick, footer }: ChooserProps) => {
+const DateTimeChooser = ({ title, verb, initial, suggestions, onPick, footer }: ChooserProps) => {
   const theme = useTheme()
   const [time, setTime] = useState(() => initial ?? nextHour(new Date()))
   const [now, setNow] = useState(() => new Date())
@@ -249,7 +256,7 @@ const DateTimeChooser = ({ title, verb, initial, onPick, footer }: ChooserProps)
   return (
     <View style={styles.chooser}>
       <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
-      <DateTimePicker value={time} onChange={setTime} />
+      <DateTimePicker value={time} suggestions={suggestions} onChange={setTime} />
       <Pressable
         testID='when-pick'
         style={[styles.primary, { backgroundColor: hasPassed ? theme.surface : theme.accent }]}

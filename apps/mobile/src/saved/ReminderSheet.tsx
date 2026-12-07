@@ -6,6 +6,7 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { useSession } from '../auth/SessionContext.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import SheetAction from '../components/SheetAction.tsx'
+import useReminderTimes from './useReminderTimes.ts'
 
 const logFailure = (error: unknown) => {
   console.error('[SAVED] Could not change the reminder', error)
@@ -19,6 +20,7 @@ const ReminderSheet = ({ saved, onClose }: { saved: SavedMessageRow | null; onCl
   const db = useClientDatabase()
   const { session } = useSession()
   const remindAt = saved?.remind_at ? new Date(saved.remind_at) : null
+  const suggestions = useReminderTimes()
 
   return (
     <DateTimeSheet
@@ -26,6 +28,7 @@ const ReminderSheet = ({ saved, onClose }: { saved: SavedMessageRow | null; onCl
       title={remindAt ? 'Change the reminder' : 'Remind me'}
       verb='Remind me'
       initial={remindAt && remindAt > new Date() ? remindAt : undefined}
+      suggestions={suggestions}
       onPick={(time) => {
         if (saved) setReminder(db, saved.id, time.toISOString()).catch(logFailure)
         onClose()
