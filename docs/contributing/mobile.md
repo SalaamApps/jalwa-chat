@@ -43,7 +43,7 @@ Once, before the first build:
 
 1. `npx eas-cli login`, then `npx eas-cli init` to make the project. If it can't change `app.config.js`, add the `extra.eas.projectId` and `owner` it prints to `app.json`.
 2. In the project's `production` environment on expo.dev, add `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_LINK_URL` and `EXPO_PUBLIC_PRIVACY_URL`, the same as the `updates` environment's secrets below.
-3. Put the Firebase project's `google-services.json` in `apps/mobile` and commit it. Its contents are part of Android's runtime version, so store builds and updates must both see it. Its API key isn't secret, as every Android build carries it, but restrict it to the Android app in Google Cloud.
+3. Put the Firebase project's `google-services.json` in `apps/mobile` and commit it. Its contents are part of Android's runtime version, so store builds and updates must both see it. Its API key isn't secret, as every Android build carries it.
 
 Then for each release:
 
