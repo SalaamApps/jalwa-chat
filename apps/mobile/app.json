@@ -32,7 +32,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png",
         "backgroundColor": "#FFFFFF"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": ["com.google.android.gms.permission.AD_ID"]
     },
     "plugins": [
       "expo-router",

@@ -24,6 +24,13 @@ appId: ${APP_ID}
     text: 'ali'
 - tapOn:
     id: sign-in-submit
+# A managed account is reminded how to stay safe before its rooms open
+- extendedWaitUntil:
+    visible:
+      id: safety-title
+    timeout: 30000
+- tapOn:
+    id: safety-continue
 - extendedWaitUntil:
     visible:
       id: tab-header-account

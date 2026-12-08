@@ -2,9 +2,11 @@ import useActor from '@jalwa/hooks/useActor'
 import useIsManagedAccount from '@jalwa/hooks/useIsManagedAccount'
 import useMembershipKey from '@jalwa/hooks/useMembershipKey'
 import useUserProfile from '@jalwa/hooks/useUserProfile'
-import { type ReactNode, useEffect, useRef } from 'react'
+import * as SecureStore from 'expo-secure-store'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import NameScreen from './NameScreen.tsx'
+import SafetyScreen, { safetyKeyOf } from './SafetyScreen.tsx'
 import StartScreen from './StartScreen.tsx'
 import startStepOf from './startStepOf.ts'
 import { useSession } from '../auth/SessionContext.tsx'
@@ -20,6 +22,20 @@ const StartGate = ({ userId, children }: Props) => {
   const profile = useUserProfile(userId)
   const managed = useIsManagedAccount(userId)
   const actor = useActor(userId)
+  // The layout makes a new gate for each account, so this never holds another account's answer
+  const [hasSeenSafety, setHasSeenSafety] = useState<boolean>()
+
+  useEffect(() => {
+    const readSafety = async () => {
+      try {
+        setHasSeenSafety((await SecureStore.getItemAsync(safetyKeyOf(userId))) === 'true')
+      } catch (error) {
+        console.warn('[START] Could not read whether the safety reminder was seen', error)
+        setHasSeenSafety(false)
+      }
+    }
+    void readSafety()
+  }, [userId])
 
   // Names of organisations and workspaces never sync, so ask for them again when the memberships change, such as on
   // joining a workspace. The session already asked once at launch
@@ -35,11 +51,17 @@ const StartGate = ({ userId, children }: Props) => {
     loading: profile.isLoading || managed.isLoading,
     name: profile.profile?.name,
     isManaged: managed.isManaged,
+    hasSeenSafety,
     workspaceCount: actor.workspaces.size,
   })
 
+  const handleSafetyDone = () => {
+    setHasSeenSafety(true)
+  }
+
   if (step === 'loading') return null
   if (step === 'name') return <NameScreen />
+  if (step === 'safety') return <SafetyScreen userId={userId} onDone={handleSafetyDone} />
   if (step === 'start') return <StartScreen />
   return children
 }

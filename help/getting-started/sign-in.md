@@ -37,6 +37,8 @@ Admins make these accounts for people without an email address, such as children
 
 If your slip has a QR code, you can scan it instead of typing: point the phone's camera at it and tap the link, or in Jalwa tap **Sign in with a username and password**, then **Scan the QR on your slip**. Jalwa fills in the details for you to check. Then tap **Sign in**.
 
+The first time you sign in on a phone, Jalwa shows a few tips on staying safe. Read them, then tap **I understand**.
+
 Lost the slip, or the password doesn't work? Ask an admin for a new one.
 
 ## Signing out

@@ -12,8 +12,9 @@ What someone sees between signing in and their rooms, in `src/start/`.
 `StartGate` sits inside the signed-in layout, `src/app/(app)/_layout.tsx`, after the first sync. It decides from synced rows, so it works offline, with `startStepOf`, which `tests/startStepOf.test.ts` covers. It shows nothing until both the profile and the memberships have been read, so no step flashes past:
 
 1. **No name yet:** `NameScreen`. Someone who signs in with an email address that has no account gets a new account with no name, and everyone sees a name beside their messages, so it comes before anything else. Managed accounts are never asked: their organisation sets their name, and the backend refuses a change from the account itself. The name comes from `user_profile` through `useUserProfile`, and whether the account is managed from `useIsManagedAccount`.
-2. **No workspace yet:** `StartScreen`. It lists the person's invites from `pending_invite` (`usePendingInvites`), each with **Join**, which calls `POST /invites/:id/accept`. With none, it says which address to ask for an invite to. Where the server allows it, **Start a new organisation** opens `CreateOrganisation`, which calls `POST /organisations` with the phone's time zone for the first workspace.
-3. **Otherwise** the app itself.
+2. **A managed account's first time on this phone:** `SafetyScreen`, a few lines on staying safe, such as keeping the password to itself and telling an adult it trusts when something worries it. Google Play's Families policy asks for this before a child can share anything, and managed accounts are how children use Jalwa. **I understand** stores `jalwa.seenSafety.<userId>` in secure storage, so it shows once per account on each phone. The gate shows nothing while that is read.
+3. **No workspace yet:** `StartScreen`. It lists the person's invites from `pending_invite` (`usePendingInvites`), each with **Join**, which calls `POST /invites/:id/accept`. With none, it says which address to ask for an invite to. Where the server allows it, **Start a new organisation** opens `CreateOrganisation`, which calls `POST /organisations` with the phone's time zone for the first workspace.
+4. **Otherwise** the app itself.
 
 Joining or starting an organisation needs no navigation: the new `workspace_member` row syncs, `useActor` sees a workspace, and the gate lets the person through.
 

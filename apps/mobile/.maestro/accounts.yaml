@@ -57,7 +57,13 @@ appId: ${APP_ID}
     env:
       PASSCODE: '135790'
 
-# Ali's account opens
+# Ali's account opens, after the safety reminder
+- extendedWaitUntil:
+    visible:
+      id: safety-title
+    timeout: 30000
+- tapOn:
+    id: safety-continue
 - extendedWaitUntil:
     visible:
       id: tab-header-account
