@@ -1,5 +1,6 @@
 import { EMAIL_MAX_LENGTH, SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_LIFETIME_MS } from '@jalwa/shared/limits'
 import type { SignInSlip } from '@jalwa/shared/signInSlips'
+import * as SecureStore from 'expo-secure-store'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { StyleSheet, View } from 'react-native'
@@ -14,6 +15,7 @@ import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import FormScreen from '../components/FormScreen.tsx'
 import TextField from '../components/TextField.tsx'
+import safetyKeyOf from '../start/safetyReminder.ts'
 
 type SignInResult = { token: string; user: { id: string } }
 
@@ -190,6 +192,9 @@ const PasswordSignIn = ({ onSignedIn, slip }: FormProps & { slip: SignInSlip | n
             password: values.password,
           },
         })
+        // Only managed accounts have a password. Replies from its notifications wait until it sees the safety reminder
+        const safetyKey = safetyKeyOf(user.id)
+        if ((await SecureStore.getItemAsync(safetyKey)) !== 'true') await SecureStore.setItemAsync(safetyKey, 'false')
         await onSignedIn({ token, userId: user.id })
       }),
     () => {

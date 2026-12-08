@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 
 import Button from '../components/Button.tsx'
 import FormScreen from '../components/FormScreen.tsx'
+import safetyKeyOf from './safetyReminder.ts'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {
@@ -15,11 +16,10 @@ const TIPS = [
   'Keep your password and sign-in slip to yourself.',
   'Think before you share a photo, your address or your phone number. Once sent, others can save it.',
   'Be kind. Your group’s admins can read every room.',
+  'If a message worries you, press and hold it, then tap Report to admins.',
   'Never meet someone you only know from messages without an adult you trust.',
   'If anything worries or upsets you, tell a parent, a teacher or another adult you trust.',
 ]
-
-export const safetyKeyOf = (userId: string) => `jalwa.seenSafety.${userId}`
 
 // Shown once on each phone to a managed account, such as a child's, before it can send anything
 const SafetyScreen = ({ userId, onDone }: Props) => {
@@ -44,7 +44,7 @@ const SafetyScreen = ({ userId, onDone }: Props) => {
       <View style={styles.tips}>
         {TIPS.map((tip) => (
           <Text key={tip} style={[styles.tip, { color: theme.text }]}>
-            {`•  ${tip}`}
+            {tip}
           </Text>
         ))}
       </View>

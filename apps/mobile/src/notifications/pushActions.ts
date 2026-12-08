@@ -1,5 +1,6 @@
 import { PushKind } from '@jalwa/shared/pushes'
 import * as Notifications from 'expo-notifications'
+import * as SecureStore from 'expo-secure-store'
 import { v4 as uuid } from 'uuid'
 
 import { type PushData, pushDataOfRequest } from './pushData.ts'
@@ -7,6 +8,7 @@ import { markPushRead } from './pushReceipts.ts'
 import { readPushState } from './pushState.ts'
 import request from '../api/request.ts'
 import { readAccounts } from '../auth/sessionStorage.ts'
+import safetyKeyOf from '../start/safetyReminder.ts'
 
 // The notification's category: a locked account's pushes have none, so their text can't be answered from outside it.
 // The iPhone's notification service extension picks the same, keep it in step
@@ -135,6 +137,11 @@ export const answerPushAction = async ({
     const content = userText?.trim()
     if (!content) return
     try {
+      // Google Play's Families policy asks that a child sees the safety reminder before sending anything
+      if ((await SecureStore.getItemAsync(safetyKeyOf(push.userId))) === 'false') {
+        await sayNotDone(push, REPLY_NOT_SENT, 'Open Jalwa to reply.')
+        return
+      }
       const token = await tokenOf(push.userId)
       // Signed out on this phone since the push
       if (!token) {

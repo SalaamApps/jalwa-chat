@@ -7,12 +7,14 @@ const mocks = vi.hoisted(() => ({
   request: vi.fn(() => Promise.resolve(null)),
   markPushRead: vi.fn(() => Promise.resolve()),
   lockedUserIds: [] as string[],
+  seenSafety: null as string | null,
 }))
 
 vi.mock('expo-notifications', () => ({
   dismissNotificationAsync: mocks.dismissNotificationAsync,
   scheduleNotificationAsync: mocks.scheduleNotificationAsync,
 }))
+vi.mock('expo-secure-store', () => ({ getItemAsync: () => Promise.resolve(mocks.seenSafety) }))
 vi.mock('../src/api/request.ts', () => ({ default: mocks.request }))
 vi.mock('../src/notifications/pushReceipts.ts', () => ({ markPushRead: mocks.markPushRead }))
 vi.mock('../src/notifications/pushState.ts', () => ({
@@ -51,6 +53,7 @@ describe('answerPushAction', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.lockedUserIds = []
+    mocks.seenSafety = null
     accounts.list = [{ userId: 'mo', token: 'token' }]
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
@@ -86,6 +89,17 @@ describe('answerPushAction', () => {
 
     expect(mocks.dismissNotificationAsync).toHaveBeenCalledWith(IDENTIFIER)
     expect(mocks.request).not.toHaveBeenCalled()
+  })
+
+  it('should hold a managed account’s reply until it has seen the safety reminder', async () => {
+    mocks.seenSafety = 'false'
+
+    await answerPushAction(replyOf('m9', 'On my way'))
+
+    expect(mocks.request).not.toHaveBeenCalled()
+    expect(mocks.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ content: expect.objectContaining({ body: 'Open Jalwa to reply.' }) as unknown }),
+    )
   })
 
   it('should say a reply from an account signed out since wasn’t sent', async () => {
