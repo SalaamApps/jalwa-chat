@@ -1,7 +1,7 @@
 import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import { File } from 'expo-file-system'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, AppState, Platform } from 'react-native'
+import { Alert } from 'react-native'
 import { Audio, AudioContext, type AudioTagHandle } from 'react-native-audio-api'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 
@@ -112,17 +112,6 @@ export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
     },
     [context],
   )
-
-  // iOS stops the sound once the app is in the background, as it plays no background audio, so the player says so
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return
-    const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'background') audio.current?.pause()
-    })
-    return () => {
-      appState.remove()
-    }
-  }, [])
 
   const actions = useMemo<VoicePlayerActions>(
     () => ({

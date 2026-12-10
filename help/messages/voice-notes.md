@@ -35,7 +35,7 @@ Tap the play button, or the bars. While it plays:
 - Tap the bars to jump to that point.
 - Tap **1×** to play it at 1.5 or 2 times the speed.
 
-It keeps playing if you scroll away or leave the room, in a bar at the top of the screen. When it ends, the next voice note in the room plays by itself. On iPhone and iPad, it pauses when you leave Jalwa or lock the screen.
+It keeps playing if you scroll away or leave the room, in a bar at the top of the screen. When it ends, the next voice note in the room plays by itself.
 
 ![A voice note playing](../images/voice-note.png)
 
