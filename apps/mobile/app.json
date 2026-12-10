@@ -79,7 +79,7 @@
         "react-native-audio-api",
         {
           "iosMicrophonePermission": "Jalwa uses the microphone to record voice notes, and the sound of your videos.",
-          "iosBackgroundMode": true,
+          "iosBackgroundMode": false,
           "androidForegroundService": false,
           "androidPermissions": ["android.permission.RECORD_AUDIO"]
         }
