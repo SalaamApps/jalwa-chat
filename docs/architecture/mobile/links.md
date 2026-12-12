@@ -21,7 +21,7 @@ Four kinds of link open the app: a managed account's sign-in slip, an invite, a 
 
 The address comes from `EXPO_PUBLIC_LINK_URL` in the app (`src/links.ts`), `LINK_URL` on the backend, and `VITE_LINK_URL` in the web test client; each falls back to `jalwa://`. When `EXPO_PUBLIC_LINK_URL` is an `https` address, `app.config.js` adds its host as an associated domain on iPhone and a verified App Link on Android.
 
-The backend (`src/http/routes/appLinks.ts`) serves what lets its address open the app: `/.well-known/apple-app-site-association` from `APNS_TEAM_ID` and `APNS_BUNDLE_ID`, and `/.well-known/assetlinks.json` from `ANDROID_PACKAGE` and `ANDROID_CERT_SHA256`, each a 404 when unset; and a short page at each path for a link opened in a browser. The page is never cached or named as a referrer, and drops what's after the `#` from the address and the browser's history, as a slip's password sits there. Opened in a browser, the link may still be in the history of that device until then.
+The backend (`src/http/routes/appLinks.ts`) serves what lets its address open the app: `/.well-known/apple-app-site-association` from `APNS_TEAM_ID` and `APNS_BUNDLE_ID`, and `/.well-known/assetlinks.json` from `ANDROID_PACKAGE` and `ANDROID_CERT_SHA256`, which also shares passwords saved for the address with the app, each a 404 when unset; and a short page at each path for a link opened in a browser. The page is never cached or named as a referrer, and drops what's after the `#` from the address and the browser's history, as a slip's password sits there. Opened in a browser, the link may still be in the history of that device until then.
 
 ## The slip's QR
 

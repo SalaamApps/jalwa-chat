@@ -50,7 +50,8 @@ const appLinks = new Hono<AppEnv>()
 
     return c.json([
       {
-        relation: ['delegate_permission/common.handle_all_urls'],
+        // Links open the app, and passwords saved for this address are offered in it, which Play's credential sharing asks for
+        relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
         target: {
           namespace: 'android_app',
           package_name: ANDROID_PACKAGE,

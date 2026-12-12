@@ -37,7 +37,7 @@ describe('app links', () => {
     const android = await request('GET', '/.well-known/assetlinks.json')
     expect(await android.json()).toEqual([
       {
-        relation: ['delegate_permission/common.handle_all_urls'],
+        relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
         target: {
           namespace: 'android_app',
           package_name: 'com.jalwachat.android',
