@@ -15,9 +15,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import MessageBubble, { type BubbleProps } from './MessageBubble.tsx'
 import type { BubbleRect } from './MessageGestures.tsx'
-import type { MessageAction, MessageActionId } from './messageActionsOf.ts'
+import type { MessageAction, MessageActionId } from '@jalwa/client/messageActionsOf'
 import EmojiPicker from '../components/EmojiPicker.tsx'
-import Icon from '../components/Icon.tsx'
+import Icon, { type IconName } from '../components/Icon.tsx'
 import { SETTLE_TIMING } from '../theme/motion.ts'
 import useTheme from '../theme/useTheme.ts'
 
@@ -34,6 +34,27 @@ type Props = {
 }
 
 const REACTION_BAR_HEIGHT = 52
+
+// The phone's icon for each action of @jalwa/client/messageActionsOf
+const ICON_BY_ACTION: Record<MessageActionId, IconName> = {
+  thread: 'chatbubbles-outline',
+  quote: 'arrow-undo-outline',
+  copy: 'copy-outline',
+  link: 'link-outline',
+  edit: 'create-outline',
+  save: 'bookmark-outline',
+  remind: 'alarm-outline',
+  forward: 'arrow-redo-outline',
+  pin: 'pin-outline',
+  info: 'information-circle-outline',
+  report: 'flag-outline',
+  hide: 'eye-off-outline',
+  delete: 'trash-outline',
+}
+
+// A saved message's action unsaves it, so its bookmark is filled
+const iconOf = (action: MessageAction): IconName =>
+  action.id === 'save' && action.label === 'Unsave' ? 'bookmark' : ICON_BY_ACTION[action.id]
 const MENU_ROW_HEIGHT = 44
 const GAP = 8
 const MIN_BUBBLE_HEIGHT = 60
@@ -152,7 +173,7 @@ const FocusOverlay = ({ bubble, rect: heldAt, actions, quickReactions, onReact, 
                 <Text style={[styles.menuText, { color: action.isDestructive ? theme.danger : theme.text }]}>
                   {action.label}
                 </Text>
-                <Icon name={action.icon} size={19} color={action.isDestructive ? theme.danger : theme.text} />
+                <Icon name={iconOf(action)} size={19} color={action.isDestructive ? theme.danger : theme.text} />
               </Pressable>
             ))}
           </ScrollView>

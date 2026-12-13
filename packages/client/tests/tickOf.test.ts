@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import tickOf from '../src/room/tickOf.ts'
+import tickOf from '../src/tickOf.ts'
 
 const receipts = [
   { user_id: 'me', read_seq: 9 },

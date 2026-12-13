@@ -1,5 +1,3 @@
-import type { IconName } from '../components/Icon.tsx'
-
 export type MessageActionId =
   | 'thread'
   | 'quote'
@@ -15,7 +13,7 @@ export type MessageActionId =
   | 'hide'
   | 'delete'
 
-export type MessageAction = { id: MessageActionId; label: string; icon: IconName; isDestructive?: boolean }
+export type MessageAction = { id: MessageActionId; label: string; isDestructive?: boolean }
 
 type Context = {
   isMine: boolean
@@ -54,37 +52,32 @@ const messageActionsOf = (context: Context): MessageAction[] => {
   add(context.canPost && !context.isInThread && !context.isPollOrTask, {
     id: 'thread',
     label: 'Reply in thread',
-    icon: 'chatbubbles-outline',
   })
-  add(context.canPost && !context.isInThread, { id: 'quote', label: 'Reply', icon: 'arrow-undo-outline' })
-  add(context.hasText, { id: 'copy', label: 'Copy', icon: 'copy-outline' })
+  add(context.canPost && !context.isInThread, { id: 'quote', label: 'Reply' })
+  add(context.hasText, { id: 'copy', label: 'Copy' })
   // A link that opens the room at the message, for those in the room; a thread's replies are private to some
-  add(!context.isInThread, { id: 'link', label: 'Copy link', icon: 'link-outline' })
+  add(!context.isInThread, { id: 'link', label: 'Copy link' })
   // The server takes an edit only from someone who may still post here
   add(context.isMine && context.hasText && !context.isPollOrTask && !context.isForward && context.canPost, {
     id: 'edit',
     label: 'Edit',
-    icon: 'create-outline',
   })
   add(!context.hasReminder, {
     id: 'save',
     label: context.isSaved ? 'Unsave' : 'Save',
-    icon: context.isSaved ? 'bookmark' : 'bookmark-outline',
   })
-  add(true, { id: 'remind', label: context.hasReminder ? 'Change reminder' : 'Remind me', icon: 'alarm-outline' })
+  add(true, { id: 'remind', label: context.hasReminder ? 'Change reminder' : 'Remind me' })
   add(context.allowsForwarding && !context.isPollOrTask, {
     id: 'forward',
     label: 'Forward',
-    icon: 'arrow-redo-outline',
   })
-  add(context.canPin, { id: 'pin', label: context.isPinned ? 'Unpin' : 'Pin', icon: 'pin-outline' })
-  add(context.isMine, { id: 'info', label: 'Message info', icon: 'information-circle-outline' })
-  add(!context.isMine, { id: 'report', label: 'Report to admins', icon: 'flag-outline' })
-  add(!context.isMine && !context.isAuthorAdmin, { id: 'hide', label: 'Hide this person', icon: 'eye-off-outline' })
+  add(context.canPin, { id: 'pin', label: context.isPinned ? 'Unpin' : 'Pin' })
+  add(context.isMine, { id: 'info', label: 'Message info' })
+  add(!context.isMine, { id: 'report', label: 'Report to admins' })
+  add(!context.isMine && !context.isAuthorAdmin, { id: 'hide', label: 'Hide this person' })
   add((context.isMine && context.canDeleteOwn) || context.canDeleteAny, {
     id: 'delete',
     label: 'Delete',
-    icon: 'trash-outline',
     isDestructive: true,
   })
   return actions

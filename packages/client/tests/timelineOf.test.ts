@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import timelineOf from '../src/room/timelineOf.ts'
+import timelineOf from '../src/timelineOf.ts'
 
 const ME = 'me'
 const NOW = new Date(2026, 10, 25, 12, 0)

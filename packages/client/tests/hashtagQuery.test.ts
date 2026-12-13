@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { hashtagQueryOf, insertHashtag } from '../src/room/hashtagQuery.ts'
+import { hashtagQueryOf, insertHashtag } from '../src/hashtagQuery.ts'
 
 describe('hashtagQueryOf', () => {
   it('should find the tag typed after a # before the cursor', () => {

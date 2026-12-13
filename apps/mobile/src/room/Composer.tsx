@@ -13,8 +13,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { useRouter } from 'expo-router'
 
-import { hashtagQueryOf, insertHashtag } from './hashtagQuery.ts'
-import { insertMention, mentionablePeopleOf, mentionQueryOf } from './mentionQuery.ts'
+import { hashtagQueryOf, insertHashtag } from '@jalwa/client/hashtagQuery'
+import { insertMention, mentionablePeopleOf, mentionQueryOf } from '@jalwa/client/mentionQuery'
 import Avatar from '../components/Avatar.tsx'
 import { afterSheetCloses } from '../components/Sheet.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'

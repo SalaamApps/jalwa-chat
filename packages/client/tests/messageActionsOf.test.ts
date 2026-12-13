@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import messageActionsOf from '../src/room/messageActionsOf.ts'
+import messageActionsOf from '../src/messageActionsOf.ts'
 
 const CONTEXT = {
   isMine: false,

@@ -7,14 +7,13 @@ import { type ReactNode, useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import MessageText from './MessageText.tsx'
-import { timeOf } from './timelineOf.ts'
+import type { Tick } from '@jalwa/client/tickOf'
+import { timeOf } from '@jalwa/client/timelineOf'
 import { formatDuration } from '../attachments/pickedFiles.ts'
 import Avatar from '../components/Avatar.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
 import LabelChips, { type ChipLabel } from '../rooms/LabelChips.tsx'
 import useTheme from '../theme/useTheme.ts'
-
-export type Tick = 'pending' | 'sent' | 'seen' | 'read'
 
 type Attachment = { id: string; kind: string | null; name: string | null; duration_ms: number | null }
 

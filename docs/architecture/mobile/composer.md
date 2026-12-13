@@ -15,11 +15,11 @@ In a broadcast room, someone who may not post (`message.post_in_broadcast`) sees
 
 ## @ mentions
 
-`mentionQueryOf` (`src/room/mentionQuery.ts`) finds the name being typed after an @ before the cursor; an @ inside a word, as in an email address, starts none. The composer lists the room's people whose names have a word starting with it, and admins (`message.mention_all`) also get @all and @important. Picking one replaces what was typed with `@Name ` (`insertMention`). Where two members share a name, only the one picked counts (`mentionablePeopleOf`), and the name typed by hand mentions nobody rather than the wrong person. The field keeps its own cursor, and the composer moves it only after inserting a name, as setting it on every keystroke makes it jump on iPhone.
+`mentionQueryOf` (`@jalwa/client/mentionQuery`) finds the name being typed after an @ before the cursor; an @ inside a word, as in an email address, starts none. The composer lists the room's people whose names have a word starting with it, and admins (`message.mention_all`) also get @all and @important. Picking one replaces what was typed with `@Name ` (`insertMention`). Where two members share a name, only the one picked counts (`mentionablePeopleOf`), and the name typed by hand mentions nobody rather than the wrong person. The field keeps its own cursor, and the composer moves it only after inserting a name, as setting it on every keystroke makes it jump on iPhone.
 
 ## # tags
 
-`hashtagQueryOf` (`src/room/hashtagQuery.ts`) finds the tag being typed after a # before the cursor, from a # at the start or after a space, so `C#` starts none. `useTagSuggestions` (`@jalwa/hooks`) offers the tags used anywhere in the workspace that start with it, ignoring case, the most recently used first, as last written. They come from the workspace's newest 200 messages with a `#` (`selectTaggedMessages`), read once while a tag is typed rather than on every letter, and `tagsSuggestedFrom` (both in `@jalwa/client`) picks out the ones that fit. Messages of hidden people are left out. They show in the same list as names. Picking one replaces the tag around the cursor with the whole one and a space, or no space before punctuation (`insertHashtag`). A tag used only in older messages comes back once someone uses it again.
+`hashtagQueryOf` (`@jalwa/client/hashtagQuery`) finds the tag being typed after a # before the cursor, from a # at the start or after a space, so `C#` starts none. `useTagSuggestions` (`@jalwa/hooks`) offers the tags used anywhere in the workspace that start with it, ignoring case, the most recently used first, as last written. They come from the workspace's newest 200 messages with a `#` (`selectTaggedMessages`), read once while a tag is typed rather than on every letter, and `tagsSuggestedFrom` (both in `@jalwa/client`) picks out the ones that fit. Messages of hidden people are left out. They show in the same list as names. Picking one replaces the tag around the cursor with the whole one and a space, or no space before punctuation (`insertHashtag`). A tag used only in older messages comes back once someone uses it again.
 
 ## Quoting
 
@@ -35,7 +35,7 @@ What the person writes is kept in the `draft` table, a PowerSync local-only tabl
 
 ## Refused messages
 
-When the server refuses a message, PowerSync rolls the row back, and a `write_rejection` row arrives holding what was sent. `notSentOf` (`src/room/notSentOf.ts`) picks out refused new messages. The room shows each at the bottom in a red-edged bubble with the reason, with names in place of mention tokens, and Copy, Try again (which dismisses the rejection, then writes the message again as a new one, still quoting what it quoted) and Delete (which dismisses it). A refused reply in a thread is left out, as it belongs to its thread, which may be a private task thread. The room list says "Not sent" in red before the room's preview.
+When the server refuses a message, PowerSync rolls the row back, and a `write_rejection` row arrives holding what was sent. `notSentOf` (`@jalwa/client/notSentOf`) picks out refused new messages. The room shows each at the bottom in a red-edged bubble with the reason, with names in place of mention tokens, and Copy, Try again (which dismisses the rejection, then writes the message again as a new one, still quoting what it quoted) and Delete (which dismisses it). A refused reply in a thread is left out, as it belongs to its thread, which may be a private task thread. The room list says "Not sent" in red before the room's preview.
 
 ## The keyboard
 
@@ -43,4 +43,4 @@ The room is a `KeyboardAvoidingView` with padding. Expo's Android apps draw edge
 
 ## Testing it
 
-`.maestro/compose.yaml` mentions Sam by typing @Sa, sends, quotes the message by swiping it, and checks a draft shows on the room list and comes back in the field. `.maestro/hashtags.yaml` picks #volcano from the suggestions after typing #vol. `tests/mentionQuery.test.ts`, `tests/hashtagQuery.test.ts` and `tests/notSentOf.test.ts` test the logic, and `packages/client/tests/writes.test.ts` the drafts.
+`.maestro/compose.yaml` mentions Sam by typing @Sa, sends, quotes the message by swiping it, and checks a draft shows on the room list and comes back in the field. `.maestro/hashtags.yaml` picks #volcano from the suggestions after typing #vol. `packages/client/tests/mentionQuery.test.ts`, `hashtagQuery.test.ts` and `notSentOf.test.ts` test the logic, and `packages/client/tests/writes.test.ts` the drafts.

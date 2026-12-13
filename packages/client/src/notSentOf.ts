@@ -1,4 +1,4 @@
-import parseJsonColumn from '@jalwa/client/parseJsonColumn'
+import parseJsonColumn from './parseJsonColumn.ts'
 
 type Rejection = {
   id: string

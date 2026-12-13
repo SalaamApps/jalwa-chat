@@ -1,4 +1,5 @@
-import type { Tick } from './MessageBubble.tsx'
+// A clock while on its way, one tick once the server has it, two once read, two in colour once everyone has
+export type Tick = 'pending' | 'sent' | 'seen' | 'read'
 
 type Receipt = { user_id: string; read_seq: number | null }
 

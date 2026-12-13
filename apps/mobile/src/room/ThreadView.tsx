@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
 import RoomHeader from './RoomHeader.tsx'
-import timelineOf from './timelineOf.ts'
+import timelineOf from '@jalwa/client/timelineOf'
 import useBackButton from '../components/useBackButton.ts'
 import useTheme from '../theme/useTheme.ts'
 

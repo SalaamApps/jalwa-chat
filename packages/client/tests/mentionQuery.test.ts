@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { insertMention, mentionablePeopleOf, mentionQueryOf } from '../src/room/mentionQuery.ts'
+import { insertMention, mentionablePeopleOf, mentionQueryOf } from '../src/mentionQuery.ts'
 
 describe('mentionQueryOf', () => {
   it('should find the name typed after an @ before the cursor', () => {

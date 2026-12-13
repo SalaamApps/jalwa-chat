@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import notSentOf, { editsNotSavedOf } from '../src/room/notSentOf.ts'
+import notSentOf, { editsNotSavedOf } from '../src/notSentOf.ts'
 
 const rejection = (extra: Partial<Parameters<typeof notSentOf>[0][number]>) => ({
   id: 'r1',
