@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import pollProblemOf from '../src/tasks/pollProblemOf.ts'
+import pollProblemOf from '../src/pollProblemOf.ts'
 
 describe('pollProblemOf', () => {
   it('should let a poll with a question and two answers go, leaving blank ones out', () => {

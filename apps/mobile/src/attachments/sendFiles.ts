@@ -9,7 +9,8 @@ import type { Kysely } from 'kysely'
 import { v4 as uuidv4 } from 'uuid'
 
 import { pendingDirectoryOf } from './files.ts'
-import { isShownImage, type PickedFile, pickedProblemOf, shrunkSizeOf } from './pickedFiles.ts'
+import pickedProblemOf from '@jalwa/client/pickedProblemOf'
+import { isShownImage, type PickedFile, shrunkSizeOf } from './pickedFiles.ts'
 
 type SendFiles = {
   roomId: string

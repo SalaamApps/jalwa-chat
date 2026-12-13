@@ -1,5 +1,3 @@
-import { ATTACHMENTS_PER_MESSAGE_MAX, FILE_MAX_BYTES } from '@jalwa/shared/limits'
-
 import ApiError from '../api/ApiError.ts'
 
 /** A photo, video or file chosen to send, from the library, the camera or Files, before it is prepared. */
@@ -24,21 +22,6 @@ export const shrunkSizeOf = (width: number, height: number, max = PHOTO_MAX_PX) 
   if (longest <= max) return null
   const scale = max / longest
   return { width: Math.round(width * scale), height: Math.round(height * scale) }
-}
-
-/**
- * What stops these files going in one message, in words, or null: too many, one too big, or an empty one. A size not
- * known yet passes here, and is checked again once the file is copied.
- */
-export const pickedProblemOf = (files: { name: string; sizeBytes: number | null }[]) => {
-  if (files.length > ATTACHMENTS_PER_MESSAGE_MAX) {
-    return `A message can hold up to ${ATTACHMENTS_PER_MESSAGE_MAX} photos or files.`
-  }
-  const tooBig = files.find((file) => (file.sizeBytes ?? 0) > FILE_MAX_BYTES)
-  if (tooBig) return `${tooBig.name} is over ${FILE_MAX_BYTES / 1024 / 1024} MB, the most Jalwa sends.`
-  const empty = files.find((file) => file.sizeBytes === 0)
-  if (empty) return `${empty.name} is empty.`
-  return null
 }
 
 // The photos every phone and browser can show; any other image goes as a file

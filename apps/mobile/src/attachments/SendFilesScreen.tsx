@@ -19,7 +19,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { formatSize } from '@jalwa/client/fileSizes'
-import { type PickedFile, pickedProblemOf } from './pickedFiles.ts'
+import pickedProblemOf from '@jalwa/client/pickedProblemOf'
+import type { PickedFile } from './pickedFiles.ts'
 import { FileProblemError } from './sendFiles.ts'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'

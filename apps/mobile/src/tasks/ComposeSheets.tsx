@@ -6,7 +6,7 @@ import { POLL_OPTIONS_MAX, TODO_CHOSEN_PEOPLE_MAX } from '@jalwa/shared/limits'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 
-import pollProblemOf from './pollProblemOf.ts'
+import pollProblemOf from '@jalwa/client/pollProblemOf'
 import Button from '../components/Button.tsx'
 import { DateTimePicker } from '../components/DateTimeSheet.tsx'
 import { formatWhen, tomorrowMorning } from '@jalwa/client/dateTime'
