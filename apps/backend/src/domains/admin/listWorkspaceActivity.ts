@@ -41,7 +41,7 @@ const listWorkspaceActivity = async (
       'event.details',
       'event.actor_user_id',
       'event.created_at',
-      'actor.name as actor_name',
+      sql<string | null>`coalesce(actor.name, actor.email)`.as('actor_name'),
       sql<string | null>`CASE event.subject_type
         WHEN 'user' THEN (SELECT coalesce(name, email) FROM app.user WHERE id = event.subject_id)
         WHEN 'room' THEN (SELECT name FROM app.room WHERE id = event.subject_id)

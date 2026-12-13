@@ -73,6 +73,8 @@ The Manage side of the sidebar lists the pages the person's role allows, checked
 - **Labels** lists the groups with their labels, the labels in no group, then archived ones, from the synced copy, so it stays live. A label or group opens in a dialog to change, archive or delete; what it is for and where it is used are set when it is made. Labels of the whole organisation show to every admin, but only owners can open them. It also sets how everyone's room list is grouped until each person picks their own. It uses the phone's helpers in `@jalwa/client/labelSettings`.
 - **Archive** shows what messages said before they were edited, deleted or auto-deleted, newest first, for every room or one, with the files they held. Older entries load a hundred at a time.
 - **Activity** lists who invited, removed, suspended or changed whom, and when, from `GET /workspaces/:id/activity`, a hundred at a time. See [Admin screens](../architecture/people.md#admin-screens).
+- **Organisation**, for owners, has the name and handle, asking first before a new handle as every slip handed out stops working; the workspaces, to make or rename; the owners; how long the archive keeps messages, asking first before a shorter time; and the blocked words, where each change reads the list again so another owner's change stays. **Manage subscription** links to `VITE_BILLING_URL` where it is set.
+- **Reported messages**, for owners, lists reports about messages from the people who run a workspace, with what each said and a link to it.
 
 ## What it covers
 

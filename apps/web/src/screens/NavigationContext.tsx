@@ -10,8 +10,6 @@ export type Place =
   | { kind: 'tasks' }
   | { kind: 'scheduled' }
   | { kind: 'settings' }
-  | { kind: 'admin' }
-  | { kind: 'organisation' }
   | { kind: 'start' }
 
 export type Workspace = Me['workspaces'][number]

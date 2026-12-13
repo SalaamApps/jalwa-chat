@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import {
   Archive,
   Building2,
+  Flag,
   CreditCard,
   ExternalLink,
   FileUp,
@@ -60,6 +61,10 @@ const ManageNav = () => {
     type: 'organisation',
     organisationId: workspace.organisation_id,
   })
+  const canManageOwners = can(actor, 'organisation.manage_owners', {
+    type: 'organisation',
+    organisationId: workspace.organisation_id,
+  })
   const pages = WORKSPACE_PAGES.filter((page) => can(actor, page.action, workspaceTarget))
 
   return (
@@ -76,9 +81,14 @@ const ManageNav = () => {
           <Link to='/w/$workspaceId/manage/organisation' params={{ workspaceId: workspace.id }} className={LINK_CLASS}>
             <Building2 /> Organisation
           </Link>
+          {canManageOwners && (
+            <Link to='/w/$workspaceId/manage/reports' params={{ workspaceId: workspace.id }} className={LINK_CLASS}>
+              <Flag /> Reported messages
+            </Link>
+          )}
           {BILLING_URL && (
             <a href={BILLING_URL} target='_blank' rel='noreferrer' className={LINK_CLASS}>
-              <CreditCard /> <span className='flex-1'>Billing</span> <ExternalLink />
+              <CreditCard /> <span className='flex-1'>Manage subscription</span> <ExternalLink />
             </a>
           )}
         </>

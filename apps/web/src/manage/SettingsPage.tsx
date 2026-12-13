@@ -1,6 +1,6 @@
 import { isAdmin, memberNameOf } from '@jalwa/client/workspaceMembers'
 import can from '@jalwa/shared/permissions/can'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -9,7 +9,6 @@ import { useSession } from '../auth/SessionContext.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Field, FieldDescription, FieldError, FieldLabel } from '../components/ui/field.tsx'
 import { Input } from '../components/ui/input.tsx'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import { Switch } from '../components/ui/switch.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx'
@@ -17,6 +16,8 @@ import useRequest from '../components/useRequest.ts'
 import { useNavigation } from '../screens/NavigationContext.tsx'
 import { SUPPORT_EMAIL } from '../settings.ts'
 import ManagePage from './ManagePage.tsx'
+import SettingsSection from './SettingsSection.tsx'
+import TimeZoneSelect from './TimeZoneSelect.tsx'
 import messageOf from './messageOf.ts'
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
 
@@ -32,16 +33,6 @@ type WorkspaceSettings = {
 const BYTES_PER_MB = 1000 * 1000
 const MS_PER_SECOND = 1000
 
-const Section = ({ title, description, children }: { title: string; description: ReactNode; children?: ReactNode }) => (
-  <section className='flex flex-col gap-4 rounded-lg border p-5'>
-    <div>
-      <h2 className='font-semibold'>{title}</h2>
-      <p className='text-sm text-muted-foreground'>{description}</p>
-    </div>
-    {children}
-  </section>
-)
-
 type NameForm = { name: string; timeZone: string }
 
 const NameAndTimeZone = ({ settings, onSaved }: { settings: WorkspaceSettings; onSaved: () => void }) => {
@@ -50,12 +41,6 @@ const NameAndTimeZone = ({ settings, onSaved }: { settings: WorkspaceSettings; o
   const { register, control, handleSubmit, formState, setError } = useForm<NameForm>({
     defaultValues: { name: settings.name, timeZone: settings.time_zone },
   })
-  // Browsers leave UTC out of their list, and a workspace may have been made with it
-  const timeZones = useMemo(
-    () => [...new Set([settings.time_zone, 'UTC', ...Intl.supportedValuesOf('timeZone')])].toSorted(),
-    [settings.time_zone],
-  )
-
   const handleSave = handleSubmit(async ({ name, timeZone }) => {
     try {
       await request(`/workspaces/${workspace.id}`, { method: 'PATCH', body: { name, timeZone } })
@@ -69,7 +54,7 @@ const NameAndTimeZone = ({ settings, onSaved }: { settings: WorkspaceSettings; o
   })
 
   return (
-    <Section
+    <SettingsSection
       title='Name and time zone'
       description='Everyone sees a new name the next time their app loads. Quiet hours and daily digests follow the time zone.'
     >
@@ -84,18 +69,7 @@ const NameAndTimeZone = ({ settings, onSaved }: { settings: WorkspaceSettings; o
             control={control}
             name='timeZone'
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id='workspace-time-zone'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {timeZones.map((timeZone) => (
-                    <SelectItem key={timeZone} value={timeZone}>
-                      {timeZone.replaceAll('_', ' ')}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <TimeZoneSelect id='workspace-time-zone' value={field.value} onChange={field.onChange} />
             )}
           />
         </Field>
@@ -104,7 +78,7 @@ const NameAndTimeZone = ({ settings, onSaved }: { settings: WorkspaceSettings; o
         </Button>
       </form>
       {formState.errors.root && <FieldError>{formState.errors.root.message}</FieldError>}
-    </Section>
+    </SettingsSection>
   )
 }
 
@@ -131,7 +105,7 @@ const QuietHours = ({ settings, onSaved }: { settings: WorkspaceSettings; onSave
   const handleSave = handleSubmit(({ start, end }) => save(start || null, end || null))
 
   return (
-    <Section
+    <SettingsSection
       title='Quiet hours'
       description={
         isSet
@@ -163,7 +137,7 @@ const QuietHours = ({ settings, onSaved }: { settings: WorkspaceSettings; onSave
         )}
       </form>
       {formState.errors.root && <FieldError>{formState.errors.root.message}</FieldError>}
-    </Section>
+    </SettingsSection>
   )
 }
 
@@ -188,7 +162,7 @@ const AdminDevices = ({ settings, onSaved }: { settings: WorkspaceSettings; onSa
   }
 
   return (
-    <Section
+    <SettingsSection
       title='What admins’ devices hold'
       description='Off, admins hold the rooms they joined and a preview of the rest, and a room comes onto their device when they open it. Turn it off when their phones fill up or take long to start.'
     >
@@ -232,7 +206,7 @@ const AdminDevices = ({ settings, onSaved }: { settings: WorkspaceSettings; onSa
       <FieldDescription>
         The phone app reports these. The web app keeps nothing between visits worth counting.
       </FieldDescription>
-    </Section>
+    </SettingsSection>
   )
 }
 
@@ -259,7 +233,7 @@ const SettingsPage = () => {
           {canEdit && <QuietHours settings={settings} onSaved={reload} />}
           {canEditOrganisation && <AdminDevices settings={settings} onSaved={reload} />}
           {canManage && (
-            <Section
+            <SettingsSection
               title='Delete the workspace'
               description={
                 SUPPORT_EMAIL ? (

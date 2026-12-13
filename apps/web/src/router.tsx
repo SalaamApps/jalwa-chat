@@ -176,7 +176,12 @@ const workspaceSettingsRoute = createRoute({
 const organisationRoute = createRoute({
   getParentRoute: () => manageRoute,
   path: 'organisation',
-  component: lazyRouteComponent(() => import('./screens/admin/OrganisationScreen.tsx')),
+  component: lazyRouteComponent(() => import('./manage/OrganisationPage.tsx')),
+})
+const reportsRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'reports',
+  component: lazyRouteComponent(() => import('./manage/ReportsPage.tsx')),
 })
 
 const routeTree = rootRoute.addChildren([
@@ -205,6 +210,7 @@ const routeTree = rootRoute.addChildren([
         archiveRoute,
         workspaceSettingsRoute,
         organisationRoute,
+        reportsRoute,
       ]),
     ]),
   ]),
