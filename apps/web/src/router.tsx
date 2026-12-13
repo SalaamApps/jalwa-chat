@@ -35,8 +35,13 @@ const rootRoute = createRootRoute({
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign-in',
-  // Where to go once signed in, such as a message link opened while signed out
-  validateSearch: z.object({ redirect: z.string().startsWith('/').optional() }),
+  // Where to go once signed in, such as a message link opened while signed out: a path here, never //another-site
+  validateSearch: z.object({
+    redirect: z
+      .string()
+      .regex(/^\/(?![/\\])/)
+      .optional(),
+  }),
   beforeLoad: ({ search }) => {
     if (readToken()) redirect({ to: search.redirect ?? '/', replace: true, throw: true })
   },

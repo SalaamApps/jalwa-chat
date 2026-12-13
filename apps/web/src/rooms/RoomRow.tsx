@@ -7,6 +7,7 @@ import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { BellOff, EllipsisVertical, Megaphone, Pin, Timer } from 'lucide-react'
+import { memo } from 'react'
 
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import { Button } from '../components/ui/button.tsx'
@@ -169,7 +170,8 @@ const RoomRow = ({ room, workspaceId, userId, nameOf, color, now, typing, action
   )
 }
 
-export default RoomRow
+// Memoised, as typing in one room re-renders the list
+export default memo(RoomRow)
 
 const PreviewText = ({ room, preview }: { room: RoomListRow; preview: ReturnType<typeof previewOf> }) => {
   if (room.draft) {
