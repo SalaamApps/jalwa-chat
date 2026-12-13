@@ -16,7 +16,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from '../components/ui/field.tsx'
 import { Input } from '../components/ui/input.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import messageOf from '../components/messageOf.ts'
 import PeoplePickers from './PeoplePickers.tsx'
 
@@ -35,7 +35,7 @@ type Props = {
 
 // Invites someone by email, who joins when they sign in with that address. A guest leaves on the day chosen
 const InviteDialog = ({ onClose, onInvited }: Props) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { register, control, handleSubmit, formState, setError } = useForm<InviteForm>({
     defaultValues: { email: '', role: WorkspaceRole.member, guestUntil: '', roomIds: [], labelIds: [] },
   })

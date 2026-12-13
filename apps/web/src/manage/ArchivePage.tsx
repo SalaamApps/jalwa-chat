@@ -12,8 +12,8 @@ import { Button } from '../components/ui/button.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import formatTime from '../data/formatTime.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
-import MessageContent from '../screens/room/MessageContent.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
+import MessageText from '../room/MessageText.tsx'
 import ManagePage from './ManagePage.tsx'
 import messageOf from '../components/messageOf.ts'
 import useOlderPages from './useOlderPages.ts'
@@ -22,7 +22,7 @@ const EVERY_ROOM = 'every'
 
 // One room's archive or every room's, newest first, with older entries a page at a time
 const ArchiveList = ({ roomId }: { roomId: string | null }) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { nameOf } = usePeopleNames(workspace.id)
   const { items, error, loading, canShowOlder, showOlder } = useOlderPages<ArchiveEntry>({
     path: `/workspaces/${workspace.id}/archive${roomId ? `?roomId=${roomId}` : ''}`,
@@ -57,7 +57,7 @@ const ArchiveList = ({ roomId }: { roomId: string | null }) => {
               </time>
             </div>
             {entry.content ? (
-              <MessageContent content={entry.content} nameOf={nameOf} />
+              <MessageText content={entry.content} nameOf={nameOf} />
             ) : (
               <p className='text-sm text-muted-foreground'>No text.</p>
             )}
@@ -89,7 +89,7 @@ const ArchiveList = ({ roomId }: { roomId: string | null }) => {
  * admins. Kept for the organisation's retention period.
  */
 const ArchivePage = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
   const [roomId, setRoomId] = useState(EVERY_ROOM)
 

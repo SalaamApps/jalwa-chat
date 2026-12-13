@@ -17,7 +17,7 @@ import { Input } from '../components/ui/input.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import useRequest from '../components/useRequest.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { BILLING_URL } from '../settings.ts'
 import { useConfirm } from '../components/ConfirmContext.tsx'
 import ManagePage from './ManagePage.tsx'
@@ -32,7 +32,7 @@ type OrganisationSettings = { name: string; handle: string; archiveRetentionDays
 type NameForm = { name: string; handle: string }
 
 const NameAndHandle = ({ settings, onSaved }: { settings: OrganisationSettings; onSaved: () => void }) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { reloadMe } = useSession()
   const confirm = useConfirm()
   const { register, handleSubmit, formState, setError } = useForm<NameForm>({
@@ -91,7 +91,7 @@ type WorkspaceDialogProps = {
 
 // A new workspace, starting in this browser's time zone, or a new name for one
 const WorkspaceDialog = ({ workspaceToRename, onClose }: WorkspaceDialogProps) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { reloadMe } = useSession()
   const { register, control, handleSubmit, formState, setError } = useForm<WorkspaceForm>({
     defaultValues: {
@@ -162,7 +162,7 @@ const WorkspaceDialog = ({ workspaceToRename, onClose }: WorkspaceDialogProps) =
 }
 
 const Workspaces = () => {
-  const { me, actor, workspace } = useNavigation()
+  const { me, actor, workspace } = useWorkspace()
   const [editing, setEditing] = useState<{ id: string; name: string } | 'new' | null>(null)
   const organisationTarget = { type: 'organisation', organisationId: workspace.organisation_id } as const
   const workspaces = me.workspaces.filter(($workspace) => $workspace.organisation_id === workspace.organisation_id)
@@ -223,7 +223,7 @@ const Workspaces = () => {
 
 // Owners are in every workspace, so the open one's people hold them all
 const Owners = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { members } = useWorkspaceMembers(workspace.id)
   const owners = (members ?? []).filter(isOwner)
 
@@ -251,7 +251,7 @@ const Owners = () => {
 }
 
 const ArchiveRetention = ({ settings, onSaved }: { settings: OrganisationSettings; onSaved: () => void }) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const confirm = useConfirm()
   const [saving, setSaving] = useState(false)
   const options = retentionOptionsOf(settings.archiveRetentionDays)
@@ -312,7 +312,7 @@ const ArchiveRetention = ({ settings, onSaved }: { settings: OrganisationSetting
 }
 
 const BlockedWords = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const path = `/organisations/${workspace.organisation_id}/blocked-words`
   const { data, error, reload } = useRequest<{ words: string[] }>(path)
   const [typed, setTyped] = useState('')
@@ -396,7 +396,7 @@ const BlockedWords = () => {
  * keeps messages and the words blocked everywhere, with the subscription link where the server has one.
  */
 const OrganisationPage = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { data, error, reload } = useRequest<{ organisation: OrganisationSettings }>(
     `/organisations/${workspace.organisation_id}`,
   )

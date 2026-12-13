@@ -18,7 +18,7 @@ import {
 } from '../components/ui/dialog.tsx'
 import { Label } from '../components/ui/label.tsx'
 import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import messageOf from '../components/messageOf.ts'
 import namesOf from './namesOf.ts'
 
@@ -62,7 +62,7 @@ type Props = {
  * choice of more than 500 goes in parts, one after another, with progress.
  */
 const BulkChangeDialog = ({ people, onClose, onDone }: Props) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { peopleLabels } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
   const [change, setChange] = useState<Change>(EMPTY)

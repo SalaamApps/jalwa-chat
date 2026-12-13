@@ -12,7 +12,7 @@ import { Skeleton } from '../components/ui/skeleton.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx'
 import useRequest from '../components/useRequest.ts'
 import formatTime from '../data/formatTime.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import NewRoomDialog from '../rooms/NewRoomDialog.tsx'
 import ManagePage from './ManagePage.tsx'
 
@@ -44,7 +44,7 @@ const autoDeleteWordsOf = (hours: number | null) => {
  * to the room, where its details are.
  */
 const RoomsPage = () => {
-  const { actor, workspace } = useNavigation()
+  const { actor, workspace } = useWorkspace()
   const navigate = useNavigate()
   const { data, error } = useRequest<{ rooms: WorkspaceRoom[] }>(`/workspaces/${workspace.id}/rooms`)
   const { labels } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })

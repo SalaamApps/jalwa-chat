@@ -13,7 +13,7 @@ import { Skeleton } from '../components/ui/skeleton.tsx'
 import { Switch } from '../components/ui/switch.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx'
 import useRequest from '../components/useRequest.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { SUPPORT_EMAIL } from '../settings.ts'
 import ManagePage from './ManagePage.tsx'
 import SettingsSection from './SettingsSection.tsx'
@@ -36,7 +36,7 @@ const MS_PER_SECOND = 1000
 type NameForm = { name: string; timeZone: string }
 
 const NameAndTimeZone = ({ settings, onSaved }: { settings: WorkspaceSettings; onSaved: () => void }) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { reloadMe } = useSession()
   const { register, control, handleSubmit, formState, setError, reset } = useForm<NameForm>({
     defaultValues: { name: settings.name, timeZone: settings.time_zone },
@@ -86,7 +86,7 @@ const NameAndTimeZone = ({ settings, onSaved }: { settings: WorkspaceSettings; o
 type QuietHoursForm = { start: string; end: string }
 
 const QuietHours = ({ settings, onSaved }: { settings: WorkspaceSettings; onSaved: () => void }) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { register, handleSubmit, formState, setError, reset } = useForm<QuietHoursForm>({
     defaultValues: { start: settings.quiet_hours_start ?? '', end: settings.quiet_hours_end ?? '' },
   })
@@ -143,7 +143,7 @@ const QuietHours = ({ settings, onSaved }: { settings: WorkspaceSettings; onSave
 }
 
 const AdminDevices = ({ settings, onSaved }: { settings: WorkspaceSettings; onSaved: () => void }) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { members } = useWorkspaceMembers(workspace.id)
   const [saving, setSaving] = useState(false)
   const admins = (members ?? []).filter(isAdmin)
@@ -216,7 +216,7 @@ const AdminDevices = ({ settings, onSaved }: { settings: WorkspaceSettings; onSa
  * hours for admins and what admins' devices hold for owners. Deleting it goes through support for now.
  */
 const SettingsPage = () => {
-  const { actor, workspace } = useNavigation()
+  const { actor, workspace } = useWorkspace()
   const { data, error, reload } = useRequest<{ workspace: WorkspaceSettings }>(`/workspaces/${workspace.id}`)
   const organisationTarget = { type: 'organisation', organisationId: workspace.organisation_id } as const
   const canManage = can(actor, 'workspace.manage', organisationTarget)

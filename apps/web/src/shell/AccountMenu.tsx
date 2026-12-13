@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu.tsx'
 import PasscodeForm from '../lock/PasscodeForm.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from './WorkspaceContext.tsx'
 import SignOutDialog from './SignOutDialog.tsx'
 import useSignOut from './useSignOut.ts'
 
@@ -26,7 +26,7 @@ import useSignOut from './useSignOut.ts'
  * settings; locking; and signing out.
  */
 const AccountMenu = () => {
-  const { me, workspace } = useNavigation()
+  const { me, workspace } = useWorkspace()
   const { account, accounts, switchAccount, lock, setPasscode } = useSession()
   const [isSettingPasscode, setIsSettingPasscode] = useState(false)
   const navigate = useNavigate()

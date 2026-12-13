@@ -8,7 +8,7 @@ import request from '../api/request.ts'
 import { Checkbox } from '../components/ui/checkbox.tsx'
 import { Label } from '../components/ui/label.tsx'
 import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { useConfirm } from '../components/ConfirmContext.tsx'
 import messageOf from '../components/messageOf.ts'
 
@@ -24,7 +24,7 @@ type Props = {
  * says first what it does to their rooms, as a label can bring someone into many. Kept in step with the phone's.
  */
 const PersonLabels = ({ member, onChanged }: Props) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { peopleLabels, groups } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const confirm = useConfirm()
   const [saving, setSaving] = useState(false)

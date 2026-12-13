@@ -4,17 +4,17 @@ A local-first messaging app for schools and other organisations: a Hono backend,
 
 ## Layout
 
-| Folder            | What it holds                                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------- |
-| `apps/backend`    | The Hono server, migrations, background jobs, the E2E seeder and the backend's tests.              |
-| `apps/mobile`     | The Expo app for iPhone and Android.                                                               |
-| `apps/web`        | A small web client for trying backend features by hand. Never ships to customers.                  |
-| `packages/shared` | Code the backend and the apps share: permissions, limits, mentions, formatting and upload schemas. |
-| `packages/client` | The device database's schema, and every query and local write the apps make.                       |
-| `packages/hooks`  | React hooks that keep those queries live.                                                          |
-| `powersync`       | PowerSync's service config and sync streams.                                                       |
-| `docs`            | Developer docs, ready for Docusaurus.                                                              |
-| `help`            | Help articles for the people using the app.                                                        |
+| Folder            | What it holds                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `apps/backend`    | The Hono server, migrations, background jobs, the E2E seeder and the backend's tests.               |
+| `apps/mobile`     | The Expo app for iPhone and Android.                                                                |
+| `apps/web`        | Jalwa in the browser (Vite, TanStack Router, shadcn/ui), for teachers on a computer and for admins. |
+| `packages/shared` | Code the backend and the apps share: permissions, limits, mentions, formatting and upload schemas.  |
+| `packages/client` | The device database's schema, and every query and local write the apps make.                        |
+| `packages/hooks`  | React hooks that keep those queries live.                                                           |
+| `powersync`       | PowerSync's service config and sync streams.                                                        |
+| `docs`            | Developer docs, ready for Docusaurus.                                                               |
+| `help`            | Help articles for the people using the app.                                                         |
 
 ## Commands
 

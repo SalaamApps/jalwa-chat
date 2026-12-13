@@ -41,7 +41,7 @@ import { useConfirm } from '../components/ConfirmContext.tsx'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { useTyping } from '../data/TypingContext.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import Composer, { type ComposerHandle } from './Composer.tsx'
 import DropZone from './DropZone.tsx'
 import ForwardDialog from './ForwardDialog.tsx'
@@ -90,7 +90,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
   const db = useClientDatabase()
   const navigate = useNavigate()
   const confirm = useConfirm()
-  const { me, actor, workspace } = useNavigation()
+  const { me, actor, workspace } = useWorkspace()
   const userId = me.user.id
   const { typingUserIds } = useTyping()
   const voicePlayer = useVoicePlayer()
@@ -811,7 +811,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
  * person hasn't read, as of when it opened, so the line stays put while they read.
  */
 const RoomScreen = ({ roomId, messageId, threadUserId }: Props) => {
-  const { me } = useNavigation()
+  const { me } = useWorkspace()
   const { readSeq, isLoading } = useReadCursor({ userId: me.user.id, roomId, threadId: null })
   const [readSeqAtOpen, setReadSeqAtOpen] = useState<number | null>(null)
   if (readSeqAtOpen === null && !isLoading) setReadSeqAtOpen(readSeq)

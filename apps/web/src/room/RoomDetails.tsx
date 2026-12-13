@@ -54,7 +54,7 @@ import {
 } from '../components/ui/dropdown-menu.tsx'
 import { Switch } from '../components/ui/switch.tsx'
 import useRoomActions from '../rooms/useRoomActions.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 
 type Page = 'details' | 'media' | 'pinned'
 
@@ -89,7 +89,7 @@ const PAGE_TITLES: Record<Page, string> = {
 const RoomDetails = () => {
   const navigate = useNavigate()
   const confirm = useConfirm()
-  const { actor, workspace } = useNavigation()
+  const { actor, workspace } = useWorkspace()
   const { room, members, userId, nameOf, extras, canInRoom, setPanel, jumpTo } = useRoom()
   const actions = useRoomActions(userId)
   const { preference } = useRoomPreference({ userId, roomId: room.room_id })

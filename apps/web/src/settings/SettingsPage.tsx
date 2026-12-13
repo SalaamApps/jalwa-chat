@@ -41,7 +41,7 @@ import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import messageOf from '../components/messageOf.ts'
 import PersonalPage from '../personal/PersonalPage.tsx'
 import useRoomActions from '../rooms/useRoomActions.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import SignOutDialog from '../shell/SignOutDialog.tsx'
 import useSignOut from '../shell/useSignOut.ts'
 import EmailDialog from './EmailDialog.tsx'
@@ -84,7 +84,7 @@ const SettingsPage = () => {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const { signOut } = useSession()
-  const { me, workspace } = useNavigation()
+  const { me, workspace } = useWorkspace()
   const userId = me.user.id
   const { preferences, quickReactions, groupingGroupIds } = usePreferences()
   const change = usePreferenceChange(userId)

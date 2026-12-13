@@ -12,7 +12,7 @@ import { WorkspaceRole } from '@jalwa/shared/roles'
 import { toast } from 'sonner'
 
 import request from '../api/request.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { type Confirmation, useConfirm } from '../components/ConfirmContext.tsx'
 import messageOf from '../components/messageOf.ts'
 import type { NamedSlip, Slip } from './SlipsDialog.tsx'
@@ -38,7 +38,7 @@ type Method = 'POST' | 'PUT' | 'DELETE'
  * menu offers them as quick fixes, and the person's page as buttons. Kept in step with the phone's PersonScreen.
  */
 const usePersonActions = (member: WorkspaceMember, { onChanged, onSlips, onRemoved }: Options): PersonAction[] => {
-  const { me, actor, workspace } = useNavigation()
+  const { me, actor, workspace } = useWorkspace()
   const confirm = useConfirm()
   const workspaceTarget = {
     type: 'workspace',

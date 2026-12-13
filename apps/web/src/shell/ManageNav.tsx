@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from './WorkspaceContext.tsx'
 import { BILLING_URL } from '../settings.ts'
 
 const LINK_CLASS =
@@ -51,7 +51,7 @@ const WORKSPACE_PAGES: Page[] = [
 
 // The manage side of the sidebar, for admins: the workspace's pages, then the organisation's and billing
 const ManageNav = () => {
-  const { actor, workspace } = useNavigation()
+  const { actor, workspace } = useWorkspace()
   const workspaceTarget = {
     type: 'workspace',
     organisationId: workspace.organisation_id,

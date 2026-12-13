@@ -21,7 +21,7 @@ import { Skeleton } from '../components/ui/skeleton.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx'
 import formatTime from '../data/formatTime.ts'
 import request from '../api/request.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import BulkChangeDialog from './BulkChangeDialog.tsx'
 import { useConfirm } from '../components/ConfirmContext.tsx'
 import InviteDialog from './InviteDialog.tsx'
@@ -57,7 +57,7 @@ type RowProps = {
 
 const PersonRow = memo(
   ({ member, labelNames, isSelected, canLabel, onSelect, onLabels, onChanged, onSlips }: RowProps) => {
-    const { workspace } = useNavigation()
+    const { workspace } = useWorkspace()
     const health = healthWordsOf(member)
 
     return (
@@ -114,7 +114,7 @@ const PersonRow = memo(
  * fixes from each row and changes to several people at once. Opening a name goes to their own page.
  */
 const PeoplePage = () => {
-  const { actor, workspace } = useNavigation()
+  const { actor, workspace } = useWorkspace()
   const search: PeopleSearch = useSearch({ from: ROUTE_ID })
   const navigate = useNavigate({ from: '/w/$workspaceId/manage/people' })
   const { members, error, reload } = useWorkspaceMembers(workspace.id)

@@ -4,7 +4,7 @@ import { Badge } from '../components/ui/badge.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import useRequest from '../components/useRequest.ts'
 import formatTime from '../data/formatTime.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import ManagePage from './ManagePage.tsx'
 
 // keep in sync with listContentReports in the backend
@@ -27,7 +27,7 @@ type Report = {
  * when it was reported. Reports about anyone else go to the workspace's admins, in their support inbox.
  */
 const ReportsPage = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { data, error } = useRequest<{ reports: Report[] }>(`/organisations/${workspace.organisation_id}/reports`)
 
   return (

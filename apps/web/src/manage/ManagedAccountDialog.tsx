@@ -12,7 +12,7 @@ import {
 } from '../components/ui/dialog.tsx'
 import { Field, FieldDescription, FieldError, FieldLabel } from '../components/ui/field.tsx'
 import { Input } from '../components/ui/input.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import messageOf from '../components/messageOf.ts'
 import PeoplePickers from './PeoplePickers.tsx'
 import type { NamedSlip, Slip } from './SlipsDialog.tsx'
@@ -26,7 +26,7 @@ type Props = {
 
 // An account for someone without email, such as a pupil, who signs in with a username and a password on a slip
 const ManagedAccountDialog = ({ onClose, onCreated }: Props) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { register, control, handleSubmit, formState, setError } = useForm<ManagedAccountForm>({
     defaultValues: { name: '', username: '', roomIds: [], labelIds: [] },
   })

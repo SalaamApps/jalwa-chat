@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import { Switch } from '../components/ui/switch.tsx'
 import useRequest from '../components/useRequest.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { useConfirm } from '../components/ConfirmContext.tsx'
 import messageOf from '../components/messageOf.ts'
 
@@ -49,7 +49,7 @@ type FormProps = {
 }
 
 const LabelFields = ({ label, groups, canManageOrganisation, onClose }: FormProps) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const confirm = useConfirm()
   const { register, control, handleSubmit, watch, setValue, formState, setError } = useForm<LabelForm>({
     defaultValues: {

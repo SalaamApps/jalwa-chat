@@ -1,10 +1,10 @@
 import { Outlet } from '@tanstack/react-router'
 
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 
 // The manage pages, which start afresh in another workspace
 const ManageLayout = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
 
   return <Outlet key={workspace.id} />
 }

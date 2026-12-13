@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Field, FieldDescription, FieldError, FieldLabel } from '../components/ui/field.tsx'
 import { Input } from '../components/ui/input.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { useConfirm } from '../components/ConfirmContext.tsx'
 import messageOf from '../components/messageOf.ts'
 
@@ -28,7 +28,7 @@ type Props = {
 
 // Makes a group of labels or changes one. What it is for and where it is used are set once.
 const LabelGroupDialog = ({ group, hasLabels, canManageOrganisation, onClose }: Props) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const confirm = useConfirm()
   const { register, control, handleSubmit, formState, setError } = useForm<GroupForm>({
     defaultValues: {

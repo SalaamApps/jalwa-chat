@@ -2,7 +2,7 @@ import can from '@jalwa/shared/permissions/can'
 import { Link, useMatchRoute } from '@tanstack/react-router'
 
 import { ScrollArea } from '../components/ui/scroll-area.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from './WorkspaceContext.tsx'
 import AccountMenu from './AccountMenu.tsx'
 import ChatNav from './ChatNav.tsx'
 import ManageNav from './ManageNav.tsx'
@@ -15,7 +15,7 @@ const TAB_CLASS =
  * foot, where the workspaces and (later) the other accounts on this computer are.
  */
 const Sidebar = () => {
-  const { actor, workspace } = useNavigation()
+  const { actor, workspace } = useWorkspace()
   const matchRoute = useMatchRoute()
   const isManaging = Boolean(matchRoute({ to: '/w/$workspaceId/manage', fuzzy: true }))
   const canManage = can(actor, 'member.list', {

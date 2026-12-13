@@ -1,7 +1,7 @@
 import { Button } from '../components/ui/button.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import formatTime from '../data/formatTime.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import activityWordsOf, { type ActivityEvent } from './activityWordsOf.ts'
 import ManagePage from './ManagePage.tsx'
 import useOlderPages from './useOlderPages.ts'
@@ -14,7 +14,7 @@ const EVENTS_PER_PAGE = 100
  * Older events load a page at a time.
  */
 const ActivityPage = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { items, error, loading, canShowOlder, showOlder } = useOlderPages<ActivityEvent>({
     path: `/workspaces/${workspace.id}/activity`,
     field: 'events',

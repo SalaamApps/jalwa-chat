@@ -8,7 +8,7 @@ import request, { authHeadersOf } from '../api/request.ts'
 import { Button } from '../components/ui/button.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx'
 import { Textarea } from '../components/ui/textarea.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { API_URL } from '../settings.ts'
 import ManagePage from './ManagePage.tsx'
 import messageOf from '../components/messageOf.ts'
@@ -55,7 +55,7 @@ const download = (blob: Blob, fileName: string) => {
  * starts it follows it to the end and shows the slips of new managed accounts, which come only once.
  */
 const ImportPage = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { peopleLabels } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const { members } = useWorkspaceMembers(workspace.id)
   const [source, setSource] = useState<{ name: string; csv: string } | null>(null)

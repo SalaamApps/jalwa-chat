@@ -1,11 +1,11 @@
 import { MessagesSquare } from 'lucide-react'
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../components/ui/empty.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from './WorkspaceContext.tsx'
 
 // The page beside the sidebar before a room is open
 const WorkspaceHome = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
 
   return (
     <Empty className='flex-1'>

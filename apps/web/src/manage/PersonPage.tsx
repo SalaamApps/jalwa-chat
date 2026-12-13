@@ -18,7 +18,7 @@ import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '../components/ui/e
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import formatTime from '../data/formatTime.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import ManagePage from './ManagePage.tsx'
 import messageOf from '../components/messageOf.ts'
 import PersonLabels from './PersonLabels.tsx'
@@ -43,7 +43,7 @@ type PersonProps = {
 }
 
 const Person = ({ member, members, reload }: PersonProps) => {
-  const { actor, workspace, me } = useNavigation()
+  const { actor, workspace, me } = useWorkspace()
   const navigate = useNavigate()
   const [isRenaming, setIsRenaming] = useState(false)
   const [slips, setSlips] = useState<NamedSlip[]>([])
@@ -266,7 +266,7 @@ const Person = ({ member, members, reload }: PersonProps) => {
  */
 const PersonPage = () => {
   const { userId } = useParams({ from: '/_app/w/$workspaceId/manage/people/$userId' })
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { members, error, reload } = useWorkspaceMembers(workspace.id)
   const member = members?.find(({ id }) => id === userId)
 

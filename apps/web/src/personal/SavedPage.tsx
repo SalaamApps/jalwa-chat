@@ -34,7 +34,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '..
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs.tsx'
 import useClock from '../components/useClock.ts'
 import RemindDialog from '../room/RemindDialog.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import ListRow, { toneOf } from './ListRow.tsx'
 import PersonalPage from './PersonalPage.tsx'
 
@@ -52,7 +52,7 @@ const logFailure = (what: string) => (error: unknown) => {
 const SavedPage = () => {
   const db = useClientDatabase()
   const navigate = useNavigate()
-  const { me, workspace } = useNavigation()
+  const { me, workspace } = useWorkspace()
   const userId = me.user.id
   const { nameOf } = usePeopleNames(workspace.id)
   const { saved, isLoading, error } = useSavedMessages()

@@ -6,7 +6,7 @@ import { Button } from '../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
 import { Field, FieldDescription, FieldError, FieldLabel } from '../components/ui/field.tsx'
 import { Input } from '../components/ui/input.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import messageOf from '../components/messageOf.ts'
 
 type RenameForm = { name: string; preferredName: string; title: string }
@@ -19,7 +19,7 @@ type Props = {
 
 // A managed account's name and title, which its owner can't change themselves
 const RenameDialog = ({ member, onClose, onRenamed }: Props) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { register, handleSubmit, formState, setError } = useForm<RenameForm>({
     defaultValues: { name: member.name ?? '', preferredName: member.preferred_name ?? '', title: member.title ?? '' },
   })

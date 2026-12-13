@@ -6,14 +6,6 @@
 /* Light and dark follow the computer, as the phone app follows the phone */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
-/* The old test client's colours, until its screens are replaced */
-@theme {
-  --color-accent-50: var(--color-indigo-50);
-  --color-accent-100: var(--color-indigo-100);
-  --color-accent-600: var(--color-indigo-600);
-  --color-accent-700: var(--color-indigo-700);
-}
-
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Inter Variable', system-ui, sans-serif;

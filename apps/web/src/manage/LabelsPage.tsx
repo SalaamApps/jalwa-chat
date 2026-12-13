@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 import request from '../api/request.ts'
 import { Button } from '../components/ui/button.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import LabelDialog from './LabelDialog.tsx'
 import LabelGroupDialog from './LabelGroupDialog.tsx'
 import ManagePage from './ManagePage.tsx'
@@ -77,7 +77,7 @@ const LabelList = ({ labels, canManage, onOpen }: LabelListProps) => (
  * whole organisation show to every admin, but only owners can change them. A label or group opens in a dialog.
  */
 const LabelsPage = () => {
-  const { actor, workspace } = useNavigation()
+  const { actor, workspace } = useWorkspace()
   const { labels, groups } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const { defaultGroupingIds } = useWorkspaceMember({ userId: actor.userId, workspaceId: workspace.id })
   const [editing, setEditing] = useState<Editing>(null)

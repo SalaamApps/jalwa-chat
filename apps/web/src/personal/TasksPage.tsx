@@ -13,7 +13,7 @@ import { useMemo } from 'react'
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../components/ui/empty.tsx'
 import useClock from '../components/useClock.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import ListRow, { toneOf } from './ListRow.tsx'
 import PersonalPage from './PersonalPage.tsx'
 
@@ -27,7 +27,7 @@ type Row = Exclude<TaskListItem, { type: 'header' }>
 const TasksPage = () => {
   const db = useClientDatabase()
   const navigate = useNavigate()
-  const { me, workspace } = useNavigation()
+  const { me, workspace } = useWorkspace()
   const userId = me.user.id
   const { nameOf } = usePeopleNames(workspace.id)
   const { asked, sent, isLoading, error } = useTasks({ userId, workspaceId: workspace.id })

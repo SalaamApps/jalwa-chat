@@ -3,7 +3,7 @@ import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
 import { RoomKind } from '@jalwa/shared/rooms'
 
 import MultiPicker from '../components/MultiPicker.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 
 type Props = {
   roomIds: string[]
@@ -14,7 +14,7 @@ type Props = {
 
 // The rooms and labels someone new starts with, for an invite or a managed account
 const PeoplePickers = ({ roomIds, labelIds, onRoomIdsChange, onLabelIdsChange }: Props) => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
   const { peopleLabels } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
 

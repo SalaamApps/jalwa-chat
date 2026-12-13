@@ -14,7 +14,6 @@ import { Bookmark, ChevronDown, Clock, ListTodo, MessageCircleQuestion, Plus, Se
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import request from '../api/request.ts'
-import ErrorText from '../components/ErrorText.tsx'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
@@ -24,11 +23,11 @@ import RoomRow from '../rooms/RoomRow.tsx'
 import UnreadBadges from '../rooms/UnreadBadges.tsx'
 import useRoomActions from '../rooms/useRoomActions.ts'
 import NewRoomDialog from '../rooms/NewRoomDialog.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from './WorkspaceContext.tsx'
 
 // The chat side of the sidebar: the person's own lists, then their rooms in sections, then the support inbox
 const ChatNav = () => {
-  const { me, actor, workspace } = useNavigation()
+  const { me, actor, workspace } = useWorkspace()
   const userId = me.user.id
   const workspaceTarget = {
     type: 'workspace',
@@ -211,7 +210,11 @@ const ChatNav = () => {
             <MessageCircleQuestion /> Message the admins
           </Button>
         )}
-        <ErrorText error={support.error} />
+        {support.error && (
+          <p role='alert' className='px-2 text-sm text-destructive'>
+            {support.error}
+          </p>
+        )}
         {counts.hidden > 0 && (
           <Button
             variant='link'

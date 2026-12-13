@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx'
 import useRequest from '../components/useRequest.ts'
 import formatTime from '../data/formatTime.ts'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 
 type PastImport = {
   id: string
@@ -15,7 +15,7 @@ type PastImport = {
 
 // The workspace's latest imports, who ran each and how it went, so an admin can see what was brought in before
 const PastImports = () => {
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { data } = useRequest<{ imports: PastImport[] }>(`/workspaces/${workspace.id}/imports`)
 
   if (!data || data.imports.length === 0) return null

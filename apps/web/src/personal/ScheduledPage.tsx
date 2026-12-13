@@ -25,7 +25,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '..
 import { Textarea } from '../components/ui/textarea.tsx'
 import useClock from '../components/useClock.ts'
 import ScheduleDialog from '../room/ScheduleDialog.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import PersonalPage from './PersonalPage.tsx'
 
 type Step = { kind: 'time' | 'text'; message: ScheduledMessageRow } | null
@@ -37,7 +37,7 @@ const logFailure = (what: string) => (error: unknown) => {
 // The message's text to change, with "@Name" of someone in its room turned back into a mention on saving
 const TextDialog = ({ message, onClose }: { message: ScheduledMessageRow; onClose: () => void }) => {
   const db = useClientDatabase()
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { members } = useRoomAndMembers({ roomId: message.room_id, organisationId: workspace.organisation_id })
   const nameOf = (userId: string) => members.find((member) => member.user_id === userId)?.name ?? 'Someone'
   const [text, setText] = useState<string | null>(null)
@@ -95,7 +95,7 @@ const TextDialog = ({ message, onClose }: { message: ScheduledMessageRow; onClos
 const ScheduledPage = () => {
   const db = useClientDatabase()
   const confirm = useConfirm()
-  const { workspace } = useNavigation()
+  const { workspace } = useWorkspace()
   const { nameOf } = usePeopleNames(workspace.id)
   const { scheduled, isLoading, error } = useScheduledMessages()
   const now = useClock(scheduled.map((message) => message.send_at))

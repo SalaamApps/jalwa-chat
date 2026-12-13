@@ -25,7 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button } from '../components/ui/button.tsx'
 import { Input } from '../components/ui/input.tsx'
-import { useNavigation } from '../screens/NavigationContext.tsx'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import SearchFilterBar from './SearchFilterBar.tsx'
 import type { SearchParams } from './searchParams.ts'
 import SearchResultList, { type Place } from './SearchResultList.tsx'
@@ -72,7 +72,7 @@ const paramsOf = (words: string, filters: SearchFilters, kind: SearchKind | 'all
 const SearchPage = () => {
   const navigate = useNavigate()
   const params: SearchParams = useSearch({ from: '/_app/w/$workspaceId/search' })
-  const { me, workspace } = useNavigation()
+  const { me, workspace } = useWorkspace()
   const userId = me.user.id
   const { data: rooms } = useRoomList({ userId, workspaceId: workspace.id })
   const { namesById, nameOf } = usePeopleNames(workspace.id)

@@ -5,7 +5,7 @@ sidebar_position: 2
 
 # Web app
 
-`apps/web` is Jalwa in the browser, for teachers on a computer and for admins. It is being rebuilt from the test client it started as: the shell, its addresses and hosting are new, and the screens inside still come from the test client until each is replaced. Until then it is not for customers. [Self-hosting](../self-hosting/web-app.md) covers deploying it.
+`apps/web` is Jalwa in the browser, for teachers on a computer and for admins, at web.jalwachat.com. Its chat follows the phone app's design and does what the phone does, and its manage pages are the strongest place to run a school: imports, bulk changes and the tables only a big screen suits. Several people can share one computer, each with their own account and passcode. [Self-hosting](../self-hosting/web-app.md) covers deploying it.
 
 It works the way the phone app does: it reads through PowerSync's sync streams into a database in the browser, writes the tables in [the upload endpoint](../architecture/uploads.md) on the device for PowerSync to upload, and calls the HTTP routes for everything else. It has no offline support beyond what PowerSync gives and no push notifications. The tab's title counts the rooms with something unread.
 
@@ -137,6 +137,6 @@ The web app plays the other person in a test of the mobile app. [Seed](../contri
 
 ## How it writes
 
-SQLite stores booleans as `1` or `0` and arrays as JSON text. `toUploadData` in `@jalwa/client` turns them back into booleans and arrays before upload, since the upload schemas check real types. The room list, a room's messages, threads and tasks read through the shared queries and hooks in `@jalwa/client` and `@jalwa/hooks`, as the Expo app will. The rest of the test client's screens still write their own SQL. See [Client packages](../architecture/client-packages.md).
+SQLite stores booleans as `1` or `0` and arrays as JSON text. `toUploadData` in `@jalwa/client` turns them back into booleans and arrays before upload, since the upload schemas check real types. Every page reads and writes through the shared queries, writes and hooks in `@jalwa/client` and `@jalwa/hooks`, as the phone app does, so the two never drift. See [Client packages](../architecture/client-packages.md).
 
 Keyed rows, such as reactions, votes and read cursors, take their ids from `makeKeyedId` in `@jalwa/shared`, as the backend checks.
