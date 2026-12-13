@@ -143,6 +143,16 @@ const personRoute = createRoute({
   path: 'people/$userId',
   component: lazyRouteComponent(() => import('./manage/PersonPage.tsx')),
 })
+const roomsRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'rooms',
+  component: lazyRouteComponent(() => import('./manage/RoomsPage.tsx')),
+})
+const activityRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'activity',
+  component: lazyRouteComponent(() => import('./manage/ActivityPage.tsx')),
+})
 const labelsRoute = createRoute({
   getParentRoute: () => manageRoute,
   path: 'labels',
@@ -188,6 +198,8 @@ const routeTree = rootRoute.addChildren([
         manageHomeRoute,
         peopleRoute,
         personRoute,
+        roomsRoute,
+        activityRoute,
         labelsRoute,
         importRoute,
         archiveRoute,

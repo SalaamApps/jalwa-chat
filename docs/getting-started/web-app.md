@@ -68,6 +68,8 @@ The Manage side of the sidebar lists the pages the person's role allows, checked
 - **A person's page** has everything else: their labels by group, a managed account's name and title, who looks after it and its other workspaces.
 - **Invites and managed accounts** start from the People page. A new managed account, or a reset password, shows its sign-in slip once, to copy or print with its QR. Ticking managed accounts offers new passwords for all of them, one after another, with every slip on one printable sheet.
 - **Import** reads a CSV file, or pasted rows, through the backend's preview, and lists every line with the ones to fix first. Bring them in stays off until every line is right, as the backend refuses a file with any problem. The tab that starts an import follows it to the end, shows the new slips once and asks before the page is left meanwhile. It offers a template with only the column names, the export, and the latest imports. See [CSV import and export](../architecture/people.md#csv-import-and-export).
+- **Rooms** is a table of every room of the workspace, joined or not, from `GET /workspaces/:id/rooms`: how many people, its labels and those that bring people in, who can post, its last message and auto-delete. A name opens the room. New room is here too.
+- **Activity** lists who invited, removed, suspended or changed whom, and when, from `GET /workspaces/:id/activity`, a hundred at a time. See [Admin screens](../architecture/people.md#admin-screens).
 
 ## What it covers
 

@@ -1,7 +1,18 @@
 import can from '@jalwa/shared/permissions/can'
 import type { Action } from '@jalwa/shared/permissions/actions'
 import { Link } from '@tanstack/react-router'
-import { Archive, Building2, CreditCard, ExternalLink, FileUp, Settings, Tags, Users } from 'lucide-react'
+import {
+  Archive,
+  Building2,
+  CreditCard,
+  ExternalLink,
+  FileUp,
+  History,
+  MessagesSquare,
+  Settings,
+  Tags,
+  Users,
+} from 'lucide-react'
 import type { ComponentType } from 'react'
 
 import { useNavigation } from '../screens/NavigationContext.tsx'
@@ -15,9 +26,11 @@ const HEADING_CLASS = 'px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground'
 type Page = {
   to:
     | '/w/$workspaceId/manage/people'
+    | '/w/$workspaceId/manage/rooms'
     | '/w/$workspaceId/manage/labels'
     | '/w/$workspaceId/manage/import'
     | '/w/$workspaceId/manage/archive'
+    | '/w/$workspaceId/manage/activity'
     | '/w/$workspaceId/manage/settings'
   label: string
   Icon: ComponentType
@@ -27,9 +40,11 @@ type Page = {
 // The workspace's pages, each shown to whoever its action lets in, as the backend checks the same
 const WORKSPACE_PAGES: Page[] = [
   { to: '/w/$workspaceId/manage/people', label: 'People', Icon: Users, action: 'member.list' },
+  { to: '/w/$workspaceId/manage/rooms', label: 'Rooms', Icon: MessagesSquare, action: 'room.list' },
   { to: '/w/$workspaceId/manage/labels', label: 'Labels', Icon: Tags, action: 'label.manage' },
   { to: '/w/$workspaceId/manage/import', label: 'Import and export', Icon: FileUp, action: 'member.invite' },
   { to: '/w/$workspaceId/manage/archive', label: 'Archive', Icon: Archive, action: 'archive.read' },
+  { to: '/w/$workspaceId/manage/activity', label: 'Activity', Icon: History, action: 'activity.read' },
   { to: '/w/$workspaceId/manage/settings', label: 'Workspace settings', Icon: Settings, action: 'member.list' },
 ]
 
