@@ -147,4 +147,55 @@ describe('admin screens over HTTP', () => {
     expect(statusOf(sam.userId)?.status).toBe('notifications_off')
     expect(members.filter((member) => member.health.status === 'no_app')).toHaveLength(1)
   })
+
+  it('should list the workspace rooms with their members, and the activity log, to admins only', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('rooms-owner@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token: ownerToken,
+        body: { name: 'School', handle: 'rooms-school', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const workspacePath = `/workspaces/${created.workspace.id}`
+    const jane = await addTestMemberOverHttp({
+      signIn,
+      testDatabase,
+      organisationId: created.organisation.id,
+      workspaceId: created.workspace.id,
+    })
+    await request('POST', `${workspacePath}/rooms`, {
+      token: ownerToken,
+      body: { name: 'Everyone', audience: 'workspace', postPermission: 'admins' },
+    })
+    await request('POST', `${workspacePath}/support`, { token: jane.token })
+    for (const path of [`${workspacePath}/rooms`, `${workspacePath}/activity`]) {
+      expect((await request('GET', path, { token: jane.token })).status).toBe(403)
+    }
+    await request('PUT', `/organisations/${created.organisation.id}/members/${jane.userId}/suspension`, {
+      token: ownerToken,
+    })
+
+    const { rooms } = (await (await request('GET', `${workspacePath}/rooms`, { token: ownerToken })).json()) as {
+      rooms: { name: string; member_count: number; post_permission: string; label_ids: string[] }[]
+    }
+    // The support conversation stays in the support inbox, and Jane left the room when she was suspended
+    expect(rooms).toEqual([
+      expect.objectContaining({ name: 'Everyone', post_permission: 'admins', member_count: 1, label_ids: [] }),
+    ])
+
+    const firstPage = (await (await request('GET', `${workspacePath}/activity`, { token: ownerToken })).json()) as {
+      events: { id: string; action: string; subject_name: string | null }[]
+    }
+    const actions = firstPage.events.map((event) => event.action)
+    // Newest first, with the organisation-wide suspension of someone in the workspace
+    expect(actions[0]).toBe('member.suspend')
+    expect(actions).toContain('room.create')
+    expect(firstPage.events[0]?.subject_name).toBe(jane.email)
+
+    const nextPage = (await (
+      await request('GET', `${workspacePath}/activity?beforeId=${firstPage.events[0]?.id}`, { token: ownerToken })
+    ).json()) as { events: { action: string }[] }
+    expect(nextPage.events.map((event) => event.action)).toEqual(actions.slice(1))
+  })
 })

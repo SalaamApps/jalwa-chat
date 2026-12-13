@@ -57,6 +57,8 @@ export const ARCHIVE_RETENTION_DAYS_MAX = 3650
 export const MEMBER_IMPORT_ROWS_MAX = 1000
 // How many of a workspace's latest imports its import page lists
 export const MEMBER_IMPORTS_LISTED = 20
+// Audit events on one page of a workspace's activity log
+export const ACTIVITY_PAGE_SIZE = 100
 export const MEMBER_IMPORTS_PER_WORKSPACE = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } // 5 a day
 
 // PowerSync fails a whole sync past 1,000 buckets on one connection, so someone at this many raises an alert

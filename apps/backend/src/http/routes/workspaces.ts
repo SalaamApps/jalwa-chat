@@ -6,7 +6,9 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import listWorkspaceInvites from '../../domains/admin/listWorkspaceInvites.ts'
+import listWorkspaceActivity from '../../domains/admin/listWorkspaceActivity.ts'
 import listWorkspaceMembers from '../../domains/admin/listWorkspaceMembers.ts'
+import listWorkspaceRooms from '../../domains/admin/listWorkspaceRooms.ts'
 import addManagedAccountToWorkspace from '../../domains/members/addManagedAccountToWorkspace.ts'
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
@@ -83,6 +85,8 @@ const SetLabelsSchema = z.object({
 const SetDefaultGroupingSchema = z.object({
   groupIds: z.array(IdSchema).max(GROUPING_GROUPS_MAX),
 })
+
+const ActivityQuerySchema = z.object({ beforeId: IdSchema.optional() })
 
 const ArchiveQuerySchema = z.object({
   roomId: IdSchema.optional(),
@@ -230,6 +234,19 @@ const workspaces = new Hono<ActorEnv>()
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
 
     return c.json({ members: await listWorkspaceMembers(c.var.db, c.var.actor, { workspaceId }) })
+  })
+  .get('/:workspaceId/rooms', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    return c.json({ rooms: await listWorkspaceRooms(c.var.db, c.var.actor, { workspaceId }) })
+  })
+  .get('/:workspaceId/activity', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const query = ActivityQuerySchema.safeParse(c.req.query())
+    if (!query.success) throw ValidationError.fromZodError(query.error)
+
+    const events = await listWorkspaceActivity(c.var.db, c.var.actor, { workspaceId, beforeId: query.data.beforeId })
+    return c.json({ events })
   })
   .get('/:workspaceId/archive', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
