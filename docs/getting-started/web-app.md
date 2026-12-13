@@ -124,9 +124,18 @@ Under 768 pixels wide (Tailwind's `md`), the app stacks rather than sits side by
 
 Changes the backend refused show under Settings, as Changes not saved, with its reason, so a write turned down is easy to spot. The web sends no notifications, so the notification rows set what the phone and email do; the tab's title counts what is unread.
 
+## What keeps it safe
+
+- People's text is only ever React text, never HTML: nothing in `apps/web/src` sets `innerHTML`. Formatting comes from the shared rules in `packages/shared/src/formatting.ts`, and only text starting `http://` or `https://` becomes a link, which opens in a new tab with `rel='noopener noreferrer'`. So `javascript:` text stays text.
+- Files download from storage rather than open, and storage's address is not the web app's (see [Files](../architecture/files.md#downloading-a-file)).
+- The container's headers, its Content Security Policy above all, are in [the web app's hosting page](../self-hosting/web-app.md#what-the-container-sends).
+- `e2e/hostileText.spec.ts` sends markup and scripts as messages, a file name and a room name, and checks that they show as written and that none of them runs.
+
+An attack on a running copy by someone outside the project is still to be booked before customers use it.
+
 ## Its own end-to-end tests
 
-Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, the room switcher and its keys, ↑ to edit, Saved, Tasks, Scheduled and Settings, and a phone-sized screen. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
+Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, the room switcher and its keys, ↑ to edit, markup in people's text, Saved, Tasks, Scheduled and Settings, and a phone-sized screen. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
 
 ```sh
 docker compose up -d --build --wait
