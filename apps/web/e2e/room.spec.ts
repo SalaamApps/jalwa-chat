@@ -143,4 +143,58 @@ test.describe('a room', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('complementary', { name: 'Thread' })).toHaveCount(0)
   })
+
+  test('should change a room and who is in it from its details, then leave it', async ({ page, browser }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'details')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Year 9' })
+    const colleagueEmail = newEmail('helper')
+    await api('POST', `/workspaces/${workspaceId}/invites`, { email: colleagueEmail })
+    const colleague = await (await browser.newContext()).newPage()
+    await colleague.goto('/sign-in')
+    await signInWithCode(colleague, colleagueEmail)
+    await colleague.getByRole('button', { name: 'Join workspace' }).click()
+    await expect(colleague).toHaveURL(/\/w\/[^/]+/)
+
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await page.getByLabel('Message Year 9').fill('Trip on Friday')
+    await page.getByLabel('Message Year 9').press('Enter')
+    await chooseAction(page, 'Trip on Friday', 'Pin')
+    await page.getByRole('button', { name: 'Room details' }).click()
+    const details = page.getByRole('complementary', { name: 'Room details' })
+
+    await details.getByRole('button', { name: /Name and description/ }).click()
+    await page.getByRole('textbox', { name: 'Name' }).fill('Year 9 Science')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(details.getByTestId('details-name')).toHaveText('Year 9 Science')
+
+    await details.getByRole('combobox', { name: 'Mute' }).click()
+    await page.getByRole('option', { name: 'For 1 hour' }).click()
+    await expect(details.getByRole('combobox', { name: 'Mute' })).toContainText('Muted until')
+
+    await details.getByRole('button', { name: /Pinned messages/ }).click()
+    await expect(details.getByRole('button', { name: 'Trip on Friday' })).toBeVisible()
+    await details.getByRole('button', { name: 'Back to the room details' }).click()
+
+    await details.getByRole('button', { name: 'Add people' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Add / }).click()
+    await page.keyboard.press('Escape')
+    await expect(details.getByRole('heading', { name: '2 members' })).toBeVisible()
+    const member = details.getByRole('button', { name: /^Change / })
+    await expect(member).toContainText('Added')
+
+    await member.click()
+    await page.getByRole('menuitem', { name: 'Make room admin' }).click()
+    await expect(member).toContainText('Room admin')
+
+    await member.click()
+    await page.getByRole('menuitem', { name: 'Remove from the room' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
+    await expect(details.getByRole('heading', { name: '1 member' })).toBeVisible()
+
+    await details.getByRole('button', { name: 'Leave room' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Leave' }).click()
+    await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}$`))
+  })
 })

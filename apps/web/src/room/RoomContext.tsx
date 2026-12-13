@@ -22,6 +22,8 @@ type RoomContextValue = {
   members: RoomMemberRow[]
   userId: string
   nameOf: (userId: string | null) => string
+  // Who sent a message this browser has loaded, for a file shown away from its message
+  authorNameOf: (messageId: string) => string
   extras: RoomExtras
   receipts: Receipt[]
   canInRoom: (action: Action) => boolean

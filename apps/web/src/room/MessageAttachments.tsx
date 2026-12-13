@@ -21,7 +21,7 @@ const ALBUM_TILES_MAX = 4
 export const isMedia = (attachment: AttachmentRow) =>
   attachment.kind === AttachmentKind.image || attachment.kind === AttachmentKind.video
 
-const MediaTile = ({
+export const MediaTile = ({
   className,
   aspect,
   attachment,

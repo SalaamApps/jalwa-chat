@@ -1,6 +1,7 @@
 import markRead from '@jalwa/client/writes/markRead'
 import updateRoomPreference, { type UpdateRoomPreferencePayload } from '@jalwa/client/writes/updateRoomPreference'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import type { NotificationLevel } from '@jalwa/shared/preferences'
 import { useMemo } from 'react'
 
 type Room = { room_id: string; newest_seq: number | null; marked_unread: number | null }
@@ -32,6 +33,10 @@ const useRoomActions = (userId: string) => {
       },
       setHidden: (room: Room, isHidden: boolean) => {
         update(room, { isHidden })
+      },
+      // Null follows the person's own default
+      setNotificationLevel: (room: Room, notificationLevel: NotificationLevel | null) => {
+        update(room, { notificationLevel })
       },
       // Null unmutes
       muteUntil: (room: Room, mutedUntil: string | null) => {

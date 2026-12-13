@@ -1,3 +1,4 @@
+import { formatClock } from '@jalwa/client/dateTime'
 import colorOfPerson from '@jalwa/client/colorOfPerson'
 import messageActionsOf, { type MessageActionId } from '@jalwa/client/messageActionsOf'
 import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
@@ -57,8 +58,7 @@ type Props = {
 // Actions that go below a line in the menu, apart from the everyday ones
 const SET_APART = new Set<MessageActionId>(['report', 'hide', 'delete'])
 
-const timeLabelOf = (message: MessageRow) =>
-  timeOf(message).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+const timeLabelOf = (message: MessageRow) => formatClock(timeOf(message))
 
 const TICK_LABELS: Record<Tick, string> = {
   pending: 'Sending',

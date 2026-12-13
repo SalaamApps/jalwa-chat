@@ -10,8 +10,8 @@ import useFileUrl, { openFile } from './useFileUrl.ts'
 type Props = {
   media: AttachmentRow[]
   startIndex: number
-  // Who sent them, under the name of the one shown
-  senderName: string
+  // Who sent the one shown, under its name
+  senderNameOf: (attachment: AttachmentRow) => string
   onClose: () => void
 }
 
@@ -28,7 +28,7 @@ const Shown = ({ attachment }: { attachment: AttachmentRow }) => {
 }
 
 /** A message's photos and videos, one at a time over the page, with the arrow keys moving between them. */
-const MediaViewer = ({ media, startIndex, senderName, onClose }: Props) => {
+const MediaViewer = ({ media, startIndex, senderNameOf, onClose }: Props) => {
   const [index, setIndex] = useState(startIndex)
   const shown = media[index]
   if (!shown) return null
@@ -57,7 +57,7 @@ const MediaViewer = ({ media, startIndex, senderName, onClose }: Props) => {
           <div className='min-w-0 flex-1'>
             <DialogTitle className='truncate text-white'>{shown.name}</DialogTitle>
             <DialogDescription className='text-white/70'>
-              {senderName}
+              {senderNameOf(shown)}
               {media.length > 1 && ` · ${index + 1} of ${media.length}`}
             </DialogDescription>
           </div>

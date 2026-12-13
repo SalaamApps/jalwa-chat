@@ -351,6 +351,7 @@ const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: num
         members,
         userId,
         nameOf,
+        authorNameOf: (messageId: string) => nameOf(messagesById.get(messageId)?.author_user_id ?? null),
         extras,
         receipts,
         canInRoom,
@@ -372,6 +373,7 @@ const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: num
       members,
       userId,
       nameOf,
+      messagesById,
       extras,
       receipts,
       canInRoom,
@@ -761,7 +763,7 @@ const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: num
         <MediaViewer
           media={(extras.attachmentsByMessage.get(viewed.id) ?? []).filter(isMedia)}
           startIndex={viewing.index}
-          senderName={nameOf(viewed.author_user_id)}
+          senderNameOf={() => nameOf(viewed.author_user_id)}
           onClose={() => {
             setViewing(null)
           }}
