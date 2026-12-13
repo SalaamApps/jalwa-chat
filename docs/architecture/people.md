@@ -166,7 +166,7 @@ Delivery receipts come from the same devices: the notification service extension
 
 ## CSV import and export
 
-`GET /workspaces/:id/members.csv` downloads everyone in the workspace, for roles with `member.list`, in the columns an import reads: `name`, `email`, `username`, `role`, `guest_until` and `labels`. Labels are named and separated by `;`. The `rooms` column is left empty, since a person's rooms come from many places. A field that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so a spreadsheet does not run it as a formula.
+`GET /workspaces/:id/members.csv` downloads everyone in the workspace, for roles with `member.list`, in the columns an import reads, which `MEMBER_CSV_COLUMNS` in `@jalwa/shared/memberCsv` lists: `name`, `email`, `username`, `role`, `guest_until`, `labels`, `rooms`, `looked_after_by` and `owner`. Labels and rooms are named and separated by `;`. `rooms` holds only the rooms someone was added to themselves, as their labels and linked accounts bring the rest again. `looked_after_by` is the email of whoever looks after a managed account. Owners are in it, with `owner` set to `yes`, which an import reads past. A field that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so a spreadsheet does not run it as a formula.
 
 An import takes the same columns, in any order, with `name` required, and up to 1,000 people:
 
@@ -175,8 +175,9 @@ An import takes the same columns, in any order, with `name` required, and up to 
 | `POST /workspaces/:id/imports/preview`  | Checks each row and says how many rooms each person will join, and what is wrong. Changes nothing.           |
 | `POST /workspaces/:id/imports`          | Starts the import and answers `202` with its id. A file with any problem is refused whole, naming each line. |
 | `GET /workspaces/:id/imports/:importId` | How far it has got, with each row's result.                                                                  |
+| `GET /workspaces/:id/imports`           | The latest 20 imports: who ran each, when, and how many rows went in or were refused. Never their slips.     |
 
-- A row with an email sends an invite. A row with a username makes a managed account. Labels and rooms are found by name, ignoring case, `;` between them. Names need not be unique, so a name two rooms or two labels share is a problem on that line, never a guess.
+- A row with an email sends an invite. A row with a username makes a managed account, or adds one already in another of the organisation's workspaces, from one the admin runs, with no new slip. A row of a managed account can name in `looked_after_by` the email of someone in the workspace with their own sign-in, and is linked to them once it is in. Labels and rooms are found by name, ignoring case, `;` between them. Names need not be unique, so a name two rooms or two labels share is a problem on that line, never a guess.
 - The `import_members` job does one row per transaction, saving each result with it, so a run that stops picks up at the next row and nothing holds the workspace.
 - Invites from an import do not count towards the daily invite limits of the workspace and the inviter. Instead a workspace can start 5 imports a day. The limit of 5 invites a day to one address still applies.
 - A row refused while importing, such as a username taken since the preview, is recorded with why, and the rest carry on. Each row acts as the admin who started it, as they can act then.
