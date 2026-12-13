@@ -72,5 +72,23 @@ test.describe('the keyboard', () => {
     await composer.press('Enter')
     await expect(page.getByTestId('message').filter({ hasText: 'page 16' })).toContainText('edited')
     await expect(page.getByTestId('message').filter({ hasText: 'page 12' })).not.toContainText('edited')
+
+    // In a thread, its own composer edits the newest reply, and the room's stays as it was
+    const thread = page.getByRole('complementary', { name: 'Thread' })
+    const root = page.getByTestId('message').filter({ hasText: 'page 16' })
+    await root.hover()
+    await root.getByRole('button', { name: 'Reply in thread' }).click()
+    const reply = thread.getByLabel('Reply in the thread')
+    for (const text of ['Due Friday', 'Due Monday']) {
+      await reply.fill(text)
+      await reply.press('Enter')
+    }
+    await expect(thread.getByTestId('message').filter({ hasText: 'Due Monday' })).toBeVisible()
+    await reply.press('ArrowUp')
+    await expect(reply).toHaveValue('Due Monday')
+    await expect(composer).toHaveValue('')
+    await reply.fill('Due Tuesday')
+    await reply.press('Enter')
+    await expect(thread.getByTestId('message').filter({ hasText: 'Due Tuesday' })).toContainText('edited')
   })
 })

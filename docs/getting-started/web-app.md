@@ -102,7 +102,7 @@ Search, at the top of the sidebar, is the phone's global search on a page of its
 
 - **Ctrl+K**, or **⌘K** on a Mac, jumps to a room by name from anywhere in the workspace (`src/shell/RoomSwitcher.tsx`). Hidden rooms are there too, and the last choice searches everything for what was typed.
 - **Alt+↑ and Alt+↓** open the room above or below in the sidebar's order, as in other chat apps. With no room open, Alt+↓ opens the first. They do nothing in a dialog, or in text of more than one line, where Option+↑ and Option+↓ move between paragraphs on a Mac.
-- **↑** in an empty composer edits the person's newest message above it, as in Slack: in the room, or in the thread when typing there. It skips what can't be edited, such as polls, tasks, forwarded copies and deleted messages, using the same rule as the message menu's Edit (`isEditable` in `messageActionsOf.ts`). With anything written, a file added or a reply being quoted, ↑ only moves in the text. Escape stops editing.
+- **↑** in an empty composer edits the person's newest message above it, as in Slack: in the room, or in the thread when typing there. When that message can't be edited, such as a photo without words, a poll, a task or a forwarded copy, ↑ does nothing rather than reach back to an older one. The rule is the message menu's Edit (`isEditable` in `messageActionsOf.ts`). With anything written, a file added or a reply being quoted, ↑ only moves in the text. Escape stops editing.
 - **Escape** closes a thread or the room details, or a dialog, a menu or the room switcher.
 - **Enter** sends and **Shift+Enter** starts a new line. See [A room](#a-room).
 

@@ -463,18 +463,18 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
     // ↑ in an empty field edits the person's newest message here, as in Slack; Alt+↑ is the room above's
     const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
     if (event.key === 'ArrowUp' && !hasModifier && !text && files.length === 0 && !myEditing && !quoted) {
-      const newest = messages.findLast(
-        (message) =>
-          !message.deleted_at &&
-          isEditable({
-            isMine: message.author_user_id === userId,
-            hasText: message.content !== '',
-            isPollOrTask: extras.pollsByMessage.has(message.id) || extras.tasksByMessage.has(message.id),
-            isForward: extras.forwardsByMessage.has(message.id),
-            canPost,
-          }),
-      )
-      if (!newest) return
+      // Never an older one: after a photo or a poll, ↑ reaching back days to change a message would surprise
+      const newest = messages.findLast((message) => message.author_user_id === userId && !message.deleted_at)
+      const canEdit =
+        newest &&
+        isEditable({
+          isMine: true,
+          hasText: newest.content !== '',
+          isPollOrTask: extras.pollsByMessage.has(newest.id) || extras.tasksByMessage.has(newest.id),
+          isForward: extras.forwardsByMessage.has(newest.id),
+          canPost,
+        })
+      if (!canEdit) return
       event.preventDefault()
       onAction('edit', newest)
       return
