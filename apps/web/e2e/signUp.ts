@@ -1,0 +1,43 @@
+import { expect, type Page } from '@playwright/test'
+
+const API_URL = process.env.E2E_API_URL ?? 'http://localhost:3000'
+const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'
+
+// An address no earlier run used, so each flow starts as a new person
+export const newEmail = (name: string) => `web-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@jalwa.test`
+
+const codeSentTo = async (email: string) => {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const search = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=1`)
+    const { messages } = (await search.json()) as { messages: { Snippet: string }[] }
+    const code = /\b(\d{6})\b/.exec(messages[0]?.Snippet ?? '')?.[1]
+    if (code) return code
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+  throw new Error(`No sign-in code reached ${email}`)
+}
+
+// Signs in on the page shown, with the code Mailpit caught
+export const signInWithCode = async (page: Page, email: string) => {
+  await page.getByLabel('Email').fill(email)
+  await page.getByRole('button', { name: 'Email me a code' }).click()
+  await expect(page.getByLabel('Code')).toBeVisible()
+  await page.getByLabel('Code').fill(await codeSentTo(email))
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+}
+
+// A new person with an organisation of their own, on its first workspace
+export const signUpWithWorkspace = async (page: Page, name: string) => {
+  const email = newEmail(name)
+  await page.goto('/sign-in')
+  await signInWithCode(page, email)
+  await expect(page).toHaveURL(/\/start$/)
+
+  const handle = email.split('@')[0]?.replace(/[^a-z0-9-]/g, '-') ?? name
+  await page.getByLabel('Organisation name').fill(`${name}'s school`)
+  await page.getByLabel('Handle').fill(handle.slice(0, 40))
+  await page.getByLabel('First workspace').fill('Staff')
+  await page.getByRole('button', { name: 'Create organisation' }).click()
+  await expect(page).toHaveURL(/\/w\/[^/]+$/)
+  return { email, apiUrl: API_URL }
+}
