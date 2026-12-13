@@ -2,6 +2,8 @@ import { cn } from 'cn'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select.tsx'
+
 type SectionProps = {
   title?: string
   // Under the rows, saying what they change
@@ -9,7 +11,7 @@ type SectionProps = {
   children: ReactNode
 }
 
-// A group of rows in the room details, as the phone's settings lists are
+// A group of rows in the room details or settings, as the phone's settings lists are
 export const DetailsSection = ({ title, footer, children }: SectionProps) => (
   <section className='flex flex-col gap-1.5'>
     {title && <h3 className='px-1 text-xs font-medium text-muted-foreground'>{title}</h3>}
@@ -59,3 +61,26 @@ export const DetailsRow = ({ className, icon: Icon, label, detail, control, isDe
     </div>
   )
 }
+
+type PickerProps = {
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  onChange: (value: string) => void
+}
+
+/** A row's choice of a few, named by its row, for its control. */
+export const DetailsPicker = ({ label, value, options, onChange }: PickerProps) => (
+  <Select value={value} onValueChange={onChange}>
+    <SelectTrigger size='sm' aria-label={label} className='max-w-44 border-none shadow-none'>
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent align='end'>
+      {options.map((option) => (
+        <SelectItem key={option.value} value={option.value}>
+          {option.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
+)

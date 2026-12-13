@@ -34,7 +34,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import AddMembersDialog from './AddMembersDialog.tsx'
-import { DetailsRow, DetailsSection } from './DetailsRows.tsx'
+import { DetailsPicker, DetailsRow, DetailsSection } from '../components/DetailsRows.tsx'
 import LabelMembersDialog from './LabelMembersDialog.tsx'
 import { useRoom } from './RoomContext.tsx'
 import RoomDeleteAtDialog from './RoomDeleteAtDialog.tsx'
@@ -52,7 +52,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu.tsx'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
 import { Switch } from '../components/ui/switch.tsx'
 import useRoomActions from '../rooms/useRoomActions.ts'
 import { useNavigation } from '../screens/NavigationContext.tsx'
@@ -80,29 +79,6 @@ const PAGE_TITLES: Record<Page, string> = {
   media: 'Photos, files and voice notes',
   pinned: 'Pinned messages',
 }
-
-type PickerProps = {
-  label: string
-  value: string
-  options: { value: string; label: string }[]
-  onChange: (value: string) => void
-}
-
-// A row's choice of a few, named by its row
-const Picker = ({ label, value, options, onChange }: PickerProps) => (
-  <Select value={value} onValueChange={onChange}>
-    <SelectTrigger size='sm' aria-label={label} className='max-w-44 border-none shadow-none'>
-      <SelectValue />
-    </SelectTrigger>
-    <SelectContent align='end'>
-      {options.map((option) => (
-        <SelectItem key={option.value} value={option.value}>
-          {option.label}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-)
 
 /**
  * A room's details beside it, as on the phone: the person's own settings for it, its photos, files and voice notes,
@@ -312,7 +288,7 @@ const RoomDetails = () => {
                   icon={Bell}
                   label='Notify me about'
                   control={
-                    <Picker
+                    <DetailsPicker
                       label='Notify me about'
                       value={preference?.notification_level ?? 'default'}
                       options={NOTIFY_CHOICES.map((choice) => ({
@@ -332,7 +308,7 @@ const RoomDetails = () => {
                   icon={BellOff}
                   label='Mute'
                   control={
-                    <Picker
+                    <DetailsPicker
                       label='Mute'
                       value={muteValue}
                       options={[
@@ -411,7 +387,7 @@ const RoomDetails = () => {
                   icon={Megaphone}
                   label='Who can post'
                   control={
-                    <Picker
+                    <DetailsPicker
                       label='Who can post'
                       value={room.post_permission}
                       options={[
@@ -443,7 +419,7 @@ const RoomDetails = () => {
                     icon={Timer}
                     label='Delete messages'
                     control={
-                      <Picker
+                      <DetailsPicker
                         label='Delete messages'
                         value={String(autoDelete)}
                         options={autoDeleteChoices.map((choice) => ({

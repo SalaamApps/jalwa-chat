@@ -15,7 +15,6 @@ import { TooltipProvider } from './components/ui/tooltip.tsx'
 import { PeopleSearchSchema } from './manage/peopleSearch.ts'
 import RoomScreen from './room/RoomScreen.tsx'
 import { SearchParamsSchema } from './search/searchParams.ts'
-import SettingsScreen from './screens/personal/SettingsScreen.tsx'
 import StartScreen from './screens/StartScreen.tsx'
 import AddAccountPage from './shell/AddAccountPage.tsx'
 import AppGate from './shell/AppGate.tsx'
@@ -132,7 +131,11 @@ const scheduledRoute = createRoute({
   path: 'scheduled',
   component: lazyRouteComponent(() => import('./personal/ScheduledPage.tsx')),
 })
-const settingsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'settings', component: SettingsScreen })
+const settingsRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: 'settings',
+  component: lazyRouteComponent(() => import('./settings/SettingsPage.tsx')),
+})
 
 // The manage pages load apart from chat, as most people never open them
 const manageRoute = createRoute({
