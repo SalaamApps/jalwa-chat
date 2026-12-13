@@ -1,13 +1,13 @@
 ---
-title: Web test client
+title: Web app
 sidebar_position: 2
 ---
 
-# Web test client
+# Web app
 
-`apps/web` is a small React app for trying every backend feature by hand before the Expo app exists. It is for development only and never ships to customers.
+`apps/web` is Jalwa in the browser, for teachers on a computer and for admins. It is being rebuilt from the test client it started as: the shell, its addresses and hosting are new, and the screens inside still come from the test client until each is replaced. Until then it is not for customers. [Self-hosting](../self-hosting/web-app.md) covers deploying it.
 
-It works the way the Expo app will: it reads through PowerSync's sync streams into a database in the browser, writes the tables in [the upload endpoint](../architecture/uploads.md) on the device for PowerSync to upload, and calls the HTTP routes for everything else. It has no offline support beyond what PowerSync gives, no push notifications, and is meant for one tab at a time.
+It works the way the phone app does: it reads through PowerSync's sync streams into a database in the browser, writes the tables in [the upload endpoint](../architecture/uploads.md) on the device for PowerSync to upload, and calls the HTTP routes for everything else. It has no offline support beyond what PowerSync gives and no push notifications. The tab's title counts the rooms with something unread.
 
 ## Run it
 
@@ -20,13 +20,32 @@ npm run dev -w @jalwa/web
 
 Open http://localhost:5173 and sign in with any email address. The code arrives in Mailpit at http://localhost:8025. Open a private window to sign in as a second person.
 
-The dev server proxies `/api` to the backend and `/storage` to file storage, since neither sends CORS headers. For a stack on other ports, set where they are:
+The app calls the backend at its own address, which lets it in because `compose.yaml` sets the backend's `WEB_ORIGIN` to `http://localhost:5173`. The backend also lets that address upload to local storage when it creates the bucket. For a backend on another port, copy `apps/web/.env.example` to `apps/web/.env.local` and set `VITE_API_URL`, and set that backend's `WEB_ORIGIN` to the app's address.
 
-```sh
-BACKEND_URL=http://localhost:3100 STORAGE_URL=http://localhost:9100 npm run dev -w @jalwa/web
-```
+The dev server always runs on port 5173, as the backend lets in only one address.
 
-`STORAGE_URL` is the backend's `S3_PUBLIC_ENDPOINT`.
+## Addresses
+
+Every page has its own address, so it can be bookmarked, reloaded or opened in another tab:
+
+| Address                                                   | Page                                                                         |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `/sign-in`                                                | Signing in. `?redirect=` names the page to go on to.                         |
+| `/`                                                       | The workspace last open, else the first, else `/start`.                      |
+| `/start`, `/invite`                                       | Invites to accept, or an organisation of your own.                           |
+| `/message/:roomId/:messageId`                             | A link to a message, the same path the phone app opens. Goes on to the room. |
+| `/w/:workspaceId`                                         | A workspace, with nothing open beside the sidebar.                           |
+| `/w/:workspaceId/rooms/:roomId?message=`                  | A room, scrolled to a message when one is named.                             |
+| `/w/:workspaceId/tasks`, `saved`, `scheduled`, `settings` | The person's own pages.                                                      |
+| `/w/:workspaceId/manage`, `manage/organisation`           | Managing the workspace and the organisation.                                 |
+
+Opened signed out, any page goes to sign-in and back again after. The part after `#` stays behind, as a sign-in slip's link carries its password there.
+
+## Several tabs and old tabs
+
+Tabs share one database per account in the browser's private file system. Signing in or out in one tab reaches the others. Signing out deletes the account's rows from the browser, as classroom computers are shared, and asks first while changes wait to be sent.
+
+A tab can stay open for weeks. Every 10 minutes, and when it comes back into view, it asks the backend for the oldest app version it still takes and the server for `version.json`, which names the newest build. A newer build offers a reload, and one the backend no longer takes asks for one. A file that has gone since a deploy reloads the page.
 
 ## What it covers
 
@@ -44,10 +63,10 @@ Refused writes show under Settings with the backend's reason, so a write the bac
 
 ## With the mobile app's end-to-end tests
 
-The web client plays the other person in a test of the mobile app. [Seed](../contributing/testing.md#seeding-for-the-apps-end-to-end-tests) the stack, sign in on the phone as one seeded person and on the web as another, and they can chat, send and hand in tasks, and review them. For example, Ali signs in on the phone with `greenfield`, `ali` and the seeded password. Tara signs in on the web as `teacher@jalwa.test` and sends a hand-in task, which Ali hands in with a photo.
+The web app plays the other person in a test of the mobile app. [Seed](../contributing/testing.md#seeding-for-the-apps-end-to-end-tests) the stack, sign in on the phone as one seeded person and on the web as another, and they can chat, send and hand in tasks, and review them. For example, Ali signs in on the phone with `greenfield`, `ali` and the seeded password. Tara signs in on the web as `teacher@jalwa.test` and sends a hand-in task, which Ali hands in with a photo.
 
 ## How it writes
 
-SQLite stores booleans as `1` or `0` and arrays as JSON text. `toUploadData` in `@jalwa/client` turns them back into booleans and arrays before upload, since the upload schemas check real types. The room list, a room's messages, threads and tasks read through the shared queries and hooks in `@jalwa/client` and `@jalwa/hooks`, as the Expo app will. The rest of the web client still writes its own SQL. See [Client packages](../architecture/client-packages.md).
+SQLite stores booleans as `1` or `0` and arrays as JSON text. `toUploadData` in `@jalwa/client` turns them back into booleans and arrays before upload, since the upload schemas check real types. The room list, a room's messages, threads and tasks read through the shared queries and hooks in `@jalwa/client` and `@jalwa/hooks`, as the Expo app will. The rest of the test client's screens still write their own SQL. See [Client packages](../architecture/client-packages.md).
 
 Keyed rows, such as reactions, votes and read cursors, take their ids from `makeKeyedId` in `@jalwa/shared`, as the backend checks.
