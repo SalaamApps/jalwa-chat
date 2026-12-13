@@ -61,7 +61,9 @@ const WaitingInvites = ({ invites, onChanged }: Props) => {
                 <TableCell className='max-w-56 font-medium'>
                   <span className='block truncate'>{invite.email}</span>
                   <span className='block truncate font-normal text-muted-foreground md:hidden'>
-                    Ends {formatTime(invite.expires_at)}
+                    {ROLE_NAMES[invite.role] ?? invite.role}
+                    {invite.member_expires_at && `, guest until ${formatTime(invite.member_expires_at)}`} · Ends{' '}
+                    {formatTime(invite.expires_at)}
                   </span>
                 </TableCell>
                 <TableCell className='text-muted-foreground max-md:hidden'>

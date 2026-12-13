@@ -107,7 +107,7 @@ Search, at the top of the sidebar, is the phone's global search on a page of its
 
 ## Phone-sized screens
 
-Under 768 pixels wide (Tailwind's `md`), the app stacks rather than sits side by side. The sidebar is the workspace's first page (`/w/:workspaceId`), a room has a back arrow to it, and every other page has a menu button that opens the sidebar over it (`MenuButton`, with `openMenu` in `WorkspaceContext`), which closes on the next page. A thread or the room details cover the room. The People, Rooms, invites and past imports tables drop their side columns and say them under each name instead, so they read as lists. The import's preview of the lines keeps its columns and scrolls sideways. The phone app stays the place for chat; this is for checking something in a phone's browser.
+Under 768 pixels wide (Tailwind's `md`), the app stacks rather than sits side by side. The sidebar is the workspace's first page (`/w/:workspaceId`), a room has a back arrow to it, and every other page has a menu button that opens the sidebar over it (`MenuButton`, with `openMenu` in `WorkspaceContext`). The menu closes on any link, and when the window grows past phone size. The sidebar is mounted only where it shows (`useIsPhone`), so its live queries never run twice. A thread or the room details cover the room, which is inert behind them. A room that isn't on the device has an All rooms button. The People, Rooms, invites and past imports tables drop their side columns and say the main ones under each name instead, so they read as lists. The import's preview of the lines keeps its columns and scrolls sideways. The phone app stays the place for chat; this is for checking something in a phone's browser.
 
 ## What it covers
 

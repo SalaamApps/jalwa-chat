@@ -41,6 +41,7 @@ import request from '../api/request.ts'
 import { useConfirm } from '../components/ConfirmContext.tsx'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import { Button } from '../components/ui/button.tsx'
+import useIsPhone from '../components/useIsPhone.ts'
 import { useTyping } from '../data/TypingContext.tsx'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import Composer, { type ComposerHandle } from './Composer.tsx'
@@ -238,6 +239,15 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
     }
   }, [hasOlder, isLoading, loadOlder])
 
+  // On a phone the panel covers the room, which is inert behind it, so focus moves into the panel
+  const isPhone = useIsPhone()
+  const panelRef = useRef<HTMLElement>(null)
+  const panelKind = panel?.kind
+  useEffect(() => {
+    if (!isPhone || !panelKind || panelRef.current?.contains(document.activeElement)) return
+    panelRef.current?.focus()
+  }, [isPhone, panelKind])
+
   // Escape closes what is open beside the room, unless a dialog or menu takes it first
   useEffect(() => {
     if (!panel) return
@@ -429,8 +439,14 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
 
   if (!room || !contextValue) {
     return (
-      <div className='flex flex-1 items-center justify-center bg-chat p-6 text-muted-foreground'>
+      <div className='flex flex-1 flex-col items-center justify-center gap-3 bg-chat p-6 text-center text-muted-foreground'>
         {!isLoadingRoom && 'This room isn’t on this device. It may have been deleted, or you were taken out of it.'}
+        {/* A phone shows no room list beside it, so this is the way back */}
+        <Button variant='outline' className='md:hidden' asChild>
+          <Link to='/w/$workspaceId' params={{ workspaceId: workspace.id }}>
+            All rooms
+          </Link>
+        </Button>
       </div>
     )
   }
@@ -463,6 +479,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
       <div className='flex min-h-0 flex-1'>
         <DropZone
           className='flex min-w-0 flex-1 flex-col bg-chat'
+          isInert={isPhone && Boolean(panel)}
           onDrop={(files) => {
             composer.current?.addFiles(files)
           }}
@@ -741,8 +758,10 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
 
         {panel && (
           <aside
+            ref={panelRef}
+            tabIndex={-1}
             aria-label={panel.kind === 'thread' ? 'Thread' : 'Room details'}
-            className='flex shrink-0 flex-col bg-background max-md:fixed max-md:inset-0 max-md:z-40 md:w-96 md:border-l'
+            className='flex shrink-0 flex-col bg-background outline-none max-md:fixed max-md:inset-0 max-md:z-40 md:w-96 md:border-l'
           >
             {panel.kind === 'thread' && (
               <ThreadPanel

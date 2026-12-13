@@ -36,7 +36,12 @@ const PastImports = () => {
           <TableBody>
             {data.imports.map((pastImport) => (
               <TableRow key={pastImport.id}>
-                <TableCell>{formatTime(pastImport.created_at)}</TableCell>
+                <TableCell>
+                  {formatTime(pastImport.created_at)}
+                  <span className='block text-muted-foreground md:hidden'>
+                    By {pastImport.created_by_name ?? 'someone'}
+                  </span>
+                </TableCell>
                 <TableCell className='max-md:hidden'>{pastImport.created_by_name ?? 'Someone'}</TableCell>
                 <TableCell className='text-right'>{pastImport.row_count.toLocaleString()}</TableCell>
                 <TableCell className={pastImport.refused_count > 0 ? 'text-destructive' : 'text-muted-foreground'}>

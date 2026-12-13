@@ -20,8 +20,12 @@ test.describe('a phone-sized screen', () => {
 
     // The details cover the room, and close back to it
     await page.getByRole('button', { name: 'Room details' }).click()
-    await expect(page.getByRole('complementary', { name: 'Room details' })).toBeVisible()
+    const details = page.getByRole('complementary', { name: 'Room details' })
+    await expect(details).toBeFocused()
+    // The room behind can't be reached with the keyboard
+    await expect(page.locator('[inert]')).toHaveCount(1)
     await page.getByRole('button', { name: 'Close the room details' }).click()
+    await expect(page.locator('[inert]')).toHaveCount(0)
     await page.getByRole('link', { name: 'All rooms' }).click()
     await expect(rooms).toBeVisible()
 
@@ -31,6 +35,29 @@ test.describe('a phone-sized screen', () => {
     await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Tasks' }).click()
     await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden()
+    await expect(page.locator('main')).toBeFocused()
+
+    // A link to the page already open still closes the menu
+    const menu = page.getByRole('dialog', { name: 'Menu' })
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await menu.getByRole('link', { name: 'Tasks' }).click()
+    await expect(menu).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused()
+
+    // Widened past phone size, the sidebar shows beside the page and a menu left open goes
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await expect(menu).toBeVisible()
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expect(menu).toBeHidden()
+    await expect(rooms).toBeVisible()
+    await page.getByRole('link', { name: 'Saved' }).click()
+    await expect(page.getByRole('heading', { name: 'Saved' })).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+
+    // A room that isn't on the device still leads back
+    await page.goto(`/w/${workspaceId}/rooms/00000000-0000-4000-8000-000000000000`)
+    await page.getByRole('link', { name: 'All rooms' }).click()
+    await expect(rooms).toBeVisible()
 
     await page.goto(`/w/${workspaceId}/manage/people`)
     const row = page.getByRole('row', { name: /web-phone/ })

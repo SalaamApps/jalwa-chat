@@ -4,6 +4,7 @@ import { type DragEvent, type ReactNode, useRef, useState } from 'react'
 
 type Props = {
   className?: string
+  isInert?: boolean
   onDrop: (files: File[]) => void
   children: ReactNode
 }
@@ -11,7 +12,7 @@ type Props = {
 const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files')
 
 /** Takes files dragged in from the computer, saying so while they're held over it. */
-const DropZone = ({ className, onDrop, children }: Props) => {
+const DropZone = ({ className, isInert = false, onDrop, children }: Props) => {
   const [isOver, setOver] = useState(false)
   // Entering a child fires enter before the parent's leave, so count them
   const depth = useRef(0)
@@ -19,6 +20,7 @@ const DropZone = ({ className, onDrop, children }: Props) => {
   return (
     <div
       className={cn('relative', className)}
+      inert={isInert}
       onDragEnter={(event) => {
         if (!hasFiles(event)) return
         depth.current += 1

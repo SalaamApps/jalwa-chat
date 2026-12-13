@@ -2,11 +2,12 @@ import useActor from '@jalwa/hooks/useActor'
 import useMembershipKey from '@jalwa/hooks/useMembershipKey'
 import { Navigate, Outlet, useMatchRoute, useParams, useRouterState } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type Me, useSession } from '../auth/SessionContext.tsx'
 import { ConfirmProvider } from '../components/ConfirmContext.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../components/ui/dialog.tsx'
+import useIsPhone from '../components/useIsPhone.ts'
 import { writeLastWorkspaceId } from './lastWorkspace.ts'
 import RoomSwitcher from './RoomSwitcher.tsx'
 import Sidebar from './Sidebar.tsx'
@@ -38,14 +39,19 @@ const WorkspaceLayout = () => {
   }, [me.user.id, workspace])
 
   // On a phone-sized screen the sidebar is the workspace's first page, and opens over the others from their menu button
+  const isPhone = useIsPhone()
   const [isMenuOpen, setMenuOpen] = useState(false)
+  const menuOpener = useRef<HTMLElement | null>(null)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const isHome = Boolean(matchRoute({ to: '/w/$workspaceId' }))
   useEffect(() => {
     setMenuOpen(false)
   }, [pathname])
+  // A window widened past phone size shows the sidebar itself, so a menu left open would only block the page
+  if (isMenuOpen && !isPhone) setMenuOpen(false)
 
   const openMenu = useCallback(() => {
+    menuOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setMenuOpen(true)
   }, [])
   const value = useMemo(() => workspace && { me, actor, workspace, openMenu }, [me, actor, workspace, openMenu])
@@ -57,9 +63,10 @@ const WorkspaceLayout = () => {
     <WorkspaceContext value={value}>
       <ConfirmProvider>
         <div className='flex h-dvh'>
-          <Sidebar className={isHome ? 'w-full md:w-72' : 'max-md:hidden'} />
+          {/* Mounted only where it shows, so a phone doesn't run its live queries twice beside the menu's */}
+          {(isHome || !isPhone) && <Sidebar className={isHome ? 'w-full md:w-72' : undefined} />}
           <RoomSwitcher userId={me.user.id} workspaceId={value.workspace.id} />
-          <main className={cn('flex min-w-0 flex-1 flex-col', isHome && 'max-md:hidden')}>
+          <main tabIndex={-1} className={cn('flex min-w-0 flex-1 flex-col outline-none', isHome && 'max-md:hidden')}>
             <Outlet />
           </main>
         </div>
@@ -67,6 +74,16 @@ const WorkspaceLayout = () => {
           <DialogContent
             showCloseButton={false}
             className='top-0 left-0 flex h-dvh w-[85vw] max-w-80 translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 ring-0 sm:max-w-80 md:hidden'
+            // A link to the page already open changes no address, yet the person expects to see that page
+            onClickCapture={(event) => {
+              if (event.target instanceof Element && event.target.closest('a')) setMenuOpen(false)
+            }}
+            // The menu button that opened it is gone when a link was followed, so focus goes to the new page
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              if (menuOpener.current?.isConnected) menuOpener.current.focus()
+              else document.querySelector<HTMLElement>('main')?.focus()
+            }}
           >
             <DialogTitle className='sr-only'>Menu</DialogTitle>
             <DialogDescription className='sr-only'>Rooms, pages and accounts</DialogDescription>
