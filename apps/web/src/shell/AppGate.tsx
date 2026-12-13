@@ -1,3 +1,4 @@
+import setupMessageSearch from '@jalwa/client/setupMessageSearch'
 import { PowerSyncContext } from '@powersync/react'
 import type { PowerSyncDatabase } from '@powersync/web'
 import { Outlet, useNavigate } from '@tanstack/react-router'
@@ -79,6 +80,8 @@ const OpenAccount = ({ account }: OpenAccountProps) => {
         return
       }
       sessionStorage.removeItem(reopeningKey)
+      // Before anything reads it, as on the phone
+      await setupMessageSearch(database)
       if (!isCurrent()) return
       setDb(database)
       void connectDatabase(database)

@@ -14,6 +14,7 @@ import { Toaster } from './components/ui/sonner.tsx'
 import { TooltipProvider } from './components/ui/tooltip.tsx'
 import { PeopleSearchSchema } from './manage/peopleSearch.ts'
 import RoomScreen from './room/RoomScreen.tsx'
+import { SearchParamsSchema } from './search/searchParams.ts'
 import SavedScreen from './screens/personal/SavedScreen.tsx'
 import ScheduledScreen from './screens/personal/ScheduledScreen.tsx'
 import SettingsScreen from './screens/personal/SettingsScreen.tsx'
@@ -112,6 +113,13 @@ const roomRoute = createRoute({
   component: RoomPage,
 })
 
+const searchRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: 'search',
+  validateSearch: SearchParamsSchema,
+  component: lazyRouteComponent(() => import('./search/SearchPage.tsx')),
+})
+
 const tasksRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'tasks', component: TasksScreen })
 const savedRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'saved', component: SavedScreen })
 const scheduledRoute = createRoute({
@@ -195,6 +203,7 @@ const routeTree = rootRoute.addChildren([
     workspaceRoute.addChildren([
       workspaceHomeRoute,
       roomRoute,
+      searchRoute,
       tasksRoute,
       savedRoute,
       scheduledRoute,

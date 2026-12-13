@@ -30,8 +30,9 @@ import { RoomEventType } from '@jalwa/shared/messages'
 import type { Action } from '@jalwa/shared/permissions/actions'
 import can from '@jalwa/shared/permissions/can'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { ArrowDown, AtSign, Megaphone, PanelRight, Pin } from 'lucide-react'
+import { ArrowDown, AtSign, Megaphone, PanelRight, Pin, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -85,6 +86,7 @@ const logFailure = (what: string) => (error: unknown) => {
 
 const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: number }) => {
   const db = useClientDatabase()
+  const navigate = useNavigate()
   const confirm = useConfirm()
   const { me, actor, workspace } = useNavigation()
   const userId = me.user.id
@@ -344,6 +346,18 @@ const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: num
     [db, confirm, extras.savedByMessage, extras.pinnedIds, nameOf, roomId, userId, workspace.id],
   )
 
+  // A tag searches for itself in this room; taking the room's filter off searches every room
+  const handleHashtag = useCallback(
+    (tag: string) => {
+      void navigate({
+        to: '/w/$workspaceId/search',
+        params: { workspaceId: workspace.id },
+        search: { q: `#${tag}`, room: roomId },
+      })
+    },
+    [navigate, workspace.id, roomId],
+  )
+
   const contextValue = useMemo(
     () =>
       room && {
@@ -367,6 +381,7 @@ const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: num
         highlightedId,
         jumpTo,
         onAction: handleAction,
+        onHashtag: handleHashtag,
       },
     [
       room,
@@ -386,6 +401,7 @@ const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: num
       highlightedId,
       jumpTo,
       handleAction,
+      handleHashtag,
     ],
   )
 
@@ -456,6 +472,11 @@ const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: num
                   : subtitle}
               </p>
             </div>
+            <Button variant='ghost' size='icon' aria-label={`Search ${room.name}`} asChild>
+              <Link to='/w/$workspaceId/search' params={{ workspaceId: workspace.id }} search={{ room: roomId }}>
+                <Search />
+              </Link>
+            </Button>
             <Button
               variant={panel?.kind === 'details' ? 'secondary' : 'ghost'}
               size='icon'

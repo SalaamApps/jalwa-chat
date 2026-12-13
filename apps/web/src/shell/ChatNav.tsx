@@ -10,7 +10,7 @@ import useSupportInbox from '@jalwa/hooks/useSupportInbox'
 import useTasksWaitingCount from '@jalwa/hooks/useTasksWaitingCount'
 import can from '@jalwa/shared/permissions/can'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Bookmark, ChevronDown, Clock, ListTodo, MessageCircleQuestion, Plus } from 'lucide-react'
+import { Bookmark, ChevronDown, Clock, ListTodo, MessageCircleQuestion, Plus, Search } from 'lucide-react'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
 import request from '../api/request.ts'
@@ -92,6 +92,9 @@ const ChatNav = () => {
 
   return (
     <nav aria-label='Rooms' className='flex flex-col gap-0.5 px-2 pb-2'>
+      <NavLink to='/w/$workspaceId/search' workspaceId={workspace.id} icon={<Search />}>
+        Search
+      </NavLink>
       <NavLink to='/w/$workspaceId/tasks' workspaceId={workspace.id} icon={<ListTodo />} badge={tasksWaiting}>
         Tasks
       </NavLink>
@@ -223,7 +226,7 @@ const ChatNav = () => {
 export default ChatNav
 
 type NavLinkProps = {
-  to: '/w/$workspaceId/tasks' | '/w/$workspaceId/saved' | '/w/$workspaceId/scheduled'
+  to: '/w/$workspaceId/search' | '/w/$workspaceId/tasks' | '/w/$workspaceId/saved' | '/w/$workspaceId/scheduled'
   workspaceId: string
   icon: ReactNode
   badge?: number
