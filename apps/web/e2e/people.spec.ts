@@ -1,30 +1,9 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
+import { apiOf, workspaceIdOf } from './api.ts'
 import { signUpWithWorkspace } from './signUp.ts'
 
 const unique = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
-
-// Calls the backend as the account open in the page, to set up what a flow starts from
-const apiOf = async (page: Page, apiUrl: string) => {
-  const token = await page.evaluate(() => {
-    const list = JSON.parse(localStorage.getItem('jalwa.accounts') ?? '{}') as {
-      accounts: { userId: string; token: string }[]
-      activeUserId: string
-    }
-    return list.accounts.find((account) => account.userId === list.activeUserId)?.token ?? ''
-  })
-  return async <Result>(method: 'GET' | 'POST', path: string, body?: unknown) => {
-    const response = await page.request.fetch(`${apiUrl}${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}` },
-      data: body,
-    })
-    expect(response.ok(), `${method} ${path}`).toBe(true)
-    return (await response.json()) as Result
-  }
-}
-
-const workspaceIdOf = (page: Page) => /\/w\/([^/]+)/.exec(page.url())?.[1] ?? ''
 
 test.describe('people', () => {
   test('should make a managed account, show its slip once, and change it on its own page', async ({ page }) => {
