@@ -15,7 +15,6 @@ import { TooltipProvider } from './components/ui/tooltip.tsx'
 import { PeopleSearchSchema } from './manage/peopleSearch.ts'
 import RoomScreen from './room/RoomScreen.tsx'
 import { SearchParamsSchema } from './search/searchParams.ts'
-import ScheduledScreen from './screens/personal/ScheduledScreen.tsx'
 import SettingsScreen from './screens/personal/SettingsScreen.tsx'
 import StartScreen from './screens/StartScreen.tsx'
 import AddAccountPage from './shell/AddAccountPage.tsx'
@@ -131,7 +130,7 @@ const savedRoute = createRoute({
 const scheduledRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: 'scheduled',
-  component: ScheduledScreen,
+  component: lazyRouteComponent(() => import('./personal/ScheduledPage.tsx')),
 })
 const settingsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'settings', component: SettingsScreen })
 
