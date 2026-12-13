@@ -17,7 +17,7 @@ import {
 } from '../components/dateTime.ts'
 import ListItem, { toneOf } from '../components/ListItem.tsx'
 import SwipeRow, { type SwipeAction } from '../components/SwipeRow.tsx'
-import formatListTime from '../rooms/formatListTime.ts'
+import formatListTime from '@jalwa/client/formatListTime'
 import { useOpenRoom } from '../shell/SplitView.tsx'
 import useTheme from '../theme/useTheme.ts'
 

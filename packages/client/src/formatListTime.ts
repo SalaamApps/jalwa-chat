@@ -1,4 +1,4 @@
-import { daysFrom } from '../components/dateTime.ts'
+import daysFrom from './daysFrom.ts'
 
 /**
  * When a room's last message came, as the room list shows it: the time today, "Yesterday", the weekday within a week,

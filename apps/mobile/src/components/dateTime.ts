@@ -1,15 +1,11 @@
+import daysFrom from '@jalwa/client/daysFrom'
+
 const MINUTE_MS = 60 * 1000
 const HOUR_MS = 60 * MINUTE_MS
 
 export type SuggestedTime = { label: string; time: Date }
 
-// Calendar days from now's day to time's, not 24-hour steps, as a day around a clock change is 23 or 25 hours long
-export const daysFrom = (now: Date, time: Date) =>
-  Math.round(
-    (new Date(time.getFullYear(), time.getMonth(), time.getDate()).getTime() -
-      new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
-      (24 * HOUR_MS),
-  )
+export { daysFrom }
 
 export const formatClock = (time: Date) => time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 

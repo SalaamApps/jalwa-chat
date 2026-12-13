@@ -18,7 +18,7 @@ import PhotoTile from '../attachments/PhotoTile.tsx'
 import Avatar from '../components/Avatar.tsx'
 import colorOfPerson from '../components/colorOfPerson.ts'
 import Icon from '../components/Icon.tsx'
-import formatListTime from '../rooms/formatListTime.ts'
+import formatListTime from '@jalwa/client/formatListTime'
 import type taskSummaryOf from '../tasks/taskSummaryOf.ts'
 import useTheme from '../theme/useTheme.ts'
 

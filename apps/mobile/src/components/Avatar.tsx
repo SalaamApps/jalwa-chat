@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
 
-import initialsOf from './initialsOf.ts'
+import initialsOf from '@jalwa/client/initialsOf'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {

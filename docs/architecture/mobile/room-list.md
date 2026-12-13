@@ -41,7 +41,7 @@ A mute that runs out turns its count back from grey without waiting for the rows
 
 ## Sections and filters
 
-`roomListItemsOf` (`src/rooms/roomListItemsOf.ts`) turns the rooms into the list's rows. It is a plain function with tests in `tests/roomList.test.ts`.
+`roomListItemsOf` (`@jalwa/client/roomListItemsOf`, shared with the web app) turns the rooms into the list's rows. It is a plain function with tests in `packages/client/tests/roomList.test.ts`.
 
 - **With no filter**, the rooms come in sections: Pinned, one per grouping label in order, Other rooms, Support (the person's own conversation with the admins), and Rooms you have not joined. A room with two of the grouping labels shows in both. Tapping a section's header folds it, and a folded section shows how many of its rooms are unread. Admins also get a Support inbox section, waiting conversations first.
 - **The chips** are All, Unread, @ Mentions, then the room labels the person keeps as chips. Tapping the chosen chip again goes back to All. A chip gives one flat list, and its number is how many rooms that list holds, muted ones included.
@@ -79,4 +79,4 @@ Long lists use Legend List (`@legendapp/list`), not FlashList. The room list tur
 
 ## Testing it
 
-`.maestro/rooms.yaml` signs in as Mo and walks the list: sections and folding, chips, search finding a hidden room, the long-press sheet, a swipe, and opening a room. `tests/roomList.test.ts` and `tests/syncBannerOf.test.ts` test the logic, and `packages/client/tests/messagePreviewOf.test.ts` the previews.
+`.maestro/rooms.yaml` signs in as Mo and walks the list: sections and folding, chips, search finding a hidden room, the long-press sheet, a swipe, and opening a room. `packages/client/tests/roomList.test.ts` and `tests/syncBannerOf.test.ts` test the logic, and `packages/client/tests/messagePreviewOf.test.ts` the previews.

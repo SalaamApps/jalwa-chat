@@ -1,9 +1,9 @@
 import { RoomKind } from '@jalwa/shared/rooms'
 import { describe, expect, it } from 'vitest'
 
-import formatListTime from '../src/rooms/formatListTime.ts'
-import { isMutedAt, MUTED_FOREVER, mutedText } from '../src/rooms/mutes.ts'
-import roomListItemsOf from '../src/rooms/roomListItemsOf.ts'
+import formatListTime from '../src/formatListTime.ts'
+import { isMutedAt, MUTED_FOREVER, mutedText } from '../src/mutes.ts'
+import roomListItemsOf from '../src/roomListItemsOf.ts'
 
 const room = (roomId: string, extra: Partial<Parameters<typeof roomListItemsOf>[0][number]> = {}) => ({
   room_id: roomId,

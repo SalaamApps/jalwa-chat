@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import initialsOf from '../src/components/initialsOf.ts'
+import initialsOf from '../src/initialsOf.ts'
 
 describe('initialsOf', () => {
   it("should take the first letters of a name's first two words", () => {
