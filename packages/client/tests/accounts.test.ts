@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { withSignedIn, without } from '../src/auth/accountList.ts'
-import accountSummaryOf from '../src/auth/accountSummaryOf.ts'
-import type { Me } from '../src/auth/SessionContext.tsx'
+import { withSignedIn, without } from '../src/accountList.ts'
+import accountSummaryOf from '../src/accountSummaryOf.ts'
 
 const priya = { userId: 'priya', token: 'p1' }
 const ali = { userId: 'ali', token: 'a1' }
@@ -45,17 +44,17 @@ describe('without', () => {
   })
 })
 
+type Me = NonNullable<Parameters<typeof accountSummaryOf>[0]>
+
 const meOf = (
   change: Partial<Me['user']>,
   organisations: Me['organisations'] = [],
   workspaces: Me['workspaces'] = [],
-) =>
-  ({
-    user: { id: 'u', email: null, name: 'Ali Khan', preferred_name: null, title: null, ...change },
-    organisations,
-    workspaces,
-    canCreateOrganisation: false,
-  }) satisfies Me
+) => ({
+  user: { email: null, name: 'Ali Khan', preferred_name: null, ...change },
+  organisations,
+  workspaces,
+})
 
 describe('accountSummaryOf', () => {
   it('should say an email account signs in with its email, by the name it goes by', () => {
@@ -67,16 +66,12 @@ describe('accountSummaryOf', () => {
   })
 
   it('should say a linked managed account signs in with its organisation and username', () => {
-    const me = meOf(
-      {},
-      [{ id: 'o', name: 'Greenfield', handle: 'greenfield', role: 'member', status: 'active', username: 'ali' }],
-      [{ id: 'w', organisation_id: 'o', name: 'North', role: 'member', expires_at: null, linked_to_user_id: 'p' }],
-    )
+    const me = meOf({}, [{ handle: 'greenfield', username: 'ali' }], [{ linked_to_user_id: 'p' }])
 
     expect(accountSummaryOf(me)).toEqual({ name: 'Ali Khan', signsInWith: 'greenfield / ali', isLinked: true })
   })
 
-  it('should still name an account whose details aren’t on the phone', () => {
+  it('should still name an account whose details aren’t on the device', () => {
     expect(accountSummaryOf(null)).toEqual({ name: 'Account', signsInWith: '', isLinked: false })
   })
 })

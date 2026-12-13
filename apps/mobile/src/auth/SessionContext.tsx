@@ -1,7 +1,7 @@
 import { AppState } from 'react-native'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { withSignedIn, without } from './accountList.ts'
+import { withSignedIn, without } from '@jalwa/client/accountList'
 import { type Account, readAccounts, type Session, type StoredAccounts, writeAccounts } from './sessionStorage.ts'
 import endsSession from './endsSession.ts'
 import { deleteCachedMe, deleteCachedMeExcept, readCachedMe, writeCachedMe } from './meCache.ts'

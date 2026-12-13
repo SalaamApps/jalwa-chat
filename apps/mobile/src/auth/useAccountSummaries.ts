@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import accountSummaryOf, { type AccountSummary } from './accountSummaryOf.ts'
+import accountSummaryOf, { type AccountSummary } from '@jalwa/client/accountSummaryOf'
 import { readCachedMe } from './meCache.ts'
 import { useSession } from './SessionContext.tsx'
 import type { Account } from './sessionStorage.ts'

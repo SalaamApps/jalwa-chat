@@ -1,4 +1,9 @@
-import type { Me } from './SessionContext.tsx'
+// The parts of `GET /me` an account's summary needs
+type MeForSummary = {
+  user: { email: string | null; name: string | null; preferred_name: string | null }
+  organisations: { handle: string; username?: string | null }[]
+  workspaces: { linked_to_user_id?: string | null }[]
+}
 
 export type AccountSummary = {
   name: string
@@ -8,8 +13,8 @@ export type AccountSummary = {
   isLinked: boolean
 }
 
-/** What the account switcher and the lock screen say about an account, from its last `GET /me` on the phone. */
-const accountSummaryOf = (me: Me | null): AccountSummary => {
+/** What the account switcher and the lock screen say about an account, from its last `GET /me` on the device. */
+const accountSummaryOf = (me: MeForSummary | null): AccountSummary => {
   const managed = me?.organisations.find((organisation) => organisation.username)
 
   return {

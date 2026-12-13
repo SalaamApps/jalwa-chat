@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Alert } from 'react-native'
 
-import accountSummaryOf from './accountSummaryOf.ts'
+import accountSummaryOf from '@jalwa/client/accountSummaryOf'
 import { useSession } from './SessionContext.tsx'
 import type { Session } from './sessionStorage.ts'
 import SignIn from './SignIn.tsx'
