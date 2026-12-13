@@ -30,7 +30,12 @@
 		respond ok
 	}
 
-	# Every address is the app's, which reads it in the browser
+	# A built file gone since a deploy is missing, not the page, which the browser would keep for a year in its place
+	handle /assets/* {
+		file_server
+	}
+
+	# Every other address is the app's, which reads it in the browser
 	handle {
 		try_files {path} /index.html
 		file_server

@@ -68,6 +68,6 @@ Other S3 services take the same rule. In local development the backend adds it w
 
 - A Content Security Policy that runs only the app's own scripts and SQLite's WebAssembly, and lets the page connect only to the backend, PowerSync and storage.
 - `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and a `Permissions-Policy` that allows only the microphone, for voice notes.
-- The page at every address, as the app reads the address itself. It and `version.json` are never cached. The built files, whose names change with each build, are cached for a year.
+- The page at every address, as the app reads the address itself. It and `version.json` are never cached. The built files, whose names change with each build, are cached for a year, and one gone since a deploy is a 404 rather than the page.
 
 HTTPS and its HSTS header come from Coolify's proxy, as for the other services.
