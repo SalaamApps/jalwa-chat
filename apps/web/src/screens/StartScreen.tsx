@@ -1,4 +1,5 @@
 import usePendingInvites from '@jalwa/hooks/usePendingInvites'
+import { useNavigate } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 
 import request from '../api/request.ts'
@@ -16,13 +17,15 @@ type OrganisationForm = { name: string; handle: string; workspaceName: string }
 
 const Invites = () => {
   const { reloadMe } = useSession()
+  const navigate = useNavigate()
   const { invites } = usePendingInvites()
   const { run, busy, error } = useAction()
 
   const handleAccept = (inviteId: string) =>
     run(async () => {
-      await request(`/invites/${inviteId}/accept`, { method: 'POST' })
+      const { workspaceId } = await request<{ workspaceId: string }>(`/invites/${inviteId}/accept`, { method: 'POST' })
       await reloadMe()
+      await navigate({ to: '/w/$workspaceId', params: { workspaceId } })
     })
 
   return (
@@ -50,12 +53,13 @@ const Invites = () => {
 
 const CreateOrganisation = () => {
   const { reloadMe } = useSession()
+  const navigate = useNavigate()
   const { register, handleSubmit, reset } = useForm<OrganisationForm>()
   const { run, busy, error } = useAction()
 
   const handleCreate = handleSubmit(({ name, handle, workspaceName }) =>
     run(async () => {
-      await request('/organisations', {
+      const { workspace } = await request<{ workspace: { id: string } }>('/organisations', {
         method: 'POST',
         body: {
           name,
@@ -65,6 +69,7 @@ const CreateOrganisation = () => {
       })
       reset()
       await reloadMe()
+      await navigate({ to: '/w/$workspaceId', params: { workspaceId: workspace.id } })
     }),
   )
 
@@ -102,7 +107,7 @@ const StartScreen = () => {
           Sign out
         </Button>
       </div>
-      <p className='text-zinc-600'>Pick a room on the left, join a workspace you were invited to, or start your own.</p>
+      <p className='text-zinc-600'>Join a workspace you were invited to, or start your own.</p>
       {!me?.user.name && (
         <Section title='Your name' description='People see it beside your messages.'>
           <ProfileForm />
