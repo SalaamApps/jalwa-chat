@@ -55,6 +55,8 @@ export const ARCHIVE_RETENTION_DAYS_MAX = 3650
 
 // The most people one CSV import brings in
 export const MEMBER_IMPORT_ROWS_MAX = 1000
+// How many of a workspace's latest imports its import page lists
+export const MEMBER_IMPORTS_LISTED = 20
 export const MEMBER_IMPORTS_PER_WORKSPACE = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } // 5 a day
 
 // PowerSync fails a whole sync past 1,000 buckets on one connection, so someone at this many raises an alert

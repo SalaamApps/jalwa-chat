@@ -16,6 +16,7 @@ import getArchivedFileDownloadUrl from '../../domains/archive/getArchivedFileDow
 import listArchive from '../../domains/archive/listArchive.ts'
 import exportMembersCsv from '../../domains/imports/exportMembersCsv.ts'
 import prepareMemberImport from '../../domains/imports/prepareMemberImport.ts'
+import listMemberImports from '../../domains/imports/listMemberImports.ts'
 import readMemberImport from '../../domains/imports/readMemberImport.ts'
 import startMemberImport from '../../domains/imports/startMemberImport.ts'
 import setDefaultGrouping from '../../domains/labels/setDefaultGrouping.ts'
@@ -297,6 +298,11 @@ const workspaces = new Hono<ActorEnv>()
       .transaction()
       .execute((trx) => startMemberImport(trx, c.var.actor, { workspaceId, csv }))
     return c.json({ import: { id: memberImport.id } }, 202)
+  })
+  .get('/:workspaceId/imports', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    return c.json({ imports: await listMemberImports(c.var.db, c.var.actor, { workspaceId }) })
   })
   .get('/:workspaceId/imports/:importId', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

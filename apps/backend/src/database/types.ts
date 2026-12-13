@@ -397,6 +397,12 @@ export type MemberImportRow = {
   memberExpiresAt: string | null
   labelIds: string[]
   roomIds: string[]
+  // A managed account already in another of the organisation's workspaces, added here rather than made anew, from a
+  // workspace the admin runs
+  existingUserId?: string | null
+  fromWorkspaceId?: string | null
+  // Who looks after the managed account, linked once it is in
+  lookedAfterByUserId?: string | null
 }
 
 export type MemberImportResult =
@@ -404,6 +410,8 @@ export type MemberImportResult =
       line: number
       ok: true
       userId?: string
+      // Added from another workspace, so no new slip
+      isExisting?: boolean
       inviteId?: string
       slip?: { organisation: string; username: string; password: string } | null
     }

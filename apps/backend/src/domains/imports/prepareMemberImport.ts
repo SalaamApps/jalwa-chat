@@ -1,8 +1,9 @@
 import { EMAIL_MAX_LENGTH } from '@jalwa/shared/limits'
+import { MEMBER_CSV_COLUMNS, MEMBER_CSV_LIST_SEPARATOR } from '@jalwa/shared/memberCsv'
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import can from '@jalwa/shared/permissions/can'
-import { WorkspaceRole } from '@jalwa/shared/roles'
+import { MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { z } from 'zod'
 
@@ -16,11 +17,6 @@ import { NameSchema, UsernameSchema } from '../../http/validators.ts'
 import normaliseEmail from '../accounts/normaliseEmail.ts'
 import parseCsv, { readCsvField } from './parseCsv.ts'
 
-// The columns a member CSV may have, in any order. The export writes the same ones.
-export const MEMBER_CSV_COLUMNS = ['name', 'email', 'username', 'role', 'guest_until', 'labels', 'rooms'] as const
-// Labels and rooms are named, several to a cell
-const LIST_SEPARATOR = ';'
-
 export type PreparedRow = MemberImportRow & {
   // Rooms the person will be in from the rooms named and the rooms their labels fill
   roomCount: number
@@ -29,9 +25,10 @@ export type PreparedRow = MemberImportRow & {
 
 /**
  * Reads a member CSV and checks every row without changing anything, for the preview and before an import. Each row
- * has an email, which sends an invite, or a username, which makes a managed account. Labels and rooms are found by
- * name among the workspace's and the organisation's. Each row says how many rooms the person will join, and what is
- * wrong with it, if anything.
+ * has an email, which sends an invite, or a username, which makes a managed account, or adds one already in another
+ * workspace the admin runs. Labels and rooms are found by name among the workspace's and the organisation's. A
+ * managed account can name, by email, someone in the workspace who looks after it. Each row says how many rooms the
+ * person will join, and what is wrong with it, if anything.
  */
 const prepareMemberImport = async (
   db: DatabaseExecutor,
@@ -95,21 +92,39 @@ const prepareMemberImport = async (
           .on('sync.workspace_member.workspace_id', '=', workspaceId),
       )
       .select([
+        'sync.organisation_member.user_id',
         'sync.organisation_member.username',
+        'sync.organisation_member.managed',
+        'sync.organisation_member.status',
         'app.user.email',
         'sync.workspace_member.id as workspace_member_id',
+        'sync.workspace_member.linked_to_user_id',
       ])
       .where('sync.organisation_member.organisation_id', '=', organisationId)
       .execute(),
   ])
+
+  // The workspaces of managed accounts already in the organisation but not here, which a row may add here
+  const elsewhereIds = existing.filter((row) => row.managed && !row.workspace_member_id).map((row) => row.user_id)
+  const elsewhere =
+    elsewhereIds.length === 0
+      ? []
+      : await db
+          .selectFrom('sync.workspace_member')
+          .select(['user_id', 'workspace_id', 'linked_to_user_id'])
+          .where('organisation_id', '=', organisationId)
+          .where('user_id', 'in', elsewhereIds)
+          .execute()
 
   // Names are not unique, so every match is kept and a name that matches two is a problem rather than a guess
   const groupByName = (items: { id: string; name: string }[]) =>
     Map.groupBy(items, (item) => item.name.trim().toLowerCase())
   const labelsByName = groupByName(labels)
   const roomsByName = groupByName(rooms)
-  const takenUsernames = new Set(existing.flatMap((row) => (row.username ? [row.username] : [])))
-  const memberEmails = new Set(existing.flatMap((row) => (row.email && row.workspace_member_id ? [row.email] : [])))
+  const accountsByUsername = new Map(existing.flatMap((row) => (row.username ? [[row.username, row] as const] : [])))
+  const membersByEmail = new Map(
+    existing.flatMap((row) => (row.email && row.workspace_member_id ? [[row.email, row] as const] : [])),
+  )
   const seen = new Set<string>()
 
   const rows = lines.map(({ line, fields: cells }): PreparedRow => {
@@ -119,7 +134,7 @@ const prepareMemberImport = async (
     }
     const list = (column: 'labels' | 'rooms') =>
       cell(column)
-        .split(LIST_SEPARATOR)
+        .split(MEMBER_CSV_LIST_SEPARATOR)
         .map((name) => name.trim())
         .filter(Boolean)
     const problems: string[] = []
@@ -141,8 +156,35 @@ const prepareMemberImport = async (
     if (normalisedUsername && !can(actor, 'member.manage_accounts', target)) {
       problems.push('You cannot make managed accounts here.')
     }
-    if (normalisedEmail && memberEmails.has(normalisedEmail)) problems.push('Already in this workspace.')
-    if (normalisedUsername && takenUsernames.has(normalisedUsername)) problems.push('That username is taken.')
+    if (normalisedEmail && membersByEmail.has(normalisedEmail)) problems.push('Already in this workspace.')
+
+    // A username already in the organisation is someone who is here already, or a managed account to add here
+    const account = normalisedUsername ? accountsByUsername.get(normalisedUsername) : undefined
+    const accountWorkspaces = elsewhere.filter((row) => row.user_id === account?.user_id)
+    const fromWorkspaceId =
+      accountWorkspaces.find(({ workspace_id: fromId }) =>
+        can(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId: fromId }),
+      )?.workspace_id ?? null
+    if (account?.workspace_member_id) problems.push('Already in this workspace.')
+    else if (account && !account.managed) problems.push('That username is taken.')
+    else if (account && account.status !== MemberStatus.active) problems.push('That account is suspended.')
+    else if (account && !fromWorkspaceId) {
+      problems.push('That username is taken by an account in a workspace you don’t run.')
+    }
+
+    const lookedAfterBy = cell('looked_after_by')
+    const main = lookedAfterBy ? membersByEmail.get(normaliseEmail(lookedAfterBy)) : undefined
+    if (lookedAfterBy) {
+      if (!normalisedUsername) problems.push('Only a managed account is looked after by someone.')
+      else if (!main) problems.push('Nobody in this workspace signs in with the looked-after-by email.')
+      else if (main.managed || main.status !== MemberStatus.active || main.linked_to_user_id) {
+        problems.push('That person can’t look after an account.')
+      }
+      if (!can(actor, 'member.link', target)) problems.push('You cannot link accounts here.')
+      if (account && accountWorkspaces.some((row) => row.linked_to_user_id)) {
+        problems.push('Someone looks after this account already, in its other workspace.')
+      }
+    }
     const key = normalisedEmail ?? `username:${normalisedUsername ?? ''}`
     if (seen.has(key)) problems.push('This person is on an earlier line too.')
     seen.add(key)
@@ -189,6 +231,9 @@ const prepareMemberImport = async (
         memberExpiresAt && !Number.isNaN(memberExpiresAt.getTime()) ? memberExpiresAt.toISOString() : null,
       labelIds: [...new Set(labelIds)],
       roomIds: [...new Set(roomIds)],
+      existingUserId: account && fromWorkspaceId ? account.user_id : null,
+      fromWorkspaceId: account ? fromWorkspaceId : null,
+      lookedAfterByUserId: main?.user_id ?? null,
       roomCount: roomsJoined.size,
       problems,
     }

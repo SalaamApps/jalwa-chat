@@ -49,7 +49,7 @@ describe('member CSV over HTTP', () => {
     const csv = [
       'name,email,username,role,labels,rooms',
       'Jane Smith,jane.csv@example.com,,admin,,Year 7',
-      '"Kid, Sam",,sam.kid,member,Choir,',
+      '"Kid, Sam",,sam.kid,member,Choir,Year 7',
     ].join('\n')
 
     const preview = (await (
@@ -91,7 +91,75 @@ describe('member CSV over HTTP', () => {
       .where('sync.organisation_member.username', '=', 'sam.kid')
       .executeTakeFirst()
     expect(member).toEqual({ left_at: null })
-    expect(exported.split('\r\n')).toContain('"Kid, Sam",,sam.kid,member,,Choir,')
+    const exportedLines = exported.split('\r\n')
+    expect(exportedLines[0]).toBe('name,email,username,role,guest_until,labels,rooms,looked_after_by,owner')
+    expect(exportedLines).toContain('"Kid, Sam",,sam.kid,member,,Choir,Year 7,,')
+    expect(exportedLines).toContain(',csv-school-owner@example.com,,admin,,,Year 7,,yes')
+  })
+
+  it('should link a managed account to who looks after it, and add one from another workspace', async () => {
+    const { request, ownerToken, created, workspacePath, runDueJobs } = await setUp('csv-links')
+    const { workspace: other } = (await (
+      await request('POST', `/organisations/${created.organisation.id}/workspaces`, {
+        token: ownerToken,
+        body: { name: 'Other', timeZone: 'UTC' },
+      })
+    ).json()) as { workspace: { id: string } }
+    await request('POST', `/workspaces/${other.id}/managed-accounts`, {
+      token: ownerToken,
+      body: { name: 'Twin Kid', username: 'twin.kid' },
+    })
+    const csv = [
+      'name,email,username,labels,looked_after_by',
+      'New Kid,,new.kid,,csv-links-owner@example.com',
+      'Twin Kid,,twin.kid,Choir,',
+    ].join('\n')
+
+    const started = await request('POST', `${workspacePath}/imports`, { token: ownerToken, body: { csv } })
+    const { import: memberImport } = (await started.json()) as { import: { id: string } }
+    await runDueJobs()
+    await runDueJobs()
+    const { import: read } = (await (
+      await request('GET', `${workspacePath}/imports/${memberImport.id}`, { token: ownerToken })
+    ).json()) as { import: { results: { ok: boolean; isExisting?: boolean; slip?: unknown }[] } }
+    const { members } = (await (await request('GET', `${workspacePath}/members`, { token: ownerToken })).json()) as {
+      members: { id: string; username: string | null; linked_to_user_id: string | null; label_ids: string[] }[]
+    }
+    const { user: owner } = (await (await request('GET', '/me', { token: ownerToken })).json()) as {
+      user: { id: string }
+    }
+    const { imports } = (await (await request('GET', `${workspacePath}/imports`, { token: ownerToken })).json()) as {
+      imports: { id: string; row_count: number; ok_count: number; refused_count: number }[]
+    }
+
+    expect(started.status).toBe(202)
+    expect(read.results.map((result) => [result.ok, result.isExisting ?? false])).toEqual([
+      [true, false],
+      [true, true],
+    ])
+    expect(read.results[1]?.slip).toBeNull()
+    expect(members.find((member) => member.username === 'new.kid')?.linked_to_user_id).toBe(owner.id)
+    expect(members.find((member) => member.username === 'twin.kid')?.label_ids).toHaveLength(1)
+    expect(imports).toEqual([
+      expect.objectContaining({ id: memberImport.id, row_count: 2, ok_count: 2, refused_count: 0 }),
+    ])
+  })
+
+  it('should refuse who looks after an account when they can’t', async () => {
+    const { request, ownerToken, workspacePath } = await setUp('csv-badlinks')
+    const csv = [
+      'name,email,username,looked_after_by',
+      'Parent,parent@example.com,,csv-badlinks-owner@example.com',
+      'Kid,,kid.badlinks,nobody@example.com',
+    ].join('\n')
+
+    const response = await request('POST', `${workspacePath}/imports/preview`, { token: ownerToken, body: { csv } })
+    const { rows } = (await response.json()) as { rows: { problems: string[] }[] }
+
+    expect(rows.map((row) => row.problems)).toEqual([
+      ['Only a managed account is looked after by someone.'],
+      ['Nobody in this workspace signs in with the looked-after-by email.'],
+    ])
   })
 
   it('should refuse a file with problems, naming each line', async () => {
