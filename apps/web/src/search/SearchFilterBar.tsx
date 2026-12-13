@@ -13,6 +13,7 @@ import { cn } from 'cn'
 import { ChevronDown, X } from 'lucide-react'
 import { useState } from 'react'
 
+import filterByKeywords from '../components/filterByKeywords.ts'
 import { Button } from '../components/ui/button.tsx'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '../components/ui/command.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover.tsx'
@@ -60,14 +61,15 @@ const FilterPill = ({ title, filter, names, choices, isSearchable = false, onCho
         </Button>
       </PopoverTrigger>
       <PopoverContent className='w-64 p-0' align='start'>
-        <Command>
+        <Command filter={filterByKeywords}>
           {isSearchable && <CommandInput placeholder={`Search ${title.toLowerCase()}`} />}
           <CommandList>
             <CommandEmpty>Nothing matches.</CommandEmpty>
             {choices.map((choice) => (
               <CommandItem
                 key={choice.value}
-                value={`${choice.label} ${choice.value}`}
+                value={choice.value}
+                keywords={[choice.label]}
                 onSelect={() => {
                   setOpen(false)
                   onChoose(choice.value)

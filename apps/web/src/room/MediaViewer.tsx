@@ -65,7 +65,11 @@ const MediaViewer = ({ media, startIndex, senderNameOf, onClose }: Props) => {
             variant='ghost'
             size='sm'
             className='text-white hover:bg-white/10 hover:text-white'
-            onClick={() => void openFile(shown.stored_file_id)}
+            onClick={() => {
+              openFile(shown.stored_file_id).catch((error: unknown) => {
+                console.error('[ROOM] Could not open the file', error)
+              })
+            }}
           >
             <Download />
             Download

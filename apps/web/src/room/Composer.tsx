@@ -1,6 +1,6 @@
 import { formatDuration } from '@jalwa/client/fileSizes'
 import { hashtagQueryOf, insertHashtag } from '@jalwa/client/hashtagQuery'
-import { insertMention, mentionablePeopleOf, mentionQueryOf } from '@jalwa/client/mentionQuery'
+import { insertMention, mentionablePeopleOf, mentionQueryOf, pickedMentionsOf } from '@jalwa/client/mentionQuery'
 import { toEditableText, toMessageContent } from '@jalwa/client/mentionText'
 import pickedProblemOf from '@jalwa/client/pickedProblemOf'
 import editMessage from '@jalwa/client/writes/editMessage'
@@ -73,8 +73,6 @@ const DRAFT_SAVE_MS = 400
 const SUGGESTIONS_MAX = 6
 // How tall the field grows before it scrolls
 const FIELD_MAX_PX = 200
-
-const PERSON_PATTERN = /<@([0-9a-f-]{36})>/gi
 
 type Suggestion = { key: string; label: string; detail: string | null; pick: () => void }
 
@@ -175,10 +173,7 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder, ref }: Pr
     }
     const nameById = new Map(members.map((member) => [member.user_id, member.name ?? '']))
     // The people the message mentions keep being the ones meant, even where two share a name
-    for (const [, personId = ''] of myEditing.content.matchAll(PERSON_PATTERN)) {
-      const name = nameById.get(personId.toLowerCase())
-      if (name) picked.current.set(name, personId.toLowerCase())
-    }
+    for (const [name, personId] of pickedMentionsOf(myEditing.content, members)) picked.current.set(name, personId)
     const editable = toEditableText(myEditing.content, (personId) => nameById.get(personId) ?? 'Someone')
     // Editing another message while editing keeps what was set aside the first time
     setAside.current ??= latestText.current
@@ -283,22 +278,30 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder, ref }: Pr
       }
       setSending(true)
       setProblem(null)
+      // The text goes with the files at once, so what is typed during a long upload is the next message's
+      const sentText = text
+      const sentQuote = quoted
+      clearSent()
       try {
         await sendFiles(db, {
           ...ids,
           organisationId: room.organisation_id,
           content,
-          replyToMessageId: quoted?.id ?? null,
+          replyToMessageId: sentQuote?.id ?? null,
           threadId,
           threadUserId,
           files: files.map(({ file }) => ({ file })),
         })
         for (const staged of files) if (staged.previewUrl) URL.revokeObjectURL(staged.previewUrl)
         setFiles([])
-        clearSent()
-        keepDraft('')
+        keepDraft(latestText.current)
       } catch (error) {
         setProblem(messageOf(error))
+        // The files stay staged to try again, with their text unless something new was typed since
+        if (!latestText.current) {
+          setText(sentText)
+          if (sentQuote) setQuote(sentQuote)
+        }
       } finally {
         setSending(false)
       }

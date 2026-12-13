@@ -23,6 +23,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AtSign, BarChart3, FileText, ImageIcon, LinkIcon, Mic, Search, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import useClock from '../components/useClock.ts'
 import { Button } from '../components/ui/button.tsx'
 import { Input } from '../components/ui/input.tsx'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
@@ -31,6 +32,9 @@ import type { SearchParams } from './searchParams.ts'
 import SearchResultList, { type Place } from './SearchResultList.tsx'
 
 // Messages and files wait for a pause in typing
+
+// No times of its own to move the clock on for, only midnight
+const NO_TIMES: string[] = []
 const TYPING_PAUSE_MS = 200
 // More come at the press of Show more
 const PAGE_SIZE = 50
@@ -84,7 +88,8 @@ const SearchPage = () => {
   const [words, setWords] = useState(pausedWords)
   const [limit, setLimit] = useState(PAGE_SIZE)
   // When the search opened, so times and dates don't shift under it
-  const [now] = useState(() => new Date())
+  // "Today" and the date filters move on at midnight in a tab left open
+  const now = useClock(NO_TIMES)
   // The words last put in the address, to tell this page's own change from Back or a hashtag clicked elsewhere
   const sentWords = useRef(pausedWords)
   const input = useRef<HTMLInputElement>(null)

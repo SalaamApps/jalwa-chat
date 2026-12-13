@@ -45,7 +45,6 @@ type Props = {
   extras: RoomExtras
   nameOf: (userId: string) => string
   // Who sent the message a file is on
-  authorNameOf: (messageId: string) => string
   onBack: () => void
   // After leaving the room, which is no longer the person's to show
   onLeft: () => void
@@ -92,7 +91,6 @@ const RoomDetails = ({
   canManageLabels,
   extras,
   nameOf,
-  authorNameOf,
   onBack,
   onLeft,
   onJumpTo,
@@ -174,7 +172,7 @@ const RoomDetails = ({
     return (
       <RoomMedia
         attachments={[...extras.attachmentsByMessage.values()].flat()}
-        authorNameOf={authorNameOf}
+        nameOf={nameOf}
         onBack={() => {
           setPage('details')
         }}

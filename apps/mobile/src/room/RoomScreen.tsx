@@ -49,7 +49,7 @@ import ReactionsSheet from './ReactionsSheet.tsx'
 import ReportSheet from './ReportSheet.tsx'
 import RoomHeader from './RoomHeader.tsx'
 import ThreadView from './ThreadView.tsx'
-import tickOf from '@jalwa/client/tickOf'
+import tickOf, { readSeqsOf } from '@jalwa/client/tickOf'
 import timelineOf from '@jalwa/client/timelineOf'
 import AttachmentSheet from '../attachments/AttachmentSheet.tsx'
 import CameraScreen from '../attachments/CameraScreen.tsx'
@@ -207,6 +207,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const { nameOf } = usePeopleNames(workspace.id)
   const { peopleLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const { receipts } = useReadReceipts(roomId)
+  const readSeqs = useMemo(() => readSeqsOf(receipts, userId), [receipts, userId])
   // What comes while a search or another room is over this one isn't read yet
   const isFocused = useIsFocused()
   useMarkRead({ userId, roomId, threadId: null, newestSeq: isFocused ? newestSeqOf(messages) : 0 })
@@ -591,7 +592,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         .filter((row) => row.thread_user_id === null)
         .reduce((sum, row) => sum + row.replies, 0),
       // Receipts say how far people read the room, not a thread, so a reply in one only shows it went
-      tick: isMine ? tickOf(message.seq, { userId, receipts: message.thread_id ? [] : receipts }) : null,
+      tick: isMine ? tickOf(message.seq, message.thread_id ? [] : readSeqs) : null,
       isAuthorHidden: extras.hiddenUserIds.has(authorId),
       isHighlighted: highlightedId === message.id,
       canReact,
@@ -1265,7 +1266,6 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
             canInRoom={(action) => can(actor, action, target)}
             extras={extras}
             nameOf={nameOf}
-            authorNameOf={(messageId) => nameOf(messagesById.get(messageId)?.author_user_id ?? '')}
             canManageLabels={can(actor, 'label.manage', {
               type: 'workspace',
               organisationId: room.organisation_id,

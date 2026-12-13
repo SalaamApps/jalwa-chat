@@ -20,12 +20,15 @@ type Receipt = { user_id: string; read_seq: number | null }
 type RoomContextValue = {
   room: RoomRow
   members: RoomMemberRow[]
+  // The same, by user id, as each message looks up its author
+  membersById: ReadonlyMap<string, RoomMemberRow>
   userId: string
   nameOf: (userId: string | null) => string
   // Who sent a message this browser has loaded, for a file shown away from its message
-  authorNameOf: (messageId: string) => string
   extras: RoomExtras
   receipts: Receipt[]
+  // How far everyone else has read, lowest first, for each of the person's own messages' ticks
+  readSeqs: number[]
   canInRoom: (action: Action) => boolean
   canPost: boolean
   // May delete their own messages, which a read-only organisation takes away

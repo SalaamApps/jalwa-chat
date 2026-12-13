@@ -7,14 +7,13 @@ import saveDraft from '@jalwa/client/writes/saveDraft'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useDraft from '@jalwa/hooks/useDraft'
 import useTagSuggestions from '@jalwa/hooks/useTagSuggestions'
-import { PERSON_PATTERN } from '@jalwa/shared/mentions'
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { useRouter } from 'expo-router'
 
 import { hashtagQueryOf, insertHashtag } from '@jalwa/client/hashtagQuery'
-import { insertMention, mentionablePeopleOf, mentionQueryOf } from '@jalwa/client/mentionQuery'
+import { insertMention, mentionablePeopleOf, mentionQueryOf, pickedMentionsOf } from '@jalwa/client/mentionQuery'
 import Avatar from '../components/Avatar.tsx'
 import { afterSheetCloses } from '../components/Sheet.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
@@ -132,10 +131,7 @@ const Composer = (props: Props) => {
     }
     const nameById = new Map(members.map((member) => [member.user_id, member.name ?? '']))
     // The people the message mentions keep being the ones meant, even where two share a name
-    for (const [, personId = ''] of editing.content.matchAll(PERSON_PATTERN)) {
-      const name = nameById.get(personId.toLowerCase())
-      if (name) picked.current.set(name, personId.toLowerCase())
-    }
+    for (const [name, personId] of pickedMentionsOf(editing.content, members)) picked.current.set(name, personId)
     const editable = toEditableText(editing.content, (personId) => nameById.get(personId) ?? 'Someone')
     // Editing another message while editing keeps what was set aside the first time
     setAside.current ??= latestText.current

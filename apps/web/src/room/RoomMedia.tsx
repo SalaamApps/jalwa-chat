@@ -4,6 +4,7 @@ import { AttachmentKind } from '@jalwa/shared/messages'
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
 
+import { Button } from '../components/ui/button.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs.tsx'
 import MediaViewer from './MediaViewer.tsx'
 import { isMedia, MediaTile } from './MessageAttachments.tsx'
@@ -11,6 +12,9 @@ import { useRoom } from './RoomContext.tsx'
 import { openFile } from './useFileUrl.ts'
 import VoiceNote from './VoiceNote.tsx'
 import { useVoicePlayer } from './VoicePlayerContext.tsx'
+
+// Tiles drawn at a time, as each asks for its photo's link as it mounts
+const TILES_SHOWN = 60
 
 const Nothing = ({ children }: { children: string }) => (
   <p className='py-10 text-center text-sm text-muted-foreground'>{children}</p>
@@ -21,9 +25,10 @@ const Nothing = ({ children }: { children: string }) => (
  * shows them: from what this browser has synced, so a long room's oldest may not show yet.
  */
 const RoomMedia = () => {
-  const { extras, authorNameOf } = useRoom()
+  const { extras, nameOf } = useRoom()
   const player = useVoicePlayer()
   const [opened, setOpened] = useState<number | null>(null)
+  const [tilesShown, setTilesShown] = useState(TILES_SHOWN)
   const newestFirst = [...extras.attachmentsByMessage.values()]
     .flat()
     .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
@@ -46,7 +51,7 @@ const RoomMedia = () => {
       <TabsContent value='media'>
         {media.length === 0 && <Nothing>No photos or videos yet.</Nothing>}
         <div className='grid grid-cols-3 gap-0.5'>
-          {media.map((attachment, index) => (
+          {media.slice(0, tilesShown).map((attachment, index) => (
             <MediaTile
               key={attachment.id}
               className='aspect-square rounded-none'
@@ -58,6 +63,18 @@ const RoomMedia = () => {
             />
           ))}
         </div>
+        {media.length > tilesShown && (
+          <Button
+            variant='ghost'
+            size='sm'
+            className='mt-2 w-full'
+            onClick={() => {
+              setTilesShown(tilesShown + TILES_SHOWN)
+            }}
+          >
+            Show more
+          </Button>
+        )}
       </TabsContent>
       <TabsContent value='files'>
         {files.length === 0 && <Nothing>No files yet.</Nothing>}
@@ -79,7 +96,7 @@ const RoomMedia = () => {
                   <span className='truncate text-xs text-muted-foreground'>
                     {[
                       attachment.size_bytes ? formatSize(attachment.size_bytes) : null,
-                      authorNameOf(attachment.message_id),
+                      nameOf(attachment.author_user_id),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -94,9 +111,7 @@ const RoomMedia = () => {
         {voiceNotes.length === 0 && <Nothing>No voice notes yet.</Nothing>}
         {voiceNotes.map((attachment) => (
           <div key={attachment.id} className='flex flex-col gap-1 rounded-lg bg-bubble p-2'>
-            <span className='px-1 text-xs font-medium text-muted-foreground'>
-              {authorNameOf(attachment.message_id)}
-            </span>
+            <span className='px-1 text-xs font-medium text-muted-foreground'>{nameOf(attachment.author_user_id)}</span>
             <VoiceNote attachment={attachment} isMine={false} onPlay={handlePlayVoice} />
           </div>
         ))}
@@ -105,7 +120,7 @@ const RoomMedia = () => {
         <MediaViewer
           media={media}
           startIndex={opened}
-          senderNameOf={(attachment) => authorNameOf(attachment.message_id)}
+          senderNameOf={(attachment) => nameOf(attachment.author_user_id)}
           onClose={() => {
             setOpened(null)
           }}

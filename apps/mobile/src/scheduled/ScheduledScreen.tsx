@@ -1,3 +1,4 @@
+import { mentionablePeopleOf, pickedMentionsOf } from '@jalwa/client/mentionQuery'
 import { toEditableText, toMessageContent } from '@jalwa/client/mentionText'
 import type { ScheduledMessageRow } from '@jalwa/client/queries/selectScheduledMessages'
 import deleteScheduledMessage from '@jalwa/client/writes/deleteScheduledMessage'
@@ -176,8 +177,11 @@ const ScheduledScreen = ({ onBack }: { onBack: () => void }) => {
           label='Save'
           disabled={!text.trim()}
           onPress={() => {
-            // "@Name" of someone in the message's room becomes a mention again
-            if (chosen) update(chosen, { content: toMessageContent(text.trim(), members) })
+            // "@Name" of someone in the message's room becomes a mention again, of the one it meant before
+            if (chosen) {
+              const people = mentionablePeopleOf(members, pickedMentionsOf(chosen.content, members))
+              update(chosen, { content: toMessageContent(text.trim(), people) })
+            }
             close()
           }}
         />

@@ -35,7 +35,7 @@ If you forget your passcode, click **Sign out of this account** on the lock scre
 ## Find your way around
 
 - **Ctrl+K** (or **⌘K** on a Mac) jumps to a room by its name, or searches everything for what you type.
-- **Alt+↑** and **Alt+↓** move to the room above or below in your list.
+- **Alt+↑** and **Alt+↓** (**Option+↑** and **Option+↓** on a Mac) move to the room above or below in your list, unless what you are writing has more than one line.
 - **Escape** closes a thread, the room's details, a menu or a dialog.
 - **Enter** sends a message, and **Shift+Enter** starts a new line.
 

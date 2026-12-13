@@ -40,7 +40,8 @@ type Context = {
 }
 
 /**
- * What the message focus view offers, only what this person may do with this message, as the server checks again.
+ * What a message's menu offers, the phone's focus view or the web's menu: only what this person may do with this
+ * message, as the server checks again.
  */
 const messageActionsOf = (context: Context): MessageAction[] => {
   const actions: MessageAction[] = []

@@ -1,6 +1,7 @@
 import { Plus, X } from 'lucide-react'
 import { useId, useState } from 'react'
 
+import filterByKeywords from './filterByKeywords.ts'
 import { Badge } from './ui/badge.tsx'
 import { Button } from './ui/button.tsx'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from './ui/command.tsx'
@@ -52,14 +53,15 @@ const MultiPicker = ({ label, addLabel, options, value, onChange }: Props) => {
             </Button>
           </PopoverTrigger>
           <PopoverContent className='w-64 p-0' align='start'>
-            <Command>
+            <Command filter={filterByKeywords}>
               <CommandInput placeholder='Search' />
               <CommandList>
                 <CommandEmpty>Nothing matches.</CommandEmpty>
                 {left.map((option) => (
                   <CommandItem
                     key={option.id}
-                    value={`${option.name} ${option.id}`}
+                    value={option.id}
+                    keywords={[option.name]}
                     onSelect={() => {
                       onChange([...value, option.id])
                       setIsOpen(false)

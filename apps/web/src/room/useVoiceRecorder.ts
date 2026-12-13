@@ -37,6 +37,8 @@ const useVoiceRecorder = () => {
   const recorder = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
   const startedAt = useRef(0)
+  const isStarting = useRef(false)
+  const isMounted = useRef(true)
   const [isRecording, setRecording] = useState(false)
   const [elapsedMs, setElapsedMs] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -59,17 +61,26 @@ const useVoiceRecorder = () => {
   }
 
   // Leaving the room mid-recording lets go of the microphone
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    isMounted.current = true
+    return () => {
+      isMounted.current = false
       for (const track of recorder.current?.stream.getTracks() ?? []) track.stop()
-    },
-    [],
-  )
+    }
+  }, [])
 
   const start = useCallback(async () => {
+    // A second click while the browser asks for the microphone would start a second recording nothing can stop
+    if (recorder.current || isStarting.current) return
+    isStarting.current = true
     setError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      // The room was left while the browser asked
+      if (!isMounted.current) {
+        for (const track of stream.getTracks()) track.stop()
+        return
+      }
       const mimeType = TYPES.find((type) => MediaRecorder.isTypeSupported(type))
       const media = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
       chunks.current = []
@@ -82,6 +93,8 @@ const useVoiceRecorder = () => {
       setRecording(true)
     } catch {
       setError('Jalwa can’t use the microphone. Allow it in the browser’s address bar, then try again.')
+    } finally {
+      isStarting.current = false
     }
   }, [])
 

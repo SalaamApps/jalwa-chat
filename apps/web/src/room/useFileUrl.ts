@@ -22,7 +22,16 @@ export const fileUrlOf = (storedFileId: string) => {
 
 /** Opens a file in a new tab, which downloads it, as the backend's link names it an attachment. */
 export const openFile = async (storedFileId: string) => {
-  window.open(await fileUrlOf(storedFileId), '_blank', 'noopener')
+  // The tab opens at the click, before the link comes, as Safari blocks one opened after waiting
+  const tab = window.open('', '_blank')
+  if (tab) tab.opener = null
+  try {
+    const url = await fileUrlOf(storedFileId)
+    if (tab) tab.location.href = url
+  } catch (error) {
+    tab?.close()
+    throw error
+  }
 }
 
 // A file just sent isn't on the backend until its message is uploaded, so a refused link is asked for again a few times

@@ -92,11 +92,11 @@ const MessageBubble = ({
   const db = useClientDatabase()
   const {
     room,
-    members,
+    membersById,
     userId,
     nameOf,
     extras,
-    receipts,
+    readSeqs,
     canInRoom,
     canPost,
     canDeleteOwn,
@@ -125,8 +125,8 @@ const MessageBubble = ({
     .filter((row) => row.thread_user_id === null)
     .reduce((total, row) => total + row.replies, 0)
   // Receipts say how far people read the room, not a thread, so a reply in one only shows it went
-  const tick = isMine ? tickOf(message.seq, { userId, receipts: message.thread_id ? [] : receipts }) : null
-  const author = members.find((member) => member.user_id === authorId)
+  const tick = isMine ? tickOf(message.seq, message.thread_id ? [] : readSeqs) : null
+  const author = authorId ? membersById.get(authorId) : undefined
 
   const actions = isDeleted
     ? []

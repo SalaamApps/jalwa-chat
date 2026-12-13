@@ -25,6 +25,9 @@ type Props = {
  * room admin from the people they share a room with. Someone added leaves the list at once, so a second click doesn't
  * add them twice while the room syncs.
  */
+// Rows drawn at once, as a big workspace has thousands; typing narrows the rest
+const PEOPLE_SHOWN = 50
+
 const AddMembersDialog = ({ workspaceId, canListWorkspace, knownNamesById, memberIds, onAdd, onClose }: Props) => {
   const [search, setSearch] = useState('')
   const [history, setHistory] = useState(RoomHistory.full)
@@ -78,7 +81,7 @@ const AddMembersDialog = ({ workspaceId, canListWorkspace, knownNamesById, membe
           }}
         />
         <ul className='-mx-1 flex max-h-80 flex-col overflow-y-auto'>
-          {shown.map(([id, name]) => (
+          {shown.slice(0, PEOPLE_SHOWN).map(([id, name]) => (
             <li key={id} className='flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-muted'>
               <InitialsAvatar name={name} className='size-8 text-xs' />
               <span className='min-w-0 flex-1 truncate text-sm'>{name}</span>
@@ -95,6 +98,11 @@ const AddMembersDialog = ({ workspaceId, canListWorkspace, knownNamesById, membe
               </Button>
             </li>
           ))}
+          {shown.length > PEOPLE_SHOWN && (
+            <li className='px-2 py-3 text-center text-sm text-muted-foreground'>
+              Type a name to find the other {shown.length - PEOPLE_SHOWN}.
+            </li>
+          )}
           {shown.length === 0 && (
             <li className='px-2 py-6 text-center text-sm text-muted-foreground'>
               {query ? 'Nobody by that name.' : 'Everyone you can add is in the room.'}

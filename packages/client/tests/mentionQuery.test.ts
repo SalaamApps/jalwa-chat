@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { insertMention, mentionablePeopleOf, mentionQueryOf } from '../src/mentionQuery.ts'
+import { insertMention, mentionablePeopleOf, mentionQueryOf, pickedMentionsOf } from '../src/mentionQuery.ts'
 
 describe('mentionQueryOf', () => {
   it('should find the name typed after an @ before the cursor', () => {
@@ -32,5 +32,25 @@ describe('mentionablePeopleOf', () => {
       'sam-2',
       'ali',
     ])
+  })
+})
+
+describe('pickedMentionsOf', () => {
+  const firstSam = '0190a6b2-0000-7000-8000-000000000001'
+  const secondSam = '0190a6b2-0000-7000-8000-000000000002'
+  const members = [
+    { user_id: firstSam, name: 'Sam Lee' },
+    { user_id: secondSam, name: 'Sam Lee' },
+  ]
+
+  it('should keep a shared name meaning the person the message mentioned', () => {
+    const picked = pickedMentionsOf(`Bring it, <@${secondSam.toUpperCase()}>`, members)
+
+    expect([...picked]).toEqual([['Sam Lee', secondSam]])
+    expect(mentionablePeopleOf(members, picked).map((person) => person.user_id)).toEqual([secondSam])
+  })
+
+  it('should pick nobody for someone no longer in the room', () => {
+    expect(pickedMentionsOf('<@0190a6b2-0000-7000-8000-00000000000f>', members).size).toBe(0)
   })
 })

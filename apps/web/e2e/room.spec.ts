@@ -93,6 +93,20 @@ test.describe('a room', () => {
     await expect(page.getByRole('dialog').getByRole('heading', { name: 'sketch.png' })).toBeVisible()
     await page.keyboard.press('Escape')
 
+    // A photo in a thread opens too, though its reply isn't one of the room's own messages
+    await bubble(page, 'Homework').hover()
+    await bubble(page, 'Homework').getByRole('button', { name: 'Reply in thread' }).click()
+    await page
+      .locator('input[type=file]')
+      .last()
+      .setInputFiles([{ name: 'leaf.png', mimeType: 'image/png', buffer: png }])
+    await page.getByLabel('Reply in the thread').fill('A leaf')
+    await page.getByLabel('Reply in the thread').press('Enter')
+    await page.getByRole('button', { name: 'Open leaf.png' }).click()
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'leaf.png' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+
     await page.getByRole('button', { name: 'Add' }).click()
     await page.getByRole('menuitem', { name: 'Poll' }).click()
     await page.getByLabel('Question').fill('Which colour?')

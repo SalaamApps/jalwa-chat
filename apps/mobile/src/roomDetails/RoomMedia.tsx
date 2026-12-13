@@ -20,7 +20,7 @@ type Tab = 'media' | 'files' | 'voice'
 type Props = {
   attachments: AttachmentRow[]
   // Who sent the message a file is on, for a voice note's mini player
-  authorNameOf: (messageId: string) => string
+  nameOf: (userId: string) => string
   onBack: () => void
 }
 
@@ -31,7 +31,7 @@ const GAP = 2
  * A room's photos and videos as a grid, its files and its voice notes, the newest first, as WhatsApp's media pages
  * are: from the attachments on this phone, so only what has synced shows.
  */
-const RoomMedia = ({ attachments, authorNameOf, onBack }: Props) => {
+const RoomMedia = ({ attachments, nameOf, onBack }: Props) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const { request } = useSession()
@@ -112,7 +112,7 @@ const RoomMedia = ({ attachments, authorNameOf, onBack }: Props) => {
                 mutedColor={theme.textMuted}
                 accent={theme.accent}
                 onPlay={() => {
-                  player.play({ ...item, authorName: authorNameOf(item.message_id) })
+                  player.play({ ...item, authorName: nameOf(item.author_user_id ?? '') })
                 }}
               />
             )

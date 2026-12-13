@@ -18,6 +18,7 @@ import useMarkRead from '@jalwa/hooks/useMarkRead'
 import useMessage from '@jalwa/hooks/useMessage'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import useReadCursor from '@jalwa/hooks/useReadCursor'
+import { readSeqsOf } from '@jalwa/client/tickOf'
 import useReadReceipts from '@jalwa/hooks/useReadReceipts'
 import useRoomAndMembers from '@jalwa/hooks/useRoomAndMembers'
 import useRoomExtras from '@jalwa/hooks/useRoomExtras'
@@ -113,6 +114,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
   const { nameOf } = usePeopleNames(workspace.id)
   const extras = useRoomExtras({ roomId, workspaceId: workspace.id, userId })
   const { receipts } = useReadReceipts(roomId)
+  const readSeqs = useMemo(() => readSeqsOf(receipts, userId), [receipts, userId])
   const { rejections } = useWriteRejections()
   const {
     room: roomRow,
@@ -120,6 +122,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
     members,
     isLoading: isLoadingRoom,
   } = useRoomAndMembers({ roomId, organisationId: workspace.organisation_id })
+  const membersById = useMemo(() => new Map(members.map((member) => [member.user_id, member])), [members])
   const { messages, events, hasOlder, loadOlder, isLoading, error } = useRoomMessages(roomId, { pageSize: PAGE_SIZE })
   // What comes while the tab is hidden isn't read yet
   useMarkRead({ userId, roomId, threadId: null, newestSeq: isVisible ? newestSeqOf(messages) : 0 })
@@ -366,11 +369,12 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
       room && {
         room,
         members,
+        membersById,
         userId,
         nameOf,
-        authorNameOf: (messageId: string) => nameOf(messagesById.get(messageId)?.author_user_id ?? null),
         extras,
         receipts,
+        readSeqs,
         canInRoom,
         canPost,
         canSendFiles,
@@ -389,11 +393,12 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
     [
       room,
       members,
+      membersById,
       userId,
       nameOf,
-      messagesById,
       extras,
       receipts,
+      readSeqs,
       canInRoom,
       canPost,
       canSendFiles,
@@ -441,7 +446,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
   const notSent = notSentOf(rejections).filter((message) => message.roomId === roomId)
   const notSaved = editsNotSavedOf(rejections).filter((edit) => messagesById.has(edit.messageId))
   const pinned = extras.pinned[pinIndex % Math.max(1, extras.pinned.length)]
-  const viewed = viewing ? messagesById.get(viewing.messageId) : undefined
+  const viewed = viewing ? (extras.attachmentsByMessage.get(viewing.messageId) ?? []).filter(isMedia) : []
   const progressTodo = progressOf ? extras.tasksByMessage.get(progressOf) : undefined
   const bubbleProps = {
     onOpenMedia: handleOpenMedia,
@@ -783,11 +788,11 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
           }}
         />
       )}
-      {viewing && viewed && (
+      {viewing && viewed.length > 0 && (
         <MediaViewer
-          media={(extras.attachmentsByMessage.get(viewed.id) ?? []).filter(isMedia)}
+          media={viewed}
           startIndex={viewing.index}
-          senderNameOf={() => nameOf(viewed.author_user_id)}
+          senderNameOf={(attachment) => nameOf(attachment.author_user_id)}
           onClose={() => {
             setViewing(null)
           }}

@@ -1,27 +1,21 @@
 import { isMutedAt } from '@jalwa/client/mutes'
 import useRoomList from '@jalwa/hooks/useRoomList'
 import { useNavigate } from '@tanstack/react-router'
-import { defaultFilter } from 'cmdk'
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import filterByKeywords from '../components/filterByKeywords.ts'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '../components/ui/command.tsx'
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '../components/ui/command.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
 import UnreadBadges from '../rooms/UnreadBadges.tsx'
 
 const SEARCH_VALUE = 'search-everything'
 
-// Searching everywhere is always offered, below every room that matches, so Enter opens the best room
+// Rooms match by name. Searching everywhere is always offered, below every room that matches, so Enter opens the
+// best room
 const filterOf = (value: string, search: string, keywords?: string[]) =>
-  value === SEARCH_VALUE ? Number.MIN_VALUE : defaultFilter(value, search, keywords)
+  value === SEARCH_VALUE ? Number.MIN_VALUE : filterByKeywords(value, search, keywords)
 
 type Props = {
   userId: string
@@ -71,12 +65,12 @@ const RoomSwitcher = ({ userId, workspaceId }: Props) => {
         <Command filter={filterOf}>
           <CommandInput placeholder='Jump to a room' value={typed} onValueChange={setTyped} />
           <CommandList>
-            <CommandEmpty>No room by that name.</CommandEmpty>
             <CommandGroup heading='Rooms'>
               {rooms.map((room) => (
                 <CommandItem
                   key={room.room_id}
-                  value={`${room.name} ${room.room_id}`}
+                  value={room.room_id}
+                  keywords={[room.name]}
                   onSelect={() => {
                     handleOpenRoom(room.room_id)
                   }}

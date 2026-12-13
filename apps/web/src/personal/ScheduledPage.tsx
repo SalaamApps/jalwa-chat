@@ -1,4 +1,5 @@
 import { formatWhen } from '@jalwa/client/dateTime'
+import { mentionablePeopleOf, pickedMentionsOf } from '@jalwa/client/mentionQuery'
 import { toEditableText, toMessageContent } from '@jalwa/client/mentionText'
 import type { ScheduledMessageRow } from '@jalwa/client/queries/selectScheduledMessages'
 import deleteScheduledMessage from '@jalwa/client/writes/deleteScheduledMessage'
@@ -47,9 +48,9 @@ const TextDialog = ({ message, onClose }: { message: ScheduledMessageRow; onClos
   const handleSave = (event: SyntheticEvent) => {
     event.preventDefault()
     if (!shown.trim()) return
-    updateScheduledMessage(db, message.id, { content: toMessageContent(shown.trim(), members) }).catch(
-      logFailure('change the message'),
-    )
+    updateScheduledMessage(db, message.id, {
+      content: toMessageContent(shown.trim(), mentionablePeopleOf(members, pickedMentionsOf(message.content, members))),
+    }).catch(logFailure('change the message'))
     onClose()
   }
 

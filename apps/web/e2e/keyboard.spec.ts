@@ -15,6 +15,9 @@ test.describe('the keyboard', () => {
     await expect(page.getByRole('navigation', { name: 'Rooms' }).getByText('Chemistry')).toBeVisible()
 
     await page.keyboard.press('ControlOrMeta+k')
+    // Only names match, never the ids that tell rooms apart, which every dash would
+    await page.getByPlaceholder('Jump to a room').fill('-')
+    await expect(page.getByRole('option')).toHaveText([/^Search everything/])
     await page.getByPlaceholder('Jump to a room').fill('bio')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { name: 'Biology' })).toBeVisible()

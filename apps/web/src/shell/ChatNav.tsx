@@ -76,6 +76,10 @@ const ChatNav = () => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+      // A dialog has its own keys, and in text of several lines Option+↑ and Option+↓ move between paragraphs on a Mac
+      const target = event.target instanceof HTMLElement ? event.target : null
+      if (target?.closest('[role="dialog"], [role="alertdialog"]')) return
+      if (target instanceof HTMLTextAreaElement && target.value.includes('\n')) return
       const order = roomOrder.current
       const index = openRoomId ? order.indexOf(openRoomId) : -1
       const next = event.key === 'ArrowDown' ? order[index + 1] : order[index === -1 ? order.length - 1 : index - 1]

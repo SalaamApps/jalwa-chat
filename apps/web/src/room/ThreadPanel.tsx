@@ -7,6 +7,7 @@ import { X } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 
 import { Button } from '../components/ui/button.tsx'
+import usePageVisible from './usePageVisible.ts'
 import Composer, { type ComposerHandle } from './Composer.tsx'
 import DropZone from './DropZone.tsx'
 import MessageBubble from './MessageBubble.tsx'
@@ -32,7 +33,15 @@ const ThreadPanel = ({ rootId, threadUserId, onOpenMedia, onPlayVoice, onShowPro
   const { room, userId, nameOf, extras, setPanel } = useRoom()
   const composer = useRef<ComposerHandle>(null)
   const { root, replies, isLoading, error } = useThreadMessages({ threadId: rootId, threadUserId })
-  useMarkRead({ userId, roomId: room.room_id, threadId: rootId, threadUserId, newestSeq: newestSeqOf(replies) })
+  // As in the room, a reply that arrives while the tab is hidden stays unread
+  const isVisible = usePageVisible()
+  useMarkRead({
+    userId,
+    roomId: room.room_id,
+    threadId: rootId,
+    threadUserId,
+    newestSeq: isVisible ? newestSeqOf(replies) : 0,
+  })
   const todo = threadUserId ? extras.tasksByMessage.get(rootId) : undefined
   const timeline = useMemo(() => timelineOf(replies, [], { userId, readSeq: 0, now: new Date() }), [replies, userId])
 

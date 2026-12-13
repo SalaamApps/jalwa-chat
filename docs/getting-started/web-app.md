@@ -101,7 +101,7 @@ Search, at the top of the sidebar, is the phone's global search on a page of its
 ## The keyboard
 
 - **Ctrl+K**, or **⌘K** on a Mac, jumps to a room by name from anywhere in the workspace (`src/shell/RoomSwitcher.tsx`). Hidden rooms are there too, and the last choice searches everything for what was typed.
-- **Alt+↑ and Alt+↓** open the room above or below in the sidebar's order, as in other chat apps. With no room open, Alt+↓ opens the first.
+- **Alt+↑ and Alt+↓** open the room above or below in the sidebar's order, as in other chat apps. With no room open, Alt+↓ opens the first. They do nothing in a dialog, or in text of more than one line, where Option+↑ and Option+↓ move between paragraphs on a Mac.
 - **Escape** closes a thread or the room details, or a dialog, a menu or the room switcher.
 - **Enter** sends and **Shift+Enter** starts a new line. See [A room](#a-room).
 
