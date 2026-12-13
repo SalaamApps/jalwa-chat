@@ -32,7 +32,7 @@ const { storage, ensureBucket } = createS3Storage({
   secretAccessKey: config.S3_SECRET_ACCESS_KEY,
   forcePathStyle: config.S3_FORCE_PATH_STYLE,
 })
-if (config.S3_CREATE_BUCKET) await ensureBucket()
+if (config.S3_CREATE_BUCKET) await ensureBucket({ webOrigin: config.WEB_ORIGIN && new URL(config.WEB_ORIGIN).origin })
 
 const powerSyncTokens = config.POWERSYNC_PRIVATE_KEY
   ? createPowerSyncTokens({ privateKey: config.POWERSYNC_PRIVATE_KEY, audience: config.POWERSYNC_AUDIENCE })

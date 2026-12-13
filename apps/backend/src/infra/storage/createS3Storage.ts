@@ -5,6 +5,7 @@ import {
   HeadBucketCommand,
   HeadObjectCommand,
   NotFound,
+  PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
@@ -107,7 +108,8 @@ const createS3Storage = ({
     },
   }
 
-  const ensureBucket = async () => {
+  // For local development. A real bucket's CORS rule is set where it is hosted (docs/self-hosting/web-app.md).
+  const ensureBucket = async ({ webOrigin }: { webOrigin?: string } = {}) => {
     try {
       await client.send(new HeadBucketCommand({ Bucket: bucket }))
     } catch (error) {
@@ -115,6 +117,19 @@ const createS3Storage = ({
       await client.send(new CreateBucketCommand({ Bucket: bucket }))
       console.log(`[STORAGE] Created bucket ${bucket}`)
     }
+
+    // The web app uploads straight to storage from the browser, with the content type the URL was signed for
+    if (!webOrigin) return
+    await client.send(
+      new PutBucketCorsCommand({
+        Bucket: bucket,
+        CORSConfiguration: {
+          CORSRules: [
+            { AllowedOrigins: [webOrigin], AllowedMethods: ['PUT', 'GET'], AllowedHeaders: ['content-type'] },
+          ],
+        },
+      }),
+    )
   }
 
   return { storage, ensureBucket }
