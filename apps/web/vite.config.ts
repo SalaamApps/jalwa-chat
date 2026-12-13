@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 // The backend to proxy to. Set it to reach a stack on other ports.
@@ -9,6 +10,7 @@ const STORAGE_URL = process.env.STORAGE_URL ?? 'http://localhost:9000'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // The backend sends no CORS headers, so the app reaches it through the dev server
   server: {
     port: 5173,

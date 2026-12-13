@@ -6,7 +6,10 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "types": ["vite/client", "node"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src", "*.ts"]
 }

@@ -18,10 +18,10 @@
     "uuid": "14.0.3"
   },
   "peerDependencies": {
-    "@powersync/common": "^2.5.0"
+    "@powersync/common": "^2.5.1"
   },
   "devDependencies": {
-    "@powersync/common": "2.5.0",
+    "@powersync/common": "2.5.1",
     "vitest": "5.1.0"
   }
 }
