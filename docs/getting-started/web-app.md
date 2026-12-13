@@ -102,6 +102,7 @@ Search, at the top of the sidebar, is the phone's global search on a page of its
 
 - **Ctrl+K**, or **⌘K** on a Mac, jumps to a room by name from anywhere in the workspace (`src/shell/RoomSwitcher.tsx`). Hidden rooms are there too, and the last choice searches everything for what was typed.
 - **Alt+↑ and Alt+↓** open the room above or below in the sidebar's order, as in other chat apps. With no room open, Alt+↓ opens the first. They do nothing in a dialog, or in text of more than one line, where Option+↑ and Option+↓ move between paragraphs on a Mac.
+- **↑** in an empty composer edits the person's newest message above it, as in Slack: in the room, or in the thread when typing there. It skips what can't be edited, such as polls, tasks, forwarded copies and deleted messages, using the same rule as the message menu's Edit (`isEditable` in `messageActionsOf.ts`). With anything written, a file added or a reply being quoted, ↑ only moves in the text. Escape stops editing.
 - **Escape** closes a thread or the room details, or a dialog, a menu or the room switcher.
 - **Enter** sends and **Shift+Enter** starts a new line. See [A room](#a-room).
 
@@ -125,7 +126,7 @@ Changes the backend refused show under Settings, as Changes not saved, with its 
 
 ## Its own end-to-end tests
 
-Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, the room switcher and its keys, Saved, Tasks, Scheduled and Settings, and a phone-sized screen. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
+Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, the room switcher and its keys, ↑ to edit, Saved, Tasks, Scheduled and Settings, and a phone-sized screen. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
 
 ```sh
 docker compose up -d --build --wait

@@ -109,6 +109,7 @@ const ThreadPanel = ({ rootId, threadUserId, onOpenMedia, onPlayVoice, onShowPro
           ref={composer}
           threadId={rootId}
           threadUserId={threadUserId}
+          messages={replies}
           placeholder='Reply in the thread'
         />
       </div>

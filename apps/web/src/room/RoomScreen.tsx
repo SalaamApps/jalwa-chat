@@ -752,7 +752,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
           </div>
 
           <div className='mx-auto w-full max-w-190'>
-            <Composer ref={composer} placeholder={`Message ${room.name}`} />
+            <Composer ref={composer} messages={messages} placeholder={`Message ${room.name}`} />
           </div>
         </DropZone>
 

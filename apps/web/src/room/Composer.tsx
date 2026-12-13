@@ -1,5 +1,7 @@
 import { formatDuration } from '@jalwa/client/fileSizes'
 import { hashtagQueryOf, insertHashtag } from '@jalwa/client/hashtagQuery'
+import { isEditable } from '@jalwa/client/messageActionsOf'
+import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import { insertMention, mentionablePeopleOf, mentionQueryOf, pickedMentionsOf } from '@jalwa/client/mentionQuery'
 import { toEditableText, toMessageContent } from '@jalwa/client/mentionText'
 import pickedProblemOf from '@jalwa/client/pickedProblemOf'
@@ -62,6 +64,8 @@ type Props = {
   // In a thread, its first message, and in a task's private thread, whose it is
   threadId?: string | null
   threadUserId?: string | null
+  // What shows above it, oldest first, for ↑ to edit the person's newest
+  messages: MessageRow[]
   placeholder: string
   ref?: Ref<ComposerHandle>
 }
@@ -82,10 +86,23 @@ type Suggestion = { key: string; label: string; detail: string | null; pick: () 
  * a drop, and the microphone records a voice note while the field is empty. What is written is kept as a draft on
  * this device until sent.
  */
-const Composer = ({ threadId = null, threadUserId = null, placeholder, ref }: Props) => {
+const Composer = ({ threadId = null, threadUserId = null, messages, placeholder, ref }: Props) => {
   const db = useClientDatabase()
-  const { room, members, userId, canInRoom, canPost, canSendFiles, quote, setQuote, editing, setEditing, nameOf } =
-    useRoom()
+  const {
+    room,
+    members,
+    userId,
+    extras,
+    canInRoom,
+    canPost,
+    canSendFiles,
+    quote,
+    setQuote,
+    editing,
+    setEditing,
+    nameOf,
+    onAction,
+  } = useRoom()
   const { sendTyping } = useTyping()
   // A thread's draft is its own, kept apart from the room's, so the room list never shows it
   const draftKey = threadId ? `${room.room_id}/${threadId}${threadUserId ? `/${threadUserId}` : ''}` : room.room_id
@@ -442,6 +459,25 @@ const Composer = ({ threadId = null, threadUserId = null, placeholder, ref }: Pr
         setActiveIndex(0)
         return
       }
+    }
+    // ↑ in an empty field edits the person's newest message here, as in Slack; Alt+↑ is the room above's
+    const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+    if (event.key === 'ArrowUp' && !hasModifier && !text && files.length === 0 && !myEditing && !quoted) {
+      const newest = messages.findLast(
+        (message) =>
+          !message.deleted_at &&
+          isEditable({
+            isMine: message.author_user_id === userId,
+            hasText: message.content !== '',
+            isPollOrTask: extras.pollsByMessage.has(message.id) || extras.tasksByMessage.has(message.id),
+            isForward: extras.forwardsByMessage.has(message.id),
+            canPost,
+          }),
+      )
+      if (!newest) return
+      event.preventDefault()
+      onAction('edit', newest)
+      return
     }
     if (event.key === 'Escape' && (myEditing ?? quoted)) {
       // Taken here, so the panel beside the room stays open

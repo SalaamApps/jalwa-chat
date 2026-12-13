@@ -39,6 +39,11 @@ type Context = {
   isInThread: boolean
 }
 
+// The server takes an edit only from someone who may still post here. Also what ↑ in the web's composer edits
+export const isEditable = (
+  context: Pick<Context, 'isMine' | 'hasText' | 'isPollOrTask' | 'isForward' | 'canPost'>,
+): boolean => context.isMine && context.hasText && !context.isPollOrTask && !context.isForward && context.canPost
+
 /**
  * What a message's menu offers, the phone's focus view or the web's menu: only what this person may do with this
  * message, as the server checks again.
@@ -58,8 +63,7 @@ const messageActionsOf = (context: Context): MessageAction[] => {
   add(context.hasText, { id: 'copy', label: 'Copy' })
   // A link that opens the room at the message, for those in the room; a thread's replies are private to some
   add(!context.isInThread, { id: 'link', label: 'Copy link' })
-  // The server takes an edit only from someone who may still post here
-  add(context.isMine && context.hasText && !context.isPollOrTask && !context.isForward && context.canPost, {
+  add(isEditable(context), {
     id: 'edit',
     label: 'Edit',
   })

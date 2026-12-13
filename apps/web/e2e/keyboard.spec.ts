@@ -39,4 +39,38 @@ test.describe('the keyboard', () => {
     await page.getByRole('option', { name: /Search everything for “homework”/ }).click()
     await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('homework')
   })
+
+  test('should edit the newest of the person’s messages with ↑ in an empty composer', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'arrow')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, {
+      name: 'Form 8C',
+    })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const composer = page.getByLabel('Message Form 8C')
+    for (const text of ['Homework is page 12', 'Homework is page 14']) {
+      await composer.fill(text)
+      await composer.press('Enter')
+    }
+    await expect(page.getByTestId('message').filter({ hasText: 'page 14' })).toBeVisible()
+
+    // Something written stays, and ↑ only moves in it
+    await composer.fill('Half a thought')
+    await composer.press('ArrowUp')
+    await expect(page.getByText('Editing your message')).toBeHidden()
+    await composer.fill('')
+
+    await composer.press('ArrowUp')
+    await expect(page.getByText('Editing your message')).toBeVisible()
+    await expect(composer).toHaveValue('Homework is page 14')
+    await composer.press('Escape')
+    await expect(composer).toHaveValue('')
+
+    await composer.press('ArrowUp')
+    await composer.fill('Homework is page 16')
+    await composer.press('Enter')
+    await expect(page.getByTestId('message').filter({ hasText: 'page 16' })).toContainText('edited')
+    await expect(page.getByTestId('message').filter({ hasText: 'page 12' })).not.toContainText('edited')
+  })
 })
