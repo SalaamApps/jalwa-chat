@@ -1,5 +1,6 @@
 import ApiError from './ApiError.ts'
 import { readToken } from '../auth/tokenStorage.ts'
+import { API_URL } from '../settings.ts'
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -9,7 +10,7 @@ type RequestOptions = {
 type ErrorBody = { error?: { code?: string; message?: string } }
 
 /**
- * Calls the backend through the dev server's proxy, signed in with the stored session token. Resolves to the parsed
+ * Calls the backend at its own address, signed in with the stored session token. Resolves to the parsed
  * JSON, or null for an empty response, and throws an ApiError with the backend's message when it refuses.
  */
 const request = async <Result = unknown>(
@@ -17,7 +18,7 @@ const request = async <Result = unknown>(
   { method = 'GET', body }: RequestOptions = {},
 ): Promise<Result> => {
   const token = readToken()
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(`${API_URL}${path}`, {
     method,
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

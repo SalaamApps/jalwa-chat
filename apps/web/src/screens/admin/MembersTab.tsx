@@ -18,7 +18,7 @@ import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import useRequest from '../../components/useRequest.ts'
 import formatTime from '../../data/formatTime.ts'
-import { LINK_URL } from '../../links.ts'
+import { LINK_URL } from '../../settings.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
 export type WorkspaceMember = {

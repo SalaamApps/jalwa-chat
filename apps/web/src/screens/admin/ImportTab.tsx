@@ -10,7 +10,7 @@ import { Textarea } from '../../components/inputs.tsx'
 import Section from '../../components/Section.tsx'
 import useAction from '../../components/useAction.ts'
 import formatTime from '../../data/formatTime.ts'
-import { LINK_URL } from '../../links.ts'
+import { API_URL, LINK_URL } from '../../settings.ts'
 import { useNavigation } from '../NavigationContext.tsx'
 
 type PreparedRow = {
@@ -76,7 +76,7 @@ const ImportTab = () => {
 
   const handleExport = () =>
     run(async () => {
-      const response = await fetch(`/api/workspaces/${workspace.id}/members.csv`, {
+      const response = await fetch(`${API_URL}/workspaces/${workspace.id}/members.csv`, {
         headers: { Authorization: `Bearer ${readToken() ?? ''}` },
       })
       if (!response.ok) throw new Error(`Could not export (${response.status}).`)
