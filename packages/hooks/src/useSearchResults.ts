@@ -1,12 +1,12 @@
 import { ftsQueryOf } from '@jalwa/client/messageSearch'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import type { RoomListRow } from '@jalwa/client/queries/selectRoomList'
-import useFileSearch from './useFileSearch.ts'
-import useMessageSearch from './useMessageSearch.ts'
-
 import { dateRangeOf, filtersOn, type SearchFilters } from '@jalwa/client/searchFilters'
 import type { SearchKind, SearchResults } from '@jalwa/client/searchItemsOf'
 import { hasEveryWord, wordsIn } from '@jalwa/client/searchWords'
+
+import useFileSearch from './useFileSearch.ts'
+import useMessageSearch from './useMessageSearch.ts'
 
 // One letter matches nearly every message
 const SHORTEST_WORDS = 2
@@ -33,7 +33,7 @@ const queryOf = ({ words, pausedWords }: Search) =>
   [words, pausedWords].every((each) => each.trim().length >= SHORTEST_WORDS) ? ftsQueryOf(pausedWords) : ''
 
 /**
- * What a search finds in the open workspace, on the phone, kept live: rooms and people by name, and messages, tasks and
+ * What a search finds in the open workspace, on the device, kept live: rooms and people by name, and messages, tasks and
  * files by their words and filters. With neither, a kind's own tab lists all there is of it. Finds nothing for null.
  */
 const useSearchResults = (

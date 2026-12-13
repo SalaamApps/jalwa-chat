@@ -19,7 +19,7 @@ import Avatar from '../components/Avatar.tsx'
 import colorOfPerson from '@jalwa/client/colorOfPerson'
 import Icon from '../components/Icon.tsx'
 import formatListTime from '@jalwa/client/formatListTime'
-import type taskSummaryOf from '../tasks/taskSummaryOf.ts'
+import type taskSummaryOf from '@jalwa/client/taskSummaryOf'
 import useTheme from '../theme/useTheme.ts'
 
 type Place = Pick<FileSearchRow, 'room_id' | 'thread_id' | 'thread_user_id'> & { messageId: string }

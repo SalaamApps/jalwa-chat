@@ -8,7 +8,7 @@ import useTasks from '@jalwa/hooks/useTasks'
 import { stripFormatting } from '@jalwa/shared/formatting'
 import { memo, useMemo } from 'react'
 
-import taskListItemsOf, { type TaskListItem } from './taskListItemsOf.ts'
+import taskListItemsOf, { type TaskListItem } from '@jalwa/client/taskListItemsOf'
 import taskStatusOf from '@jalwa/client/taskStatusOf'
 import { useSession } from '../auth/SessionContext.tsx'
 import { formatShortWhen } from '@jalwa/client/dateTime'

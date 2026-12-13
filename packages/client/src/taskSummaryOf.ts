@@ -1,9 +1,9 @@
-import type { TaskAskedRow, TaskRow } from '@jalwa/client/queries/selectTasks'
-import { isAnswered } from '@jalwa/client/taskState'
+import type { TaskAskedRow, TaskRow } from './queries/selectTasks.ts'
+import { isAnswered } from './taskState.ts'
 
 import { stateOfAsked } from './taskListItemsOf.ts'
-import taskStatusOf from '@jalwa/client/taskStatusOf'
-import { formatShortWhen } from '@jalwa/client/dateTime'
+import taskStatusOf from './taskStatusOf.ts'
+import { formatShortWhen } from './dateTime.ts'
 
 /** A task in one line, such as "Due Fri 09:00 · Not done", for where it shows beside other messages, and if it waits. */
 const taskSummaryOf = (task: TaskAskedRow | TaskRow, now: Date) => {

@@ -1,12 +1,12 @@
-import type { SavedMessageRow } from '@jalwa/client/queries/selectSavedMessages'
-import type { TaskAskedRow, TaskRow } from '@jalwa/client/queries/selectTasks'
+import type { SavedMessageRow } from '../src/queries/selectSavedMessages.ts'
+import type { TaskAskedRow, TaskRow } from '../src/queries/selectTasks.ts'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
-import { formatShortWhen } from '@jalwa/client/dateTime'
-import reminderItemsOf, { dayTitleOf } from '../src/saved/reminderItemsOf.ts'
-import taskListItemsOf from '../src/tasks/taskListItemsOf.ts'
-import taskSummaryOf from '../src/tasks/taskSummaryOf.ts'
+import { formatShortWhen } from '../src/dateTime.ts'
+import reminderItemsOf, { dayTitleOf } from '../src/reminderItemsOf.ts'
+import taskListItemsOf from '../src/taskListItemsOf.ts'
+import taskSummaryOf from '../src/taskSummaryOf.ts'
 
 const SENT: TaskRow = {
   id: 'sent',

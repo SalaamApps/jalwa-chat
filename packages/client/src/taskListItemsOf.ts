@@ -1,5 +1,5 @@
-import type { TaskAskedRow, TaskRow } from '@jalwa/client/queries/selectTasks'
-import { isAnswered, type TaskState, taskStateOf } from '@jalwa/client/taskState'
+import type { TaskAskedRow, TaskRow } from './queries/selectTasks.ts'
+import { isAnswered, type TaskState, taskStateOf } from './taskState.ts'
 
 export type TaskListItem =
   | { type: 'header'; key: string; title: string }
