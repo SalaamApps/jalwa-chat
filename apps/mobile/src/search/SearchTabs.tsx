@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
-import { KIND_LABELS, type SearchKind } from './searchItemsOf.ts'
+import { KIND_LABELS, type SearchKind } from '@jalwa/client/searchItemsOf'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {

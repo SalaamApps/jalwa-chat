@@ -1,6 +1,6 @@
-import type { SearchHas, SearchOnly } from '@jalwa/client/messageSearch'
+import type { SearchHas, SearchOnly } from './messageSearch.ts'
 
-import { withDay } from '@jalwa/client/dateTime'
+import { withDay } from './dateTime.ts'
 
 // Today and the rest move on with the calendar, so a search kept for later means its own day. A month is 2026-11
 export type SearchDate = 'today' | 'yesterday' | 'last7' | 'last30' | `${number}-${number}`

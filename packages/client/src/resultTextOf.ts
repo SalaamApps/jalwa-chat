@@ -1,6 +1,6 @@
-import { toEditableText } from '@jalwa/client/mentionText'
-import messagePreviewOf from '@jalwa/client/messagePreviewOf'
-import type { MessageSearchRow } from '@jalwa/client/messageSearch'
+import { toEditableText } from './mentionText.ts'
+import messagePreviewOf from './messagePreviewOf.ts'
+import type { MessageSearchRow } from './messageSearch.ts'
 import { stripFormatting } from '@jalwa/shared/formatting'
 
 import { markWords } from './searchWords.ts'

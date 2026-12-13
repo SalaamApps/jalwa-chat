@@ -25,7 +25,7 @@ A room under the pushed search is still mounted, but marks nothing read until it
 
 ## Results
 
-`useSearchResults` gathers them and `searchItemsOf` turns them into the list's rows:
+`useSearchResults` (in `@jalwa/hooks`) gathers them and `searchItemsOf` turns them into the list's rows. Both, and the word, filter and suggestion helpers below, are in the shared packages, as the web app searches the same way:
 
 - **Rooms and people** match by name as each letter is typed: every word typed must be somewhere in it (`searchWords.ts`). Rooms include hidden ones, as the way back to one, and holding a room opens its actions. People leave out the person and anyone they hid. Tapping someone clears the words and shows everything they sent, as their name was how to find them, not a word in their messages.
 - **Tasks, messages and files** come from the queries below once typing pauses for 200 ms and there are two letters, as one matches nearly every message. Among the newest, open tasks come before finished ones, and each shows when it is due and how far along it is (`taskSummaryOf`).
@@ -42,7 +42,7 @@ Messages are found with SQLite's FTS5, which `package.json` turns on in OP-SQLit
 
 - `message_search` is an FTS5 table of each message's text, keyed by the rowid of the row in `ps_data__message`, where PowerSync keeps the messages as JSON (`POWERSYNC_MESSAGES`). Accents and case fold away, so "cafe" finds "Café". `@` and `-` are part of a word, so a mention, such as `<@3fa8…>` or `<@all>`, is one word starting with `@`, which typed words never match; so is a hyphened word, so "off" doesn't find "kick-off".
 - Triggers on `ps_data__message` add each message as it syncs or is written, and follow edits and deletes made on the phone. Sync writes a changed row with `REPLACE INTO`, which gives it a new rowid and fires no delete trigger, so the old words stay under the old rowid. A search joins back to the row by rowid and id together, so they never match.
-- `setupMessageSearch` (`src/search/setupMessageSearch.ts`) creates it when an account's database opens, before anything reads it, fills it the first time, and empties and fills it again when its count has drifted from the messages', as those old rows do. A failure is caught, so the app still opens, and search says it isn't working.
+- `setupMessageSearch` (`@jalwa/client/setupMessageSearch`, shared with the web app) creates it when an account's database opens, before anything reads it, fills it the first time, and empties and fills it again when its count has drifted from the messages', as those old rows do. A failure is caught, so the app still opens, and search says it isn't working.
 
 What is typed becomes an FTS5 query by `ftsQueryOf`: each word a quoted prefix, every one needed, so results come while typing and punctuation can't break the query. `selectMessageSearch` joins the matches to the messages and their rooms, leaving out deleted ones, other workspaces and people the person hid, picks the newest up to its `limit`, then works out a `snippet` of the matched words for those alone, which the app draws in bold. Mentions show as names. `useMessageSearch` keeps the results live. Messages that are tasks come from the same query with `areTasks`, so a run of newer messages never pushes them out.
 
@@ -60,7 +60,7 @@ Mentions are indexed as written, by the person's id, so searching a name finds t
 
 ## Filters
 
-`SearchFilters` (`src/search/searchFilters.ts`) holds one choice of each: who sent it, the room, what it has, the date, the rooms' label, and only mentions or saved messages, which leaves out those with a reminder. They combine. All of them are behind one button in the search field (`SearchFiltersSheet`), which shows how many are on, and each one on is a chip above the results that takes it off. The results follow each choice under the sheet.
+`SearchFilters` (`@jalwa/client/searchFilters`) holds one choice of each: who sent it, the room, what it has, the date, the rooms' label, and only mentions or saved messages, which leaves out those with a reminder. They combine. All of them are behind one button in the search field (`SearchFiltersSheet`), which shows how many are on, and each one on is a chip above the results that takes it off. The results follow each choice under the sheet.
 
 A date is kept as what it means (`today`, `last7`, or a month such as `2026-11`), and `dateRangeOf` works out its start and end in the phone's time zone, so a recent search for today is always about today.
 

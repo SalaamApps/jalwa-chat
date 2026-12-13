@@ -1,12 +1,12 @@
 import { ftsQueryOf } from '@jalwa/client/messageSearch'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import type { RoomListRow } from '@jalwa/client/queries/selectRoomList'
-import useFileSearch from '@jalwa/hooks/useFileSearch'
-import useMessageSearch from '@jalwa/hooks/useMessageSearch'
+import useFileSearch from './useFileSearch.ts'
+import useMessageSearch from './useMessageSearch.ts'
 
-import { dateRangeOf, filtersOn, type SearchFilters } from './searchFilters.ts'
-import type { SearchKind, SearchResults } from './searchItemsOf.ts'
-import { hasEveryWord, wordsIn } from './searchWords.ts'
+import { dateRangeOf, filtersOn, type SearchFilters } from '@jalwa/client/searchFilters'
+import type { SearchKind, SearchResults } from '@jalwa/client/searchItemsOf'
+import { hasEveryWord, wordsIn } from '@jalwa/client/searchWords'
 
 // One letter matches nearly every message
 const SHORTEST_WORDS = 2

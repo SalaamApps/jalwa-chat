@@ -1,6 +1,6 @@
-import type { FileSearchRow } from '@jalwa/client/fileSearch'
-import { KINDS_BY_HAS, type MessageSearchRow } from '@jalwa/client/messageSearch'
-import type { RoomListRow } from '@jalwa/client/queries/selectRoomList'
+import type { FileSearchRow } from './fileSearch.ts'
+import { KINDS_BY_HAS, type MessageSearchRow } from './messageSearch.ts'
+import type { RoomListRow } from './queries/selectRoomList.ts'
 
 import { HAS_LABELS, type SearchFilters } from './searchFilters.ts'
 

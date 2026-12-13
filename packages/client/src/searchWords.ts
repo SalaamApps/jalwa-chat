@@ -1,4 +1,4 @@
-import { MATCH_END, MATCH_START } from '@jalwa/client/messageSearch'
+import { MATCH_END, MATCH_START } from './messageSearch.ts'
 
 const ACCENT = /[̀-ͯ]/
 // Printable ASCII and spaces

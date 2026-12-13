@@ -15,16 +15,16 @@ import {
   type SearchFilter,
   type SearchFilters,
   type SearchNames,
-} from './searchFilters.ts'
+} from '@jalwa/client/searchFilters'
 import SearchField from './SearchField.tsx'
 import SearchFiltersSheet from './SearchFiltersSheet.tsx'
-import searchItemsOf, { countTextOf, KIND_LABELS, kindsFrom, type SearchKind } from './searchItemsOf.ts'
+import searchItemsOf, { countTextOf, KIND_LABELS, kindsFrom, type SearchKind } from '@jalwa/client/searchItemsOf'
 import SearchResultList from './SearchResultList.tsx'
 import SearchStart from './SearchStart.tsx'
 import SearchTabs from './SearchTabs.tsx'
-import suggestionsOf from './suggestionsOf.ts'
+import suggestionsOf from '@jalwa/client/suggestionsOf'
 import useRecentSearches, { recentOf, type RecentSearch } from './useRecentSearches.ts'
-import useSearchResults from './useSearchResults.ts'
+import useSearchResults from '@jalwa/hooks/useSearchResults'
 import { useSession } from '../auth/SessionContext.tsx'
 import RoomActionsSheet from '../rooms/RoomActionsSheet.tsx'
 import type { AskedSearch, RoomPlace } from '../shell/SplitView.tsx'
