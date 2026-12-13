@@ -148,7 +148,7 @@ describe('admin screens over HTTP', () => {
     expect(members.filter((member) => member.health.status === 'no_app')).toHaveLength(1)
   })
 
-  it('should list the workspace rooms with their members, and the activity log, to admins only', async () => {
+  it('should read the workspace settings, its rooms with their members, and the activity log, to admins only', async () => {
     const { request, signIn } = createTestApp(testDatabase)
     const ownerToken = await signIn('rooms-owner@example.com')
     const created = (await (
@@ -169,7 +169,12 @@ describe('admin screens over HTTP', () => {
       body: { name: 'Everyone', audience: 'workspace', postPermission: 'admins' },
     })
     await request('POST', `${workspacePath}/support`, { token: jane.token })
-    for (const path of [`${workspacePath}/rooms`, `${workspacePath}/activity`]) {
+    const settings = (await (await request('GET', workspacePath, { token: ownerToken })).json()) as {
+      workspace: { time_zone: string; quiet_hours_start: string | null; admins_hold_all: boolean }
+    }
+    expect(settings.workspace).toMatchObject({ time_zone: 'UTC', quiet_hours_start: null, admins_hold_all: true })
+
+    for (const path of [workspacePath, `${workspacePath}/rooms`, `${workspacePath}/activity`]) {
       expect((await request('GET', path, { token: jane.token })).status).toBe(403)
     }
     await request('PUT', `/organisations/${created.organisation.id}/members/${jane.userId}/suspension`, {

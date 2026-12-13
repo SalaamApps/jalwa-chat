@@ -32,7 +32,7 @@ const memberOf = (id: string, name: string, changes: Partial<WorkspaceMember> = 
   status: 'active',
   label_ids: [],
   workspace_ids: ['north'],
-  health: { status: 'ok', lastSeenAt: null },
+  health: { status: 'ok', lastSeenAt: null, firstSyncMs: null, databaseBytes: null },
   ...changes,
 })
 
@@ -84,9 +84,13 @@ describe('roleWordsOf', () => {
 describe('healthWordsOf', () => {
   it('should say why someone may miss messages, and nothing when they get them', () => {
     expect(healthWordsOf(mo)).toBeNull()
-    expect(healthWordsOf(memberOf('x', 'X', { health: { status: 'notifications_off', lastSeenAt: null } }))).toBe(
-      'Notifications off',
-    )
+    expect(
+      healthWordsOf(
+        memberOf('x', 'X', {
+          health: { status: 'notifications_off', lastSeenAt: null, firstSyncMs: null, databaseBytes: null },
+        }),
+      ),
+    ).toBe('Notifications off')
   })
 })
 

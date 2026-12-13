@@ -37,6 +37,16 @@ describe('updateWorkspace', () => {
     expect(invite.workspace_name).toBe('South')
   })
 
+  it('should change only the time zone when only it is given, keeping the name', async () => {
+    const { workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+
+    const updated = await testDatabase.db
+      .transaction()
+      .execute((trx) => updateWorkspace(trx, ownerActor, { workspaceId: workspace.id, timeZone: 'Asia/Karachi' }))
+
+    expect(updated).toMatchObject({ name: workspace.name, time_zone: 'Asia/Karachi' })
+  })
+
   it('should refuse a workspace admin who is not an owner', async () => {
     const { organisation, workspace } = await createTestOrganisation(testDatabase.db)
     const admin = await addTestWorkspaceMember(testDatabase.db, {

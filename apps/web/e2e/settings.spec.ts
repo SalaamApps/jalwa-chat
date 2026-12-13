@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test'
+
+import { signUpWithWorkspace } from './signUp.ts'
+
+test.describe('workspace settings', () => {
+  test('should rename the workspace, change its time zone and read quiet hours back', async ({ page }) => {
+    await signUpWithWorkspace(page, 'settings')
+    await page.getByRole('link', { name: 'Manage' }).click()
+    await page.getByRole('link', { name: 'Workspace settings' }).click()
+
+    await page.getByLabel('Workspace name').fill('North site')
+    await page.getByLabel('Time zone').click()
+    await page.getByRole('option', { name: 'Asia/Karachi' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText('Saved.')).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Manage' })).toContainText('North site')
+
+    await page.getByLabel('From').fill('21:00')
+    await page.getByLabel('Until').fill('07:00')
+    await page.getByRole('button', { name: 'Save quiet hours' }).click()
+    await expect(page.getByText('No pushes from 21:00 until 07:00, Asia/Karachi time')).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByLabel('From')).toHaveValue('21:00')
+    await page.getByRole('button', { name: 'Turn off' }).click()
+    await expect(page.getByText(/^Off\. Set them/)).toBeVisible()
+
+    await expect(page.getByLabel('Admins’ devices hold every room')).toBeChecked()
+    await expect(page.getByRole('heading', { name: 'Delete the workspace' })).toBeVisible()
+  })
+})

@@ -19,7 +19,13 @@ export type WorkspaceMember = {
   label_ids: string[]
   // The organisation's workspaces they are in, of those the admin runs
   workspace_ids: string[]
-  health: { status: string; lastSeenAt: string | null }
+  health: {
+    status: string
+    lastSeenAt: string | null
+    // Their largest device's, as the phone app reports them
+    firstSyncMs: number | null
+    databaseBytes: number | null
+  }
 }
 
 export type Invite = {
