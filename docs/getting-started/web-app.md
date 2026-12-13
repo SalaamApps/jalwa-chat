@@ -28,17 +28,19 @@ The dev server always runs on port 5173, as the backend lets in only one address
 
 Every page has its own address, so it can be bookmarked, reloaded or opened in another tab:
 
-| Address                                                   | Page                                                                         |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `/sign-in`                                                | Signing in. `?redirect=` names the page to go on to.                         |
-| `/add-account`                                            | Signing in another account beside those already here.                        |
-| `/`                                                       | The workspace last open, else the first, else `/start`.                      |
-| `/start`, `/invite`                                       | Invites to accept, or an organisation of your own.                           |
-| `/message/:roomId/:messageId`                             | A link to a message, the same path the phone app opens. Goes on to the room. |
-| `/w/:workspaceId`                                         | A workspace, with nothing open beside the sidebar.                           |
-| `/w/:workspaceId/rooms/:roomId?message=`                  | A room, scrolled to a message when one is named.                             |
-| `/w/:workspaceId/tasks`, `saved`, `scheduled`, `settings` | The person's own pages.                                                      |
-| `/w/:workspaceId/manage`, `manage/organisation`           | Managing the workspace and the organisation.                                 |
+| Address                                                                          | Page                                                                         |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `/sign-in`                                                                       | Signing in. `?redirect=` names the page to go on to.                         |
+| `/add-account`                                                                   | Signing in another account beside those already here.                        |
+| `/`                                                                              | The workspace last open, else the first, else `/start`.                      |
+| `/start`, `/invite`                                                              | Invites to accept, or an organisation of your own.                           |
+| `/message/:roomId/:messageId`                                                    | A link to a message, the same path the phone app opens. Goes on to the room. |
+| `/w/:workspaceId`                                                                | A workspace, with nothing open beside the sidebar.                           |
+| `/w/:workspaceId/rooms/:roomId?message=`                                         | A room, scrolled to a message when one is named.                             |
+| `/w/:workspaceId/tasks`, `saved`, `scheduled`, `settings`                        | The person's own pages.                                                      |
+| `/w/:workspaceId/manage/people?q=&show=&label=&health=&sort=`                    | Everyone in the workspace, searched and filtered as the address says.        |
+| `/w/:workspaceId/manage/people/:userId`                                          | A person's own page.                                                         |
+| `/w/:workspaceId/manage/labels`, `import`, `archive`, `settings`, `organisation` | The other manage pages.                                                      |
 
 Opened signed out, any page goes to sign-in and back again after. The part after `#` stays behind, as a sign-in slip's link carries its password there.
 
@@ -58,6 +60,14 @@ Signing in, out or switching accounts in one tab reaches the others.
 
 A tab can stay open for weeks. Every 10 minutes, and when it comes back into view, it asks the backend for the oldest app version it still takes and the server for `version.json`, which names the newest build. A newer build offers a reload, and one the backend no longer takes asks for one. A file that has gone since a deploy reloads the page.
 
+## Managing a workspace
+
+The Manage side of the sidebar lists the pages the person's role allows, checked with `can()` as the backend checks the same. Its pages load apart from chat, as most people never open them. Every serious change asks first and says what it does.
+
+- **People** is a table of everyone in the workspace, read from `GET /workspaces/:id/members` as admins' lists never sync. Search, who to show, a label, whether they get messages and the order all live in the address, so a filtered list can be bookmarked or sent. Each row's menu has the quick fixes: labels, a new password for a managed account, admin and owner, suspending and removing. Ticking people offers to give or take labels and rooms for all of them, with the bulk route's preview first; a choice of more than 500 goes in parts. The change runs in a job, so the table reads again a few seconds later.
+- **A person's page** has everything else: their labels by group, a managed account's name and title, who looks after it and its other workspaces.
+- **Invites and managed accounts** start from the People page. A new managed account, or a reset password, shows its sign-in slip once, to copy or print with its QR.
+
 ## What it covers
 
 | Screen                  | What it tries                                                                                                                                                                                                                                                                                                                             |
@@ -67,7 +77,7 @@ A tab can stay open for weeks. Every 10 minutes, and when it comes back into vie
 | Room details            | Your pin, mute, notification level and unread mark. Editing the room, auto-delete and deletion. Members, room admins, labels, why each person is in the room, and read receipts.                                                                                                                                                          |
 | Tasks, Saved, Scheduled | Your tasks and those of the linked accounts you look after, saved messages with reminders you can mark done, and scheduled messages.                                                                                                                                                                                                      |
 | Settings                | Profile, preferences, email change, hidden people, refused writes, a device heartbeat, signing out elsewhere and deleting the account.                                                                                                                                                                                                    |
-| Manage workspace        | People with member health, labels, suspension, owners, managed accounts, linking and bulk changes. Invites, labels and groups, member import and export, the archive, the support inbox, quiet hours and what admins' devices hold.                                                                                                       |
+| Manage workspace        | Labels and groups, member import and export, the archive, quiet hours and what admins' devices hold, from the test client until each is rebuilt. People has its own section above.                                                                                                                                                        |
 | Manage organisation     | New workspaces, archive retention, blocked words and reported messages.                                                                                                                                                                                                                                                                   |
 
 Refused writes show under Settings with the backend's reason, so a write the backend turned down is easy to spot.

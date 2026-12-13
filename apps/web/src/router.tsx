@@ -1,11 +1,18 @@
-import { createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  Navigate,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { activeAccountOf, readAccounts } from './auth/accountStorage.ts'
 import { Toaster } from './components/ui/sonner.tsx'
 import { TooltipProvider } from './components/ui/tooltip.tsx'
-import AdminScreen from './screens/admin/AdminScreen.tsx'
-import OrganisationScreen from './screens/admin/OrganisationScreen.tsx'
+import { PeopleSearchSchema } from './manage/peopleSearch.ts'
 import SavedScreen from './screens/personal/SavedScreen.tsx'
 import ScheduledScreen from './screens/personal/ScheduledScreen.tsx'
 import SettingsScreen from './screens/personal/SettingsScreen.tsx'
@@ -114,11 +121,52 @@ const scheduledRoute = createRoute({
 })
 const settingsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'settings', component: SettingsScreen })
 
-const manageRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'manage', component: AdminScreen })
-const organisationRoute = createRoute({
+// The manage pages load apart from chat, as most people never open them
+const manageRoute = createRoute({
   getParentRoute: () => workspaceRoute,
-  path: 'manage/organisation',
-  component: OrganisationScreen,
+  path: 'manage',
+  component: lazyRouteComponent(() => import('./manage/ManageLayout.tsx')),
+})
+const manageHomeRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: '/',
+  component: () => <Navigate from='/w/$workspaceId/manage/' to='/w/$workspaceId/manage/people' replace />,
+})
+const peopleRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'people',
+  validateSearch: PeopleSearchSchema,
+  component: lazyRouteComponent(() => import('./manage/PeoplePage.tsx')),
+})
+const personRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'people/$userId',
+  component: lazyRouteComponent(() => import('./manage/PersonPage.tsx')),
+})
+const labelsRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'labels',
+  component: lazyRouteComponent(() => import('./manage/LabelsPage.tsx')),
+})
+const importRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'import',
+  component: lazyRouteComponent(() => import('./manage/ImportPage.tsx')),
+})
+const archiveRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'archive',
+  component: lazyRouteComponent(() => import('./manage/ArchivePage.tsx')),
+})
+const workspaceSettingsRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'settings',
+  component: lazyRouteComponent(() => import('./manage/SettingsPage.tsx')),
+})
+const organisationRoute = createRoute({
+  getParentRoute: () => manageRoute,
+  path: 'organisation',
+  component: lazyRouteComponent(() => import('./screens/admin/OrganisationScreen.tsx')),
 })
 
 const routeTree = rootRoute.addChildren([
@@ -136,8 +184,16 @@ const routeTree = rootRoute.addChildren([
       savedRoute,
       scheduledRoute,
       settingsRoute,
-      manageRoute,
-      organisationRoute,
+      manageRoute.addChildren([
+        manageHomeRoute,
+        peopleRoute,
+        personRoute,
+        labelsRoute,
+        importRoute,
+        archiveRoute,
+        workspaceSettingsRoute,
+        organisationRoute,
+      ]),
     ]),
   ]),
 ])

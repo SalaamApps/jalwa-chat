@@ -2,13 +2,15 @@ import { LabelSelection } from '@jalwa/shared/labels'
 import { describe, expect, it } from 'vitest'
 
 import {
+  bulkChangeWordsOf,
   canBeRemoved,
   canBeSuspended,
   canRunWorkspace,
   healthWordsOf,
+  labelChangeWordsOf,
+  memberNameOf,
   mainAccountsOf,
   nextLabelIdsOf,
-  labelChangeWordsOf,
   peopleOf,
   roleWordsOf,
   type WorkspaceMember,
@@ -156,5 +158,37 @@ describe('mainAccountsOf', () => {
       'Sid Shah',
       'Olivia Owen',
     ])
+  })
+})
+
+describe('bulkChangeWordsOf', () => {
+  it('should count the people whose rooms change, not the rooms', () => {
+    expect(
+      bulkChangeWordsOf([
+        { joins: 3, leaves: 0 },
+        { joins: 1, leaves: 0 },
+      ]),
+    ).toBe('Adds 2 people to rooms')
+    expect(bulkChangeWordsOf([{ joins: 0, leaves: 2 }])).toBe('Takes 1 person out of rooms')
+    expect(
+      bulkChangeWordsOf([
+        { joins: 1, leaves: 1 },
+        { joins: 0, leaves: 0 },
+      ]),
+    ).toBe('Adds 1 person to rooms and takes 1 person out of rooms')
+  })
+
+  it('should say when nobody’s rooms change, as when they have the label already', () => {
+    expect(bulkChangeWordsOf([{ joins: 0, leaves: 0 }])).toBe('Doesn’t change anyone’s rooms')
+  })
+})
+
+describe('memberNameOf', () => {
+  it('should call someone without a name yet by how they sign in, and only a deleted account deleted', () => {
+    const nameless = { name: null, email: null, username: null }
+    expect(memberNameOf(memberOf('1', 'Ann'))).toBe('Ann')
+    expect(memberNameOf(memberOf('2', '', { ...nameless, email: 'ann@example.com' }))).toBe('ann@example.com')
+    expect(memberNameOf(memberOf('3', '', { ...nameless, username: 'ann' }))).toBe('@ann')
+    expect(memberNameOf(memberOf('4', '', nameless))).toBe('Deleted user')
   })
 })

@@ -72,6 +72,10 @@ export const peopleOf = (
     .sort((first, second) => (first.name ?? '').localeCompare(second.name ?? ''))
 }
 
+// What to call them: their name, or how they sign in until they give one. A deleted account has neither
+export const memberNameOf = (member: WorkspaceMember) =>
+  member.name ?? member.email ?? (member.username ? `@${member.username}` : 'Deleted user')
+
 const HEALTH_WORDS: Record<string, string> = {
   no_app: 'No app',
   notifications_off: 'Notifications off',
@@ -152,3 +156,18 @@ export const mainAccountsOf = (members: WorkspaceMember[], linked: WorkspaceMemb
       member.id === linked.linked_to_user_id ||
       (member.id !== linked.id && !member.managed && !isSuspended(member) && member.linked_to_user_id === null),
   )
+
+const peopleWordsOf = (count: number) => (count === 1 ? '1 person' : `${count.toLocaleString()} people`)
+
+/**
+ * What a change to several people does to their rooms, from the bulk change's preview, such as "Adds 3 people to
+ * rooms and takes 1 person out of rooms". Counts people, as rooms differ from one person to the next.
+ */
+export const bulkChangeWordsOf = (people: { joins: number; leaves: number }[]) => {
+  const joining = people.filter(({ joins }) => joins > 0).length
+  const leaving = people.filter(({ leaves }) => leaves > 0).length
+  if (joining === 0 && leaving === 0) return 'Doesn’t change anyone’s rooms'
+  if (leaving === 0) return `Adds ${peopleWordsOf(joining)} to rooms`
+  if (joining === 0) return `Takes ${peopleWordsOf(leaving)} out of rooms`
+  return `Adds ${peopleWordsOf(joining)} to rooms and takes ${peopleWordsOf(leaving)} out of rooms`
+}

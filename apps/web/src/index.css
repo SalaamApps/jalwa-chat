@@ -141,3 +141,10 @@
     cursor: pointer;
   }
 }
+
+/* Printing sign-in slips: only the sheet made for it, nothing of the page or its dialogs */
+@media print {
+  body > *:not(.print-only) {
+    display: none !important;
+  }
+}
