@@ -84,10 +84,14 @@ const PersonRow = memo(
               {member.email ?? (member.username && `@${member.username}`)}
             </span>
           )}
+          {/* A phone-sized screen has no room for the other columns, so the row says them here */}
+          <span className='block truncate text-muted-foreground md:hidden'>
+            {[roleWordsOf(member), labelNames, health].filter(Boolean).join(' · ')}
+          </span>
         </TableCell>
-        <TableCell className='text-muted-foreground'>{roleWordsOf(member)}</TableCell>
-        <TableCell className='max-w-56 truncate'>{labelNames}</TableCell>
-        <TableCell>
+        <TableCell className='text-muted-foreground max-md:hidden'>{roleWordsOf(member)}</TableCell>
+        <TableCell className='max-w-56 truncate max-md:hidden'>{labelNames}</TableCell>
+        <TableCell className='max-md:hidden'>
           <span className={health ? 'text-destructive' : undefined}>{health ?? 'Gets messages'}</span>
           {member.health.lastSeenAt && (
             <span className='block text-muted-foreground'>Seen {formatTime(member.health.lastSeenAt)}</span>
@@ -380,9 +384,9 @@ const PeoplePage = () => {
                   Name
                 </button>
               </TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Labels</TableHead>
-              <TableHead>
+              <TableHead className='max-md:hidden'>Role</TableHead>
+              <TableHead className='max-md:hidden'>Labels</TableHead>
+              <TableHead className='max-md:hidden'>
                 <button
                   type='button'
                   className='font-medium hover:underline'

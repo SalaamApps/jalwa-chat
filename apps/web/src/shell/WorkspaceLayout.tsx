@@ -1,10 +1,12 @@
 import useActor from '@jalwa/hooks/useActor'
 import useMembershipKey from '@jalwa/hooks/useMembershipKey'
-import { Navigate, Outlet, useParams } from '@tanstack/react-router'
-import { useEffect, useMemo } from 'react'
+import { Navigate, Outlet, useMatchRoute, useParams, useRouterState } from '@tanstack/react-router'
+import { cn } from 'cn'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { type Me, useSession } from '../auth/SessionContext.tsx'
 import { ConfirmProvider } from '../components/ConfirmContext.tsx'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../components/ui/dialog.tsx'
 import { writeLastWorkspaceId } from './lastWorkspace.ts'
 import RoomSwitcher from './RoomSwitcher.tsx'
 import Sidebar from './Sidebar.tsx'
@@ -17,6 +19,7 @@ const WorkspaceLayout = () => {
   const { reloadMe } = useSession()
   const me = useSession().me as Me
   const actor = useActor(me.user.id)
+  const matchRoute = useMatchRoute()
   const workspace = me.workspaces.find(($workspace) => $workspace.id === workspaceId)
   useUnreadTitle(me.user.id)
 
@@ -34,7 +37,18 @@ const WorkspaceLayout = () => {
     if (workspace) writeLastWorkspaceId(me.user.id, workspace.id)
   }, [me.user.id, workspace])
 
-  const value = useMemo(() => workspace && { me, actor, workspace }, [me, actor, workspace])
+  // On a phone-sized screen the sidebar is the workspace's first page, and opens over the others from their menu button
+  const [isMenuOpen, setMenuOpen] = useState(false)
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const isHome = Boolean(matchRoute({ to: '/w/$workspaceId' }))
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
+  const openMenu = useCallback(() => {
+    setMenuOpen(true)
+  }, [])
+  const value = useMemo(() => workspace && { me, actor, workspace, openMenu }, [me, actor, workspace, openMenu])
 
   // Left, removed, or a mistyped address
   if (!value) return <Navigate to='/' replace />
@@ -43,12 +57,22 @@ const WorkspaceLayout = () => {
     <WorkspaceContext value={value}>
       <ConfirmProvider>
         <div className='flex h-dvh'>
-          <Sidebar />
+          <Sidebar className={isHome ? 'w-full md:w-72' : 'max-md:hidden'} />
           <RoomSwitcher userId={me.user.id} workspaceId={value.workspace.id} />
-          <main className='flex min-w-0 flex-1 flex-col'>
+          <main className={cn('flex min-w-0 flex-1 flex-col', isHome && 'max-md:hidden')}>
             <Outlet />
           </main>
         </div>
+        <Dialog open={isMenuOpen} onOpenChange={setMenuOpen}>
+          <DialogContent
+            showCloseButton={false}
+            className='top-0 left-0 flex h-dvh w-[85vw] max-w-80 translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 ring-0 sm:max-w-80 md:hidden'
+          >
+            <DialogTitle className='sr-only'>Menu</DialogTitle>
+            <DialogDescription className='sr-only'>Rooms, pages and accounts</DialogDescription>
+            <Sidebar className='min-h-0 w-full min-w-0 flex-1 border-r-0' />
+          </DialogContent>
+        </Dialog>
       </ConfirmProvider>
     </WorkspaceContext>
   )

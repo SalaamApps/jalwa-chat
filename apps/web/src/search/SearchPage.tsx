@@ -23,6 +23,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AtSign, BarChart3, FileText, ImageIcon, LinkIcon, Mic, Search, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import MenuButton from '../shell/MenuButton.tsx'
 import useClock from '../components/useClock.ts'
 import { Button } from '../components/ui/button.tsx'
 import { Input } from '../components/ui/input.tsx'
@@ -310,22 +311,25 @@ const SearchPage = () => {
 
   return (
     <div className='flex min-h-0 flex-1 flex-col'>
-      <div className='border-b px-6 pt-5 pb-3'>
-        <div className='mx-auto flex max-w-3xl flex-col gap-3 px-3'>
-          <div className='relative'>
-            <Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
-            <Input
-              ref={input}
-              type='search'
-              aria-label='Search'
-              placeholder='Search rooms, people and messages'
-              className='h-10 pl-9 text-base'
-              autoFocus
-              value={words}
-              onChange={(event) => {
-                setWords(event.target.value)
-              }}
-            />
+      <div className='border-b px-3 pt-3 pb-3 md:px-6 md:pt-5'>
+        <div className='mx-auto flex max-w-3xl flex-col gap-3 md:px-3'>
+          <div className='flex items-center gap-1'>
+            <MenuButton />
+            <div className='relative flex-1'>
+              <Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
+              <Input
+                ref={input}
+                type='search'
+                aria-label='Search'
+                placeholder='Search rooms, people and messages'
+                className='h-10 pl-9 text-base'
+                autoFocus
+                value={words}
+                onChange={(event) => {
+                  setWords(event.target.value)
+                }}
+              />
+            </div>
           </div>
           <SearchFilterBar
             filters={filters}

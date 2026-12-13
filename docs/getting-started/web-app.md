@@ -105,6 +105,10 @@ Search, at the top of the sidebar, is the phone's global search on a page of its
 - **Escape** closes a thread or the room details, or a dialog, a menu or the room switcher.
 - **Enter** sends and **Shift+Enter** starts a new line. See [A room](#a-room).
 
+## Phone-sized screens
+
+Under 768 pixels wide (Tailwind's `md`), the app stacks rather than sits side by side. The sidebar is the workspace's first page (`/w/:workspaceId`), a room has a back arrow to it, and every other page has a menu button that opens the sidebar over it (`MenuButton`, with `openMenu` in `WorkspaceContext`), which closes on the next page. A thread or the room details cover the room. The People, Rooms, invites and past imports tables drop their side columns and say them under each name instead, so they read as lists. The import's preview of the lines keeps its columns and scrolls sideways. The phone app stays the place for chat; this is for checking something in a phone's browser.
+
 ## What it covers
 
 | Screen                  | What it tries                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -121,7 +125,7 @@ Changes the backend refused show under Settings, as Changes not saved, with its 
 
 ## Its own end-to-end tests
 
-Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, the room switcher and its keys, Saved, Tasks, Scheduled and Settings. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
+Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, the room switcher and its keys, Saved, Tasks, Scheduled and Settings, and a phone-sized screen. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
 
 ```sh
 docker compose up -d --build --wait

@@ -33,7 +33,7 @@ import can from '@jalwa/shared/permissions/can'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { ArrowDown, AtSign, Megaphone, PanelRight, Pin, Search } from 'lucide-react'
+import { ArrowDown, AtSign, ChevronLeft, Megaphone, PanelRight, Pin, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -467,7 +467,12 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
             composer.current?.addFiles(files)
           }}
         >
-          <header className='flex h-15 shrink-0 items-center gap-3 border-b bg-background px-4'>
+          <header className='flex h-15 shrink-0 items-center gap-3 border-b bg-background px-2 md:px-4'>
+            <Button variant='ghost' size='icon' className='-mr-2 shrink-0 md:hidden' asChild>
+              <Link to='/w/$workspaceId' params={{ workspaceId: workspace.id }} aria-label='All rooms'>
+                <ChevronLeft />
+              </Link>
+            </Button>
             <InitialsAvatar name={room.name} className='size-9 text-xs' />
             <div className='min-w-0 flex-1'>
               <h1 className='flex items-center gap-1.5 truncate font-semibold'>
@@ -737,7 +742,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
         {panel && (
           <aside
             aria-label={panel.kind === 'thread' ? 'Thread' : 'Room details'}
-            className='flex w-96 shrink-0 flex-col border-l bg-background'
+            className='flex shrink-0 flex-col bg-background max-md:fixed max-md:inset-0 max-md:z-40 md:w-96 md:border-l'
           >
             {panel.kind === 'thread' && (
               <ThreadPanel

@@ -20,9 +20,9 @@ test.describe('search', () => {
     await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
     await send(page, 'Geography', 'Volcano trip on Friday')
     await send(page, 'Geography', 'Bring a #packed lunch')
-    await page.locator('input[type=file]').setInputFiles([
-      { name: 'volcano-map.txt', mimeType: 'text/plain', buffer: Buffer.from('A map') },
-    ])
+    await page
+      .locator('input[type=file]')
+      .setInputFiles([{ name: 'volcano-map.txt', mimeType: 'text/plain', buffer: Buffer.from('A map') }])
     await page.getByRole('button', { name: 'Send', exact: true }).click()
     await expect(page.getByTestId('message').getByRole('button', { name: /volcano-map\.txt/ })).toBeVisible()
 

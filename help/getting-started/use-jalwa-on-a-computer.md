@@ -43,4 +43,5 @@ If you forget your passcode, click **Sign out of this account** on the lock scre
 
 - Jalwa on a computer doesn't send notifications. The browser tab's title shows how many rooms have something unread. Your notification settings still choose what your phone and your email tell you about.
 - Searches aren't remembered, as others may use the computer after you.
+- In a phone's browser, Jalwa shows your rooms first, then one room at a time. The menu button at the top left of other pages opens the rest. The app is better for chat on a phone.
 - Admins have more there: importing people from a spreadsheet, changing many people at once, and the organisation's settings.

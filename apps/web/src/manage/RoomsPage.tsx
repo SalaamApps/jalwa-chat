@@ -107,11 +107,11 @@ const RoomsPage = () => {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>People</TableHead>
-              <TableHead>Labels</TableHead>
-              <TableHead>Who can post</TableHead>
-              <TableHead>Last message</TableHead>
-              <TableHead>Auto-delete</TableHead>
+              <TableHead className='max-md:hidden'>People</TableHead>
+              <TableHead className='max-md:hidden'>Labels</TableHead>
+              <TableHead className='max-md:hidden'>Who can post</TableHead>
+              <TableHead className='max-md:hidden'>Last message</TableHead>
+              <TableHead className='max-md:hidden'>Auto-delete</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -133,8 +133,14 @@ const RoomsPage = () => {
                     {room.name}
                   </Link>
                   {room.description && <span className='block truncate text-muted-foreground'>{room.description}</span>}
+                  {/* A phone-sized screen has no room for the other columns, so the row says the main ones here */}
+                  <span className='block truncate text-muted-foreground md:hidden'>
+                    {room.member_count === 1 ? '1 person' : `${room.member_count.toLocaleString()} people`}
+                    {room.post_permission === RoomPostPermission.admins ? ' · Admins post' : ''}
+                    {room.last_message_at ? ` · ${formatTime(room.last_message_at)}` : ''}
+                  </span>
                 </TableCell>
-                <TableCell>
+                <TableCell className='max-md:hidden'>
                   {room.member_count.toLocaleString()}
                   {room.audience === RoomAudience.workspace && (
                     <Badge variant='secondary' className='ml-2'>
@@ -142,7 +148,7 @@ const RoomsPage = () => {
                     </Badge>
                   )}
                 </TableCell>
-                <TableCell className='max-w-56'>
+                <TableCell className='max-md:hidden max-w-56'>
                   <span className='block truncate'>{namesOf(room.label_ids)}</span>
                   {room.person_label_ids.length > 0 && (
                     <span className='block truncate text-muted-foreground'>
@@ -150,11 +156,13 @@ const RoomsPage = () => {
                     </span>
                   )}
                 </TableCell>
-                <TableCell>{room.post_permission === RoomPostPermission.admins ? 'Admins' : 'Everyone'}</TableCell>
-                <TableCell className='text-muted-foreground'>
+                <TableCell className='max-md:hidden'>
+                  {room.post_permission === RoomPostPermission.admins ? 'Admins' : 'Everyone'}
+                </TableCell>
+                <TableCell className='max-md:hidden text-muted-foreground'>
                   {room.last_message_at ? formatTime(room.last_message_at) : 'None yet'}
                 </TableCell>
-                <TableCell>
+                <TableCell className='max-md:hidden'>
                   {autoDeleteWordsOf(room.auto_delete_hours)}
                   {room.delete_at && (
                     <span className='block text-muted-foreground'>Room goes {formatTime(room.delete_at)}</span>

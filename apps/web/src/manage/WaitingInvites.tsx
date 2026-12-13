@@ -47,9 +47,9 @@ const WaitingInvites = ({ invites, onChanged }: Props) => {
           <TableHeader>
             <TableRow>
               <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Sent</TableHead>
-              <TableHead>Ends</TableHead>
+              <TableHead className='max-md:hidden'>Role</TableHead>
+              <TableHead className='max-md:hidden'>Sent</TableHead>
+              <TableHead className='max-md:hidden'>Ends</TableHead>
               <TableHead className='w-24'>
                 <span className='sr-only'>Withdraw</span>
               </TableHead>
@@ -58,13 +58,18 @@ const WaitingInvites = ({ invites, onChanged }: Props) => {
           <TableBody>
             {invites.map((invite) => (
               <TableRow key={invite.id}>
-                <TableCell className='font-medium'>{invite.email}</TableCell>
-                <TableCell className='text-muted-foreground'>
+                <TableCell className='max-w-56 font-medium'>
+                  <span className='block truncate'>{invite.email}</span>
+                  <span className='block truncate font-normal text-muted-foreground md:hidden'>
+                    Ends {formatTime(invite.expires_at)}
+                  </span>
+                </TableCell>
+                <TableCell className='text-muted-foreground max-md:hidden'>
                   {ROLE_NAMES[invite.role] ?? invite.role}
                   {invite.member_expires_at && `, guest until ${formatTime(invite.member_expires_at)}`}
                 </TableCell>
-                <TableCell>{formatTime(invite.created_at)}</TableCell>
-                <TableCell>{formatTime(invite.expires_at)}</TableCell>
+                <TableCell className='max-md:hidden'>{formatTime(invite.created_at)}</TableCell>
+                <TableCell className='max-md:hidden'>{formatTime(invite.expires_at)}</TableCell>
                 <TableCell className='text-right'>
                   <Button variant='ghost' size='sm' onClick={() => void handleWithdraw(invite)}>
                     Withdraw

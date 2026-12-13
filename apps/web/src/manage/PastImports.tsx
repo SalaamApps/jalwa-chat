@@ -28,7 +28,7 @@ const PastImports = () => {
           <TableHeader>
             <TableRow>
               <TableHead>When</TableHead>
-              <TableHead>By</TableHead>
+              <TableHead className='max-md:hidden'>By</TableHead>
               <TableHead className='text-right'>People</TableHead>
               <TableHead>How it went</TableHead>
             </TableRow>
@@ -37,7 +37,7 @@ const PastImports = () => {
             {data.imports.map((pastImport) => (
               <TableRow key={pastImport.id}>
                 <TableCell>{formatTime(pastImport.created_at)}</TableCell>
-                <TableCell>{pastImport.created_by_name ?? 'Someone'}</TableCell>
+                <TableCell className='max-md:hidden'>{pastImport.created_by_name ?? 'Someone'}</TableCell>
                 <TableCell className='text-right'>{pastImport.row_count.toLocaleString()}</TableCell>
                 <TableCell className={pastImport.refused_count > 0 ? 'text-destructive' : 'text-muted-foreground'}>
                   {pastImport.finished_at

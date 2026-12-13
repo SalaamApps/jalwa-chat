@@ -1,5 +1,6 @@
 import can from '@jalwa/shared/permissions/can'
 import { Link, useMatchRoute } from '@tanstack/react-router'
+import { cn } from 'cn'
 
 import { ScrollArea } from '../components/ui/scroll-area.tsx'
 import { useWorkspace } from './WorkspaceContext.tsx'
@@ -14,7 +15,7 @@ const TAB_CLASS =
  * The sidebar: chat or manage at the top for admins, the rooms or the admin pages below, and the account menu at the
  * foot, where the workspaces and (later) the other accounts on this computer are.
  */
-const Sidebar = () => {
+const Sidebar = ({ className }: { className?: string }) => {
   const { actor, workspace } = useWorkspace()
   const matchRoute = useMatchRoute()
   const isManaging = Boolean(matchRoute({ to: '/w/$workspaceId/manage', fuzzy: true }))
@@ -25,7 +26,7 @@ const Sidebar = () => {
   })
 
   return (
-    <aside className='flex w-72 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground'>
+    <aside className={cn('flex w-72 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground', className)}>
       {canManage && (
         <div className='m-2 flex gap-1 rounded-lg bg-muted p-1' role='group' aria-label='Chat or manage'>
           <Link

@@ -9,6 +9,8 @@ type WorkspaceContextValue = {
   me: Me
   actor: Actor
   workspace: Workspace
+  // Opens the sidebar over the page on a phone-sized screen, where it doesn't fit beside it
+  openMenu: () => void
 }
 
 export const WorkspaceContext = createContext<WorkspaceContextValue | null>(null)
