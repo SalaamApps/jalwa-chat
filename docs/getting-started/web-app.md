@@ -98,6 +98,13 @@ Search, at the top of the sidebar, is the phone's global search on a page of its
 - **Ways in:** the sidebar's Search, the search button in a room's header, which starts in that room, and a clicked hashtag, which searches for the tag in its room. A result opens its room at the message.
 - **Not on the web:** the phone's recent searches, as a shared computer shouldn't keep what someone searched for.
 
+## The keyboard
+
+- **Ctrl+K**, or **⌘K** on a Mac, jumps to a room by name from anywhere in the workspace (`src/shell/RoomSwitcher.tsx`). Hidden rooms are there too, and the last choice searches everything for what was typed.
+- **Alt+↑ and Alt+↓** open the room above or below in the sidebar's order, as in other chat apps. With no room open, Alt+↓ opens the first.
+- **Escape** closes a thread or the room details, or a dialog, a menu or the room switcher.
+- **Enter** sends and **Shift+Enter** starts a new line. See [A room](#a-room).
+
 ## What it covers
 
 | Screen                  | What it tries                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -114,7 +121,7 @@ Refused writes show under Settings with the backend's reason, so a write the bac
 
 ## Its own end-to-end tests
 
-Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, and search. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
+Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, and the room switcher and its keys. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
 
 ```sh
 docker compose up -d --build --wait

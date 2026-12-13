@@ -7,6 +7,7 @@ import { type Me, useSession } from '../auth/SessionContext.tsx'
 import { ConfirmProvider } from '../components/ConfirmContext.tsx'
 import { NavigationContext, type Place } from '../screens/NavigationContext.tsx'
 import { writeLastWorkspaceId } from './lastWorkspace.ts'
+import RoomSwitcher from './RoomSwitcher.tsx'
 import Sidebar from './Sidebar.tsx'
 import useUnreadTitle from './useUnreadTitle.ts'
 
@@ -65,6 +66,7 @@ const WorkspaceLayout = () => {
       <ConfirmProvider>
         <div className='flex h-dvh'>
           <Sidebar />
+          <RoomSwitcher userId={me.user.id} workspaceId={navigation.workspace.id} />
           <main className='flex min-w-0 flex-1 flex-col'>
             <Outlet />
           </main>

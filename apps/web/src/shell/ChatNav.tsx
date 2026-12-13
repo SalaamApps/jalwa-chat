@@ -9,9 +9,9 @@ import useRoomList from '@jalwa/hooks/useRoomList'
 import useSupportInbox from '@jalwa/hooks/useSupportInbox'
 import useTasksWaitingCount from '@jalwa/hooks/useTasksWaitingCount'
 import can from '@jalwa/shared/permissions/can'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { Bookmark, ChevronDown, Clock, ListTodo, MessageCircleQuestion, Plus, Search } from 'lucide-react'
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import request from '../api/request.ts'
 import ErrorText from '../components/ErrorText.tsx'
@@ -67,6 +67,29 @@ const ChatNav = () => {
 
   const labelsById = useMemo(() => new Map(roomLabels.map((label) => [label.id, label])), [roomLabels])
   const { items, counts } = roomListItemsOf(rooms.data, { filter: 'all', groupLabels, collapsed, showHidden })
+
+  // Alt+Up and Alt+Down move to the room above or below in the list, as in other chat apps
+  const { roomId: openRoomId } = useParams({ strict: false })
+  const roomOrder = useRef<string[]>([])
+  useEffect(() => {
+    roomOrder.current = items.flatMap((item) => (item.type === 'header' ? [] : [item.room.room_id]))
+  })
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+      const order = roomOrder.current
+      const index = openRoomId ? order.indexOf(openRoomId) : -1
+      const next = event.key === 'ArrowDown' ? order[index + 1] : order[index === -1 ? order.length - 1 : index - 1]
+      if (!next) return
+      event.preventDefault()
+      void navigate({ to: '/w/$workspaceId/rooms/$roomId', params: { workspaceId: workspace.id, roomId: next } })
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [openRoomId, navigate, workspace.id])
 
   const typingIn = (roomId: string) => {
     const typing = typingUserIds(roomId).filter((typingId) => typingId !== userId)
