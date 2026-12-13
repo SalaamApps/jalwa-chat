@@ -31,6 +31,7 @@ Every page has its own address, so it can be bookmarked, reloaded or opened in a
 | Address                                                   | Page                                                                         |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `/sign-in`                                                | Signing in. `?redirect=` names the page to go on to.                         |
+| `/add-account`                                            | Signing in another account beside those already here.                        |
 | `/`                                                       | The workspace last open, else the first, else `/start`.                      |
 | `/start`, `/invite`                                       | Invites to accept, or an organisation of your own.                           |
 | `/message/:roomId/:messageId`                             | A link to a message, the same path the phone app opens. Goes on to the room. |
@@ -41,9 +42,19 @@ Every page has its own address, so it can be bookmarked, reloaded or opened in a
 
 Opened signed out, any page goes to sign-in and back again after. The part after `#` stays behind, as a sign-in slip's link carries its password there.
 
+## Accounts on a shared computer
+
+Classroom computers are shared, so several people can stay signed in on one browser and switch between them from the menu at the bottom of the sidebar. The list of accounts lives in `localStorage` under `jalwa.accounts`, where anyone at the computer can read it, tokens included. That is why a session can have a passcode.
+
+- **The passcode.** Adding an account offers to lock the one open with a passcode of 6 to 12 digits, ticked by default, and offers the same for the account being added. The menu also offers it for any account. The backend keeps the passcode's hash on the session and refuses that session's token with `423 session_locked` until it is unlocked. See [Authentication](../architecture/authentication.md#a-passcode-on-a-web-session).
+- **Unlocking.** The lock screen asks for the passcode. An unlock gives the tab a proof, kept in `sessionStorage`, which every request sends as `X-Unlock-Proof`. A new tab asks the others for it over a `BroadcastChannel`, so opening a tab doesn't ask again. Closing every tab loses it.
+- **Locking.** Switching to another account locks the one left, as does Lock now in the menu, or 5 minutes without a key press or click in any tab. Locking in one tab locks them all. The lock screen lists the other accounts to switch to, with a search box once there are 6 or more, and signs out an account whose passcode is forgotten.
+- **Its database.** Each sign-in gets its own database file in the browser's private file system, encrypted with a key the backend derives from the session. Only an unlocked session gets the key, so the file is unreadable while locked. Signing in again starts a new file. Tabs share the file of the account open.
+- **Signing out.** Signing out, or a session that has ended, deletes the account's database, and the next account opens. Signing out asks first while changes wait to be sent. The last account signing out leaves a plain sign-in page, so whoever signs in next starts on their own pages. A file left by a tab that closed first is deleted the next time the app starts.
+
 ## Several tabs and old tabs
 
-Tabs share one database per account in the browser's private file system. Signing in or out in one tab reaches the others. Signing out, or a session that has ended, deletes the account's rows from the browser, as classroom computers are shared. Signing out asks first while changes wait to be sent, and leaves a plain sign-in page, so whoever signs in next starts on their own pages.
+Signing in, out or switching accounts in one tab reaches the others.
 
 A tab can stay open for weeks. Every 10 minutes, and when it comes back into view, it asks the backend for the oldest app version it still takes and the server for `version.json`, which names the newest build. A newer build offers a reload, and one the backend no longer takes asks for one. A file that has gone since a deploy reloads the page.
 
@@ -60,6 +71,18 @@ A tab can stay open for weeks. Every 10 minutes, and when it comes back into vie
 | Manage organisation     | New workspaces, archive retention, blocked words and reported messages.                                                                                                                                                                                                                                                                   |
 
 Refused writes show under Settings with the backend's reason, so a write the backend turned down is easy to spot.
+
+## Its own end-to-end tests
+
+Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
+
+```sh
+docker compose up -d --build --wait
+npx playwright install chromium
+npm run test:e2e -w @jalwa/web
+```
+
+`E2E_API_URL` and `E2E_MAILPIT_URL` point the flows at a backend and a Mailpit on other ports. The dev server Playwright starts is built against `E2E_API_URL`.
 
 ## With the mobile app's end-to-end tests
 

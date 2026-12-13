@@ -74,7 +74,7 @@ export default tseslint.config(
   {
     // shadcn/ui's components, copied from its registry as they are, so a later `shadcn add` can update them
     files: ['apps/web/src/components/ui/**'],
-    rules: { 'func-style': 'off' },
+    rules: { 'func-style': 'off', '@typescript-eslint/no-unnecessary-condition': 'off' },
   },
   {
     files: ['**/*.js'],

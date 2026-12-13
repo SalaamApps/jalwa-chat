@@ -26,18 +26,22 @@ export const signInWithCode = async (page: Page, email: string) => {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 }
 
+// From the start page, an organisation of their own, opening its first workspace
+export const createOrganisation = async (page: Page, email: string, workspaceName = 'Staff') => {
+  const handle = email.split('@')[0]?.replace(/[^a-z0-9-]/g, '-') ?? 'school'
+  await page.getByLabel('Organisation name').fill(`${handle} school`)
+  await page.getByLabel('Handle').fill(handle.slice(0, 40))
+  await page.getByLabel('First workspace').fill(workspaceName)
+  await page.getByRole('button', { name: 'Create organisation' }).click()
+  await expect(page).toHaveURL(/\/w\/[^/]+$/)
+}
+
 // A new person with an organisation of their own, on its first workspace
-export const signUpWithWorkspace = async (page: Page, name: string) => {
+export const signUpWithWorkspace = async (page: Page, name: string, workspaceName = 'Staff') => {
   const email = newEmail(name)
   await page.goto('/sign-in')
   await signInWithCode(page, email)
   await expect(page).toHaveURL(/\/start$/)
-
-  const handle = email.split('@')[0]?.replace(/[^a-z0-9-]/g, '-') ?? name
-  await page.getByLabel('Organisation name').fill(`${name}'s school`)
-  await page.getByLabel('Handle').fill(handle.slice(0, 40))
-  await page.getByLabel('First workspace').fill('Staff')
-  await page.getByRole('button', { name: 'Create organisation' }).click()
-  await expect(page).toHaveURL(/\/w\/[^/]+$/)
+  await createOrganisation(page, email, workspaceName)
   return { email, apiUrl: API_URL }
 }

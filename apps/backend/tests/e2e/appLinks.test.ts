@@ -71,10 +71,19 @@ describe('app links', () => {
     expect(page).toContain(`document.getElementById('web').href = "https://web.example.com" + link`)
   })
 
+  it('should offer the web app for a slip, keeping its details after the # out of the server', async () => {
+    const { request } = createTestApp(testDatabase, { settings: { WEB_ORIGIN: 'https://web.example.com' } })
+
+    const page = await (await request('GET', '/add-account')).text()
+
+    expect(page).toContain('var link = location.pathname + location.hash')
+    expect(page).toContain(`document.getElementById('web').href = "https://web.example.com" + link`)
+  })
+
   it('should not offer the web app for a link it does not open', async () => {
     const { request } = createTestApp(testDatabase, { settings: { WEB_ORIGIN: 'https://web.example.com' } })
 
-    expect(await (await request('GET', '/add-account')).text()).not.toContain('on the web')
+    expect(await (await request('GET', '/test-update/abc')).text()).not.toContain('on the web')
   })
 
   it('should not mention a web app where there is none', async () => {

@@ -1,19 +1,25 @@
-import { useRouter } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 
+import AuthCard from '../auth/AuthCard.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
-import SignInScreen from '../screens/SignInScreen.tsx'
+import SignInForm from '../auth/SignInForm.tsx'
 
-// Once signed in, the route's check sends them on to the page that sent them here
+// For someone with no account on this computer yet. Once signed in, on to the page that sent them here
 const SignInPage = () => {
-  const { token } = useSession()
-  const router = useRouter()
+  const { signIn } = useSession()
+  const navigate = useNavigate()
+  const { redirect } = useSearch({ from: '/sign-in' })
 
-  useEffect(() => {
-    if (token) void router.invalidate()
-  }, [token, router])
+  const handleSignedIn = async (token: string) => {
+    await signIn(token)
+    await navigate({ to: redirect ?? '/', replace: true })
+  }
 
-  return <SignInScreen />
+  return (
+    <AuthCard title='Sign in to Jalwa' description='With your email address, or a username from your school.'>
+      <SignInForm onSignedIn={handleSignedIn} />
+    </AuthCard>
+  )
 }
 
 export default SignInPage

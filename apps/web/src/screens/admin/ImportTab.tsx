@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { slipLinkOf } from '@jalwa/shared/signInSlips'
 
-import request from '../../api/request.ts'
-import { readToken } from '../../auth/tokenStorage.ts'
+import request, { authHeadersOf } from '../../api/request.ts'
 import Button from '../../components/Button.tsx'
 import QrCode from '../../components/QrCode.tsx'
 import ErrorText from '../../components/ErrorText.tsx'
@@ -77,7 +76,7 @@ const ImportTab = () => {
   const handleExport = () =>
     run(async () => {
       const response = await fetch(`${API_URL}/workspaces/${workspace.id}/members.csv`, {
-        headers: { Authorization: `Bearer ${readToken() ?? ''}` },
+        headers: authHeadersOf(),
       })
       if (!response.ok) throw new Error(`Could not export (${response.status}).`)
       const link = document.createElement('a')

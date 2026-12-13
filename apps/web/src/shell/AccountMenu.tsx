@@ -1,8 +1,11 @@
 import useWorkspaceUnread from '@jalwa/hooks/useWorkspaceUnread'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Check, ChevronsUpDown, LogOut, Settings } from 'lucide-react'
+import { Check, ChevronsUpDown, Lock, LogOut, Plus, Settings } from 'lucide-react'
+import { useState } from 'react'
 
+import { useSession } from '../auth/SessionContext.tsx'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,17 +15,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu.tsx'
+import PasscodeForm from '../lock/PasscodeForm.tsx'
 import { useNavigation } from '../screens/NavigationContext.tsx'
 import SignOutDialog from './SignOutDialog.tsx'
 import useSignOut from './useSignOut.ts'
 
 /**
- * The menu at the foot of the sidebar: who is signed in and the workspace open, and from it every other workspace
- * with what is unread in it, their profile and settings, and signing out.
+ * The menu at the foot of the sidebar: who is signed in and the workspace open. From it, the other accounts on this
+ * computer, as teachers sharing one switch often; every workspace with what is unread in it; their profile and
+ * settings; locking; and signing out.
  */
 const AccountMenu = () => {
   const { me, workspace } = useNavigation()
+  const { account, accounts, switchAccount, lock, setPasscode } = useSession()
+  const [isSettingPasscode, setIsSettingPasscode] = useState(false)
   const navigate = useNavigate()
+  const others = accounts.filter(($account) => $account.userId !== me.user.id)
   const { byWorkspace } = useWorkspaceUnread(me.user.id)
   const signOut = useSignOut()
   const name = me.user.preferred_name || me.user.name || me.user.email || 'You'
@@ -56,6 +64,23 @@ const AccountMenu = () => {
             )}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuGroup className='max-h-60 overflow-y-auto'>
+            {others.map(({ userId, summary }) => (
+              <DropdownMenuItem key={userId} onSelect={() => void switchAccount(userId)}>
+                <InitialsAvatar name={summary.name} className='size-6 text-[10px]' />
+                <span className='flex min-w-0 flex-col'>
+                  <span className='truncate'>{summary.name}</span>
+                  <span className='truncate text-xs text-muted-foreground'>{summary.signsInWith}</span>
+                </span>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem asChild>
+              <Link to='/add-account'>
+                <Plus /> Add an account
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
           {organisations.map(({ organisation: $organisation, workspaces }) => (
             <DropdownMenuGroup key={$organisation.id}>
               {organisations.length > 1 && (
@@ -88,6 +113,19 @@ const AccountMenu = () => {
               <Settings /> Profile and settings
             </Link>
           </DropdownMenuItem>
+          {account?.hasPasscode ? (
+            <DropdownMenuItem onSelect={() => void lock()}>
+              <Lock /> Lock now
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              onSelect={() => {
+                setIsSettingPasscode(true)
+              }}
+            >
+              <Lock /> Lock with a passcode…
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => void signOut.requestSignOut()}>
             <LogOut /> Sign out
           </DropdownMenuItem>
@@ -95,6 +133,25 @@ const AccountMenu = () => {
       </DropdownMenu>
 
       <SignOutDialog {...signOut} />
+      <Dialog open={isSettingPasscode} onOpenChange={setIsSettingPasscode}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Lock with a passcode</DialogTitle>
+            <DialogDescription>
+              For a computer others use too. Jalwa locks when you switch account, and after 5 minutes without use.
+            </DialogDescription>
+          </DialogHeader>
+          <PasscodeForm
+            label={`Lock ${name} with a passcode`}
+            description='You type it to open this account again on this computer.'
+            submitLabel='Save'
+            onSubmit={async (passcode) => {
+              if (passcode) await setPasscode(passcode)
+              setIsSettingPasscode(false)
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

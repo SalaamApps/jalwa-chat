@@ -22,7 +22,11 @@ const WorkspaceLayout = () => {
   // Names of organisations and workspaces never sync, so read them again whenever the memberships change
   const membershipKey = useMembershipKey(me.user.id)
   useEffect(() => {
-    if (membershipKey) void reloadMe()
+    if (!membershipKey) return
+    // A session that ended or locked meanwhile is handled where requests are made
+    reloadMe().catch((error: unknown) => {
+      console.error('[SESSION] Could not read who is signed in', error)
+    })
   }, [membershipKey, reloadMe])
 
   useEffect(() => {

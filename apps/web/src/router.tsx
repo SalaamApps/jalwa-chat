@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
-import { readToken } from './auth/tokenStorage.ts'
+import { activeAccountOf, readAccounts } from './auth/accountStorage.ts'
 import { Toaster } from './components/ui/sonner.tsx'
 import { TooltipProvider } from './components/ui/tooltip.tsx'
 import AdminScreen from './screens/admin/AdminScreen.tsx'
@@ -12,6 +12,7 @@ import SettingsScreen from './screens/personal/SettingsScreen.tsx'
 import TasksScreen from './screens/personal/TasksScreen.tsx'
 import RoomScreen from './screens/room/RoomScreen.tsx'
 import StartScreen from './screens/StartScreen.tsx'
+import AddAccountPage from './shell/AddAccountPage.tsx'
 import AppGate from './shell/AppGate.tsx'
 import HomeRedirect from './shell/HomeRedirect.tsx'
 import MessageLink from './shell/MessageLink.tsx'
@@ -43,9 +44,17 @@ const signInRoute = createRoute({
       .optional(),
   }),
   beforeLoad: ({ search }) => {
-    if (readToken()) redirect({ to: search.redirect ?? '/', replace: true, throw: true })
+    if (activeAccountOf(readAccounts())) redirect({ to: search.redirect ?? '/', replace: true, throw: true })
   },
   component: SignInPage,
+})
+
+// Another account on this computer, from the account menu, the lock screen or a sign-in slip's QR, whose details
+// follow the #. Signed out, it signs in the first
+const addAccountRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/add-account',
+  component: AddAccountPage,
 })
 
 // Every page below needs someone signed in, with their database open. AppGate checks again when the token changes
@@ -55,7 +64,7 @@ const appRoute = createRoute({
   beforeLoad: ({ location }) => {
     // The address after # stays behind, as a slip's password travels there
     const search = { redirect: location.pathname + location.searchStr }
-    if (!readToken()) redirect({ to: '/sign-in', search, replace: true, throw: true })
+    if (!activeAccountOf(readAccounts())) redirect({ to: '/sign-in', search, replace: true, throw: true })
   },
   component: AppGate,
 })
@@ -114,6 +123,7 @@ const organisationRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   signInRoute,
+  addAccountRoute,
   appRoute.addChildren([
     homeRoute,
     startRoute,
