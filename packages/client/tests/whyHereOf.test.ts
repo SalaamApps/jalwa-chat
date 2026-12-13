@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import whyHereOf, { isRemovableAlone } from '../src/roomDetails/whyHereOf.ts'
+import whyHereOf, { isRemovableAlone } from '../src/whyHereOf.ts'
 
 describe('whyHereOf', () => {
   const names = { labelNameOf: (id: string) => (id === 'pupil' ? 'Pupil' : 'Staff'), nameOf: () => 'Ali Khan' }

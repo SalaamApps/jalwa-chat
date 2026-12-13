@@ -17,7 +17,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import RoomMedia from './RoomMedia.tsx'
-import whyHereOf, { isRemovableAlone, type MemberSource } from './whyHereOf.ts'
+import whyHereOf, { isRemovableAlone, type MemberSource } from '@jalwa/client/whyHereOf'
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Button from '../components/Button.tsx'
