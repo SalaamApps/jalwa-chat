@@ -18,7 +18,7 @@ import {
   groupsForLabel,
   LABEL_COLORS,
   SCOPE_OPTIONS,
-} from './labels.ts'
+} from '@jalwa/client/labelSettings'
 import useAction from '../api/useAction.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'

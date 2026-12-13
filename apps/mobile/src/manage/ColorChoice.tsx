@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { LABEL_COLORS } from './labels.ts'
+import { LABEL_COLORS } from '@jalwa/client/labelSettings'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
 

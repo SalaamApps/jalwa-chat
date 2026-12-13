@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { ARCHIVE_PAGE_SIZE, type ArchiveEntry, archiveReasonOf } from './archive.ts'
+import { ARCHIVE_PAGE_SIZE, type ArchiveEntry, archiveReasonOf } from '@jalwa/client/archiveEntries'
 import { useSession } from '../auth/SessionContext.tsx'
 import { formatShortWhen } from '../components/dateTime.ts'
 import Button from '../components/Button.tsx'

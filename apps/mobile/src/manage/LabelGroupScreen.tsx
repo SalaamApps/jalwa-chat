@@ -9,7 +9,7 @@ import { Alert } from 'react-native'
 
 import ChipChoice from './ChipChoice.tsx'
 import FormPage from './FormPage.tsx'
-import { APPLIES_TO_OPTIONS, EVERY_WORKSPACE, SCOPE_OPTIONS } from './labels.ts'
+import { APPLIES_TO_OPTIONS, EVERY_WORKSPACE, SCOPE_OPTIONS } from '@jalwa/client/labelSettings'
 import useAction from '../api/useAction.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'

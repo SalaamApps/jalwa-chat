@@ -1,5 +1,5 @@
-import type { LabelGroupRow } from '@jalwa/client/queries/selectLabelGroups'
-import type { LabelRow } from '@jalwa/client/queries/selectLabels'
+import type { LabelGroupRow } from './queries/selectLabelGroups.ts'
+import type { LabelRow } from './queries/selectLabels.ts'
 import { LabelAppliesTo, LabelAudience, LabelSelection } from '@jalwa/shared/labels'
 
 // Far enough apart to tell as dots, and dark or light enough to read on both themes

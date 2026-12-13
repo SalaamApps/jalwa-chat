@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { archiveReasonOf } from '../src/manage/archive.ts'
+import { archiveReasonOf } from '../src/archiveEntries.ts'
 
 const nameOf = (userId: string) => ({ sam: 'Sam Patel', adam: 'Adam Adeyemi' })[userId] ?? 'Someone'
 

@@ -1,3 +1,4 @@
+import { ARCHIVE_PAGE_SIZE, type ArchiveEntry, archiveReasonOf } from '@jalwa/client/archiveEntries'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
 import { RoomKind } from '@jalwa/shared/rooms'
@@ -17,28 +18,7 @@ import ManagePage from './ManagePage.tsx'
 import messageOf from './messageOf.ts'
 import useOlderPages from './useOlderPages.ts'
 
-// keep in sync with listArchive in the backend
-type ArchiveEntry = {
-  id: string
-  room_name: string
-  author_user_id: string
-  content: string
-  reason: string
-  revised_by_user_id: string | null
-  stored_file_ids: string[]
-  created_at: string
-}
-
-// keep in sync with PAGE_SIZE in the backend's listArchive
-const ENTRIES_PER_PAGE = 100
 const EVERY_ROOM = 'every'
-
-const REASON_WORDS = new Map([
-  ['edited', 'Edited'],
-  ['deleted', 'Deleted'],
-  ['expired', 'Auto-deleted'],
-  ['room_deleted', 'Room deleted'],
-])
 
 // One room's archive or every room's, newest first, with older entries a page at a time
 const ArchiveList = ({ roomId }: { roomId: string | null }) => {
@@ -47,7 +27,7 @@ const ArchiveList = ({ roomId }: { roomId: string | null }) => {
   const { items, error, loading, canShowOlder, showOlder } = useOlderPages<ArchiveEntry>({
     path: `/workspaces/${workspace.id}/archive${roomId ? `?roomId=${roomId}` : ''}`,
     field: 'entries',
-    pageSize: ENTRIES_PER_PAGE,
+    pageSize: ARCHIVE_PAGE_SIZE,
   })
 
   const handleOpenFile = async (fileId: string) => {
@@ -71,10 +51,7 @@ const ArchiveList = ({ roomId }: { roomId: string | null }) => {
             <div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-sm'>
               <span className='font-medium'>{nameOf(entry.author_user_id)}</span>
               <span className='text-muted-foreground'>in {entry.room_name}</span>
-              <Badge variant='secondary'>{REASON_WORDS.get(entry.reason) ?? entry.reason}</Badge>
-              {entry.revised_by_user_id && entry.revised_by_user_id !== entry.author_user_id && (
-                <span className='text-muted-foreground'>by {nameOf(entry.revised_by_user_id)}</span>
-              )}
+              <Badge variant='secondary'>{archiveReasonOf(entry, nameOf)}</Badge>
               <time className='ml-auto text-muted-foreground' dateTime={entry.created_at}>
                 {formatTime(entry.created_at)}
               </time>

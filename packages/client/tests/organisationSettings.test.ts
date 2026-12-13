@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { blockedWordsOf, retentionOptionsOf } from '../src/manage/organisationSettings.ts'
+import { blockedWordsOf, retentionOptionsOf } from '../src/organisationSettings.ts'
 
 describe('retentionOptionsOf', () => {
   it('should offer the usual choices, with the one set now among them in order', () => {

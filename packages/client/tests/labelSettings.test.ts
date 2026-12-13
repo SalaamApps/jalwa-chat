@@ -3,7 +3,7 @@ import type { LabelRow } from '@jalwa/client/queries/selectLabels'
 import { LabelAppliesTo, LabelAudience, LabelSelection } from '@jalwa/shared/labels'
 import { describe, expect, it } from 'vitest'
 
-import { changedOf, groupsForLabel, groupWordsOf, labelSectionsOf, labelWordsOf } from '../src/manage/labels.ts'
+import { changedOf, groupsForLabel, groupWordsOf, labelSectionsOf, labelWordsOf } from '../src/labelSettings.ts'
 
 const group = (id: string, extra: Partial<LabelGroupRow> = {}): LabelGroupRow => ({
   id,
