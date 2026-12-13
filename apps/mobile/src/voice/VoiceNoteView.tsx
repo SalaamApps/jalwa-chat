@@ -5,8 +5,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 
 import { useVoicePlayer } from './VoicePlayerContext.tsx'
-import { WAVEFORM_BARS } from './waveformOf.ts'
-import { formatDuration } from '../attachments/pickedFiles.ts'
+import { WAVEFORM_BARS } from '@jalwa/client/waveformOf'
+import { formatDuration } from '@jalwa/client/fileSizes'
 import Icon from '../components/Icon.tsx'
 
 type Props = {

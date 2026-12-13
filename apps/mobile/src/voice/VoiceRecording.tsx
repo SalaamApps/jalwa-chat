@@ -14,7 +14,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 
 import useVoiceRecorder, { deleteRecording, LIVE_BARS, MAX_NOTE_MS, type Recording } from './useVoiceRecorder.ts'
 import { useVoicePlayerActions } from './VoicePlayerContext.tsx'
-import { formatDuration } from '../attachments/pickedFiles.ts'
+import { formatDuration } from '@jalwa/client/fileSizes'
 import { FileProblemError } from '../attachments/sendFiles.ts'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'

@@ -5,7 +5,7 @@ import { AudioManager, AudioRecorder, FileFormat, FilePreset } from 'react-nativ
 import { WorkletAudioContext, WorkletNode } from 'react-native-audio-worklets'
 import { useSharedValue } from 'react-native-reanimated'
 
-import waveformOf from './waveformOf.ts'
+import waveformOf from '@jalwa/client/waveformOf'
 
 // How many of the latest peaks the recording bar draws
 export const LIVE_BARS = 32

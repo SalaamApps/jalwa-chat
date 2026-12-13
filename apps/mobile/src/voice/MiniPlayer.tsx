@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 
 import { useVoicePlayer } from './VoicePlayerContext.tsx'
-import { formatDuration } from '../attachments/pickedFiles.ts'
+import { formatDuration } from '@jalwa/client/fileSizes'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
 

@@ -7,7 +7,8 @@ import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { sizeOf } from './files.ts'
-import { contentTypeOf, formatDuration, type PickedFile } from './pickedFiles.ts'
+import { formatDuration } from '@jalwa/client/fileSizes'
+import { contentTypeOf, type PickedFile } from './pickedFiles.ts'
 import useRecentMedia from './useRecentMedia.ts'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'

@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 
 import albumLayoutOf, { type AlbumTile, nearestTileOf } from './albumLayoutOf.ts'
 import { downloadFile } from './files.ts'
-import { formatDuration, formatSize } from './pickedFiles.ts'
+import { formatDuration, formatSize } from '@jalwa/client/fileSizes'
 import useFileSource, { fileUrlOf } from './useFileSource.ts'
 import { type SignedInRequest, useSession } from '../auth/SessionContext.tsx'
 import Icon from '../components/Icon.tsx'

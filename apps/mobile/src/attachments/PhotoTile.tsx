@@ -3,7 +3,7 @@ import { AttachmentKind } from '@jalwa/shared/messages'
 import { Image } from 'expo-image'
 import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native'
 
-import { formatDuration } from './pickedFiles.ts'
+import { formatDuration } from '@jalwa/client/fileSizes'
 import useFileSource from './useFileSource.ts'
 
 type Props = {

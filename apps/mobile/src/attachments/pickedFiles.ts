@@ -53,20 +53,6 @@ export const isShownImage = (contentType: string) => SHOWN_IMAGE_TYPES.has(conte
 export const isPassingFailure = (error: unknown) =>
   !(error instanceof ApiError) || error.status === 0 || error.status === 429 || error.status >= 500
 
-/** A size in bytes as people read it: "820 KB", "4.2 MB". */
-export const formatSize = (bytes: number) => {
-  if (bytes < 1024) return `${bytes} bytes`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
-
-/** A video's or voice note's length as "0:42" or "1:05:09". */
-export const formatDuration = (durationMs: number) => {
-  const seconds = Math.round(durationMs / 1000)
-  const clock = `${Math.floor(seconds / 60) % 60}:${String(seconds % 60).padStart(2, '0')}`
-  return seconds >= 3600 ? `${Math.floor(seconds / 3600)}:${clock.padStart(5, '0')}` : clock
-}
-
 const TYPES_BY_EXTENSION: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
