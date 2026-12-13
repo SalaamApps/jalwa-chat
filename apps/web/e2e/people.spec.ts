@@ -60,7 +60,7 @@ test.describe('people', () => {
     await expect(page.getByText(/suspended/)).toBeVisible()
   })
 
-  test('should give a label to several people at once, and filter by it', async ({ page }) => {
+  test('should give a label to several people at once, filter by it, and reset their passwords', async ({ page }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'bulk')
     const api = await apiOf(page, apiUrl)
     const workspaceId = workspaceIdOf(page)
@@ -89,5 +89,11 @@ test.describe('people', () => {
     await expect(page.getByRole('link', { name: 'Ann Archer' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('link', { name: 'Ben Bright' })).toBeVisible()
     await expect(page.getByRole('row')).toHaveCount(3)
+
+    // Both are managed accounts, so the bar offers new passwords, each on a slip
+    await page.getByLabel('Select everyone shown').click()
+    await page.getByRole('button', { name: 'Reset 2 passwords' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Reset passwords' }).click()
+    await expect(page.getByRole('heading', { name: '2 sign-in slips' })).toBeVisible()
   })
 })

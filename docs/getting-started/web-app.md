@@ -66,7 +66,8 @@ The Manage side of the sidebar lists the pages the person's role allows, checked
 
 - **People** is a table of everyone in the workspace, read from `GET /workspaces/:id/members` as admins' lists never sync. Search, who to show, a label, whether they get messages and the order all live in the address, so a filtered list can be bookmarked or sent. Each row's menu has the quick fixes: labels, a new password for a managed account, admin and owner, suspending and removing. Ticking people offers to give or take labels and rooms for all of them, with the bulk route's preview first; a choice of more than 500 goes in parts. The change runs in a job, so the table reads again a few seconds later.
 - **A person's page** has everything else: their labels by group, a managed account's name and title, who looks after it and its other workspaces.
-- **Invites and managed accounts** start from the People page. A new managed account, or a reset password, shows its sign-in slip once, to copy or print with its QR.
+- **Invites and managed accounts** start from the People page. A new managed account, or a reset password, shows its sign-in slip once, to copy or print with its QR. Ticking managed accounts offers new passwords for all of them, one after another, with every slip on one printable sheet.
+- **Import** reads a CSV file, or pasted rows, through the backend's preview, and lists every line with the ones to fix first. Bring them in stays off until every line is right, as the backend refuses a file with any problem. The tab that starts an import follows it to the end, shows the new slips once and asks before the page is left meanwhile. It offers a template with only the column names, the export, and the latest imports. See [CSV import and export](../architecture/people.md#csv-import-and-export).
 
 ## What it covers
 

@@ -10,6 +10,7 @@ import can from '@jalwa/shared/permissions/can'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { memo, useCallback, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 
 import { Button } from '../components/ui/button.tsx'
 import { Checkbox } from '../components/ui/checkbox.tsx'
@@ -19,15 +20,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx'
 import formatTime from '../data/formatTime.ts'
+import request from '../api/request.ts'
 import { useNavigation } from '../screens/NavigationContext.tsx'
 import BulkChangeDialog from './BulkChangeDialog.tsx'
+import { useConfirm } from './ConfirmContext.tsx'
 import InviteDialog from './InviteDialog.tsx'
 import ManagedAccountDialog from './ManagedAccountDialog.tsx'
 import ManagePage from './ManagePage.tsx'
+import messageOf from './messageOf.ts'
 import type { PeopleSearch } from './peopleSearch.ts'
 import PersonLabels from './PersonLabels.tsx'
 import PersonMenu from './PersonMenu.tsx'
-import SlipsDialog, { type NamedSlip } from './SlipsDialog.tsx'
+import SlipsDialog, { type NamedSlip, type Slip } from './SlipsDialog.tsx'
 import useWorkspaceMembers, { useWorkspaceInvites } from './useWorkspaceMembers.ts'
 import WaitingInvites from './WaitingInvites.tsx'
 
@@ -120,6 +124,8 @@ const PeoplePage = () => {
   const [dialog, setDialog] = useState<Dialogs>(null)
   const [labelsForId, setLabelsForId] = useState<string | null>(null)
   const [slips, setSlips] = useState<NamedSlip[]>([])
+  const [resetDone, setResetDone] = useState<number | null>(null)
+  const confirm = useConfirm()
   const target = { type: 'workspace', organisationId: workspace.organisation_id, workspaceId: workspace.id } as const
   const canLabel = can(actor, 'label.manage', target)
   const canInvite = can(actor, 'member.invite', target)
@@ -162,6 +168,41 @@ const PeoplePage = () => {
       }
       return next
     })
+  }
+
+  const selectedManaged = selected.filter((member) => member.managed)
+
+  // One at a time, as each new password takes the backend a moment to hash, keeping every slip made even if one fails
+  const handleResetPasswords = async () => {
+    const count = selectedManaged.length
+    const isConfirmed = await confirm({
+      title: count === 1 ? 'Reset 1 password?' : `Reset ${count.toLocaleString()} passwords?`,
+      description:
+        'Their old passwords stop working, and they’re signed out everywhere. You get new slips to print or copy.',
+      confirmLabel: 'Reset passwords',
+      isDestructive: true,
+    })
+    if (!isConfirmed) return
+
+    const made: NamedSlip[] = []
+    setResetDone(0)
+    try {
+      for (const member of selectedManaged) {
+        const { slip } = await request<{ slip: Slip }>(
+          `/organisations/${workspace.organisation_id}/members/${member.id}/password-reset`,
+          { method: 'POST' },
+        )
+        made.push({ ...slip, name: memberNameOf(member) })
+        setResetDone(made.length)
+      }
+    } catch (error) {
+      toast.error(`Reset ${made.length.toLocaleString()} of ${count.toLocaleString()} passwords`, {
+        description: messageOf(error),
+      })
+    } finally {
+      setResetDone(null)
+      setSlips(made)
+    }
   }
 
   const isFiltered = Boolean(search.q ?? search.show ?? search.label ?? search.health)
@@ -289,6 +330,13 @@ const PeoplePage = () => {
           >
             Change labels and rooms
           </Button>
+          {selectedManaged.length > 0 && can(actor, 'member.manage_accounts', target) && (
+            <Button variant='secondary' disabled={resetDone !== null} onClick={() => void handleResetPasswords()}>
+              {resetDone === null
+                ? `Reset ${selectedManaged.length === 1 ? 'password' : `${selectedManaged.length.toLocaleString()} passwords`}`
+                : `Resetting… ${resetDone.toLocaleString()} of ${selectedManaged.length.toLocaleString()}`}
+            </Button>
+          )}
           <Button
             variant='ghost'
             className='hover:bg-background/10 hover:text-background'
