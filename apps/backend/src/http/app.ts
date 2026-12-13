@@ -13,6 +13,7 @@ import type { PowerSyncTokens } from '../infra/powersync/createPowerSyncTokens.t
 import type { FileStorage } from '../infra/storage/FileStorage.ts'
 import type { TypingHub } from '../typing/createTypingHub.ts'
 import errorToResponse from './errorToResponse.ts'
+import { UNLOCK_PROOF_HEADER } from './requireSession.ts'
 import auth from './routes/auth.ts'
 import files from './routes/files.ts'
 import health from './routes/health.ts'
@@ -65,7 +66,7 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens, typingHub = n
     app.use(
       cors({
         origin: config.WEB_ORIGIN,
-        allowHeaders: ['Authorization', 'Content-Type'],
+        allowHeaders: ['Authorization', 'Content-Type', UNLOCK_PROOF_HEADER],
         maxAge: 60 * 60,
       }),
     ) // 1 hour

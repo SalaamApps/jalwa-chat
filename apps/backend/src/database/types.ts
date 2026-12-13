@@ -51,10 +51,15 @@ export type SessionTable = {
   user_id: string
 
   token_hash: string
+  // A passcode set from the web, and the proof of the last unlock, which every request must then carry
+  passcode_hash: string | null
+  unlock_proof_hash: string | null
 
   created_at: CreatedAt
   last_used_at: Generated<Date>
   revoked_at: Date | null
+  // Kept to the nearest minute, as last_used_at is. The proof ends after UNLOCK_LASTS_MS unused
+  unlock_proof_used_at: Date | null
 }
 
 export type SignInCodeTable = {

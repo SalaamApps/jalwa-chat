@@ -27,6 +27,18 @@ People with an email address sign in with a six-digit code sent to it. The backe
 
 The token is 32 random bytes. The database stores only its SHA-256 hash, so a copy of the database cannot be used to sign in. A session lasts until it is signed out or the account is deleted. It has no maximum age, since a phone may be offline for months and its data is wiped only when the backend says the session ended. `POST /auth/sign-out-others` ends every other session of the account, for someone who thinks one was taken. Ended sessions are removed a month later. `last_used_at` records when the token was last used, to the nearest minute.
 
+## A passcode on a web session
+
+On a computer several people share, anyone can open the browser's developer tools and read the session token. So the web app can give a session a passcode, which the backend enforces; the phone has its own lock and never sets one.
+
+- `PUT /me/session/passcode` with `{ "passcode": "482913" }` (6 to 12 digits) sets or changes it, kept as an Argon2 hash. It answers with an **unlock proof**, so the device that set it stays unlocked. `{ "passcode": null }` takes it off.
+- While a session has a passcode, every request must carry the proof in an `X-Unlock-Proof` header. Without it, or with an old one, every route answers `423` with the code `session_locked`, except `POST /auth/unlock` and `POST /auth/sign-out`, so someone who forgot the passcode can still sign out. The typing socket takes the proof in its `auth` message and closes with `4001` without it. The check is in `findSessionByToken`, which every way in uses.
+- `POST /auth/unlock` with `{ "passcode": "..." }` answers with a new proof, which ends the last one, or `400 wrong_passcode`. Tries count per session, 10 every 15 minutes, since a school shares one public address.
+- A proof is 32 random bytes, kept only as a hash. It ends after 15 minutes unused; its last use is written to the nearest minute, and only once the check has passed. `POST /auth/lock` ends it at once.
+- `GET /me` says whether the session has a passcode, in `session.hasPasscode`.
+
+`GET /sync/token` also returns `databaseKey`, which the web app encrypts its database in the browser with. It is derived with HKDF from `SECRET_KEY` and the session's id, so nothing new is stored, the same session always gets the same key, and a locked session can't get it. A new `SECRET_KEY` gives every session a new key, so each browser syncs its data again.
+
 ## Rate limits
 
 | Limit             | Per       | Allowed             |
@@ -37,6 +49,7 @@ The token is 32 random bytes. The database stores only its SHA-256 hash, so a co
 | Signing in        | Address   | 10 every 15 mins    |
 | Signing in        | Address   | 30 a day            |
 | Signing in        | Client IP | 1,500 every 15 mins |
+| Passcode tries    | Session   | 10 every 15 mins    |
 
 Every sign-in attempt counts towards the address's limits, right or wrong, before the code is checked. Someone guessing can also ask for codes, so a guess may match any of about 4 live codes. With 30 attempts a day, the chance of guessing into an address is about 1 in 8,000 a day. The person also receives every code the guesser asks for, so a long run of guessing shows up in their inbox.
 

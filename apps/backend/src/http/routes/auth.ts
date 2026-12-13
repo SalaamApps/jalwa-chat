@@ -6,17 +6,19 @@ import requestSignInCode from '../../domains/accounts/requestSignInCode.ts'
 import revokeSession from '../../domains/accounts/revokeSession.ts'
 import signInWithCode from '../../domains/accounts/signInWithCode.ts'
 import signInWithPassword from '../../domains/accounts/signInWithPassword.ts'
+import unlockSession from '../../domains/accounts/unlockSession.ts'
 import {
   PASSWORD_SIGN_INS_PER_IP,
   SIGN_IN_ATTEMPTS_PER_IP,
   SIGN_IN_CODE_REQUESTS_PER_IP,
   SIGN_IN_CODE_REQUESTS_PER_IP_PER_DAY,
+  UNLOCK_ATTEMPTS_PER_SESSION,
 } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import type { AppEnv } from '../app.ts'
 import getClientIp from '../getClientIp.ts'
 import parseJson from '../parseJson.ts'
-import requireSession from '../requireSession.ts'
+import requireSession, { requireSessionEvenLocked } from '../requireSession.ts'
 
 const EmailSchema = z.email().max(EMAIL_MAX_LENGTH)
 
@@ -34,6 +36,8 @@ const SignInWithPasswordSchema = z.object({
   username: z.string().trim().min(1).max(32),
   password: z.string().min(1).max(200),
 })
+
+const UnlockSchema = z.object({ passcode: z.string().min(1).max(12) })
 
 const auth = new Hono<AppEnv>()
   .post('/sign-in-code', async (c) => {
@@ -59,7 +63,24 @@ const auth = new Hono<AppEnv>()
     const { token, userId } = await signInWithPassword(c.var.db, { handle: organisation, username, password })
     return c.json({ token, user: { id: userId } })
   })
-  .post('/sign-out', requireSession, async (c) => {
+  // The passcode of a web session gives a proof of the unlock, which every request then carries
+  .post('/unlock', requireSessionEvenLocked, async (c) => {
+    const { passcode } = await parseJson(c, UnlockSchema)
+    await consumeRateLimit(c.var.db, `unlock:session:${c.var.session.id}`, UNLOCK_ATTEMPTS_PER_SESSION)
+
+    return c.json(await unlockSession(c.var.db, c.var.session.id, passcode))
+  })
+  // Ends the unlock, on Lock now, after a while idle, or on switching to another account
+  .post('/lock', requireSessionEvenLocked, async (c) => {
+    await c.var.db
+      .updateTable('app.session')
+      .set({ unlock_proof_hash: null, unlock_proof_used_at: null })
+      .where('id', '=', c.var.session.id)
+      .execute()
+    return c.body(null, 204)
+  })
+  // Allowed while locked, for "Forgot your passcode?"
+  .post('/sign-out', requireSessionEvenLocked, async (c) => {
     await revokeSession(c.var.db, c.var.session.id)
     return c.body(null, 204)
   })

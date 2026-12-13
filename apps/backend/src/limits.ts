@@ -13,6 +13,8 @@ export const SIGN_IN_ATTEMPTS_PER_IP = { limit: 1500, windowMs: 15 * 60 * 1000 }
 // Each attempt counts, right or wrong. Someone guessing can ask for codes too, so a guess may match any of about 4
 // live codes. The daily limit holds the chance of guessing into an address to about 1 in 8,000 a day.
 export const SIGN_IN_ATTEMPTS_PER_EMAIL = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
+// Passcode tries for one web session; a school shares one public address, so the limit is per session
+export const UNLOCK_ATTEMPTS_PER_SESSION = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
 export const SIGN_IN_ATTEMPTS_PER_EMAIL_PER_DAY = { limit: 30, windowMs: 24 * 60 * 60 * 1000 } // 30 a day
 
 // Open sign-up lets anyone signed in create an organisation, so one account cannot create them without end

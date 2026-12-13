@@ -68,10 +68,15 @@ PowerSync reads changes through a Postgres publication named `powersync`. The ba
 A device needs a token to connect to PowerSync. The backend signs it, and PowerSync checks it with the backend's public key.
 
 1. The app calls `GET /sync/token` with its session token.
-2. The backend returns a token signed with `POWERSYNC_PRIVATE_KEY`, when it expires, and the PowerSync URL:
+2. The backend returns a token signed with `POWERSYNC_PRIVATE_KEY`, when it expires, the PowerSync URL, and the key the web app encrypts its database with (see [Authentication](./authentication.md#a-passcode-on-a-web-session)):
 
    ```json
-   { "token": "<JWT>", "expiresAt": "2026-11-18T10:05:00.000Z", "powerSyncUrl": "https://sync.example.com" }
+   {
+     "token": "<JWT>",
+     "expiresAt": "2026-11-18T10:05:00.000Z",
+     "powerSyncUrl": "https://sync.example.com",
+     "databaseKey": "<64 hex characters>"
+   }
    ```
 
 3. The app connects to PowerSync with the token. PowerSync reads the public key from `GET /sync/jwks.json` and checks the signature, the audience and the expiry.

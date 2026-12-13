@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import type { Database } from '../../database/types.ts'
 import findSessionByToken from '../../domains/accounts/findSessionByToken.ts'
+import SessionLockedError from '../../errors/SessionLockedError.ts'
 import type { TypingConnection, TypingHub } from '../../typing/createTypingHub.ts'
 import type { AppEnv } from '../app.ts'
 
@@ -14,7 +15,12 @@ const AUTH_WAIT_MS = 10 * 1000
 const CLOSE_UNAUTHENTICATED = 4001
 
 const ClientMessageSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('auth'), token: z.string().min(1).max(200) }),
+  z.object({
+    type: z.literal('auth'),
+    token: z.string().min(1).max(200),
+    // For a session with a passcode, the proof of the last unlock
+    unlockProof: z.string().min(1).max(200).nullable().optional(),
+  }),
   z.object({ type: z.literal('typing'), roomId: z.uuid() }),
 ])
 
@@ -47,7 +53,12 @@ const createTypingRoutes = (hub: TypingHub, db: Kysely<Database>) =>
             if (parsed.data.type === 'auth') {
               if (connection || signingIn) return
               signingIn = true
-              const session = await findSessionByToken(db, parsed.data.token)
+              const session = await findSessionByToken(db, parsed.data.token, {
+                unlockProof: parsed.data.unlockProof ?? null,
+              }).catch((error: unknown) => {
+                if (error instanceof SessionLockedError) return null
+                throw error
+              })
               if (!session) {
                 ws.close(CLOSE_UNAUTHENTICATED, 'Sign in again')
                 return

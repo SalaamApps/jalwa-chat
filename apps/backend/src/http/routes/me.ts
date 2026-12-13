@@ -4,6 +4,7 @@ import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import setSessionPasscode from '../../domains/accounts/setSessionPasscode.ts'
 import changeEmail from '../../domains/accounts/changeEmail.ts'
 import deleteAccount from '../../domains/accounts/deleteAccount.ts'
 import requestSignInCode from '../../domains/accounts/requestSignInCode.ts'
@@ -65,8 +66,30 @@ me.get('/', async (c) => {
       .execute(),
   ])
 
-  // Whether this server lets anyone signed in start an organisation, so the app offers it only where it works
-  return c.json({ user, organisations, workspaces, canCreateOrganisation: c.var.config.SIGNUP === 'open' })
+  // Whether this server lets anyone signed in start an organisation, so the app offers it only where it works, and
+  // whether this session has a passcode
+  return c.json({
+    user,
+    organisations,
+    workspaces,
+    canCreateOrganisation: c.var.config.SIGNUP === 'open',
+    session: { hasPasscode: c.var.session.hasPasscode },
+  })
+})
+
+// At least 6 digits, as a pupil can watch a teacher type it
+const SetPasscodeSchema = z.object({
+  passcode: z
+    .string()
+    .regex(/^\d{6,12}$/)
+    .nullable(),
+})
+
+// Sets, changes or removes this session's passcode, for a computer several people share. Turning it on keeps this
+// device unlocked, with the proof it answers with
+me.put('/session/passcode', async (c) => {
+  const { passcode } = await parseJson(c, SetPasscodeSchema)
+  return c.json(await setSessionPasscode(c.var.db, c.var.session.id, passcode))
 })
 
 me.get('/invites', async (c) => {
