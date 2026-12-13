@@ -30,7 +30,8 @@ const listWorkspaceActivity = async (
   if (!workspace) throw new NotFoundError('workspace')
   assertCan(actor, 'activity.read', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
 
-  return db
+  // Two queries, each an index read newest first, then merged: one ordered index can't serve an OR
+  const eventsQuery = db
     .selectFrom('app.audit_event as event')
     .leftJoin('app.user as actor', 'actor.id', 'event.actor_user_id')
     .select([
@@ -38,7 +39,6 @@ const listWorkspaceActivity = async (
       'event.action',
       'event.subject_type',
       'event.subject_id',
-      'event.details',
       'event.actor_user_id',
       'event.created_at',
       sql<string | null>`coalesce(actor.name, actor.email)`.as('actor_name'),
@@ -51,26 +51,31 @@ const listWorkspaceActivity = async (
         WHEN 'workspace' THEN (SELECT name FROM app.workspace WHERE id = event.subject_id)
       END`.as('subject_name'),
     ])
-    .where((eb) =>
-      eb.or([
-        eb('event.workspace_id', '=', workspaceId),
-        // Organisation-wide events about someone in this workspace, such as a suspension
-        eb.and([
-          eb('event.organisation_id', '=', workspace.organisation_id),
-          eb('event.workspace_id', 'is', null),
-          eb('event.subject_type', '=', 'user'),
-          eb(
-            'event.subject_id',
-            'in',
-            eb.selectFrom('sync.workspace_member').select('user_id').where('workspace_id', '=', workspaceId),
-          ),
-        ]),
-      ]),
-    )
     .$if(beforeId !== undefined, (query) => query.where('event.id', '<', beforeId ?? ''))
     .orderBy('event.id', 'desc')
     .limit(ACTIVITY_PAGE_SIZE)
-    .execute()
+
+  const [inWorkspace, toItsPeople] = await Promise.all([
+    eventsQuery.where('event.workspace_id', '=', workspaceId).execute(),
+    // Organisation-wide events about someone in this workspace, such as a suspension
+    eventsQuery
+      .where('event.organisation_id', '=', workspace.organisation_id)
+      .where('event.workspace_id', 'is', null)
+      .where('event.subject_type', '=', 'user')
+      .where((eb) =>
+        eb(
+          'event.subject_id',
+          'in',
+          eb.selectFrom('sync.workspace_member').select('user_id').where('workspace_id', '=', workspaceId),
+        ),
+      )
+      .execute(),
+  ])
+
+  // Uuids sort the same as their text, so the newest of both come first
+  return [...inWorkspace, ...toItsPeople]
+    .toSorted((first, second) => second.id.localeCompare(first.id))
+    .slice(0, ACTIVITY_PAGE_SIZE)
 }
 
 export default listWorkspaceActivity

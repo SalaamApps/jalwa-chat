@@ -7,7 +7,7 @@ test.describe('rooms, activity and the archive', () => {
   test('should make a room from the rooms table, then show it there and in the activity log', async ({ page }) => {
     await signUpWithWorkspace(page, 'rooms')
     await page.getByRole('link', { name: 'Manage' }).click()
-    await page.getByRole('link', { name: 'Rooms' }).click()
+    await page.getByRole('link', { name: 'Rooms', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Rooms' })).toBeVisible()
 
     await page.getByRole('button', { name: 'New room' }).click()
@@ -23,7 +23,7 @@ test.describe('rooms, activity and the archive', () => {
     await page.getByLabel('Search rooms').fill('nothing like it')
     await expect(page.getByText('No room has that name.')).toBeVisible()
 
-    await page.getByRole('link', { name: 'Activity' }).click()
+    await page.getByRole('link', { name: 'Activity', exact: true }).click()
     await expect(page.getByText(/made the room Year 7 notices/)).toBeVisible()
   })
   test('should show what a deleted message said in the archive, filtered by its room', async ({ page }) => {
@@ -45,7 +45,7 @@ test.describe('rooms, activity and the archive', () => {
     }
 
     await page.getByRole('link', { name: 'Manage' }).click()
-    await page.getByRole('link', { name: 'Archive' }).click()
+    await page.getByRole('link', { name: 'Archive', exact: true }).click()
     await expect(page.getByText('Sports day moves to Friday')).toBeVisible()
     await expect(page.getByText('Bring a packed lunch')).toBeVisible()
 

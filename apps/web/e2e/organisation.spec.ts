@@ -32,7 +32,7 @@ test.describe('organisation', () => {
     await expect(page.getByRole('alertdialog')).toContainText('stops working')
     await page.getByRole('button', { name: 'Cancel' }).click()
 
-    await page.getByRole('link', { name: 'Reported messages' }).click()
+    await page.getByRole('link', { name: 'Reported messages', exact: true }).click()
     await expect(page.getByText('Nothing reported.')).toBeVisible()
   })
 })

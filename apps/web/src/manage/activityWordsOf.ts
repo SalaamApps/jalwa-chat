@@ -46,7 +46,7 @@ const WORDS_BY_ACTION = new Map<string, (subject: string) => string>([
   ['label_group.update', (subject) => `changed the label group ${subject}`],
   ['label_group.delete', (subject) => `deleted the label group ${subject}`],
   ['workspace.create', (subject) => `made the workspace ${subject}`],
-  ['workspace.update', () => 'renamed the workspace'],
+  ['workspace.update', () => 'changed the workspace’s name or time zone'],
   ['workspace.set_quiet_hours', () => 'changed the quiet hours'],
   ['workspace.set_default_grouping', () => 'changed how everyone’s rooms are grouped'],
   ['workspace.set_admins_hold_all', () => 'changed what admins’ devices hold'],

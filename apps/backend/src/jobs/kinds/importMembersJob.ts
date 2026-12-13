@@ -1,4 +1,3 @@
-import { RoomHistory } from '@jalwa/shared/rooms'
 import { type Kysely, sql } from 'kysely'
 import { z } from 'zod'
 
@@ -7,7 +6,6 @@ import addManagedAccountToWorkspace from '../../domains/members/addManagedAccoun
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
 import linkAccount from '../../domains/members/linkAccount.ts'
-import startBulkChange from '../../domains/members/startBulkChange.ts'
 import AppError from '../../errors/AppError.ts'
 import loadActor from '../../permissions/loadActor.ts'
 import defineJobKind from '../JobKind.ts'
@@ -67,20 +65,11 @@ const importMembersJob = defineJobKind({
               workspaceId,
               userId,
               fromWorkspaceId: row.fromWorkspaceId,
+              roomIds: row.roomIds,
+              labelIds: row.labelIds,
             })
             if (row.lookedAfterByUserId) {
               await linkAccount(trx, actor, { workspaceId, linkedUserId: userId, mainUserId: row.lookedAfterByUserId })
-            }
-            if (row.labelIds.length > 0 || row.roomIds.length > 0) {
-              await startBulkChange(trx, actor, {
-                workspaceId,
-                userIds: [userId],
-                addLabelIds: row.labelIds,
-                removeLabelIds: [],
-                addRoomIds: row.roomIds,
-                removeRoomIds: [],
-                roomHistory: RoomHistory.full,
-              })
             }
             await recordResult(trx, { line: row.line, ok: true, userId, isExisting: true, slip: null })
           } else {

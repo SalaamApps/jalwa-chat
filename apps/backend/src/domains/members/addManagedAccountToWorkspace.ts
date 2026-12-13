@@ -1,3 +1,4 @@
+import { LabelAppliesTo } from '@jalwa/shared/labels'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import { MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
@@ -7,6 +8,7 @@ import type { Database } from '../../database/types.ts'
 import MainAccountUnavailableError from '../../errors/MainAccountUnavailableError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import findApplicableLabelsOrFail from '../labels/findApplicableLabelsOrFail.ts'
 import joinWorkspace from './joinWorkspace.ts'
 import linkAccount from './linkAccount.ts'
 
@@ -15,6 +17,9 @@ type AddManagedAccountToWorkspace = {
   userId: string
   // One it's in already. The link to whoever looks after it comes from here.
   fromWorkspaceId: string
+  // Rooms and people labels to give it here, as an import line carries them
+  roomIds?: string[]
+  labelIds?: string[]
 }
 
 /**
@@ -28,7 +33,7 @@ type AddManagedAccountToWorkspace = {
 const addManagedAccountToWorkspace = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { workspaceId, userId, fromWorkspaceId }: AddManagedAccountToWorkspace,
+  { workspaceId, userId, fromWorkspaceId, roomIds = [], labelIds = [] }: AddManagedAccountToWorkspace,
 ) => {
   const workspace = await trx
     .selectFrom('app.workspace')
@@ -41,6 +46,13 @@ const addManagedAccountToWorkspace = async (
   const organisationId = workspace.organisation_id
   assertCan(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId })
   assertCan(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId: fromWorkspaceId })
+  if (labelIds.length > 0) assertCan(actor, 'label.manage', { type: 'workspace', organisationId, workspaceId })
+  const labels = await findApplicableLabelsOrFail(trx, {
+    organisationId,
+    workspaceId,
+    appliesTo: LabelAppliesTo.people,
+    labelIds,
+  })
 
   // Locked, so the link can't change in between
   const account = await trx
@@ -60,14 +72,14 @@ const addManagedAccountToWorkspace = async (
   if (!account) throw new NotFoundError('account')
 
   // A guest stays one, until the same day
-  const join = (joiningUserId: string, expiresAt: Date | null) =>
+  const join = (joiningUserId: string, expiresAt: Date | null, joiningRoomIds: string[]) =>
     joinWorkspace(trx, {
       organisationId,
       workspaceId,
       userId: joiningUserId,
       role: WorkspaceRole.member,
       expiresAt,
-      roomIds: [],
+      roomIds: joiningRoomIds,
       addedByUserId: actor.userId,
     })
 
@@ -89,11 +101,20 @@ const addManagedAccountToWorkspace = async (
   // link would let it into rooms here alone
   if (mainUserId && mainMemberships.length === 0) throw new MainAccountUnavailableError()
 
-  await join(userId, account.expires_at)
+  // Labels go on first, so the member rows joining makes carry them and the rooms they fill come with it
+  if (labels.length > 0) {
+    await trx
+      .insertInto('app.person_label')
+      .values(labels.map((label) => ({ organisation_id: organisationId, user_id: userId, label_id: label.id })))
+      .onConflict((conflict) => conflict.columns(['label_id', 'user_id']).doNothing())
+      .execute()
+  }
+
+  await join(userId, account.expires_at, roomIds)
 
   const isMainHere = mainMemberships.some((membership) => membership.workspace_id === workspaceId)
   if (mainUserId) {
-    if (!isMainHere) await join(mainUserId, mainMemberships[0]?.expires_at ?? null)
+    if (!isMainHere) await join(mainUserId, mainMemberships[0]?.expires_at ?? null, [])
     await linkAccount(trx, actor, { workspaceId, linkedUserId: userId, mainUserId })
   }
 
@@ -104,7 +125,12 @@ const addManagedAccountToWorkspace = async (
     action: 'member.add_managed_account',
     subjectType: 'user',
     subjectId: userId,
-    details: { fromWorkspaceId, addedMainUserId: isMainHere ? null : mainUserId },
+    details: {
+      fromWorkspaceId,
+      addedMainUserId: isMainHere ? null : mainUserId,
+      roomCount: roomIds.length,
+      labelIds: labels.map((label) => label.id),
+    },
   })
 }
 

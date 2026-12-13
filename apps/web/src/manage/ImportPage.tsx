@@ -14,6 +14,7 @@ import ManagePage from './ManagePage.tsx'
 import messageOf from './messageOf.ts'
 import PastImports from './PastImports.tsx'
 import SlipsDialog, { type NamedSlip, type Slip } from './SlipsDialog.tsx'
+import useLeaveGuard from './useLeaveGuard.ts'
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
 
 // A row as the backend's preview checks it: who, what it does, and what is wrong with it
@@ -130,16 +131,7 @@ const ImportPage = () => {
   }, [importId, workspace.id])
 
   // Leaving while it runs, or before the slips are kept, would lose them
-  useEffect(() => {
-    if (!isRunning && slips.length === 0) return
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-    }
-    window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload)
-    }
-  }, [isRunning, slips.length])
+  useLeaveGuard(isRunning || slips.length > 0)
 
   const labelNameOf = useMemo(() => new Map(peopleLabels.map((label) => [label.id, label.name])), [peopleLabels])
   const memberNameOf = useMemo(() => new Map(members?.map((member) => [member.id, member.name])), [members])

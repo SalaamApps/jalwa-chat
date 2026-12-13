@@ -32,6 +32,7 @@ import type { PeopleSearch } from './peopleSearch.ts'
 import PersonLabels from './PersonLabels.tsx'
 import PersonMenu from './PersonMenu.tsx'
 import SlipsDialog, { type NamedSlip, type Slip } from './SlipsDialog.tsx'
+import useLeaveGuard from './useLeaveGuard.ts'
 import useWorkspaceMembers, { useWorkspaceInvites } from './useWorkspaceMembers.ts'
 import WaitingInvites from './WaitingInvites.tsx'
 
@@ -126,6 +127,7 @@ const PeoplePage = () => {
   const [slips, setSlips] = useState<NamedSlip[]>([])
   const [resetDone, setResetDone] = useState<number | null>(null)
   const confirm = useConfirm()
+  useLeaveGuard(resetDone !== null || slips.length > 0)
   const target = { type: 'workspace', organisationId: workspace.organisation_id, workspaceId: workspace.id } as const
   const canLabel = can(actor, 'label.manage', target)
   const canInvite = can(actor, 'member.invite', target)

@@ -7,7 +7,7 @@ test.describe('labels', () => {
     await signUpWithWorkspace(page, 'labels')
     const dialog = page.getByRole('dialog')
     await page.getByRole('link', { name: 'Manage' }).click()
-    await page.getByRole('link', { name: 'Labels' }).click()
+    await page.getByRole('link', { name: 'Labels', exact: true }).click()
 
     await page.getByRole('button', { name: 'New group' }).click()
     await dialog.getByLabel('Name', { exact: true }).fill('Year group')

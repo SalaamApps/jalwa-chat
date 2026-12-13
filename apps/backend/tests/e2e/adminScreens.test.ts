@@ -174,7 +174,12 @@ describe('admin screens over HTTP', () => {
     }
     expect(settings.workspace).toMatchObject({ time_zone: 'UTC', quiet_hours_start: null, admins_hold_all: true })
 
-    for (const path of [workspacePath, `${workspacePath}/rooms`, `${workspacePath}/activity`]) {
+    for (const path of [
+      workspacePath,
+      `${workspacePath}/rooms`,
+      `${workspacePath}/activity`,
+      `${workspacePath}/imports`,
+    ]) {
       expect((await request('GET', path, { token: jane.token })).status).toBe(403)
     }
     await request('PUT', `/organisations/${created.organisation.id}/members/${jane.userId}/suspension`, {

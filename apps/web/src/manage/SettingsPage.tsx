@@ -38,7 +38,7 @@ type NameForm = { name: string; timeZone: string }
 const NameAndTimeZone = ({ settings, onSaved }: { settings: WorkspaceSettings; onSaved: () => void }) => {
   const { workspace } = useNavigation()
   const { reloadMe } = useSession()
-  const { register, control, handleSubmit, formState, setError } = useForm<NameForm>({
+  const { register, control, handleSubmit, formState, setError, reset } = useForm<NameForm>({
     defaultValues: { name: settings.name, timeZone: settings.time_zone },
   })
   const handleSave = handleSubmit(async ({ name, timeZone }) => {
@@ -46,6 +46,7 @@ const NameAndTimeZone = ({ settings, onSaved }: { settings: WorkspaceSettings; o
       await request(`/workspaces/${workspace.id}`, { method: 'PATCH', body: { name, timeZone } })
       // Names come from /me, so it loads again to show the new one
       await reloadMe()
+      reset({ name, timeZone })
       onSaved()
       toast.success('Saved.')
     } catch (error) {

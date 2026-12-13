@@ -118,7 +118,6 @@ describe('member CSV over HTTP', () => {
     const started = await request('POST', `${workspacePath}/imports`, { token: ownerToken, body: { csv } })
     const { import: memberImport } = (await started.json()) as { import: { id: string } }
     await runDueJobs()
-    await runDueJobs()
     const { import: read } = (await (
       await request('GET', `${workspacePath}/imports/${memberImport.id}`, { token: ownerToken })
     ).json()) as { import: { results: { ok: boolean; isExisting?: boolean; slip?: unknown }[] } }
@@ -140,6 +139,14 @@ describe('member CSV over HTTP', () => {
     expect(read.results[1]?.slip).toBeNull()
     expect(members.find((member) => member.username === 'new.kid')?.linked_to_user_id).toBe(owner.id)
     expect(members.find((member) => member.username === 'twin.kid')?.label_ids).toHaveLength(1)
+    // Its label comes with the import itself, not a bulk change per line
+    const bulkChanges = await testDatabase.db
+      .selectFrom('app.audit_event')
+      .select('id')
+      .where('action', '=', 'member.bulk_change')
+      .where('organisation_id', '=', created.organisation.id)
+      .execute()
+    expect(bulkChanges).toEqual([])
     expect(imports).toEqual([
       expect.objectContaining({ id: memberImport.id, row_count: 2, ok_count: 2, refused_count: 0 }),
     ])

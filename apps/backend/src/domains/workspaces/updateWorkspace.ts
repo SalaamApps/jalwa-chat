@@ -31,19 +31,24 @@ const updateWorkspace = async (
   if (!workspace) throw new NotFoundError('workspace')
   assertCan(actor, 'workspace.manage', { type: 'organisation', organisationId: workspace.organisation_id })
 
-  if (name === undefined && timeZone === undefined) return workspace
+  // Only what changed, so a save with nothing new writes no audit line
+  const changes = {
+    ...(name !== undefined && name !== workspace.name ? { name } : {}),
+    ...(timeZone !== undefined && timeZone !== workspace.time_zone ? { time_zone: timeZone } : {}),
+  }
+  if (Object.keys(changes).length === 0) return workspace
 
   const updated = await trx
     .updateTable('app.workspace')
-    .set({ name, time_zone: timeZone, updated_at: new Date() })
+    .set({ ...changes, updated_at: new Date() })
     .where('id', '=', workspaceId)
     .returningAll()
     .executeTakeFirstOrThrow()
 
-  if (name !== undefined) {
+  if (changes.name) {
     await trx
       .updateTable('sync.pending_invite')
-      .set({ workspace_name: name })
+      .set({ workspace_name: changes.name })
       .where('workspace_id', '=', workspaceId)
       .execute()
   }
@@ -55,7 +60,7 @@ const updateWorkspace = async (
     action: 'workspace.update',
     subjectType: 'workspace',
     subjectId: workspaceId,
-    details: { name, timeZone },
+    details: changes,
   })
 
   return updated

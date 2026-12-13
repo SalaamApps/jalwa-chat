@@ -84,6 +84,8 @@ const BulkChangeDialog = ({ people, onClose, onDone }: Props) => {
     const readPreview = async () => {
       const answers: PreviewPerson[] = []
       for (const part of partsOf(userIds)) {
+        // A newer choice asks again, so the rest of this one would only be thrown away
+        if (asked !== latestPreview.current) break
         const { people: previewed } = await request<{ people: PreviewPerson[] }>(
           `/workspaces/${workspace.id}/members/bulk`,
           { method: 'POST', body: { userIds: part, ...change, preview: true } },

@@ -50,7 +50,7 @@ test.describe('people', () => {
       await api('POST', `/workspaces/${workspaceId}/managed-accounts`, { name, username: `u${unique()}` })
     }
 
-    await page.goto(`/w/${workspaceId}/manage/people`)
+    await page.getByRole('link', { name: 'Manage' }).click()
     await page.getByLabel('Select Ann Archer').click()
     await page.getByLabel('Select Ben Bright').click()
     await expect(page.getByRole('toolbar', { name: 'Selected people' })).toContainText('2 selected')
@@ -74,5 +74,12 @@ test.describe('people', () => {
     await page.getByRole('button', { name: 'Reset 2 passwords' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Reset passwords' }).click()
     await expect(page.getByRole('heading', { name: '2 sign-in slips' })).toBeVisible()
+
+    // The passwords show only here, so going back asks first
+    await page.goBack()
+    await expect(page.getByRole('alertdialog')).toContainText('Leave without the slips?')
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByRole('heading', { name: '2 sign-in slips' })).toBeVisible()
+    await expect(page).toHaveURL(/\/manage\/people/)
   })
 })

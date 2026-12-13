@@ -6,7 +6,7 @@ test.describe('workspace settings', () => {
   test('should rename the workspace, change its time zone and read quiet hours back', async ({ page }) => {
     await signUpWithWorkspace(page, 'settings')
     await page.getByRole('link', { name: 'Manage' }).click()
-    await page.getByRole('link', { name: 'Workspace settings' }).click()
+    await page.getByRole('link', { name: 'Workspace settings', exact: true }).click()
 
     await page.getByLabel('Workspace name').fill('North site')
     await page.getByLabel('Time zone').click()
