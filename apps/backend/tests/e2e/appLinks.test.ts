@@ -62,18 +62,24 @@ describe('app links', () => {
     ])
   })
 
-  it('should offer the web app on the page, keeping the slip after the # out of the server', async () => {
+  it('should offer the web app on the page for a link the web app opens', async () => {
     const { request } = createTestApp(testDatabase, { settings: { WEB_ORIGIN: 'https://web.example.com/' } })
 
-    const page = await (await request('GET', '/add-account')).text()
+    const page = await (await request('GET', '/invite')).text()
 
     expect(page).toContain('<a id="web" href="https://web.example.com">')
     expect(page).toContain(`document.getElementById('web').href = "https://web.example.com" + link`)
   })
 
+  it('should not offer the web app for a link it does not open', async () => {
+    const { request } = createTestApp(testDatabase, { settings: { WEB_ORIGIN: 'https://web.example.com' } })
+
+    expect(await (await request('GET', '/add-account')).text()).not.toContain('on the web')
+  })
+
   it('should not mention a web app where there is none', async () => {
     const { request } = createTestApp(testDatabase)
 
-    expect(await (await request('GET', '/add-account')).text()).not.toContain('on the web')
+    expect(await (await request('GET', '/invite')).text()).not.toContain('on the web')
   })
 })

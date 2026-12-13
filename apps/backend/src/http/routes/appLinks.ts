@@ -11,9 +11,12 @@ const APP_PATHS = [
   `/${APP_LINK_PATHS.testUpdate}/*`,
 ]
 
+// The paths the web app opens too, at the same path
+const WEB_PATHS = new Set([`/${APP_LINK_PATHS.invite}`, `/${APP_LINK_PATHS.message}/*`])
+
 // Shown when a link is opened where the app isn't, in a browser or on a computer. A slip's details sit after the #,
 // which never reaches the server; the page drops them from the address and the browser's history too, and is never
-// cached or named as a referrer. With a web app, it offers the same link there, # and all, so a slip still signs in.
+// cached or named as a referrer. Given the web app's address, it offers the same link there.
 const pageOf = (webOrigin: string | undefined) => `<!doctype html>
 <html lang="en-GB">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jalwa</title>
@@ -71,8 +74,7 @@ for (const path of APP_PATHS) {
   appLinks.get(path, (c) => {
     c.header('Cache-Control', 'no-store')
     c.header('Referrer-Policy', 'no-referrer')
-    const { WEB_ORIGIN } = c.var.config
-    return c.html(pageOf(WEB_ORIGIN && new URL(WEB_ORIGIN).origin))
+    return c.html(pageOf(WEB_PATHS.has(path) ? c.var.config.WEB_ORIGIN : undefined))
   })
 }
 

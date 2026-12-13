@@ -64,7 +64,7 @@ const createApp = ({ config, db, mailer, storage, powerSyncTokens, typingHub = n
   if (config.WEB_ORIGIN) {
     app.use(
       cors({
-        origin: new URL(config.WEB_ORIGIN).origin,
+        origin: config.WEB_ORIGIN,
         allowHeaders: ['Authorization', 'Content-Type'],
         maxAge: 60 * 60,
       }),
