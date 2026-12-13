@@ -61,4 +61,19 @@ describe('app links', () => {
       'no-referrer',
     ])
   })
+
+  it('should offer the web app on the page, keeping the slip after the # out of the server', async () => {
+    const { request } = createTestApp(testDatabase, { settings: { WEB_ORIGIN: 'https://web.example.com/' } })
+
+    const page = await (await request('GET', '/add-account')).text()
+
+    expect(page).toContain('<a id="web" href="https://web.example.com">')
+    expect(page).toContain(`document.getElementById('web').href = "https://web.example.com" + link`)
+  })
+
+  it('should not mention a web app where there is none', async () => {
+    const { request } = createTestApp(testDatabase)
+
+    expect(await (await request('GET', '/add-account')).text()).not.toContain('on the web')
+  })
 })
