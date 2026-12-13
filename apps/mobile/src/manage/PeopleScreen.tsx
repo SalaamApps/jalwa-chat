@@ -8,7 +8,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
-import { healthWordsOf, type Invite, type PeopleFilter, peopleOf, roleWordsOf } from './workspaceMembers.ts'
+import { healthWordsOf, type Invite, type PeopleFilter, peopleOf, roleWordsOf } from '@jalwa/client/workspaceMembers'
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Button from '../components/Button.tsx'

@@ -12,7 +12,7 @@ import {
   peopleOf,
   roleWordsOf,
   type WorkspaceMember,
-} from '../src/manage/workspaceMembers.ts'
+} from '../src/workspaceMembers.ts'
 
 const memberOf = (id: string, name: string, changes: Partial<WorkspaceMember> = {}): WorkspaceMember => ({
   id,

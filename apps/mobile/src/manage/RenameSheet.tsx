@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-import type { WorkspaceMember } from './workspaceMembers.ts'
+import type { WorkspaceMember } from '@jalwa/client/workspaceMembers'
 import useAction from '../api/useAction.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'
