@@ -20,13 +20,12 @@ type NavigationContextValue = {
   me: Me
   actor: Actor
   workspace: Workspace
-  place: Place
   go: (place: Place) => void
 }
 
 export const NavigationContext = createContext<NavigationContextValue | null>(null)
 
-// Who is signed in, the workspace they are in and the screen they are on
+// Who is signed in and the workspace they are in, for the test client's screens until each is replaced
 export const useNavigation = () => {
   const navigation = useContext(NavigationContext)
   if (!navigation) throw new Error('useNavigation needs a NavigationContext')

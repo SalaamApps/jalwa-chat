@@ -1,4 +1,4 @@
-const TOKEN_KEY = 'jalwa.session'
+export const TOKEN_KEY = 'jalwa.session'
 
 export const readToken = (): string | null => localStorage.getItem(TOKEN_KEY)
 

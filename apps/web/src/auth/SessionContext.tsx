@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
-import { readToken, writeToken } from './tokenStorage.ts'
+import { readToken, TOKEN_KEY, writeToken } from './tokenStorage.ts'
 import ApiError from '../api/ApiError.ts'
 import request from '../api/request.ts'
 
@@ -43,6 +43,19 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (token) void reloadMe()
   }, [token, reloadMe])
+
+  // Signing in or out in another tab reaches this one, which the browser tells when the stored token changes
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== TOKEN_KEY) return
+      setToken(readToken())
+      setMe(null)
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => {
+      window.removeEventListener('storage', handleStorage)
+    }
+  }, [])
 
   const signIn = useCallback((newToken: string) => {
     writeToken(newToken)
