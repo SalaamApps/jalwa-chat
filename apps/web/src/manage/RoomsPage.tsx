@@ -7,14 +7,13 @@ import { useMemo, useState } from 'react'
 
 import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../components/ui/input-group.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx'
 import useRequest from '../components/useRequest.ts'
 import formatTime from '../data/formatTime.ts'
 import { useNavigation } from '../screens/NavigationContext.tsx'
-import CreateRoomForm from '../screens/room/CreateRoomForm.tsx'
+import NewRoomDialog from '../rooms/NewRoomDialog.tsx'
 import ManagePage from './ManagePage.tsx'
 
 // keep in sync with listWorkspaceRooms in the backend
@@ -66,9 +65,9 @@ const RoomsPage = () => {
     return words ? rooms.filter((room) => room.name.toLocaleLowerCase().includes(words)) : rooms
   }, [data, query])
 
-  const handleCreated = (roomId: string | null) => {
+  const handleCreated = (roomId: string) => {
     setIsCreating(false)
-    if (roomId) void navigate({ to: '/w/$workspaceId/rooms/$roomId', params: { workspaceId: workspace.id, roomId } })
+    void navigate({ to: '/w/$workspaceId/rooms/$roomId', params: { workspaceId: workspace.id, roomId } })
   }
 
   return (
@@ -167,14 +166,16 @@ const RoomsPage = () => {
         </Table>
       )}
 
-      <Dialog open={isCreating} onOpenChange={setIsCreating}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>New room</DialogTitle>
-          </DialogHeader>
-          <CreateRoomForm onDone={handleCreated} />
-        </DialogContent>
-      </Dialog>
+      {isCreating && (
+        <NewRoomDialog
+          workspaceId={workspace.id}
+          workspaceName={workspace.name}
+          onCreated={handleCreated}
+          onClose={() => {
+            setIsCreating(false)
+          }}
+        />
+      )}
     </ManagePage>
   )
 }

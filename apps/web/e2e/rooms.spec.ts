@@ -12,7 +12,7 @@ test.describe('rooms, activity and the archive', () => {
 
     await page.getByRole('button', { name: 'New room' }).click()
     await page.getByLabel('Room name').fill('Year 7 notices')
-    await page.getByLabel('Who can post').selectOption({ label: 'Room admins only' })
+    await page.getByRole('radio', { name: 'Room admins only' }).check()
     await page.getByRole('button', { name: 'Create room' }).click()
     await expect(page).toHaveURL(/\/rooms\/[^/]+$/)
 

@@ -17,15 +17,14 @@ import request from '../api/request.ts'
 import ErrorText from '../components/ErrorText.tsx'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import useAction from '../components/useAction.ts'
 import { useTyping } from '../data/TypingContext.tsx'
 import RoomRow from '../rooms/RoomRow.tsx'
 import UnreadBadges from '../rooms/UnreadBadges.tsx'
 import useRoomActions from '../rooms/useRoomActions.ts'
+import NewRoomDialog from '../rooms/NewRoomDialog.tsx'
 import { useNavigation } from '../screens/NavigationContext.tsx'
-import CreateRoomForm from '../screens/room/CreateRoomForm.tsx'
 
 // The chat side of the sidebar: the person's own lists, then their rooms in sections, then the support inbox
 const ChatNav = () => {
@@ -227,21 +226,19 @@ const ChatNav = () => {
         )}
       </div>
 
-      <Dialog open={creatingRoom} onOpenChange={setCreatingRoom}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>New room</DialogTitle>
-          </DialogHeader>
-          <CreateRoomForm
-            onDone={(roomId) => {
-              setCreatingRoom(false)
-              if (roomId) {
-                void navigate({ to: '/w/$workspaceId/rooms/$roomId', params: { workspaceId: workspace.id, roomId } })
-              }
-            }}
-          />
-        </DialogContent>
-      </Dialog>
+      {creatingRoom && (
+        <NewRoomDialog
+          workspaceId={workspace.id}
+          workspaceName={workspace.name}
+          onCreated={(roomId) => {
+            setCreatingRoom(false)
+            void navigate({ to: '/w/$workspaceId/rooms/$roomId', params: { workspaceId: workspace.id, roomId } })
+          }}
+          onClose={() => {
+            setCreatingRoom(false)
+          }}
+        />
+      )}
     </nav>
   )
 }
