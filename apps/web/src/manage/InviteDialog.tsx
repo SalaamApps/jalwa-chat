@@ -17,7 +17,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '../components/u
 import { Input } from '../components/ui/input.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
 import { useNavigation } from '../screens/NavigationContext.tsx'
-import messageOf from './messageOf.ts'
+import messageOf from '../components/messageOf.ts'
 import PeoplePickers from './PeoplePickers.tsx'
 
 type InviteForm = {

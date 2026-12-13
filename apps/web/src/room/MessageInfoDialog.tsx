@@ -1,0 +1,57 @@
+import InitialsAvatar from '../components/InitialsAvatar.tsx'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
+import { useRoom } from './RoomContext.tsx'
+
+type Props = {
+  // The person's own message, by its seq; null while it is still on its way
+  seq: number | null
+  onClose: () => void
+}
+
+// Who has read the person's message, and who hasn't yet, from how far each member has read the room, as on the phone
+const MessageInfoDialog = ({ seq, onClose }: Props) => {
+  const { members, userId, receipts } = useRoom()
+  const others = members.filter((member) => member.user_id !== userId)
+  const readSeqOf = new Map(receipts.map((receipt) => [receipt.user_id, receipt.read_seq ?? 0]))
+  const readers = seq === null ? [] : others.filter((member) => (readSeqOf.get(member.user_id) ?? 0) >= seq)
+  const waiting = others.filter((member) => !readers.includes(member))
+
+  const section = (title: string, people: typeof others, testId: string) =>
+    people.length > 0 && (
+      <section data-testid={testId} className='flex flex-col gap-1'>
+        <h3 className='text-xs font-semibold text-muted-foreground uppercase'>{title}</h3>
+        <ul className='flex flex-col'>
+          {people.map((person) => (
+            <li key={person.user_id} className='flex items-center gap-3 py-1.5'>
+              <InitialsAvatar name={person.name ?? ''} className='size-8 text-xs' />
+              <span>{person.name ?? 'Someone'}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose()
+      }}
+    >
+      <DialogContent className='sm:max-w-sm'>
+        <DialogHeader>
+          <DialogTitle>Message info</DialogTitle>
+          {seq === null && <DialogDescription>Still sending. Nobody has it yet.</DialogDescription>}
+        </DialogHeader>
+        {seq !== null && (
+          <div className='flex max-h-96 flex-col gap-4 overflow-y-auto'>
+            {section(`Read by ${readers.length}`, readers, 'info-read')}
+            {section('Not read yet', waiting, 'info-waiting')}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export default MessageInfoDialog

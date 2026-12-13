@@ -13,7 +13,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from '../components/ui/field.tsx'
 import { Input } from '../components/ui/input.tsx'
 import { useNavigation } from '../screens/NavigationContext.tsx'
-import messageOf from './messageOf.ts'
+import messageOf from '../components/messageOf.ts'
 import PeoplePickers from './PeoplePickers.tsx'
 import type { NamedSlip, Slip } from './SlipsDialog.tsx'
 

@@ -1,0 +1,146 @@
+import { expect, type Page, test } from '@playwright/test'
+
+import { apiOf, workspaceIdOf } from './api.ts'
+import { newEmail, signInWithCode, signUpWithWorkspace } from './signUp.ts'
+
+const messages = (page: Page) => page.getByTestId('room-messages')
+const bubble = (page: Page, text: string) => page.getByTestId('message').filter({ hasText: text }).first()
+
+// The menu of one message, opened from its toolbar
+const chooseAction = async (page: Page, text: string, action: string) => {
+  await bubble(page, text).hover()
+  await bubble(page, text).getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem', { name: action, exact: true }).click()
+}
+
+test.describe('a room', () => {
+  test('should send, edit, quote, react to, pin and delete messages, and keep a draft', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'chat')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, {
+      name: 'Form 7B',
+    })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const composer = page.getByLabel('Message Form 7B')
+
+    await composer.fill('Hello class')
+    await composer.press('Enter')
+    await expect(bubble(page, 'Hello class')).toBeVisible()
+    await expect(composer).toHaveValue('')
+
+    // Shift+Enter starts a new line in the same message
+    await composer.fill('Line one')
+    await composer.press('Shift+Enter')
+    await composer.pressSequentially('Line two')
+    await composer.press('Enter')
+    await expect(bubble(page, 'Line one')).toContainText('Line two')
+
+    await chooseAction(page, 'Hello class', 'Edit')
+    await expect(page.getByText('Editing your message')).toBeVisible()
+    await composer.fill('Hello everyone')
+    await composer.press('Enter')
+    await expect(bubble(page, 'Hello everyone')).toContainText('edited')
+
+    await bubble(page, 'Hello everyone').hover()
+    await bubble(page, 'Hello everyone').getByRole('button', { name: 'Reply', exact: true }).click()
+    await expect(page.getByText('Replying to')).toBeVisible()
+    await composer.fill('Glad you are here')
+    await composer.press('Enter')
+    await expect(bubble(page, 'Glad you are here')).toContainText('Hello everyone')
+
+    await bubble(page, 'Hello everyone').hover()
+    await bubble(page, 'Hello everyone').getByRole('button', { name: 'React with 👍' }).click()
+    await expect(bubble(page, 'Hello everyone').getByRole('button', { name: /👍\s*1/ })).toBeVisible()
+
+    await chooseAction(page, 'Hello everyone', 'Pin')
+    await expect(page.getByTestId('room-pinned-bar')).toContainText('Hello everyone')
+
+    await chooseAction(page, 'Line one', 'Delete')
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await expect(messages(page).getByText('This message was deleted.')).toBeVisible()
+
+    // What is left unsent stays for next time
+    await composer.fill('Unsent words')
+    await page.waitForTimeout(600)
+    await page.getByRole('link', { name: 'Manage' }).click()
+    await page.goBack()
+    await expect(page.getByLabel('Message Form 7B')).toHaveValue('Unsent words')
+  })
+
+  test('should send files and a poll, and open a photo in the viewer', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'files')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Art' })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+
+    // A one-pixel PNG
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    )
+    await page.locator('input[type=file]').setInputFiles([
+      { name: 'sketch.png', mimeType: 'image/png', buffer: png },
+      { name: 'brief.txt', mimeType: 'text/plain', buffer: Buffer.from('Draw a tree') },
+    ])
+    await expect(page.getByRole('list', { name: 'Files to send' }).getByRole('listitem')).toHaveCount(2)
+    await page.getByLabel('Message Art').fill('Homework')
+    await page.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect(bubble(page, 'Homework').getByRole('button', { name: /brief\.txt/ })).toBeVisible()
+
+    await bubble(page, 'Homework').getByRole('button', { name: 'Open sketch.png' }).click()
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'sketch.png' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: 'Add' }).click()
+    await page.getByRole('menuitem', { name: 'Poll' }).click()
+    await page.getByLabel('Question').fill('Which colour?')
+    await page.getByLabel('Answer 1').fill('Green')
+    await page.getByLabel('Answer 2').fill('Blue')
+    await page.getByRole('button', { name: 'Send poll' }).click()
+    await bubble(page, 'Which colour?').getByRole('button', { name: /Green/ }).click()
+    await expect(bubble(page, 'Which colour?')).toContainText('1 vote')
+  })
+
+  test('should show another person’s replies in a thread, and tick a message once they read it', async ({
+    page,
+    browser,
+  }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'teacher')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, {
+      name: 'Staff room',
+    })
+    const pupilEmail = newEmail('colleague')
+    await api('POST', `/workspaces/${workspaceId}/invites`, { email: pupilEmail, roomIds: [room.id] })
+
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await page.getByLabel('Message Staff room').fill('Meeting at four')
+    await page.getByLabel('Message Staff room').press('Enter')
+    await expect(bubble(page, 'Meeting at four').getByLabel('Sent')).toBeVisible()
+
+    const colleague = await (await browser.newContext()).newPage()
+    await colleague.goto('/sign-in')
+    await signInWithCode(colleague, pupilEmail)
+    await colleague.getByRole('button', { name: 'Join workspace' }).click()
+    await expect(colleague).toHaveURL(/\/w\/[^/]+/)
+    await colleague.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await expect(bubble(colleague, 'Meeting at four')).toBeVisible()
+
+    // Read by the only other person in the room
+    await expect(bubble(page, 'Meeting at four').getByLabel('Read by everyone')).toBeVisible()
+
+    await bubble(colleague, 'Meeting at four').hover()
+    await bubble(colleague, 'Meeting at four').getByRole('button', { name: 'Reply in thread' }).click()
+    await colleague.getByLabel('Reply in the thread').fill('I will be there')
+    await colleague.getByLabel('Reply in the thread').press('Enter')
+    await expect(colleague.getByRole('complementary', { name: 'Thread' }).getByText('I will be there')).toBeVisible()
+
+    await bubble(page, 'Meeting at four').getByRole('button', { name: '1 reply' }).click()
+    await expect(page.getByRole('complementary', { name: 'Thread' }).getByText('I will be there')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('complementary', { name: 'Thread' })).toHaveCount(0)
+  })
+})

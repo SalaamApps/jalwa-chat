@@ -18,7 +18,7 @@ import { SUPPORT_EMAIL } from '../settings.ts'
 import ManagePage from './ManagePage.tsx'
 import SettingsSection from './SettingsSection.tsx'
 import TimeZoneSelect from './TimeZoneSelect.tsx'
-import messageOf from './messageOf.ts'
+import messageOf from '../components/messageOf.ts'
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
 
 // keep in sync with readWorkspaceSettings in the backend

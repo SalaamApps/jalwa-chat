@@ -13,8 +13,8 @@ import { toast } from 'sonner'
 
 import request from '../api/request.ts'
 import { useNavigation } from '../screens/NavigationContext.tsx'
-import { type Confirmation, useConfirm } from './ConfirmContext.tsx'
-import messageOf from './messageOf.ts'
+import { type Confirmation, useConfirm } from '../components/ConfirmContext.tsx'
+import messageOf from '../components/messageOf.ts'
 import type { NamedSlip, Slip } from './SlipsDialog.tsx'
 
 export type PersonAction = {

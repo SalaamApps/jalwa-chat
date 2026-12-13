@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '../components/ui/dialog.tsx'
 import { LINK_URL } from '../settings.ts'
-import { useConfirm } from './ConfirmContext.tsx'
+import { useConfirm } from '../components/ConfirmContext.tsx'
 
 export type Slip = { organisation: string; username: string; password: string }
 export type NamedSlip = Slip & { name: string }

@@ -19,7 +19,7 @@ import {
 import { Label } from '../components/ui/label.tsx'
 import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group.tsx'
 import { useNavigation } from '../screens/NavigationContext.tsx'
-import messageOf from './messageOf.ts'
+import messageOf from '../components/messageOf.ts'
 import namesOf from './namesOf.ts'
 
 // The most people one bulk request takes, as the backend's BulkChangeSchema allows

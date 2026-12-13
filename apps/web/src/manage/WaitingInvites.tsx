@@ -6,8 +6,8 @@ import request from '../api/request.ts'
 import { Button } from '../components/ui/button.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx'
 import formatTime from '../data/formatTime.ts'
-import { useConfirm } from './ConfirmContext.tsx'
-import messageOf from './messageOf.ts'
+import { useConfirm } from '../components/ConfirmContext.tsx'
+import messageOf from '../components/messageOf.ts'
 
 const ROLE_NAMES: Record<string, string> = { [WorkspaceRole.admin]: 'Admin', [WorkspaceRole.member]: 'Member' }
 

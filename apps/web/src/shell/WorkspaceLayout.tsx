@@ -4,6 +4,7 @@ import { Navigate, Outlet, useNavigate, useParams } from '@tanstack/react-router
 import { useEffect, useMemo } from 'react'
 
 import { type Me, useSession } from '../auth/SessionContext.tsx'
+import { ConfirmProvider } from '../components/ConfirmContext.tsx'
 import { NavigationContext, type Place } from '../screens/NavigationContext.tsx'
 import { writeLastWorkspaceId } from './lastWorkspace.ts'
 import Sidebar from './Sidebar.tsx'
@@ -61,12 +62,14 @@ const WorkspaceLayout = () => {
 
   return (
     <NavigationContext value={navigation}>
-      <div className='flex h-dvh'>
-        <Sidebar />
-        <main className='flex min-w-0 flex-1 flex-col'>
-          <Outlet />
-        </main>
-      </div>
+      <ConfirmProvider>
+        <div className='flex h-dvh'>
+          <Sidebar />
+          <main className='flex min-w-0 flex-1 flex-col'>
+            <Outlet />
+          </main>
+        </div>
+      </ConfirmProvider>
     </NavigationContext>
   )
 }

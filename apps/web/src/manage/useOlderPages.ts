@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 
 import request from '../api/request.ts'
 import useRequest from '../components/useRequest.ts'
-import messageOf from './messageOf.ts'
+import messageOf from '../components/messageOf.ts'
 
 type UseOlderPages = {
   // The first page's address, with any filter already in its query

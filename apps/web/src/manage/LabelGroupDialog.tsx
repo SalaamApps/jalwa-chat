@@ -10,8 +10,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '../components/u
 import { Input } from '../components/ui/input.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select.tsx'
 import { useNavigation } from '../screens/NavigationContext.tsx'
-import { useConfirm } from './ConfirmContext.tsx'
-import messageOf from './messageOf.ts'
+import { useConfirm } from '../components/ConfirmContext.tsx'
+import messageOf from '../components/messageOf.ts'
 
 const THIS_WORKSPACE = 'workspace'
 

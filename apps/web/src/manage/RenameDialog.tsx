@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Field, FieldDescription, FieldError, FieldLabel } from '../components/ui/field.tsx'
 import { Input } from '../components/ui/input.tsx'
 import { useNavigation } from '../screens/NavigationContext.tsx'
-import messageOf from './messageOf.ts'
+import messageOf from '../components/messageOf.ts'
 
 type RenameForm = { name: string; preferredName: string; title: string }
 

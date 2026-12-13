@@ -92,12 +92,14 @@ const Composer = (props: Props) => {
   const latestText = useRef(text)
   latestText.current = text
 
-  // The draft fills the field once, when it is first read
+  // The draft fills the field once, when it is first read, unless something was typed while it was being read
   if (!hasLoadedDraft && draft !== null) {
     setLoadedDraft(true)
-    setText(draft)
-    setCursor(draft.length)
     savedText.current = draft
+    if (!text) {
+      setText(draft)
+      setCursor(draft.length)
+    }
   }
 
   const moveCursor = (position: number) => {

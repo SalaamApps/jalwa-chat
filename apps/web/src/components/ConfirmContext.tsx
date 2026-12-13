@@ -9,7 +9,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '../components/ui/alert-dialog.tsx'
+} from './ui/alert-dialog.tsx'
 
 export type Confirmation = {
   title: string
@@ -24,8 +24,8 @@ type Asked = Confirmation & { resolve: (isConfirmed: boolean) => void }
 const ConfirmContext = createContext<((confirmation: Confirmation) => Promise<boolean>) | null>(null)
 
 /**
- * One dialog for the manage pages to ask before a serious change, saying what it does. A table row's menu asks through
- * it too, so 2,000 rows don't each hold a dialog.
+ * One dialog to ask before a serious change, saying what it does, for chat and the manage pages. A table row's menu
+ * asks through it too, so 2,000 rows don't each hold a dialog.
  */
 export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
   const [asked, setAsked] = useState<Asked | null>(null)

@@ -1,6 +1,6 @@
 import { useBlocker } from '@tanstack/react-router'
 
-import { useConfirm } from './ConfirmContext.tsx'
+import { useConfirm } from '../components/ConfirmContext.tsx'
 
 /**
  * Asks before leaving the page while sign-in slips are being made or are still on screen, as the backend keeps only a

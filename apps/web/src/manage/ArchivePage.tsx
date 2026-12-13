@@ -15,7 +15,7 @@ import formatTime from '../data/formatTime.ts'
 import { useNavigation } from '../screens/NavigationContext.tsx'
 import MessageContent from '../screens/room/MessageContent.tsx'
 import ManagePage from './ManagePage.tsx'
-import messageOf from './messageOf.ts'
+import messageOf from '../components/messageOf.ts'
 import useOlderPages from './useOlderPages.ts'
 
 const EVERY_ROOM = 'every'

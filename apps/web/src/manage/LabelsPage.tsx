@@ -16,7 +16,7 @@ import { useNavigation } from '../screens/NavigationContext.tsx'
 import LabelDialog from './LabelDialog.tsx'
 import LabelGroupDialog from './LabelGroupDialog.tsx'
 import ManagePage from './ManagePage.tsx'
-import messageOf from './messageOf.ts'
+import messageOf from '../components/messageOf.ts'
 
 const NO_GROUPING = 'none'
 const UNKNOWN_COLOR = '#a1a1aa'

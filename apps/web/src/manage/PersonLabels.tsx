@@ -9,8 +9,8 @@ import { Checkbox } from '../components/ui/checkbox.tsx'
 import { Label } from '../components/ui/label.tsx'
 import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group.tsx'
 import { useNavigation } from '../screens/NavigationContext.tsx'
-import { useConfirm } from './ConfirmContext.tsx'
-import messageOf from './messageOf.ts'
+import { useConfirm } from '../components/ConfirmContext.tsx'
+import messageOf from '../components/messageOf.ts'
 
 const NONE = ''
 
