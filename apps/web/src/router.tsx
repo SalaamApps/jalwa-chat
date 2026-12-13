@@ -15,7 +15,7 @@ import { TooltipProvider } from './components/ui/tooltip.tsx'
 import { PeopleSearchSchema } from './manage/peopleSearch.ts'
 import RoomScreen from './room/RoomScreen.tsx'
 import { SearchParamsSchema } from './search/searchParams.ts'
-import StartScreen from './screens/StartScreen.tsx'
+import StartPage from './shell/StartPage.tsx'
 import AddAccountPage from './shell/AddAccountPage.tsx'
 import AppGate from './shell/AppGate.tsx'
 import HomeRedirect from './shell/HomeRedirect.tsx'
@@ -76,10 +76,10 @@ const appRoute = createRoute({
 const homeRoute = createRoute({ getParentRoute: () => appRoute, path: '/', component: HomeRedirect })
 
 // For someone in no workspace yet: invites to accept, or an organisation of their own
-const startRoute = createRoute({ getParentRoute: () => appRoute, path: '/start', component: StartScreen })
+const startRoute = createRoute({ getParentRoute: () => appRoute, path: '/start', component: StartPage })
 
 // Invite links open on the start page, which lists the invites waiting for the address signed in
-const inviteRoute = createRoute({ getParentRoute: () => appRoute, path: '/invite', component: StartScreen })
+const inviteRoute = createRoute({ getParentRoute: () => appRoute, path: '/invite', component: StartPage })
 
 const messageLinkRoute = createRoute({
   getParentRoute: () => appRoute,
