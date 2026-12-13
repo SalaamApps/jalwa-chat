@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { daysFrom, formatWhen, withDay } from '../src/components/dateTime.ts'
+import { daysFrom, formatWhen, withDay } from '../src/dateTime.ts'
 
 // Days around a clock change are 23 or 25 hours long, which 24-hour steps get wrong
 process.env.TZ = 'Europe/London'

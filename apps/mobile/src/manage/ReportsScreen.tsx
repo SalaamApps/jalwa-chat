@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useSession } from '../auth/SessionContext.tsx'
-import { formatShortWhen } from '../components/dateTime.ts'
+import { formatShortWhen } from '@jalwa/client/dateTime'
 import ErrorText from '../components/ErrorText.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
 import useTheme from '../theme/useTheme.ts'

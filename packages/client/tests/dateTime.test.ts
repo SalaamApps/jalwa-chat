@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatWhen, nextHour, reminderTimes, suggestedTimes, withClock, withDay } from '../src/components/dateTime.ts'
+import { formatWhen, nextHour, reminderTimes, suggestedTimes, withClock, withDay } from '../src/dateTime.ts'
 
 // A Wednesday afternoon
 const NOW = new Date(2026, 10, 25, 14, 20)

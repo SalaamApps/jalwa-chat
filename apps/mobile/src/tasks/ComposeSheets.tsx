@@ -9,7 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import pollProblemOf from './pollProblemOf.ts'
 import Button from '../components/Button.tsx'
 import { DateTimePicker } from '../components/DateTimeSheet.tsx'
-import { formatWhen, tomorrowMorning } from '../components/dateTime.ts'
+import { formatWhen, tomorrowMorning } from '@jalwa/client/dateTime'
 import ErrorText from '../components/ErrorText.tsx'
 import Icon from '../components/Icon.tsx'
 import Sheet from '../components/Sheet.tsx'

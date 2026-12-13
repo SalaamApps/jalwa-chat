@@ -3,7 +3,7 @@ import type { TaskAskedRow, TaskRow } from '@jalwa/client/queries/selectTasks'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
-import { formatShortWhen } from '../src/components/dateTime.ts'
+import { formatShortWhen } from '@jalwa/client/dateTime'
 import reminderItemsOf, { dayTitleOf } from '../src/saved/reminderItemsOf.ts'
 import taskListItemsOf from '../src/tasks/taskListItemsOf.ts'
 import taskSummaryOf from '../src/tasks/taskSummaryOf.ts'

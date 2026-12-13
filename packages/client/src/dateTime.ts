@@ -1,4 +1,4 @@
-import daysFrom from '@jalwa/client/daysFrom'
+import daysFrom from './daysFrom.ts'
 
 const MINUTE_MS = 60 * 1000
 const HOUR_MS = 60 * MINUTE_MS

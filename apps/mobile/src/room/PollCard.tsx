@@ -6,7 +6,7 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { useCallback, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { formatWhen } from '../components/dateTime.ts'
+import { formatWhen } from '@jalwa/client/dateTime'
 import Icon from '../components/Icon.tsx'
 
 type Props = {

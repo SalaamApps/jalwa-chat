@@ -1,7 +1,7 @@
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
-import taskStatusOf from '../src/tasks/taskStatusOf.ts'
+import taskStatusOf from '../src/taskStatusOf.ts'
 
 describe('taskStatusOf', () => {
   it('should say where someone is, in the words of each kind of task', () => {

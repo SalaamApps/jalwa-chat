@@ -5,8 +5,8 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import type { RoomExtras } from '@jalwa/hooks/useRoomExtras'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import taskStatusOf from './taskStatusOf.ts'
-import { formatWhen } from '../components/dateTime.ts'
+import taskStatusOf from '@jalwa/client/taskStatusOf'
+import { formatWhen } from '@jalwa/client/dateTime'
 import Icon from '../components/Icon.tsx'
 
 type Props = {

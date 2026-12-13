@@ -14,7 +14,7 @@ import {
   inAnHour,
   nextMondayMorning,
   tomorrowMorning,
-} from '../components/dateTime.ts'
+} from '@jalwa/client/dateTime'
 import ListItem, { toneOf } from '../components/ListItem.tsx'
 import SwipeRow, { type SwipeAction } from '../components/SwipeRow.tsx'
 import formatListTime from '@jalwa/client/formatListTime'

@@ -1,6 +1,6 @@
 import type { SavedMessageRow } from '@jalwa/client/queries/selectSavedMessages'
 
-import { daysFrom } from '../components/dateTime.ts'
+import { daysFrom } from '@jalwa/client/dateTime'
 
 export type ReminderItem =
   { type: 'header'; key: string; title: string } | { type: 'reminder'; key: string; saved: SavedMessageRow }

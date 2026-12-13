@@ -11,7 +11,15 @@ import {
   View,
 } from 'react-native'
 
-import { daysFrom, formatWhen, nextHour, type SuggestedTime, suggestedTimes, withClock, withDay } from './dateTime.ts'
+import {
+  daysFrom,
+  formatWhen,
+  nextHour,
+  type SuggestedTime,
+  suggestedTimes,
+  withClock,
+  withDay,
+} from '@jalwa/client/dateTime'
 import Sheet from './Sheet.tsx'
 import useTheme from '../theme/useTheme.ts'
 

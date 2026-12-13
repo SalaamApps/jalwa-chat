@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ARCHIVE_PAGE_SIZE, type ArchiveEntry, archiveReasonOf } from '@jalwa/client/archiveEntries'
 import { useSession } from '../auth/SessionContext.tsx'
-import { formatShortWhen } from '../components/dateTime.ts'
+import { formatShortWhen } from '@jalwa/client/dateTime'
 import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
