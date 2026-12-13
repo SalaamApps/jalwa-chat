@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test'
+
+import { apiOf, workspaceIdOf } from './api.ts'
+import { newEmail, signInWithCode, signUpWithWorkspace } from './signUp.ts'
+
+test.describe('tasks', () => {
+  test('should list a task asked of someone, tick it off there, and count it for who sent it', async ({
+    page,
+    browser,
+  }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'tasks')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Year 8' })
+    const pupilEmail = newEmail('pupil')
+    await api('POST', `/workspaces/${workspaceId}/invites`, { email: pupilEmail, roomIds: [room.id] })
+    const pupil = await (await browser.newContext()).newPage()
+    await pupil.goto('/sign-in')
+    await signInWithCode(pupil, pupilEmail)
+    await pupil.getByRole('button', { name: 'Join workspace' }).click()
+    await expect(pupil).toHaveURL(/\/w\/[^/]+/)
+
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await page.getByRole('button', { name: 'Add' }).click()
+    await page.getByRole('menuitem', { name: 'Task' }).click()
+    await page.getByLabel('What to do').fill('Read chapter 3')
+    await page.getByRole('button', { name: 'Send task' }).click()
+    await expect(page.getByTestId('message').filter({ hasText: 'Read chapter 3' })).toBeVisible()
+
+    await pupil.getByRole('link', { name: 'Tasks' }).click()
+    await expect(pupil.getByText('To do', { exact: true })).toBeVisible()
+    await pupil.getByRole('checkbox', { name: 'Done: Read chapter 3' }).click()
+    await expect(pupil.getByRole('listitem').filter({ hasText: /^Done$/ })).toBeVisible()
+    await expect(pupil.getByRole('checkbox', { name: 'Done: Read chapter 3' })).toBeChecked()
+
+    await page.getByRole('link', { name: 'Tasks' }).click()
+    await expect(page.getByText('You sent', { exact: true })).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: 'Read chapter 3' })).toContainText('1 of 1 done')
+    await page.getByRole('button', { name: /Read chapter 3/ }).click()
+    await expect(page).toHaveURL(new RegExp(`/rooms/${room.id}\\?message=`))
+  })
+})

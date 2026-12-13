@@ -62,6 +62,8 @@ type Props = {
   roomId: string
   // A message to show, from a link to it
   messageId?: string
+  // With a task's message, the person whose private thread on it opens, as for a hand-in from Tasks
+  threadUserId?: string
 }
 
 type Sheet = { kind: 'forward' | 'report' | 'info' | 'remind'; message: MessageRow }
@@ -84,7 +86,7 @@ const logFailure = (what: string) => (error: unknown) => {
   console.error(`[ROOM] Could not ${what}`, error)
 }
 
-const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: number }) => {
+const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { readSeqAtOpen: number }) => {
   const db = useClientDatabase()
   const navigate = useNavigate()
   const confirm = useConfirm()
@@ -213,8 +215,9 @@ const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: num
     isLinkShown.current = true
     if (linked.room_id !== roomId) return
     if (linked.thread_id) setPanel({ kind: 'thread', rootId: linked.thread_id, threadUserId: linked.thread_user_id })
+    else if (threadUserId) setPanel({ kind: 'thread', rootId: linked.id, threadUserId })
     jumpTo(linked.thread_id ?? linked.id)
-  }, [messageId, isLoading, linked, roomId, jumpTo])
+  }, [messageId, threadUserId, isLoading, linked, roomId, jumpTo])
 
   // Older pages come in as the reader nears the top
   useEffect(() => {
@@ -807,7 +810,7 @@ const Room = ({ roomId, messageId, readSeqAtOpen }: Props & { readSeqAtOpen: num
  * reading, the pinned bar, and the composer, with a thread or the room's details beside it. It opens at what the
  * person hasn't read, as of when it opened, so the line stays put while they read.
  */
-const RoomScreen = ({ roomId, messageId }: Props) => {
+const RoomScreen = ({ roomId, messageId, threadUserId }: Props) => {
   const { me } = useNavigation()
   const { readSeq, isLoading } = useReadCursor({ userId: me.user.id, roomId, threadId: null })
   const [readSeqAtOpen, setReadSeqAtOpen] = useState<number | null>(null)
@@ -817,7 +820,7 @@ const RoomScreen = ({ roomId, messageId }: Props) => {
 
   return (
     <VoicePlayerProvider>
-      <Room roomId={roomId} messageId={messageId} readSeqAtOpen={readSeqAtOpen} />
+      <Room roomId={roomId} messageId={messageId} threadUserId={threadUserId} readSeqAtOpen={readSeqAtOpen} />
     </VoicePlayerProvider>
   )
 }

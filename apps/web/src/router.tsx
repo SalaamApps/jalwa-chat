@@ -17,7 +17,6 @@ import RoomScreen from './room/RoomScreen.tsx'
 import { SearchParamsSchema } from './search/searchParams.ts'
 import ScheduledScreen from './screens/personal/ScheduledScreen.tsx'
 import SettingsScreen from './screens/personal/SettingsScreen.tsx'
-import TasksScreen from './screens/personal/TasksScreen.tsx'
 import StartScreen from './screens/StartScreen.tsx'
 import AddAccountPage from './shell/AddAccountPage.tsx'
 import AppGate from './shell/AppGate.tsx'
@@ -100,15 +99,15 @@ const workspaceHomeRoute = createRoute({ getParentRoute: () => workspaceRoute, p
 
 const RoomPage = () => {
   const { roomId } = roomRoute.useParams()
-  const { message } = roomRoute.useSearch()
-  return <RoomScreen key={roomId} roomId={roomId} messageId={message} />
+  const { message, threadUser } = roomRoute.useSearch()
+  return <RoomScreen key={roomId} roomId={roomId} messageId={message} threadUserId={threadUser} />
 }
 
 const roomRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: 'rooms/$roomId',
-  // A message to show, from a link to it
-  validateSearch: z.object({ message: z.string().optional() }),
+  // A message to show, from a link to it, and for a task's, whose private thread on it to open
+  validateSearch: z.object({ message: z.string().optional(), threadUser: z.string().optional() }),
   component: RoomPage,
 })
 
@@ -119,7 +118,11 @@ const searchRoute = createRoute({
   component: lazyRouteComponent(() => import('./search/SearchPage.tsx')),
 })
 
-const tasksRoute = createRoute({ getParentRoute: () => workspaceRoute, path: 'tasks', component: TasksScreen })
+const tasksRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: 'tasks',
+  component: lazyRouteComponent(() => import('./personal/TasksPage.tsx')),
+})
 const savedRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: 'saved',

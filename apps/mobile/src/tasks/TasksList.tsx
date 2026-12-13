@@ -1,15 +1,12 @@
-import { toEditableText } from '@jalwa/client/mentionText'
-import type { TaskRow } from '@jalwa/client/queries/selectTasks'
-import { answerActionOf, isAnswered, type TaskState } from '@jalwa/client/taskState'
+import { answerActionOf, isAnswered } from '@jalwa/client/taskState'
 import setTaskDone from '@jalwa/client/writes/setTaskDone'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import useTasks from '@jalwa/hooks/useTasks'
-import { stripFormatting } from '@jalwa/shared/formatting'
 import { memo, useMemo } from 'react'
 
 import taskListItemsOf, { type TaskListItem } from '@jalwa/client/taskListItemsOf'
-import taskStatusOf from '@jalwa/client/taskStatusOf'
+import taskListStatusOf, { taskTextOf } from '@jalwa/client/taskListStatusOf'
 import { useSession } from '../auth/SessionContext.tsx'
 import { formatShortWhen } from '@jalwa/client/dateTime'
 import ListItem, { toneOf } from '../components/ListItem.tsx'
@@ -23,20 +20,6 @@ import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 type Row = Exclude<TaskListItem, { type: 'header' }>
 
-const textOf = (task: TaskRow, nameOf: (userId: string) => string) =>
-  stripFormatting(toEditableText(task.content ?? '', nameOf)).trim() || 'A task'
-
-const statusOf = (task: TaskRow, state: TaskState | null) => {
-  const needsHandIn = Boolean(task.needs_hand_in)
-  if (!state) {
-    return `${task.answered} of ${task.asked} ${needsHandIn ? 'handed in' : 'done'}${task.closed_at ? ' · Closed' : ''}`
-  }
-  if (task.closed_at) return `Closed · ${taskStatusOf(needsHandIn, state)}`
-  // A task still waiting says only what's unusual about it
-  if (state === 'not_done') return needsHandIn ? 'Send your work in your thread, then hand it in' : null
-  return taskStatusOf(needsHandIn, state)
-}
-
 // Memoised, so locking the scroll during a swipe, which re-renders the list, leaves the rows alone
 const TaskListRow = memo(
   ({ row, userId, nameOf, now }: { row: Row; userId: string; nameOf: (userId: string) => string; now: Date }) => {
@@ -46,13 +29,13 @@ const TaskListRow = memo(
     const { task } = row
     const state = row.type === 'asked' ? row.state : null
     const forUserId = row.type === 'asked' ? row.task.for_user_id : userId
-    const text = textOf(task, nameOf)
+    const text = taskTextOf(task, nameOf)
     const isWaiting = state !== null && !task.closed_at && !isAnswered(state)
     const dueAt = task.due_at ? new Date(task.due_at) : null
     const when = dueAt && `Due ${formatShortWhen(dueAt, now)}`
     const forWhom = forUserId === userId ? '' : ` · For ${nameOf(forUserId).split(' ')[0]}`
     const meta = `${task.room_name ?? 'A room'}${row.type === 'asked' ? ` · ${nameOf(task.sender_user_id)}` : ''}${forWhom}`
-    const status = statusOf(task, state)
+    const status = taskListStatusOf(task, state)
     const tone = toneOf(isWaiting, dueAt, now)
 
     // A plain task is ticked from here; a hand-in waits on work sent in its thread
