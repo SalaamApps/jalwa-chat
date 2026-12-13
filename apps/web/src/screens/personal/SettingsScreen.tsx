@@ -24,6 +24,8 @@ import formatTime from '../../data/formatTime.ts'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import { useNavigation } from '../NavigationContext.tsx'
+import SignOutDialog from '../../shell/SignOutDialog.tsx'
+import useSignOut from '../../shell/useSignOut.ts'
 import ProfileForm from './ProfileForm.tsx'
 
 type PreferenceForm = {
@@ -257,6 +259,7 @@ const RefusedWrites = () => {
 
 const Account = () => {
   const { signOut } = useSession()
+  const signOutHere = useSignOut()
   const [confirmed, setConfirmed] = useState(false)
   const { run, busy, error } = useAction()
   const [signedOutOthers, setSignedOutOthers] = useState(false)
@@ -276,7 +279,8 @@ const Account = () => {
   return (
     <Section title='Account'>
       <div className='flex flex-wrap items-center gap-2'>
-        <Button onClick={() => void signOut()}>Sign out</Button>
+        <Button onClick={() => void signOutHere.requestSignOut()}>Sign out</Button>
+        <SignOutDialog {...signOutHere} />
         <Button busy={busy} onClick={() => void handleSignOutOthers()}>
           Sign out everywhere else
         </Button>

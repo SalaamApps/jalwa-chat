@@ -11,6 +11,8 @@ import { Input } from '../components/inputs.tsx'
 import Section from '../components/Section.tsx'
 import useAction from '../components/useAction.ts'
 import formatTime from '../data/formatTime.ts'
+import SignOutDialog from '../shell/SignOutDialog.tsx'
+import useSignOut from '../shell/useSignOut.ts'
 import ProfileForm from './personal/ProfileForm.tsx'
 
 type OrganisationForm = { name: string; handle: string; workspaceName: string }
@@ -97,15 +99,17 @@ const CreateOrganisation = () => {
 }
 
 const StartScreen = () => {
-  const { me, signOut } = useSession()
+  const { me } = useSession()
+  const signOut = useSignOut()
 
   return (
     <div className='overflow-y-auto px-6 py-4'>
       <div className='flex items-center justify-between gap-4'>
         <h1 className='text-lg font-semibold'>Welcome{me?.user.name ? `, ${me.user.name}` : ''}</h1>
-        <Button variant='ghost' onClick={() => void signOut()}>
+        <Button variant='ghost' onClick={() => void signOut.requestSignOut()}>
           Sign out
         </Button>
+        <SignOutDialog {...signOut} />
       </div>
       <p className='text-zinc-600'>Join a workspace you were invited to, or start your own.</p>
       {!me?.user.name && (

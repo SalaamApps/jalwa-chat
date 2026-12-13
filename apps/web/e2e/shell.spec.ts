@@ -31,7 +31,7 @@ test.describe('shell', () => {
     await expect(page.getByText("There's nothing at this address")).toBeVisible()
   })
 
-  test('should sign out every tab, and delete what the browser kept', async ({ page, context }) => {
+  test('should sign out every tab', async ({ page, context }) => {
     await signUpWithWorkspace(page, 'signout')
     const other = await context.newPage()
     await other.goto(page.url())
@@ -40,8 +40,29 @@ test.describe('shell', () => {
     await page.getByRole('button', { name: /Staff/ }).click()
     await page.getByRole('menuitem', { name: 'Sign out' }).click()
 
-    await expect(page).toHaveURL(/\/sign-in/)
-    await expect(other).toHaveURL(/\/sign-in/)
+    await expect(page).toHaveURL('/sign-in')
+    await expect(other).toHaveURL('/sign-in')
     expect(await page.evaluate(() => localStorage.getItem('jalwa.session'))).toBeNull()
+  })
+
+  test('should delete the rooms the browser kept on signing out', async ({ page, context }) => {
+    const { email } = await signUpWithWorkspace(page, 'cleared')
+    await page.getByRole('button', { name: 'New room' }).click()
+    await page.getByLabel('Room name').fill('Kept room')
+    await page.getByRole('button', { name: 'Create room' }).click()
+    const roomLink = page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: /Kept room/ })
+    await expect(roomLink).toBeVisible()
+
+    await page.goto(page.url().replace(/\/rooms\/.*$/, '/settings'))
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+    await expect(page).toHaveURL(/\/sign-in/)
+
+    // Back in with sync cut off, the sidebar shows only what the browser still holds
+    await context.route('**/sync/token', (route) => route.abort())
+    await signInWithCode(page, email)
+    await expect(page.getByText('Pick a room on the left')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Tasks' })).toBeVisible()
+    await page.waitForTimeout(1000)
+    await expect(roomLink).toHaveCount(0)
   })
 })

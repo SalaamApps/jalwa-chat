@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { readToken, TOKEN_KEY, writeToken } from './tokenStorage.ts'
 import ApiError from '../api/ApiError.ts'
@@ -16,6 +16,7 @@ type SessionContextValue = {
   signIn: (token: string) => void
   signOut: () => Promise<void>
   reloadMe: () => Promise<void>
+  setClearLocalData: (clear: (() => Promise<void>) | null) => void
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null)
@@ -25,17 +26,30 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const [token, setToken] = useState(readToken)
   const [me, setMe] = useState<Me | null>(null)
 
-  const forget = useCallback(() => {
-    writeToken(null)
-    setToken(null)
-    setMe(null)
+  // Empties the account's database in this browser, as classroom computers are shared. AppGate sets it while the
+  // database is open, so every way out, an expired session included, empties it before the token goes
+  const clearLocalDataRef = useRef<(() => Promise<void>) | null>(null)
+  const setClearLocalData = useCallback((clear: (() => Promise<void>) | null) => {
+    clearLocalDataRef.current = clear
+  }, [])
+
+  const forget = useCallback(async () => {
+    try {
+      await clearLocalDataRef.current?.()
+    } catch (error) {
+      console.error('[SESSION] Could not empty the local database', error)
+    } finally {
+      writeToken(null)
+      setToken(null)
+      setMe(null)
+    }
   }, [])
 
   const reloadMe = useCallback(async () => {
     try {
       setMe(await request<Me>('/me'))
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) forget()
+      if (error instanceof ApiError && error.status === 401) await forget()
       else throw error
     }
   }, [forget])
@@ -62,15 +76,20 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     setToken(newToken)
   }, [])
 
+  // Signs out here even when the backend can't be reached, so nobody at this computer can use the session after
   const signOut = useCallback(async () => {
     try {
       await request('/auth/sign-out', { method: 'POST' })
-    } finally {
-      forget()
+    } catch (error) {
+      console.error('[SESSION] The backend did not end the session', error)
     }
+    await forget()
   }, [forget])
 
-  const value = useMemo(() => ({ token, me, signIn, signOut, reloadMe }), [token, me, signIn, signOut, reloadMe])
+  const value = useMemo(
+    () => ({ token, me, signIn, signOut, reloadMe, setClearLocalData }),
+    [token, me, signIn, signOut, reloadMe, setClearLocalData],
+  )
 
   return <SessionContext value={value}>{children}</SessionContext>
 }

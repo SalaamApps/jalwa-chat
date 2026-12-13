@@ -4,16 +4,6 @@ import { Check, ChevronsUpDown, LogOut, Settings } from 'lucide-react'
 
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '../components/ui/alert-dialog.tsx'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -23,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu.tsx'
 import { useNavigation } from '../screens/NavigationContext.tsx'
+import SignOutDialog from './SignOutDialog.tsx'
 import useSignOut from './useSignOut.ts'
 
 /**
@@ -103,22 +94,7 @@ const AccountMenu = () => {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={signOut.isConfirming} onOpenChange={signOut.setIsConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Sign out and lose unsent changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Some changes you made have not been sent yet. Signing out now deletes them from this computer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Stay signed in</AlertDialogCancel>
-            <AlertDialogAction variant='destructive' onClick={() => void signOut.signOutNow()}>
-              Sign out
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <SignOutDialog {...signOut} />
     </>
   )
 }

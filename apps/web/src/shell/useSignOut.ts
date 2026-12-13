@@ -4,8 +4,8 @@ import { useCallback, useState } from 'react'
 import { useSession } from '../auth/SessionContext.tsx'
 
 /**
- * Signs out and deletes the account's copy on this computer, as classroom laptops are shared. Changes not sent yet
- * would go with it, so it asks first while any wait.
+ * Signs out, which deletes the account's data in this browser. Changes not sent yet would go with it, so it asks
+ * first while any wait. Pair it with SignOutDialog.
  */
 const useSignOut = () => {
   const db = usePowerSync()
@@ -14,15 +14,22 @@ const useSignOut = () => {
 
   const signOutNow = useCallback(async () => {
     setIsConfirming(false)
-    await db.disconnectAndClear()
     await signOut()
-  }, [db, signOut])
+  }, [signOut])
 
   const requestSignOut = useCallback(async () => {
-    const { count } = await db.getUploadQueueStats()
-    if (count > 0) setIsConfirming(true)
-    else await signOutNow()
-  }, [db, signOutNow])
+    try {
+      const { count } = await db.getUploadQueueStats()
+      if (count === 0) {
+        await signOut()
+        return
+      }
+    } catch (error) {
+      // Unsure whether anything waits, so ask
+      console.error('[SESSION] Could not count the changes waiting to be sent', error)
+    }
+    setIsConfirming(true)
+  }, [db, signOut])
 
   return { isConfirming, setIsConfirming, requestSignOut, signOutNow }
 }

@@ -43,7 +43,7 @@ Opened signed out, any page goes to sign-in and back again after. The part after
 
 ## Several tabs and old tabs
 
-Tabs share one database per account in the browser's private file system. Signing in or out in one tab reaches the others. Signing out deletes the account's rows from the browser, as classroom computers are shared, and asks first while changes wait to be sent.
+Tabs share one database per account in the browser's private file system. Signing in or out in one tab reaches the others. Signing out, or a session that has ended, deletes the account's rows from the browser, as classroom computers are shared. Signing out asks first while changes wait to be sent, and leaves a plain sign-in page, so whoever signs in next starts on their own pages.
 
 A tab can stay open for weeks. Every 10 minutes, and when it comes back into view, it asks the backend for the oldest app version it still takes and the server for `version.json`, which names the newest build. A newer build offers a reload, and one the backend no longer takes asks for one. A file that has gone since a deploy reloads the page.
 

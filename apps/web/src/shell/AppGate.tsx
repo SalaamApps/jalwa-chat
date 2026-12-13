@@ -1,6 +1,6 @@
 import { PowerSyncContext } from '@powersync/react'
 import type { PowerSyncDatabase } from '@powersync/web'
-import { Outlet, useRouter } from '@tanstack/react-router'
+import { Outlet, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { useSession } from '../auth/SessionContext.tsx'
@@ -10,8 +10,8 @@ import LoadingScreen from './LoadingScreen.tsx'
 
 // The pages for someone signed in: their database open and syncing, and the typing hub connected
 const AppGate = () => {
-  const { token, me } = useSession()
-  const router = useRouter()
+  const { token, me, setClearLocalData } = useSession()
+  const navigate = useNavigate()
   const userId = me?.user.id
   const [db, setDb] = useState<PowerSyncDatabase | null>(null)
 
@@ -25,10 +25,21 @@ const AppGate = () => {
     }
   }, [userId])
 
-  // Signed out here or in another tab: the route's check sends them to sign in
   useEffect(() => {
-    if (!token) void router.invalidate()
-  }, [token, router])
+    if (!db) return
+    // Closed already when this tab signed out a moment ago, its session ending under a request in flight
+    setClearLocalData(async () => {
+      if (!db.closed) await db.disconnectAndClear()
+    })
+    return () => {
+      setClearLocalData(null)
+    }
+  }, [db, setClearLocalData])
+
+  // Signed out here or in another tab. Whoever signs in next starts afresh, not on this person's page
+  useEffect(() => {
+    if (!token) void navigate({ to: '/sign-in', replace: true })
+  }, [token, navigate])
 
   if (!token || !me || !db) return <LoadingScreen />
 
