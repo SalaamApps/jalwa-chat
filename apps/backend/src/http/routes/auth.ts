@@ -66,9 +66,15 @@ const auth = new Hono<AppEnv>()
   // The passcode of a web session gives a proof of the unlock, which every request then carries
   .post('/unlock', requireSessionEvenLocked, async (c) => {
     const { passcode } = await parseJson(c, UnlockSchema)
-    await consumeRateLimit(c.var.db, `unlock:session:${c.var.session.id}`, UNLOCK_ATTEMPTS_PER_SESSION)
+    // Counted before the check, so tries sent at once can't slip past it
+    const rateLimitKey = `unlock:session:${c.var.session.id}`
+    await consumeRateLimit(c.var.db, rateLimitKey, UNLOCK_ATTEMPTS_PER_SESSION)
 
-    return c.json(await unlockSession(c.var.db, c.var.session.id, passcode))
+    const unlocked = await unlockSession(c.var.db, c.var.session.id, passcode)
+    // The right passcode gives its try back, as a shared computer unlocks many times a day. At a window's turn it
+    // gives the next window one more, which is harmless
+    await consumeRateLimit(c.var.db, rateLimitKey, UNLOCK_ATTEMPTS_PER_SESSION, -1)
+    return c.json(unlocked)
   })
   // Ends the unlock, on Lock now, after a while idle, or on switching to another account
   .post('/lock', requireSessionEvenLocked, async (c) => {

@@ -62,19 +62,20 @@ const createTypingHub = (db: Kysely<Database>) => {
     connected.delete(connection)
   }
 
-  // Reads the connection's access again. Returns false, and closes it, once its session has ended.
+  // Reads the connection's access again. Returns false, and closes it, once its session has ended or been locked.
   const load = async (entry: Connected): Promise<boolean> => {
     const [session, actor, hidden] = await Promise.all([
       db
         .selectFrom('app.session')
-        .select('id')
+        .select(['passcode_hash', 'unlock_proof_hash'])
         .where('id', '=', entry.sessionId)
         .where('revoked_at', 'is', null)
         .executeTakeFirst(),
       loadActor(db, entry.actor.userId),
       db.selectFrom('sync.hidden_person').select('hidden_user_id').where('user_id', '=', entry.actor.userId).execute(),
     ])
-    if (!session) {
+    // Locked on Lock now or on switching accounts. An unlock that only ran out lasts until the client closes it
+    if (!session || (session.passcode_hash && !session.unlock_proof_hash)) {
       disconnect(entry.connection)
       entry.connection.close()
       return false

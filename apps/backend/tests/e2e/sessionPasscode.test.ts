@@ -58,6 +58,17 @@ describe('session passcode', () => {
     expect(statuses[10]).toBe(429)
   })
 
+  it('should not count the right passcode against the tries, as a shared computer unlocks often', async () => {
+    const { request, token } = await signInWithPasscode('busy@example.com')
+
+    const statuses = []
+    for (let attempt = 0; attempt < 12; attempt++) {
+      statuses.push((await request('POST', '/auth/unlock', { token, body: { passcode: PASSCODE } })).status)
+    }
+
+    expect(statuses.every((status) => status === 200)).toBe(true)
+  })
+
   it('should end the unlock on Lock now, and after 15 minutes unused', async () => {
     const { request, token, unlockProof, withProof } = await signInWithPasscode('idle@example.com')
 

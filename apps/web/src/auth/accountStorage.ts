@@ -27,6 +27,16 @@ export const readAccounts = (): AccountList<WebAccount> => {
   }
 }
 
+// A list that is there but unreadable, as when the browser stopped halfway through writing it
+export const isAccountListUnreadable = () => {
+  try {
+    JSON.parse(localStorage.getItem(ACCOUNTS_KEY) ?? 'null')
+    return false
+  } catch {
+    return true
+  }
+}
+
 export const writeAccounts = (list: AccountList<WebAccount>) => {
   localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list))
 }

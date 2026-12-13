@@ -36,6 +36,9 @@ export default AppGate
 
 type OpenAccountProps = { account: WebAccount }
 
+// Set while a database that wouldn't open is started afresh, so a second failure shows an error, not endless reloads
+const reopeningKeyOf = (databaseId: string) => `jalwa.reopening.${databaseId}`
+
 /**
  * The open account's database, opened with the key its unlocked session gets from the backend, and closed when it
  * locks or another account opens, which forgets the key. A signed-out account's is deleted once closed.
@@ -43,7 +46,7 @@ type OpenAccountProps = { account: WebAccount }
 const OpenAccount = ({ account }: OpenAccountProps) => {
   const { setClearLocalData } = useSession()
   const [db, setDb] = useState<PowerSyncDatabase | null>(null)
-  const [hasFailed, setHasFailed] = useState(false)
+  const [failure, setFailure] = useState<'unreachable' | 'unopenable' | null>(null)
   useIdleLock(account.hasPasscode)
 
   useEffect(() => {
@@ -56,18 +59,26 @@ const OpenAccount = ({ account }: OpenAccountProps) => {
       const { databaseKey } = await request<{ databaseKey: string }>('/sync/token')
       if (!isCurrent()) return
       database = createDatabase({ databaseId: account.databaseId, encryptionKey: databaseKey })
+      const reopeningKey = reopeningKeyOf(account.databaseId)
       try {
         await database.init()
       } catch (error) {
         if (!isCurrent()) return
-        // The key no longer opens it, as when SECRET_KEY changed, so it starts afresh. The worker holding the file
-        // has to go too, which only a reload does
-        console.error('[DATABASE] Could not open the database, so it syncs again', error)
+        console.error('[DATABASE] Could not open the database', error)
+        if (sessionStorage.getItem(reopeningKey)) {
+          setFailure('unopenable')
+          return
+        }
+
+        // Most likely the key no longer opens it, as when SECRET_KEY changed, so it starts afresh, once. The worker
+        // holding the file has to go too, which only a reload does
+        sessionStorage.setItem(reopeningKey, '1')
         await database.close().catch(() => undefined)
         await deleteDatabaseFiles(account.databaseId)
         location.reload()
         return
       }
+      sessionStorage.removeItem(reopeningKey)
       if (!isCurrent()) return
       setDb(database)
       void connectDatabase(database)
@@ -75,7 +86,7 @@ const OpenAccount = ({ account }: OpenAccountProps) => {
 
     open().catch((error: unknown) => {
       console.error('[DATABASE] Could not open the database', error)
-      if (isCurrent()) setHasFailed(true)
+      if (isCurrent()) setFailure('unreachable')
     })
 
     return () => {
@@ -100,12 +111,18 @@ const OpenAccount = ({ account }: OpenAccountProps) => {
     }
   }, [db, setClearLocalData])
 
-  if (hasFailed) {
+  if (failure) {
     return (
       <Empty className='h-dvh'>
         <EmptyHeader>
-          <EmptyTitle>Jalwa can't reach the server</EmptyTitle>
-          <EmptyDescription>Check this computer is online, then try again.</EmptyDescription>
+          <EmptyTitle>
+            {failure === 'unreachable' ? "Jalwa can't reach the server" : "Jalwa can't open its data"}
+          </EmptyTitle>
+          <EmptyDescription>
+            {failure === 'unreachable'
+              ? 'Check this computer is online, then try again.'
+              : 'Try again. If it still fails, this browser may not allow it: try another.'}
+          </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button

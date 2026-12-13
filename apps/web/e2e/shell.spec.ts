@@ -12,6 +12,13 @@ const databaseFilesOf = (page: Page) =>
     return names
   })
 
+// The start of a database file, which a plain SQLite file begins with "SQLite format 3"
+const databaseHeaderOf = (page: Page, name: string) =>
+  page.evaluate(async (fileName) => {
+    const file = await (await (await navigator.storage.getDirectory()).getFileHandle(fileName)).getFile()
+    return { size: file.size, header: new TextDecoder().decode(await file.slice(0, 15).arrayBuffer()) }
+  }, name)
+
 test.describe('shell', () => {
   test('should send a signed-out link to sign-in, and on to it after', async ({ page }) => {
     await page.goto('/start?from=link')
@@ -52,16 +59,22 @@ test.describe('shell', () => {
 
     await expect(page).toHaveURL('/sign-in')
     await expect(other).toHaveURL('/sign-in')
-    expect(await page.evaluate(() => localStorage.getItem('jalwa.session'))).toBeNull()
+    expect(await page.evaluate(() => localStorage.getItem('jalwa.accounts'))).toBe(
+      '{"accounts":[],"activeUserId":null}',
+    )
   })
 
-  test('should delete the database the browser kept on signing out', async ({ page }) => {
+  test('should encrypt the database the browser keeps, and delete it on signing out', async ({ page }) => {
     await signUpWithWorkspace(page, 'cleared')
     await page.getByRole('button', { name: 'New room' }).click()
     await page.getByLabel('Room name').fill('Kept room')
     await page.getByRole('button', { name: 'Create room' }).click()
     await expect(page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: /Kept room/ })).toBeVisible()
-    expect(await databaseFilesOf(page)).toHaveLength(1)
+    const files = await databaseFilesOf(page)
+    expect(files).toHaveLength(1)
+    const { size, header } = await databaseHeaderOf(page, files[0] ?? '')
+    expect(size).toBeGreaterThan(0)
+    expect(header).not.toBe('SQLite format 3')
 
     await page.goto(page.url().replace(/\/rooms\/.*$/, '/settings'))
     await page.getByRole('button', { name: 'Sign out', exact: true }).click()

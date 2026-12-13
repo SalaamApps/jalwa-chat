@@ -15,6 +15,9 @@ type ErrorBody = { error?: { code?: string; message?: string } }
 export const SESSION_LOCKED_EVENT = 'jalwa:session-locked'
 export const SESSION_ENDED_EVENT = 'jalwa:session-ended'
 
+// What a refused request was sent with, as the open account, or its unlock, may have changed while it ran
+export type RefusedWith = { token: string; unlockProof: string | null }
+
 // What a request signs in with, for the few that can't go through request(), such as an upload with progress
 export const authHeadersOf = (token?: string): Record<string, string> => {
   const credentials = readCredentials()
@@ -45,12 +48,12 @@ const request = async <Result = unknown>(
 
   if (!response.ok) {
     const error = (parsed as ErrorBody | null)?.error
-    // Only the open account's session, not one being signed in with. Each names the token, as the open account may
-    // have changed while the request ran
+    // Only the open account's session, not one being signed in with
     const sentToken = headers.Authorization?.slice('Bearer '.length)
     if (!token && sentToken && (response.status === 423 || response.status === 401)) {
       const type = response.status === 423 ? SESSION_LOCKED_EVENT : SESSION_ENDED_EVENT
-      window.dispatchEvent(new CustomEvent(type, { detail: sentToken }))
+      const detail: RefusedWith = { token: sentToken, unlockProof: headers['X-Unlock-Proof'] ?? null }
+      window.dispatchEvent(new CustomEvent(type, { detail }))
     }
     throw new ApiError(
       response.status,

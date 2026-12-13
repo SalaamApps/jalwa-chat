@@ -2,11 +2,12 @@ import { type AccountList, withSignedIn, without } from '@jalwa/client/accountLi
 import accountSummaryOf from '@jalwa/client/accountSummaryOf'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import request, { SESSION_ENDED_EVENT, SESSION_LOCKED_EVENT } from '../api/request.ts'
+import request, { type RefusedWith, SESSION_ENDED_EVENT, SESSION_LOCKED_EVENT } from '../api/request.ts'
 import { deleteDatabaseFiles, deleteDatabasesExcept } from '../powersync/databaseFiles.ts'
 import {
   ACCOUNTS_KEY,
   activeAccountOf,
+  isAccountListUnreadable,
   readAccounts,
   readUnlockProof,
   type WebAccount,
@@ -58,7 +59,10 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null)
 
-const detailOf = (event: Event) => (event as CustomEvent<string>).detail
+const refusedWithOf = (event: Event) => (event as CustomEvent<RefusedWith>).detail
+
+// Where the test client kept its one token, which no passcode can protect
+const OLD_TOKEN_KEY = 'jalwa.session'
 
 /**
  * The accounts on this browser and the one open: who it is, with the names of their organisations and workspaces,
@@ -154,9 +158,21 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [userId, isLocked, reloadMe])
 
-  // At start, the databases of accounts no longer here: signed out in a tab that couldn't delete them, or signed in again
+  // At start, the databases of accounts no longer here: signed out in a tab that couldn't delete them, or signed in
+  // again. Not when the list can't be read, as that would delete changes still waiting to be sent
   useEffect(() => {
+    if (isAccountListUnreadable()) return
     void deleteDatabasesExcept(readAccounts().accounts.map(($account) => $account.databaseId))
+  }, [])
+
+  // The test client's token, ended and taken away, as the next person at the computer could read it
+  useEffect(() => {
+    const oldToken = localStorage.getItem(OLD_TOKEN_KEY)
+    if (!oldToken) return
+    localStorage.removeItem(OLD_TOKEN_KEY)
+    request('/auth/sign-out', { method: 'POST', token: oldToken }).catch((error: unknown) => {
+      console.error('[SESSION] The backend did not end the old session', error)
+    })
   }, [])
 
   // Another tab signed in, out or switched accounts
@@ -178,18 +194,19 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [])
 
-  // The backend refused the open account's session: its unlock ended, or the session did
+  // The backend refused the open account's session: its unlock ended, or the session did. Not a request sent before
+  // the account changed, or before it was unlocked again
   useEffect(() => {
-    const isOpenAccountsToken = (token: string) => activeAccountOf(readAccounts())?.token === token
     const handleLocked = (event: Event) => {
       const open = activeAccountOf(readAccounts())
-      if (!open || !isOpenAccountsToken(detailOf(event))) return
+      const { token, unlockProof } = refusedWithOf(event)
+      if (open?.token !== token || unlockProof !== readUnlockProof(open.userId)) return
       writeUnlockProof(open.userId, null)
       setIsLocked(true)
     }
     const handleEnded = (event: Event) => {
       const open = activeAccountOf(readAccounts())
-      if (open && isOpenAccountsToken(detailOf(event))) void forgetAccount(open)
+      if (open?.token === refusedWithOf(event).token) void forgetAccount(open)
     }
     window.addEventListener(SESSION_LOCKED_EVENT, handleLocked)
     window.addEventListener(SESSION_ENDED_EVENT, handleEnded)
@@ -293,7 +310,13 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       writeUnlockProof(signedIn.user.id, null)
       setIsLocked(null)
       setMe(signedIn)
-      if (earlier) await deleteDatabaseFiles(earlier.databaseId)
+      if (!earlier) return
+
+      // Nobody here holds its token now, so it would only sit in their list of sessions
+      request('/auth/sign-out', { method: 'POST', token: earlier.token }).catch((error: unknown) => {
+        console.error('[SESSION] The backend did not end the earlier session', error)
+      })
+      await deleteDatabaseFiles(earlier.databaseId)
     },
     [lock, updateList],
   )
