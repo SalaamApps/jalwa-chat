@@ -96,6 +96,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The browsers' system packages come from Ubuntu; the runner's Microsoft source has failed apt-get update before
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: apps/web
       - run: docker compose up -d --build --wait
