@@ -91,4 +91,33 @@ test.describe('the keyboard', () => {
     await reply.press('Enter')
     await expect(thread.getByTestId('message').filter({ hasText: 'Due Tuesday' })).toContainText('edited')
   })
+
+  test('should reach a message’s actions and act on them with keys alone', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'tabbing')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, {
+      name: 'Form 9A',
+    })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const composer = page.getByLabel('Message Form 9A')
+    await composer.fill('Trip forms by Friday')
+    await composer.press('Enter')
+
+    // Shift+Tab from the composer walks back into the messages, showing a message's toolbar as it gets focus
+    const more = page.getByTestId('message').getByRole('button', { name: 'More actions' })
+    for (let presses = 0; presses < 30; presses++) {
+      if (await more.evaluate((button) => button === document.activeElement)) break
+      await page.keyboard.press('Shift+Tab')
+    }
+    await expect(more).toBeFocused()
+    await expect(more).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toBeVisible()
+    // Typing an item's first letters moves to it
+    await page.keyboard.type('Pin')
+    await expect(page.getByRole('menuitem', { name: 'Pin', exact: true })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('room-pinned-bar')).toContainText('Trip forms by Friday')
+  })
 })

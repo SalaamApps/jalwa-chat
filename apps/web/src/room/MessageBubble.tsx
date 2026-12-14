@@ -30,11 +30,13 @@ import { Button } from '../components/ui/button.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx'
+import readableColorOf from '../components/readableColorOf.ts'
 import formatTime from '../data/formatTime.ts'
 import lineOf from './lineOf.ts'
 import MessageAttachments from './MessageAttachments.tsx'
@@ -229,12 +231,12 @@ const MessageBubble = ({
           )}
         >
           {!isMine && isFirstInRun && (
-            <p className='text-xs font-semibold' style={{ color }}>
+            <p className='text-xs font-semibold' style={{ color: readableColorOf(color) }}>
               {nameOf(authorId)}
             </p>
           )}
           {forward && (
-            <p className='flex items-center gap-1 text-xs italic opacity-75'>
+            <p className='flex items-center gap-1 text-xs italic opacity-90'>
               <Forward className='size-3.5' />
               Forwarded from {forward.original_author_name ?? 'someone'}
             </p>
@@ -253,7 +255,7 @@ const MessageBubble = ({
             >
               <span
                 className='font-semibold'
-                style={isMine ? undefined : { color: colorOfPerson(repliedTo.author_user_id) }}
+                style={isMine ? undefined : { color: readableColorOf(colorOfPerson(repliedTo.author_user_id)) }}
               >
                 {repliedTo.author_user_id === userId ? 'You' : nameOf(repliedTo.author_user_id)}
               </span>
@@ -299,7 +301,7 @@ const MessageBubble = ({
           <p
             className={cn(
               'flex items-center justify-end gap-1 self-end text-[11px] leading-none',
-              isMine ? 'text-primary-foreground/75' : 'text-muted-foreground',
+              isMine ? 'text-primary-foreground/90' : 'text-muted-foreground',
             )}
           >
             {isPinned && <Pin aria-label='Pinned' className='size-3' />}
@@ -422,23 +424,22 @@ const MessageBubble = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align={isMine ? 'end' : 'start'} className='w-52'>
               {canReact && extras.quickReactions.length > 3 && (
-                <div className='flex items-center gap-0.5 p-1'>
-                  <SmilePlus className='mr-1 size-4 text-muted-foreground' />
+                // A group, as a menu holds only its items and groups of them; each reaction is an item, so arrows reach it
+                <DropdownMenuGroup className='flex items-center gap-0.5 p-1'>
+                  <SmilePlus aria-hidden className='mr-1 size-4 text-muted-foreground' />
                   {extras.quickReactions.slice(3).map((emoji) => (
-                    <button
+                    <DropdownMenuItem
                       key={emoji}
-                      type='button'
                       aria-label={`React with ${emoji}`}
-                      className='flex size-7 items-center justify-center rounded-md hover:bg-muted'
-                      onClick={() => {
+                      className='size-7 justify-center p-0'
+                      onSelect={() => {
                         handleReact(emoji)
-                        setMenuOpen(false)
                       }}
                     >
                       {emoji}
-                    </button>
+                    </DropdownMenuItem>
                   ))}
-                </div>
+                </DropdownMenuGroup>
               )}
               {actions.map((action, index) => (
                 <Fragment key={action.id}>

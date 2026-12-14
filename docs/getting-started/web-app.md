@@ -133,9 +133,17 @@ Changes the backend refused show under Settings, as Changes not saved, with its 
 
 An attack on a running copy by someone outside the project is still to be booked before customers use it.
 
+## Accessibility
+
+The app aims at WCAG 2.2 level AA. `e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core) in light and dark mode on every page, a room with its details, a message's menu, a person's page, signing in, the account menu, the new room and passcode dialogs, and the lock screen. It waits for menus to finish fading in, as their colours are pale until then. With a menu or dialog open it leaves out `aria-hidden-focus`: Radix hides the page from screen readers and keeps focus inside, and axe can't see the second part.
+
+- Colours that come from people's or labels' colours lean on the text colour, so any colour stays readable: initials take 35% of it on a solid wash (`InitialsAvatar`), and names over messages 70% of a person's colour (`readableColorOf`).
+- The muted grey is `#62626e` in light mode, in step with the phone app's `textMuted`, so muted text passes on the sidebar's selected row.
+- Controls that show on hover, such as a message's toolbar, also show when they get focus, and `e2e/keyboard.spec.ts` reaches a message's actions and picks one with keys alone. Radix gives every menu arrow keys and typing to jump to an item.
+
 ## Its own end-to-end tests
 
-Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, the room switcher and its keys, ↑ to edit, markup in people's text, Saved, Tasks, Scheduled and Settings, and a phone-sized screen. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
+Playwright flows in `apps/web/e2e` drive the app in Chromium against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, the room switcher and its keys, ↑ to edit, markup in people's text, axe in both modes, Saved, Tasks, Scheduled and Settings, and a phone-sized screen. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.
 
 ```sh
 docker compose up -d --build --wait

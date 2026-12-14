@@ -372,11 +372,10 @@ const PeoplePage = () => {
                   }}
                 />
               </TableHead>
-              <TableHead>
+              <TableHead aria-sort={search.sort === 'seen' ? undefined : 'ascending'}>
                 <button
                   type='button'
                   className='font-medium hover:underline'
-                  aria-sort={search.sort === 'seen' ? undefined : 'ascending'}
                   onClick={() => {
                     updateSearch({ sort: undefined })
                   }}
@@ -386,11 +385,10 @@ const PeoplePage = () => {
               </TableHead>
               <TableHead className='max-md:hidden'>Role</TableHead>
               <TableHead className='max-md:hidden'>Labels</TableHead>
-              <TableHead className='max-md:hidden'>
+              <TableHead className='max-md:hidden' aria-sort={search.sort === 'seen' ? 'ascending' : undefined}>
                 <button
                   type='button'
                   className='font-medium hover:underline'
-                  aria-sort={search.sort === 'seen' ? 'ascending' : undefined}
                   onClick={() => {
                     updateSearch({ sort: 'seen' })
                   }}
