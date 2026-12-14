@@ -1,3 +1,4 @@
+import durationOf from '@jalwa/client/durationOf'
 import { toEditableText } from '@jalwa/client/mentionText'
 import messagePreviewOf from '@jalwa/client/messagePreviewOf'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
@@ -115,12 +116,6 @@ const lineOf = (message: MessageRow, nameOf: (userId: string) => string) =>
         },
         nameOf,
       ) || 'A message'
-
-// A whole number of days reads as days, as rooms are usually set to delete after a week or so
-const durationOf = (hours: number) => {
-  if (hours % 24 !== 0) return hours === 1 ? '1 hour' : `${hours} hours`
-  return hours === 24 ? '1 day' : `${hours / 24} days`
-}
 
 const newestSeqOf = (messages: MessageRow[]) => Math.max(0, ...messages.map((message) => message.seq ?? 0))
 

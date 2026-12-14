@@ -14,12 +14,7 @@ import {
   DialogTitle,
 } from '../components/ui/dialog.tsx'
 import { Input } from '../components/ui/input.tsx'
-
-// The first emoji of what was typed, such as "👍🏽" from "👍🏽 thanks", or null when it starts with none
-const emojiOf = (text: string) => {
-  const first = [...new Intl.Segmenter().segment(text.trim())][0]?.segment
-  return first && /\p{Extended_Pictographic}/u.test(first) ? first : null
-}
+import emojiOf from './emojiOf.ts'
 
 /**
  * The reactions offered first on a message, as the phone's page has them: moved up, removed, or added. An emoji is

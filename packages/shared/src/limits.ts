@@ -23,6 +23,9 @@ export const FORWARD_ROOMS_MAX = 5
 // The most people one task can ask by name. A task for more asks everyone in the room.
 export const TODO_CHOSEN_PEOPLE_MAX = 500
 
+// The most people one bulk change takes. The web app sends a larger choice in parts of this size
+export const BULK_CHANGE_PEOPLE_MAX = 500
+
 // A room list is grouped by up to this many label groups
 export const GROUPING_GROUPS_MAX = 3
 

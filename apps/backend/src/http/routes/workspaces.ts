@@ -1,7 +1,7 @@
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import { LocalTimeSchema } from '@jalwa/shared/uploads/tableSchemas'
 import { RoomAudience, RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
-import { EMAIL_MAX_LENGTH, GROUPING_GROUPS_MAX } from '@jalwa/shared/limits'
+import { BULK_CHANGE_PEOPLE_MAX, EMAIL_MAX_LENGTH, GROUPING_GROUPS_MAX } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -102,7 +102,7 @@ const QuietHoursSchema = z
 const MemberCsvSchema = z.object({ csv: z.string().min(1).max(REQUEST_BODY_MAX_BYTES) })
 
 const BulkChangeSchema = z.object({
-  userIds: z.array(IdSchema).min(1).max(500),
+  userIds: z.array(IdSchema).min(1).max(BULK_CHANGE_PEOPLE_MAX),
   addLabelIds: z.array(IdSchema).max(100).default([]),
   removeLabelIds: z.array(IdSchema).max(100).default([]),
   addRoomIds: z.array(IdSchema).max(100).default([]),

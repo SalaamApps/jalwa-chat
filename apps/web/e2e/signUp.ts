@@ -6,8 +6,11 @@ const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'
 // An address no earlier run used, so each flow starts as a new person
 export const newEmail = (name: string) => `web-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@jalwa.test`
 
+// Up to 10 s, as the email queue is slower while every flow signs people up at once
+const CODE_WAIT_ATTEMPTS = 40
+
 const codeSentTo = async (email: string) => {
-  for (let attempt = 0; attempt < 20; attempt++) {
+  for (let attempt = 0; attempt < CODE_WAIT_ATTEMPTS; attempt++) {
     const search = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=1`)
     const { messages } = (await search.json()) as { messages: { Snippet: string }[] }
     const code = /\b(\d{6})\b/.exec(messages[0]?.Snippet ?? '')?.[1]

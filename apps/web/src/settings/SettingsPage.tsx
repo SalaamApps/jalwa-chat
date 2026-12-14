@@ -47,15 +47,10 @@ import useSignOut from '../shell/useSignOut.ts'
 import EmailDialog from './EmailDialog.tsx'
 import ProfileDialog from './ProfileDialog.tsx'
 import QuickReactionsDialog from './QuickReactionsDialog.tsx'
+import hourChoicesOf from './hourChoicesOf.ts'
 import SettingsListDialog from './SettingsListDialog.tsx'
 
 type Dialog = 'profile' | 'email' | 'reactions' | 'muted' | 'hidden' | 'not-saved' | null
-
-// Hours from 00:00 to 23:00, for quiet hours, as the phone offers them
-const HOURS = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, '0')}:00`)
-// The hours, with a time set elsewhere, such as 22:30, so it still shows
-const hourChoicesOf = (time: string | null) =>
-  (time && !HOURS.includes(time) ? [...HOURS, time].toSorted() : HOURS).map((hour) => ({ value: hour, label: hour }))
 
 const LEVEL_CHOICES = [
   { value: NotificationLevel.all, label: 'Every message' },

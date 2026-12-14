@@ -21,9 +21,7 @@ import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group.tsx'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import messageOf from '../components/messageOf.ts'
 import namesOf from './namesOf.ts'
-
-// The most people one bulk request takes, as the backend's BulkChangeSchema allows
-const PEOPLE_PER_REQUEST = 500
+import partsOf from './partsOf.ts'
 
 // The radio group gives a string; this turns it back into the enum
 const ROOM_HISTORIES = new Map<string, RoomHistory>(Object.values(RoomHistory).map((history) => [history, history]))
@@ -45,11 +43,6 @@ const EMPTY: Change = {
   removeRoomIds: [],
   roomHistory: RoomHistory.full,
 }
-
-const partsOf = (userIds: string[]) =>
-  Array.from({ length: Math.ceil(userIds.length / PEOPLE_PER_REQUEST) }, (_, index) =>
-    userIds.slice(index * PEOPLE_PER_REQUEST, (index + 1) * PEOPLE_PER_REQUEST),
-  )
 
 type Props = {
   people: { id: string; name: string }[]

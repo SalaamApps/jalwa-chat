@@ -1,3 +1,4 @@
+import durationOf from '@jalwa/client/durationOf'
 import useLabels from '@jalwa/hooks/useLabels'
 import can from '@jalwa/shared/permissions/can'
 import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
@@ -29,14 +30,6 @@ type WorkspaceRoom = {
   member_count: number
   label_ids: string[]
   person_label_ids: string[]
-}
-
-const HOURS_PER_DAY = 24
-
-const autoDeleteWordsOf = (hours: number | null) => {
-  if (!hours) return 'Off'
-  if (hours % HOURS_PER_DAY === 0) return `After ${(hours / HOURS_PER_DAY).toLocaleString()} days`
-  return `After ${hours.toLocaleString()} hours`
 }
 
 /**
@@ -163,7 +156,7 @@ const RoomsPage = () => {
                   {room.last_message_at ? formatTime(room.last_message_at) : 'None yet'}
                 </TableCell>
                 <TableCell className='max-md:hidden'>
-                  {autoDeleteWordsOf(room.auto_delete_hours)}
+                  {room.auto_delete_hours ? `After ${durationOf(room.auto_delete_hours)}` : 'Off'}
                   {room.delete_at && (
                     <span className='block text-muted-foreground'>Room goes {formatTime(room.delete_at)}</span>
                   )}

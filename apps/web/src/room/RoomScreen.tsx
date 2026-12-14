@@ -1,3 +1,4 @@
+import durationOf from '@jalwa/client/durationOf'
 import messagePreviewOf from '@jalwa/client/messagePreviewOf'
 import type { MessageActionId } from '@jalwa/client/messageActionsOf'
 import { toEditableText } from '@jalwa/client/mentionText'
@@ -77,12 +78,6 @@ const HIGHLIGHT_MS = 1500
 const SHOW_NEWEST_PX = 600
 
 const newestSeqOf = (messages: MessageRow[]) => Math.max(0, ...messages.map((message) => message.seq ?? 0))
-
-// A whole number of days reads as days, as rooms are usually set to delete after a week or so, as on the phone
-const durationOf = (hours: number) => {
-  if (hours % 24 !== 0) return hours === 1 ? '1 hour' : `${hours} hours`
-  return hours === 24 ? '1 day' : `${hours / 24} days`
-}
 
 const logFailure = (what: string) => (error: unknown) => {
   console.error(`[ROOM] Could not ${what}`, error)

@@ -141,6 +141,14 @@ The app aims at WCAG 2.2 level AA. `e2e/accessibility.spec.ts` runs [axe](https:
 - The muted grey is `#62626e` in light mode, in step with the phone app's `textMuted`, so muted text passes on the sidebar's selected row.
 - Controls that show on hover, such as a message's toolbar, also show when they get focus, and `e2e/keyboard.spec.ts` reaches a message's actions and picks one with keys alone. Radix gives every menu arrow keys and typing to jump to an item.
 
+## Its own unit tests
+
+Vitest covers the web app's own logic in `apps/web/tests`: the activity log's words, bulk changes split into parts of `BULK_CHANGE_PEOPLE_MAX`, the search's address, the accounts kept in the browser, and small helpers such as handles, emoji, quiet hours and times. Times run in London's zone, so its clock change is covered. Logic both apps share lives in `@jalwa/client`, with its own tests.
+
+```sh
+npm run test -w @jalwa/web
+```
+
 ## Its own end-to-end tests
 
 Playwright flows in `apps/web/e2e` drive the app in Chromium, WebKit and Firefox against a running stack: signing in, the shell's addresses, signing out every tab, deleting the database, adding and switching accounts, the lock and the idle lock, the manage pages, and a room: sending, editing, files, polls, threads, ticks between two people, changing it and who is in it from its details, search, the room switcher and its keys, ↑ to edit, markup in people's text, axe in both modes, Saved, Tasks, Scheduled and Settings, and a phone-sized screen. Each flow signs up new people through Mailpit, so it never needs the seeder and never touches another flow's rows.

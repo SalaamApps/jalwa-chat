@@ -29,7 +29,7 @@ import { Button } from '../components/ui/button.tsx'
 import { Input } from '../components/ui/input.tsx'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import SearchFilterBar from './SearchFilterBar.tsx'
-import type { SearchParams } from './searchParams.ts'
+import { filtersOf, paramsOf, type SearchParams } from './searchParams.ts'
 import SearchResultList, { type Place } from './SearchResultList.tsx'
 
 // Messages and files wait for a pause in typing
@@ -48,26 +48,6 @@ const SHORTCUTS: { filter: SearchFilter; label: string; icon: LucideIcon }[] = [
   { filter: { key: 'has', value: 'polls' }, label: HAS_LABELS.polls, icon: BarChart3 },
   { filter: { key: 'only', value: 'mentions' }, label: ONLY_LABELS.mentions, icon: AtSign },
 ]
-
-const filtersOf = (params: SearchParams): SearchFilters => ({
-  authorUserId: params.from ?? null,
-  roomId: params.room ?? null,
-  has: params.has ?? null,
-  date: params.date ?? null,
-  roomLabelId: params.label ?? null,
-  only: params.only ?? null,
-})
-
-const paramsOf = (words: string, filters: SearchFilters, kind: SearchKind | 'all'): SearchParams => ({
-  q: words.trim() ? words : undefined,
-  kind: kind === 'all' ? undefined : kind,
-  from: filters.authorUserId ?? undefined,
-  room: filters.roomId ?? undefined,
-  has: filters.has ?? undefined,
-  date: filters.date ?? undefined,
-  label: filters.roomLabelId ?? undefined,
-  only: filters.only ?? undefined,
-})
 
 /**
  * The search of everything in the open workspace, as on the phone: rooms, people, tasks, messages and files, with a

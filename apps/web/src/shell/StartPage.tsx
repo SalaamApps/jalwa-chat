@@ -12,20 +12,12 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '../
 import { Input } from '../components/ui/input.tsx'
 import SignOutDialog from './SignOutDialog.tsx'
 import useSignOut from './useSignOut.ts'
+import handleOf from './handleOf.ts'
 
 const ROLE_WORDS = { [WorkspaceRole.admin]: 'an admin', [WorkspaceRole.member]: 'a member' } satisfies Record<
   WorkspaceRole,
   string
 >
-
-// A handle from the organisation's name, such as "st-marys" from "St Mary's", until one is typed
-const handleOf = (name: string) =>
-  name
-    .toLowerCase()
-    .replaceAll(/['’]/g, '')
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-|-$/g, '')
-    .slice(0, 40)
 
 // The person's name, asked once, before anyone sees them in a room
 const NameForm = () => {
