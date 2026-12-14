@@ -1,4 +1,10 @@
-import { type BrowserContext, type Page, test as base } from '@playwright/test'
+import { join } from 'node:path'
+
+import { type BrowserContext, type Page, test as base, type TestInfo } from '@playwright/test'
+
+// WebKit on Linux won't start with a profile path beyond ASCII, which a test's own folder, named from its title, can be
+const profilePathOf = (testInfo: TestInfo, name: string) =>
+  join(testInfo.project.outputDir, 'profiles', `${testInfo.testId}-${String(testInfo.retry)}`, name)
 
 type Fixtures = {
   // A page for a second person, in a browser profile of their own
@@ -19,7 +25,7 @@ export const test = base.extend<Fixtures>({
       await use(context)
       return
     }
-    const kept = await playwright.webkit.launchPersistentContext(testInfo.outputPath('profile'), {
+    const kept = await playwright.webkit.launchPersistentContext(profilePathOf(testInfo, 'profile'), {
       baseURL,
       colorScheme,
       viewport,
@@ -36,7 +42,7 @@ export const test = base.extend<Fixtures>({
     await use(async () => {
       const context =
         browserName === 'webkit'
-          ? await playwright.webkit.launchPersistentContext(testInfo.outputPath(`profile-${contexts.length + 1}`), {
+          ? await playwright.webkit.launchPersistentContext(profilePathOf(testInfo, `profile-${contexts.length + 1}`), {
               baseURL,
             })
           : await browser.newContext({ baseURL })
