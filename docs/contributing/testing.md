@@ -24,7 +24,7 @@ cd apps/backend && npx vitest run tests/integration/domains/rooms   # one folder
 
 Integration and e2e tests need Docker. Before they run, the tests start a disposable Postgres container and a disposable RustFS container for file storage, migrate a template database, and stop both at the end. To use servers you already run, as CI does, set `TEST_DATABASE_URL` to an admin connection string and `TEST_S3_ENDPOINT` to an S3-compatible endpoint whose access key is `jalwa-test` and secret is `jalwa-test-secret`.
 
-The web app's Playwright flows are in `apps/web/e2e`. See [Web app](../getting-started/web-app.md#its-own-end-to-end-tests).
+The web app's Playwright flows are in `apps/web/e2e`. See [Web app](../architecture/web/testing.md#its-own-end-to-end-tests).
 
 ## A database per test file
 

@@ -78,7 +78,7 @@ Owners see reports about messages from the people who run a workspace (`GET /org
 
 ## Not in the app yet
 
-Only the [web app](../../getting-started/web-app.md) has these, decided on 4 December 2026: CSV import and export, as people prepare the file on a computer; bulk changes to many people; the workspace's quiet hours, as each person sets their own; what its admins' devices hold; and renaming the organisation or changing its handle.
+Only the [web app](../web/overview.md) has these, decided on 4 December 2026: CSV import and export, as people prepare the file on a computer; bulk changes to many people; the workspace's quiet hours, as each person sets their own; what its admins' devices hold; and renaming the organisation or changing its handle.
 
 No client can delete a workspace or put labels in a chosen order yet.
 

@@ -13,7 +13,7 @@ This repository holds the backend, the Expo app for iPhone and Android, and the 
 ## Sections
 
 - [Getting started](getting-started/local-development.md) runs the backend on your machine, and [the mobile app](getting-started/mobile.md) on a simulator.
-- [Architecture](architecture/overview.md) describes how the backend is built, and [the mobile app](architecture/mobile/overview.md) how the app is.
+- [Architecture](architecture/overview.md) describes how the backend is built, [the mobile app](architecture/mobile/overview.md) how the app is, and [the web app](architecture/web/overview.md) how the web app is.
 - [Contributing](contributing/conventions.md) covers code style, tests and commits, [mobile conventions](contributing/mobile.md) and [writing help articles](contributing/help-articles.md).
 - [Self-hosting](self-hosting/overview.md) deploys Jalwa on your own servers.
 
