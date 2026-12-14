@@ -14,20 +14,20 @@ Jalwa also works in a web browser, at [web.jalwachat.com](https://web.jalwachat.
 
 Go to [web.jalwachat.com](https://web.jalwachat.com) and sign in with your email address, which gets a code by email, or with the username and password your organisation gave you.
 
-Jalwa works in an up-to-date Chrome, Edge, Safari or Firefox, and on Chromebooks. Use a normal window, not a private or incognito one: Safari's private windows can't keep your messages, so Jalwa asks you to open a normal window instead. On a shared computer, Jalwa's own lock keeps your account safe (see below).
+Jalwa works in an up-to-date Chrome, Edge, Safari or Firefox, and on Chromebooks. Use a normal window, not a private or incognito one: some, such as Safari's private windows, can't keep your messages, so Jalwa asks you to open a normal window instead. So does a browser set to keep nothing from websites. On a shared computer, Jalwa's own lock keeps your account safe (see below).
 
 ## Share a computer
 
 Several people can use Jalwa on one computer, such as a classroom laptop, each with their own account.
 
 1. Click your name at the bottom of the list on the left, then **Add an account**.
-2. Jalwa asks you to lock your own account with a passcode of 6 to 12 digits first, so the next person can't open it. Choose one a pupil can't guess.
+2. Jalwa offers to lock your own account with a passcode of 6 to 12 digits first, so the next person can't open it. Leave it ticked on a computer others use, and choose one a pupil can't guess. Without a passcode, anyone at the computer can open your account.
 3. The next person signs in, and can lock their account too.
 
 Each locked account asks for its passcode:
 
 - when someone switches to it from another account,
-- after 5 minutes without use,
+- after 5 minutes without a key press or click,
 - when you click your name, then **Lock now**.
 
 On the lock screen, anyone can pick another account on the computer, or add their own, so nobody is stuck on yours.

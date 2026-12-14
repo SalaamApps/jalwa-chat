@@ -16,7 +16,7 @@ docker compose up -d --build --wait
 npm run dev -w @jalwa/web
 ```
 
-Open http://localhost:5173 and sign in with any email address. The code arrives in Mailpit at http://localhost:8025. To sign in as a second person, open a private window in Chrome or Firefox, or another browser. Safari's private windows keep no files, so the app won't open in one.
+Open http://localhost:5173 and sign in with any email address. The code arrives in Mailpit at http://localhost:8025. To sign in as a second person, open a private window in Chrome, or another browser. Safari's private windows keep no files, so the app won't open in one.
 
 The app calls the backend at its own address, which lets it in because `compose.yaml` sets the backend's `WEB_ORIGIN` to `http://localhost:5173`. The backend also lets that address upload to local storage when it creates the bucket. For a backend on another port, copy `apps/web/.env.example` to `apps/web/.env.local` and set `VITE_API_URL`, and set that backend's `WEB_ORIGIN` to the app's address.
 

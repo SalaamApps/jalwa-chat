@@ -47,7 +47,8 @@ const FAILURE_TEXTS: Record<Failure, { title: string; description: string }> = {
   },
   private: {
     title: 'Open Jalwa in a normal window',
-    description: 'This is a private window, which can’t keep Jalwa’s messages on the computer.',
+    description:
+      'This window can’t keep Jalwa’s messages on the computer, as happens in a private window or a browser set to keep nothing.',
   },
 }
 

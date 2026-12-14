@@ -41,7 +41,8 @@ export const deleteDatabasesExcept = async (databaseIds: string[]) => {
   await deleteFilesWhere((databaseId) => !databaseIds.includes(databaseId))
 }
 
-// Safari's private windows keep no files, and say so only with an UnknownError the first time the page asks
+// Safari's private windows keep no files, and say so only with an UnknownError the first time the page asks. A browser
+// set to keep no site data refuses the same way
 export const canKeepFiles = async () => {
   try {
     await navigator.storage.getDirectory()

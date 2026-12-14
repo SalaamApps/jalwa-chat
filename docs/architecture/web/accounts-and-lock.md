@@ -25,4 +25,4 @@ A tab can stay open for weeks. Every 10 minutes, and when it comes back into vie
 
 ## Private windows
 
-A private window keeps no files in Safari, so the app can't keep its database there. Sign-in says to open Jalwa in a normal window instead, and so does the app if the window changes under it (`canKeepFiles` in `src/powersync/databaseFiles.ts`). `e2e/privateWindow.spec.ts` checks it in WebKit, whose throwaway profiles behave the same.
+A private window keeps no files in Safari, so the app can't keep its database there, nor in a browser set to keep no site data. Sign-in says to open Jalwa in a normal window instead, and so does the app if the window changes under it (`canKeepFiles` in `src/powersync/databaseFiles.ts`). `e2e/privateWindow.spec.ts` checks it in WebKit, whose throwaway profiles behave the same.

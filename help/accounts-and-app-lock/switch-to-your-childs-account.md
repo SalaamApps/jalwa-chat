@@ -37,7 +37,7 @@ Switch to it, tap your picture, then **Sign out**. The next account on the phone
 ## On a computer
 
 - Click your name at the bottom of the list on the left. The other accounts on the computer are listed there: click one to switch to it.
-- **Add an account** signs in another one. Jalwa asks you to lock your own account with a passcode first.
+- **Add an account** signs in another one. Jalwa offers to lock your own account with a passcode first.
 - **Sign out** signs out only the account that's open.
 
 See [Use Jalwa on a computer](../getting-started/use-jalwa-on-a-computer.md).
