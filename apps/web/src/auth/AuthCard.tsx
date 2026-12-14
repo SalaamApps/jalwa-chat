@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 type Props = {
   title: string
   description?: string
-  children: ReactNode
+  children?: ReactNode
 }
 
 // The card signing in and adding an account sit in, on its own page

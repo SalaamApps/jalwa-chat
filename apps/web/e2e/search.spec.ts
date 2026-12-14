@@ -1,5 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
+import { expect, test } from './test.ts'
 import { apiOf, workspaceIdOf } from './api.ts'
 import { signUpWithWorkspace } from './signUp.ts'
 

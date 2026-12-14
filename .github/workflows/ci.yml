@@ -82,8 +82,13 @@ jobs:
 
   # The web app's flows in a browser, against the stack as Compose runs it
   web:
-    name: Web app flows
+    name: Web app flows (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Chromium also stands for Edge and Chromebooks, and WebKit for Safari
+        browser: [chromium, webkit, firefox]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -91,14 +96,14 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: apps/web
       - run: docker compose up -d --build --wait
-      - run: npm run test:e2e -w @jalwa/web
+      - run: npm run test:e2e -w @jalwa/web -- --project=${{ matrix.browser }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.browser }}
           path: apps/web/test-results
       - if: failure()
         run: docker compose logs --tail 200

@@ -162,7 +162,10 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   // again. Not when the list can't be read, as that would delete changes still waiting to be sent
   useEffect(() => {
     if (isAccountListUnreadable()) return
-    void deleteDatabasesExcept(readAccounts().accounts.map(($account) => $account.databaseId))
+    deleteDatabasesExcept(readAccounts().accounts.map(($account) => $account.databaseId)).catch((error: unknown) => {
+      // A window that keeps no files, which the page says once it needs one
+      console.warn('[DATABASE] Could not sweep old databases', error)
+    })
   }, [])
 
   // The test client's token, ended and taken away, as the next person at the computer could read it

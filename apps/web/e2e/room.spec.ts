@@ -1,5 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
+import { expect, test } from './test.ts'
 import { apiOf, workspaceIdOf } from './api.ts'
 import { newEmail, signInWithCode, signUpWithWorkspace } from './signUp.ts'
 
@@ -119,7 +120,7 @@ test.describe('a room', () => {
 
   test('should show another person’s replies in a thread, and tick a message once they read it', async ({
     page,
-    browser,
+    openOtherPerson,
   }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'teacher')
     const api = await apiOf(page, apiUrl)
@@ -135,7 +136,7 @@ test.describe('a room', () => {
     await page.getByLabel('Message Staff room').press('Enter')
     await expect(bubble(page, 'Meeting at four').getByLabel('Sent')).toBeVisible()
 
-    const colleague = await (await browser.newContext()).newPage()
+    const colleague = await openOtherPerson()
     await colleague.goto('/sign-in')
     await signInWithCode(colleague, pupilEmail)
     await colleague.getByRole('button', { name: 'Join workspace' }).click()
@@ -144,7 +145,8 @@ test.describe('a room', () => {
     await expect(bubble(colleague, 'Meeting at four')).toBeVisible()
 
     // Read by the only other person in the room
-    await expect(bubble(page, 'Meeting at four').getByLabel('Read by everyone')).toBeVisible()
+    // The read goes up from one browser and down to the other, which takes longer on a busy machine
+    await expect(bubble(page, 'Meeting at four').getByLabel('Read by everyone')).toBeVisible({ timeout: 15_000 })
 
     await bubble(colleague, 'Meeting at four').hover()
     await bubble(colleague, 'Meeting at four').getByRole('button', { name: 'Reply in thread' }).click()
@@ -158,14 +160,14 @@ test.describe('a room', () => {
     await expect(page.getByRole('complementary', { name: 'Thread' })).toHaveCount(0)
   })
 
-  test('should change a room and who is in it from its details, then leave it', async ({ page, browser }) => {
+  test('should change a room and who is in it from its details, then leave it', async ({ page, openOtherPerson }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'details')
     const api = await apiOf(page, apiUrl)
     const workspaceId = workspaceIdOf(page)
     const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Year 9' })
     const colleagueEmail = newEmail('helper')
     await api('POST', `/workspaces/${workspaceId}/invites`, { email: colleagueEmail })
-    const colleague = await (await browser.newContext()).newPage()
+    const colleague = await openOtherPerson()
     await colleague.goto('/sign-in')
     await signInWithCode(colleague, colleagueEmail)
     await colleague.getByRole('button', { name: 'Join workspace' }).click()

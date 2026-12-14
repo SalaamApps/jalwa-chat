@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-
+import { expect, test } from './test.ts'
 import { newEmail, signInWithCode } from './signUp.ts'
 
 test.describe('start', () => {

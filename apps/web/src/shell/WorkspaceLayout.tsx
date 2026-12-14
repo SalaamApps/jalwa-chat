@@ -50,8 +50,8 @@ const WorkspaceLayout = () => {
   // A window widened past phone size shows the sidebar itself, so a menu left open would only block the page
   if (isMenuOpen && !isPhone) setMenuOpen(false)
 
-  const openMenu = useCallback(() => {
-    menuOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  const openMenu = useCallback((opener: HTMLElement) => {
+    menuOpener.current = opener
     setMenuOpen(true)
   }, [])
   const value = useMemo(() => workspace && { me, actor, workspace, openMenu }, [me, actor, workspace, openMenu])

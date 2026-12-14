@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-
+import { expect, test } from './test.ts'
 import { apiOf, workspaceIdOf } from './api.ts'
 import { signUpWithWorkspace } from './signUp.ts'
 
@@ -92,7 +91,7 @@ test.describe('the keyboard', () => {
     await expect(thread.getByTestId('message').filter({ hasText: 'Due Tuesday' })).toContainText('edited')
   })
 
-  test('should reach a message’s actions and act on them with keys alone', async ({ page }) => {
+  test('should reach a message’s actions and act on them with keys alone', async ({ page, browserName }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'tabbing')
     const api = await apiOf(page, apiUrl)
     const workspaceId = workspaceIdOf(page)
@@ -104,11 +103,13 @@ test.describe('the keyboard', () => {
     await composer.fill('Trip forms by Friday')
     await composer.press('Enter')
 
-    // Shift+Tab from the composer walks back into the messages, showing a message's toolbar as it gets focus
+    // Shift+Tab from the composer walks back into the messages, showing a message's toolbar as it gets focus. Safari's
+    // Tab skips buttons unless Option is held, or the Mac is set to move to every control
+    const back = browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab'
     const more = page.getByTestId('message').getByRole('button', { name: 'More actions' })
     for (let presses = 0; presses < 30; presses++) {
       if (await more.evaluate((button) => button === document.activeElement)) break
-      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press(back)
     }
     await expect(more).toBeFocused()
     await expect(more).toBeVisible()

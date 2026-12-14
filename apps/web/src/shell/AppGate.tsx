@@ -13,7 +13,7 @@ import { TypingProvider } from '../data/TypingContext.tsx'
 import LockScreen from '../lock/LockScreen.tsx'
 import useIdleLock from '../lock/useIdleLock.ts'
 import createDatabase, { connectDatabase } from '../powersync/createDatabase.ts'
-import { deleteDatabaseFiles } from '../powersync/databaseFiles.ts'
+import { canKeepFiles, deleteDatabaseFiles } from '../powersync/databaseFiles.ts'
 import LoadingScreen from './LoadingScreen.tsx'
 
 // The pages for someone signed in: the lock screen while their account is locked, else its database and typing hub
@@ -37,6 +37,20 @@ export default AppGate
 
 type OpenAccountProps = { account: WebAccount }
 
+type Failure = 'unreachable' | 'unopenable' | 'private'
+
+const FAILURE_TEXTS: Record<Failure, { title: string; description: string }> = {
+  unreachable: { title: 'Jalwa can’t reach the server', description: 'Check this computer is online, then try again.' },
+  unopenable: {
+    title: 'Jalwa can’t open its data',
+    description: 'Try again. If it still fails, this browser may not allow it: try another.',
+  },
+  private: {
+    title: 'Open Jalwa in a normal window',
+    description: 'This is a private window, which can’t keep Jalwa’s messages on the computer.',
+  },
+}
+
 // Set while a database that wouldn't open is started afresh, so a second failure shows an error, not endless reloads
 const reopeningKeyOf = (databaseId: string) => `jalwa.reopening.${databaseId}`
 
@@ -47,7 +61,7 @@ const reopeningKeyOf = (databaseId: string) => `jalwa.reopening.${databaseId}`
 const OpenAccount = ({ account }: OpenAccountProps) => {
   const { setClearLocalData } = useSession()
   const [db, setDb] = useState<PowerSyncDatabase | null>(null)
-  const [failure, setFailure] = useState<'unreachable' | 'unopenable' | null>(null)
+  const [failure, setFailure] = useState<Failure | null>(null)
   useIdleLock(account.hasPasscode)
 
   useEffect(() => {
@@ -57,7 +71,18 @@ const OpenAccount = ({ account }: OpenAccountProps) => {
     let database: PowerSyncDatabase | null = null
 
     const open = async () => {
-      const { databaseKey } = await request<{ databaseKey: string }>('/sync/token')
+      if (!(await canKeepFiles())) {
+        if (isCurrent()) setFailure('private')
+        return
+      }
+      let databaseKey: string
+      try {
+        ;({ databaseKey } = await request<{ databaseKey: string }>('/sync/token'))
+      } catch (error) {
+        console.error('[DATABASE] Could not get the database key', error)
+        if (isCurrent()) setFailure('unreachable')
+        return
+      }
       if (!isCurrent()) return
       database = createDatabase({ databaseId: account.databaseId, encryptionKey: databaseKey })
       const reopeningKey = reopeningKeyOf(account.databaseId)
@@ -89,7 +114,7 @@ const OpenAccount = ({ account }: OpenAccountProps) => {
 
     open().catch((error: unknown) => {
       console.error('[DATABASE] Could not open the database', error)
-      if (isCurrent()) setFailure('unreachable')
+      if (isCurrent()) setFailure('unopenable')
     })
 
     return () => {
@@ -118,14 +143,8 @@ const OpenAccount = ({ account }: OpenAccountProps) => {
     return (
       <Empty className='h-dvh'>
         <EmptyHeader>
-          <EmptyTitle>
-            {failure === 'unreachable' ? "Jalwa can't reach the server" : "Jalwa can't open its data"}
-          </EmptyTitle>
-          <EmptyDescription>
-            {failure === 'unreachable'
-              ? 'Check this computer is online, then try again.'
-              : 'Try again. If it still fails, this browser may not allow it: try another.'}
-          </EmptyDescription>
+          <EmptyTitle>{FAILURE_TEXTS[failure].title}</EmptyTitle>
+          <EmptyDescription>{FAILURE_TEXTS[failure].description}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button

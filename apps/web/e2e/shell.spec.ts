@@ -1,16 +1,18 @@
-import { expect, type Page, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
+import { expect, test } from './test.ts'
 import { newEmail, signInWithCode, signUpWithWorkspace } from './signUp.ts'
 
-// The accounts' databases in the browser's private file system
-const databaseFilesOf = (page: Page) =>
-  page.evaluate(async () => {
+// One account's database in the browser's private file system. Only its own, as Playwright's WebKit profiles share
+// that file system between them
+const databaseFilesOf = (page: Page, databaseId: string) =>
+  page.evaluate(async (id) => {
     const names = []
     for await (const name of (await navigator.storage.getDirectory()).keys()) {
-      if (/^jalwa-.+\.sqlite$/.test(name)) names.push(name)
+      if (name === `jalwa-${id}.sqlite`) names.push(name)
     }
     return names
-  })
+  }, databaseId)
 
 // The start of a database file, which a plain SQLite file begins with "SQLite format 3"
 const databaseHeaderOf = (page: Page, name: string) =>
@@ -70,7 +72,11 @@ test.describe('shell', () => {
     await page.getByLabel('Room name').fill('Kept room')
     await page.getByRole('button', { name: 'Create room' }).click()
     await expect(page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: /Kept room/ })).toBeVisible()
-    const files = await databaseFilesOf(page)
+    const databaseId = await page.evaluate(() => {
+      const list = JSON.parse(localStorage.getItem('jalwa.accounts') ?? '{}') as { accounts: { databaseId: string }[] }
+      return list.accounts[0]?.databaseId ?? ''
+    })
+    const files = await databaseFilesOf(page, databaseId)
     expect(files).toHaveLength(1)
     const { size, header } = await databaseHeaderOf(page, files[0] ?? '')
     expect(size).toBeGreaterThan(0)
@@ -80,6 +86,6 @@ test.describe('shell', () => {
     await page.getByRole('button', { name: 'Sign out', exact: true }).click()
     await expect(page).toHaveURL('/sign-in')
 
-    await expect.poll(() => databaseFilesOf(page)).toEqual([])
+    await expect.poll(() => databaseFilesOf(page, databaseId)).toEqual([])
   })
 })

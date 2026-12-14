@@ -1,5 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
+import { expect, test } from './test.ts'
 import { createOrganisation, newEmail, signInWithCode, signUpWithWorkspace } from './signUp.ts'
 
 const PASSCODE = '482913'

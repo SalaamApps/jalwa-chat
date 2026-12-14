@@ -1,12 +1,11 @@
-import { expect, test } from '@playwright/test'
-
+import { expect, test } from './test.ts'
 import { apiOf, workspaceIdOf } from './api.ts'
 import { newEmail, signInWithCode, signUpWithWorkspace } from './signUp.ts'
 
 test.describe('tasks', () => {
   test('should list a task asked of someone, tick it off there, and count it for who sent it', async ({
     page,
-    browser,
+    openOtherPerson,
   }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'tasks')
     const api = await apiOf(page, apiUrl)
@@ -14,7 +13,7 @@ test.describe('tasks', () => {
     const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Year 8' })
     const pupilEmail = newEmail('pupil')
     await api('POST', `/workspaces/${workspaceId}/invites`, { email: pupilEmail, roomIds: [room.id] })
-    const pupil = await (await browser.newContext()).newPage()
+    const pupil = await openOtherPerson()
     await pupil.goto('/sign-in')
     await signInWithCode(pupil, pupilEmail)
     await pupil.getByRole('button', { name: 'Join workspace' }).click()

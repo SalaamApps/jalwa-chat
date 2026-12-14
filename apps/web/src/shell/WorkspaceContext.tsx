@@ -10,7 +10,8 @@ type WorkspaceContextValue = {
   actor: Actor
   workspace: Workspace
   // Opens the sidebar over the page on a phone-sized screen, where it doesn't fit beside it
-  openMenu: () => void
+  // Given the button that opened it, as Safari doesn't focus a button that is clicked
+  openMenu: (opener: HTMLElement) => void
 }
 
 export const WorkspaceContext = createContext<WorkspaceContextValue | null>(null)

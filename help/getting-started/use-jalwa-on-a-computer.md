@@ -14,6 +14,8 @@ Jalwa also works in a web browser, at [web.jalwachat.com](https://web.jalwachat.
 
 Go to [web.jalwachat.com](https://web.jalwachat.com) and sign in with your email address, which gets a code by email, or with the username and password your organisation gave you.
 
+Jalwa works in an up-to-date Chrome, Edge, Safari or Firefox, and on Chromebooks. Use a normal window, not a private or incognito one: Safari's private windows can't keep your messages, so Jalwa asks you to open a normal window instead. On a shared computer, Jalwa's own lock keeps your account safe (see below).
+
 ## Share a computer
 
 Several people can use Jalwa on one computer, such as a classroom laptop, each with their own account.

@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-
+import { expect, test } from './test.ts'
 import { workspaceIdOf } from './api.ts'
 import { signUpWithWorkspace } from './signUp.ts'
 

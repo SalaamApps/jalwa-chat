@@ -8,7 +8,15 @@ const MenuButton = () => {
   const { openMenu } = useWorkspace()
 
   return (
-    <Button variant='ghost' size='icon' aria-label='Menu' className='-ml-2 shrink-0 md:hidden' onClick={openMenu}>
+    <Button
+      variant='ghost'
+      size='icon'
+      aria-label='Menu'
+      className='-ml-2 shrink-0 md:hidden'
+      onClick={(event) => {
+        openMenu(event.currentTarget)
+      }}
+    >
       <Menu />
     </Button>
   )
