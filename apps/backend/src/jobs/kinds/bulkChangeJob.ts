@@ -12,9 +12,13 @@ import revokeRoomAccess from '../../domains/rooms/revokeRoomAccess.ts'
 import loadActor from '../../permissions/loadActor.ts'
 import defineJobKind from '../JobKind.ts'
 
+// People added to or taken out of a room in one transaction, so a large change never holds them all at once
+const PEOPLE_PER_ROOM_TRANSACTION = 500
+
 /**
- * Makes a bulk change. Each room is one transaction for everyone, so adding people from when they join starts one
- * history period, and each person's labels are one transaction for them, so nothing holds the whole workspace. Every
+ * Makes a bulk change. Each room changes in transactions of PEOPLE_PER_ROOM_TRANSACTION people, and each person's
+ * labels in one transaction for them, so nothing holds the whole workspace. Adding people from when they join still
+ * starts one history period, as the next part takes the period the first started while it holds no message. Every
  * step can run again without changing more, so a run that stops is simply run again. It checks again first, as the
  * admin who asked can act now.
  */
@@ -41,20 +45,25 @@ const bulkChangeJob = defineJobKind({
     const { userIds } = change
 
     for (const roomId of change.addRoomIds.toSorted()) {
-      await db.transaction().execute((trx) =>
-        grantRoomAccess(trx, {
-          roomId,
-          userIds,
-          source: RoomMemberSource.direct,
-          history: change.roomHistory,
-          grantedByUserId: actorUserId,
-        }),
-      )
+      for (let start = 0; start < userIds.length; start += PEOPLE_PER_ROOM_TRANSACTION) {
+        await db.transaction().execute((trx) =>
+          grantRoomAccess(trx, {
+            roomId,
+            userIds: userIds.slice(start, start + PEOPLE_PER_ROOM_TRANSACTION),
+            source: RoomMemberSource.direct,
+            history: change.roomHistory,
+            grantedByUserId: actorUserId,
+          }),
+        )
+      }
     }
     for (const roomId of change.removeRoomIds.toSorted()) {
-      await db.transaction().execute(async (trx) => {
-        for (const source of PERSONAL_SOURCES) await revokeRoomAccess(trx, { roomId, userIds, source })
-      })
+      for (let start = 0; start < userIds.length; start += PEOPLE_PER_ROOM_TRANSACTION) {
+        const part = userIds.slice(start, start + PEOPLE_PER_ROOM_TRANSACTION)
+        await db.transaction().execute(async (trx) => {
+          for (const source of PERSONAL_SOURCES) await revokeRoomAccess(trx, { roomId, userIds: part, source })
+        })
+      }
     }
 
     if (change.addLabelIds.length === 0 && change.removeLabelIds.length === 0) return

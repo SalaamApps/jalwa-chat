@@ -91,8 +91,14 @@ const checkBulkChange = async (db: DatabaseExecutor, actor: Actor, change: BulkC
   ])
 
   const joining = new Set([...addRoomIds, ...labelRooms.map((row) => row.room_id)])
+  const roomIdsByUserId = new Map<string, Set<string>>()
+  for (const row of memberships) {
+    const roomIds = roomIdsByUserId.get(row.user_id) ?? new Set()
+    roomIds.add(row.room_id)
+    roomIdsByUserId.set(row.user_id, roomIds)
+  }
   const people = userIds.map((userId) => {
-    const current = new Set(memberships.filter((row) => row.user_id === userId).map((row) => row.room_id))
+    const current = roomIdsByUserId.get(userId) ?? new Set()
     return {
       userId,
       joins: [...joining].filter((roomId) => !current.has(roomId)).length,

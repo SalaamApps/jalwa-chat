@@ -187,7 +187,7 @@ An import takes the same columns, in any order, with `name` required, and up to 
 
 ## Bulk changes
 
-`POST /workspaces/:id/members/bulk` changes up to 500 people at once: `addLabelIds`, `removeLabelIds`, `addRoomIds` and `removeRoomIds`, with `roomHistory` for the rooms added. With `"preview": true` it changes nothing and says, for each person, how many rooms they would join and leave: "Adds Jane to 12 rooms". Otherwise it answers `202` with the same and hands the change to the `bulk_change` job.
+`POST /workspaces/:id/members/bulk` changes up to 10,000 people (`BULK_CHANGE_PEOPLE_MAX`) at once, so a client sends a whole choice in one request and the backend takes all of it or none: `addLabelIds`, `removeLabelIds`, `addRoomIds` and `removeRoomIds`, with `roomHistory` for the rooms added. With `"preview": true` it changes nothing and says, for each person, how many rooms they would join and leave: "Adds Jane to 12 rooms". Otherwise it answers `202` with the same and hands the change to the `bulk_change` job. The job changes each room 500 people a transaction and each person's labels in a transaction of their own, so a large change never holds everyone at once. A part after the first takes the history period the first started, while it holds no message, so people added from when they join still share one.
 
 - Each room is one transaction for everyone, so adding 30 people from when they join starts one history period.
 - Each person's labels are one transaction for them. A label added from a group that takes one replaces the one they had from it.

@@ -1,6 +1,7 @@
 import { bulkChangeWordsOf } from '@jalwa/client/workspaceMembers'
 import useLabels from '@jalwa/hooks/useLabels'
 import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
+import { BULK_CHANGE_PEOPLE_MAX } from '@jalwa/shared/limits'
 import { RoomHistory, RoomKind } from '@jalwa/shared/rooms'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -18,10 +19,10 @@ import {
 } from '../components/ui/dialog.tsx'
 import { Label } from '../components/ui/label.tsx'
 import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group.tsx'
+import { Spinner } from '../components/ui/spinner.tsx'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import messageOf from '../components/messageOf.ts'
 import namesOf from './namesOf.ts'
-import partsOf from './partsOf.ts'
 
 // The radio group gives a string; this turns it back into the enum
 const ROOM_HISTORIES = new Map<string, RoomHistory>(Object.values(RoomHistory).map((history) => [history, history]))
@@ -51,8 +52,8 @@ type Props = {
 }
 
 /**
- * Gives or takes labels and rooms for the people chosen in the table, saying first what it does to their rooms. A
- * choice of more than 500 goes in parts, one after another, with progress.
+ * Gives or takes labels and rooms for the people chosen in the table, saying first what it does to their rooms. It
+ * goes in one request, so the backend takes the whole change or none of it.
  */
 const BulkChangeDialog = ({ people, onClose, onDone }: Props) => {
   const { workspace } = useWorkspace()
@@ -60,10 +61,11 @@ const BulkChangeDialog = ({ people, onClose, onDone }: Props) => {
   const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
   const [change, setChange] = useState<Change>(EMPTY)
   const [preview, setPreview] = useState<string | null>(null)
-  const [done, setDone] = useState<number | null>(null)
+  const [isApplying, setIsApplying] = useState(false)
   const latestPreview = useRef(0)
   const userIds = people.map((person) => person.id)
   const isEmpty = Object.values(change).every((value) => !Array.isArray(value) || value.length === 0)
+  const isTooMany = people.length > BULK_CHANGE_PEOPLE_MAX
   const labelOptions = peopleLabels.map((label) => ({ id: label.id, name: label.name }))
   const roomOptions = rooms.map((room) => ({ id: room.room_id, name: room.name }))
 
@@ -72,24 +74,14 @@ const BulkChangeDialog = ({ people, onClose, onDone }: Props) => {
   useEffect(() => {
     const asked = ++latestPreview.current
     setPreview(null)
-    if (isEmpty) return
+    if (isEmpty || isTooMany) return
 
-    const readPreview = async () => {
-      const answers: PreviewPerson[] = []
-      for (const part of partsOf(userIds)) {
-        // A newer choice asks again, so the rest of this one would only be thrown away
-        if (asked !== latestPreview.current) break
-        const { people: previewed } = await request<{ people: PreviewPerson[] }>(
-          `/workspaces/${workspace.id}/members/bulk`,
-          { method: 'POST', body: { userIds: part, ...change, preview: true } },
-        )
-        answers.push(...previewed)
-      }
-      return answers
-    }
-    readPreview().then(
-      (answers) => {
-        if (asked === latestPreview.current) setPreview(`${bulkChangeWordsOf(answers)}.`)
+    request<{ people: PreviewPerson[] }>(`/workspaces/${workspace.id}/members/bulk`, {
+      method: 'POST',
+      body: { userIds, ...change, preview: true },
+    }).then(
+      ({ people: previewed }) => {
+        if (asked === latestPreview.current) setPreview(`${bulkChangeWordsOf(previewed)}.`)
       },
       (error: unknown) => {
         if (asked === latestPreview.current) setPreview(messageOf(error))
@@ -103,23 +95,17 @@ const BulkChangeDialog = ({ people, onClose, onDone }: Props) => {
   }
 
   const handleApply = async () => {
-    setDone(0)
+    setIsApplying(true)
     try {
-      for (const part of partsOf(userIds)) {
-        await request(`/workspaces/${workspace.id}/members/bulk`, {
-          method: 'POST',
-          body: { userIds: part, ...change },
-        })
-        setDone((current) => (current ?? 0) + part.length)
-      }
+      await request(`/workspaces/${workspace.id}/members/bulk`, { method: 'POST', body: { userIds, ...change } })
       toast.success(`Changed ${people.length.toLocaleString()} people`, {
         description: 'Their labels and rooms change in a moment.',
       })
       onDone()
     } catch (error) {
-      toast.error('Couldn’t change everyone', { description: messageOf(error) })
+      toast.error('Nobody was changed', { description: messageOf(error) })
     } finally {
-      setDone(null)
+      setIsApplying(false)
     }
   }
 
@@ -127,7 +113,7 @@ const BulkChangeDialog = ({ people, onClose, onDone }: Props) => {
     <Dialog
       open
       onOpenChange={(isOpen) => {
-        if (!isOpen && done === null) onClose()
+        if (!isOpen && !isApplying) onClose()
       }}
     >
       <DialogContent className='sm:max-w-xl'>
@@ -191,7 +177,12 @@ const BulkChangeDialog = ({ people, onClose, onDone }: Props) => {
               update({ removeRoomIds })
             }}
           />
-          {!isEmpty && (
+          {isTooMany && (
+            <p role='status' className='rounded-lg border bg-muted/50 p-3 text-sm'>
+              Choose at most {BULK_CHANGE_PEOPLE_MAX.toLocaleString()} people at once.
+            </p>
+          )}
+          {!isEmpty && !isTooMany && (
             <p role='status' className='rounded-lg border bg-muted/50 p-3 text-sm'>
               {preview ?? 'Checking what it does…'}
             </p>
@@ -199,13 +190,18 @@ const BulkChangeDialog = ({ people, onClose, onDone }: Props) => {
         </div>
 
         <DialogFooter>
-          <Button variant='outline' disabled={done !== null} onClick={onClose}>
+          <Button variant='outline' disabled={isApplying} onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={isEmpty || done !== null} onClick={() => void handleApply()}>
-            {done === null
-              ? `Change ${people.length.toLocaleString()} people`
-              : `Changing… ${done.toLocaleString()} of ${people.length.toLocaleString()}`}
+          <Button disabled={isEmpty || isTooMany || isApplying} onClick={() => void handleApply()}>
+            {isApplying ? (
+              <>
+                <Spinner aria-hidden />
+                Changing {people.length.toLocaleString()} people…
+              </>
+            ) : (
+              `Change ${people.length.toLocaleString()} people`
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

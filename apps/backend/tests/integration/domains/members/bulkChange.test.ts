@@ -15,6 +15,7 @@ import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
 import createRecordingPushSender from '../../../harness/createRecordingPushSender.ts'
 import createTestStorage from '../../../harness/createTestStorage.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
+import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import setUpRoomWithMembers from '../../../harness/factories/setUpRoomWithMembers.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 
@@ -113,6 +114,46 @@ describe('bulk changes', () => {
     await runQueuedBulkChanges()
     expect(await activeMemberIds(trip.id)).not.toContain(jane.userId)
   })
+
+  it('should add more people than one transaction takes to a room in one period, and take them out again', async () => {
+    const { organisation, workspace, ownerActor } = await setUpRoomWithMembers(testDatabase.db)
+    const trip = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id, name: 'Trip' })
+    const userIds: string[] = []
+    // More than the job's 500 people a transaction, added 50 at a time
+    for (let start = 0; start < 501; start += 50) {
+      const added = await Promise.all(
+        Array.from({ length: Math.min(50, 501 - start) }, () =>
+          addTestWorkspaceMember(testDatabase.db, { organisationId: organisation.id, workspaceId: workspace.id }),
+        ),
+      )
+      userIds.push(...added.map(({ userId }) => userId))
+    }
+
+    await run((trx) =>
+      startBulkChange(trx, ownerActor, {
+        ...noChange,
+        workspaceId: workspace.id,
+        userIds,
+        addRoomIds: [trip.id],
+        roomHistory: RoomHistory.fromJoining,
+      }),
+    )
+    await runQueuedBulkChanges()
+
+    expect((await activeMemberIds(trip.id)).toSorted()).toEqual([ownerActor.userId, ...userIds].toSorted())
+    const periods = await testDatabase.db
+      .selectFrom('app.room_period')
+      .select('id')
+      .where('room_id', '=', trip.id)
+      .execute()
+    expect(periods).toHaveLength(1)
+
+    await run((trx) =>
+      startBulkChange(trx, ownerActor, { ...noChange, workspaceId: workspace.id, userIds, removeRoomIds: [trip.id] }),
+    )
+    await runQueuedBulkChanges()
+    expect(await activeMemberIds(trip.id)).toEqual([ownerActor.userId])
+  }, 120_000)
 
   it('should swap a label in a group that takes one, and refuse someone who may not label people', async () => {
     const { organisation, workspace, ownerActor, jane } = await setUpRoomWithMembers(testDatabase.db)

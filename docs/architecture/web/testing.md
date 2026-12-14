@@ -9,7 +9,7 @@ Vitest for the app’s own logic, Playwright flows in three browsers, and the we
 
 ## Its own unit tests
 
-Vitest covers the web app's own logic in `apps/web/tests`: the activity log's words, bulk changes split into parts of `BULK_CHANGE_PEOPLE_MAX`, the search's address, the accounts kept in the browser, and small helpers such as handles, emoji, quiet hours and times. Times run in London's zone, so its clock change is covered. Logic both apps share lives in `@jalwa/client`, with its own tests.
+Vitest covers the web app's own logic in `apps/web/tests`: the activity log's words, the search's address, the accounts kept in the browser, and small helpers such as handles, emoji, quiet hours and times. Times run in London's zone, so its clock change is covered. Logic both apps share lives in `@jalwa/client`, with its own tests.
 
 ```sh
 npm run test -w @jalwa/web
