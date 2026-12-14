@@ -25,7 +25,7 @@ sidebar_position: 20
 | `.maestro/`       | Maestro flows that drive the app end to end.                                                                     |
 | `app.json`        | The app's name, ids, icons and native config. `ios/` and `android/` come from it.                                |
 
-Code that the web client could use too does not live here. Queries and writes go in `@jalwa/client` and their hooks in `@jalwa/hooks`, so both apps read the same rows. See [Client packages](../client-packages.md).
+Code that the web app could use too does not live here. Queries and writes go in `@jalwa/client` and their hooks in `@jalwa/hooks`, so both apps read the same rows. See [Client packages](../client-packages.md).
 
 ## The design it follows
 

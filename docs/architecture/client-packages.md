@@ -5,13 +5,13 @@ sidebar_position: 15.5
 
 # Client packages
 
-The web client and the Expo app read the same device database, so they share the code that reads and writes it.
+The web app and the Expo app read the same device database, so they share the code that reads and writes it.
 
-| Package         | What it holds                                                                                                     | Runs in                      |
-| --------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `@jalwa/shared` | Code the backend uses too: permissions, limits, mentions, formatting and upload schemas.                          | Everywhere                   |
-| `@jalwa/client` | The device's tables and their Kysely types, the body of an upload, and every query and local write the apps make. | Browsers, phones and Node.js |
-| `@jalwa/hooks`  | React hooks that keep those queries live with PowerSync's `useQuery`.                                             | The web client and the app   |
+| Package         | What it holds                                                                                                     | Runs in                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `@jalwa/shared` | Code the backend uses too: permissions, limits, mentions, formatting and upload schemas.                          | Everywhere                    |
+| `@jalwa/client` | The device's tables and their Kysely types, the body of an upload, and every query and local write the apps make. | Browsers, phones and Node.js  |
+| `@jalwa/hooks`  | React hooks that keep those queries live with PowerSync's `useQuery`.                                             | The web app and the phone app |
 
 ## The device's tables
 
@@ -23,7 +23,7 @@ SQLite has no booleans, arrays or dates, so a device holds booleans as `1` or `0
 
 ## Queries and writes
 
-The apps hold no SQL of their own. Every read is a Kysely query in `@jalwa/client/queries`, kept live by a hook in `@jalwa/hooks`, and every write is a function in `@jalwa/client/writes`, so the web client and the Expo app read the same rows and make the same local writes. On a device, PowerSync's Kysely driver runs them. The schema's types say every column may be null, so a query narrows the columns the backend always sets, and types a status column as its enum.
+The apps hold no SQL of their own. Every read is a Kysely query in `@jalwa/client/queries`, kept live by a hook in `@jalwa/hooks`, and every write is a function in `@jalwa/client/writes`, so the web app and the Expo app read the same rows and make the same local writes. On a device, PowerSync's Kysely driver runs them. The schema's types say every column may be null, so a query narrows the columns the backend always sets, and types a status column as its enum.
 
 A write keeps the rows of one change in one local transaction, so the upload applies them together, such as a message with its files, poll and task. A row that is one per person per thing, such as a reaction or a read cursor, gets its id from `makeKeyedId`, as the backend expects. PowerSync's tables are views, which take no `ON CONFLICT`, so such a write updates the row when the device holds it and inserts it otherwise. The backend refuses such a row under any other id, and makes its own the same way, so the device finds, replaces and deletes it by that id alone. New ids come from `uuid`, which needs `crypto.getRandomValues`, so the Expo app imports `react-native-get-random-values` first.
 

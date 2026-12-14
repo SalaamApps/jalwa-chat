@@ -19,7 +19,7 @@ sidebar_position: 26
 | Who has read the person's messages             | `useReadReceipts`, which subscribes to `room_receipts` while it's open |
 | Names and people labels                        | `usePeopleNames`, `useLabels`                                          |
 
-An admin whose devices don't hold every room asks the server for this one when they open it (`POST /rooms/:id/open`), as the web client does.
+An admin whose devices don't hold every room asks the server for this one when they open it (`POST /rooms/:id/open`), as the web app does.
 
 ## The timeline
 

@@ -20,7 +20,7 @@ Joining or starting an organisation needs no navigation: the new `workspace_memb
 
 ## Names that never sync
 
-Organisation and workspace names are not in the device database, so the app asks `GET /me` for them when the session starts. `StartGate` asks again whenever the person's memberships change afterwards, with `useMembershipKey`, as the web client does, so joining or starting an organisation needs no extra call. `StartScreen` asks once more if `me` is missing, since a weak connection at launch would otherwise hide **Start a new organisation**. `GET /me` also says `canCreateOrganisation`, which is true when the server runs with `SIGNUP=open`; the app only offers a new organisation then.
+Organisation and workspace names are not in the device database, so the app asks `GET /me` for them when the session starts. `StartGate` asks again whenever the person's memberships change afterwards, with `useMembershipKey`, as the web app does, so joining or starting an organisation needs no extra call. `StartScreen` asks once more if `me` is missing, since a weak connection at launch would otherwise hide **Start a new organisation**. `GET /me` also says `canCreateOrganisation`, which is true when the server runs with `SIGNUP=open`; the app only offers a new organisation then.
 
 ## Forms
 
