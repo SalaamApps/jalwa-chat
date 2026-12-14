@@ -99,7 +99,7 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: apps/web
       - run: docker compose up -d --build --wait
-      - run: npm run test:e2e -w @jalwa/web -- --project=${{ matrix.browser }}
+      - run: npm run test:flows -w @jalwa/web -- --project=${{ matrix.browser }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

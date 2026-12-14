@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json",
-    "test:e2e": "playwright test",
+    "test:flows": "playwright test",
     "test": "vitest run",
     "test:unit": "vitest run"
   },

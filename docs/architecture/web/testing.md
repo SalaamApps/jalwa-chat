@@ -22,7 +22,7 @@ Playwright flows in `apps/web/e2e` drive the app in Chromium, WebKit and Firefox
 ```sh
 docker compose up -d --build --wait
 npx playwright install chromium webkit firefox
-npm run test:e2e -w @jalwa/web -- --project=chromium
+npm run test:flows -w @jalwa/web -- --project=chromium
 ```
 
 `E2E_API_URL` and `E2E_MAILPIT_URL` point the flows at a backend and a Mailpit on other ports. The dev server Playwright starts is built against `E2E_API_URL`. CI runs each browser in its own job.
