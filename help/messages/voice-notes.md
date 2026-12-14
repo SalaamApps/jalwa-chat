@@ -2,7 +2,7 @@
 title: Send and play voice notes
 description: Record a voice note by holding the microphone, record hands free, and play voice notes faster.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [messages/write-a-message, messages/photos-and-files]
 ---
 
@@ -40,3 +40,7 @@ It keeps playing if you scroll away or leave the room, in a bar at the top of th
 ![A voice note playing](../images/voice-note.png)
 
 With a screen reader, double tap the microphone to record hands free, and play a voice note from its message's actions.
+
+## On a computer
+
+With nothing typed, click the microphone beside the message box. The browser asks to use your microphone the first time. Voice notes play in the room, one after another.

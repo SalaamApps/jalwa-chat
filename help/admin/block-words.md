@@ -2,7 +2,7 @@
 title: Block words
 description: Star out words you don't allow in messages across your organisation.
 audience: [admins]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [admin/read-the-message-archive, admin/reported-messages]
 ---
 
@@ -22,3 +22,7 @@ A blocked word is starred out of every new message and edit in the organisation,
 To stop blocking a word, tap it, then tap **Stop blocking**.
 
 Messages already sent stay as they are. The words you block stay on Jalwa's servers and never reach anyone's phone but yours, so nobody can read the list out of the app.
+
+## On a computer
+
+Click **Manage** at the top of the list on the left, then **Organisation**. Blocked words are on that page.

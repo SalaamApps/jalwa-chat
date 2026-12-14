@@ -2,7 +2,7 @@
 title: Find your way around Jalwa
 description: The four tabs, the bar at the top of each, and where your account and settings are.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [rooms/find-a-room, rooms/switch-workspaces, messages/search, getting-started/sign-in]
 ---
 
@@ -32,3 +32,11 @@ On an iPad, an Android tablet, an open foldable phone, or a phone turned on its 
 ## Signing out
 
 Tap your initials at the top right, then **Sign out**. If you wrote something offline that hasn't been sent yet, Jalwa asks first, since signing out deletes it from the phone. With other accounts on the phone, the next one opens.
+
+## On a computer
+
+- The list on the left has **Search**, **Tasks**, **Saved** and **Scheduled** at the top, then your rooms.
+- Admins have **Chat** and **Manage** at the top of that list, to switch between rooms and managing the workspace.
+- Your name at the bottom opens your accounts, your workspaces and **Profile and settings**.
+
+See [Use Jalwa on a computer](../getting-started/use-jalwa-on-a-computer.md).

@@ -2,7 +2,7 @@
 title: Read reported messages
 description: See messages people reported about the people who run your workspaces.
 audience: [admins]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [messages/do-more-with-a-message, admin/manage-people, admin/read-the-message-archive]
 ---
 
@@ -18,3 +18,7 @@ When someone reports a message from a workspace admin, it comes to the owners ra
 Each report says who reported whom, in which room, when, the message, and any note they added.
 
 Reports about anyone else go to the workspace's admins, in their **Support** conversations on the room list.
+
+## On a computer
+
+Click **Manage** at the top of the list on the left, then **Reported messages** under **Organisation**.

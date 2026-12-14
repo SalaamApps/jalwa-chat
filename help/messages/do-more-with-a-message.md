@@ -2,7 +2,7 @@
 title: React to, copy, edit, forward or delete a message
 description: Press and hold a message to react, reply, copy, save, edit, forward, report or delete it.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [messages/write-a-message, messages/read-messages]
 ---
 
@@ -32,3 +32,9 @@ Tap an emoji above the message, or **+** for any other. You have one reaction pe
 - **Report to admins** tells the workspace's admins about a message that worries you. The writer isn't told. You can add a note, and the admins can reply under **Support** on your room list. If one of those admins wrote the message, the report goes to the organisation's owners instead.
 - **Hide this person** folds their messages away for you, and they no longer notify you or count as unread. They aren't told. You can't hide admins.
 - **Delete** removes your own message for everyone. Admins can delete anyone's.
+
+## On a computer
+
+Move the pointer over a message. Three of your quick reactions, **Reply**, **Reply in thread** and **More actions** (**…**) show beside it. **More actions** has your other quick reactions and every option above. Right-clicking a message opens it too.
+
+Press **↑** in an empty message box to edit the last message you sent.

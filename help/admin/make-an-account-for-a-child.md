@@ -2,7 +2,7 @@
 title: Make an account for a child
 description: Make an account for someone without email, and give them a sign-in slip.
 audience: [admins]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [admin/manage-people, admin/add-a-workspace, accounts-and-app-lock/switch-to-your-childs-account]
 ---
 
@@ -46,3 +46,10 @@ They keep the same username and password. Whoever looks after them is added too,
 The child joins the new workspace's rooms for everyone. For its other rooms, switch to that workspace and add them there.
 
 To move a child, add them to the new workspace first. Then remove them from the old one.
+
+## On a computer
+
+1. Click **Manage** at the top of the list on the left, then **People**.
+2. Click **New managed account**.
+
+**Reset password**, on the person's page or the menu at the end of their row, gives them a new sign-in slip. **Import and export** makes many accounts from a spreadsheet.

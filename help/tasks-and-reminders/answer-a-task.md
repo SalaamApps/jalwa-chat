@@ -2,7 +2,7 @@
 title: Answer a task or hand in work
 description: Mark a task done, or send your work and hand it in, from the room it was set in.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [tasks-and-reminders/set-a-task, messages/reply-in-a-thread]
 ---
 
@@ -38,3 +38,7 @@ You can **Take it back** until someone reviews it. If they send it back, change 
 | Sent back     | You've been asked to have another go              |
 
 If a child's account is linked to yours, you see their tasks too and can answer for them.
+
+## On a computer
+
+Tasks show in the room as on your phone. **Tasks** in the list on the left shows every task you have.

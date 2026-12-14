@@ -2,7 +2,7 @@
 title: See and manage people
 description: Find someone, see who may be missing messages, give people labels, make someone an admin or owner, and suspend or remove someone.
 audience: [admins]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [admin/make-labels, admin/invite-someone, admin/make-an-account-for-a-child, admin/reported-messages]
 ---
 
@@ -57,3 +57,10 @@ You can't remove yourself as an owner, so your organisation always has one. Ask 
 ## Suspend or remove someone
 
 On the person's page, tap **Suspend** to sign them out and stop them signing in until you tap **Let back in**. Only some admins can suspend people. Tap **Remove from** and the workspace's name to take them out of it and all its rooms. You can't do either to yourself, or to an owner of the organisation.
+
+## On a computer
+
+- Click **Manage** at the top of the list on the left, then **People**. The table shows everyone, admins or guests, filters by label and status, and the menu at the end of each row has the quick changes.
+- Click someone's name for their page, with everything about them.
+- Tick several people to change them all at once, to give or take away labels, or add them to rooms or take them out.
+- **Import and export** adds people from a spreadsheet, or saves everyone to one.

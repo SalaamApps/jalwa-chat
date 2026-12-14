@@ -2,7 +2,7 @@
 title: Read messages in a room
 description: How a room's messages show, where it opens, and what the ticks, reactions and pinned messages mean.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [rooms/find-a-room, rooms/pin-mute-and-hide-rooms]
 ---
 
@@ -40,3 +40,10 @@ The emoji under a message are reactions. Tap one to add the same, and tap it aga
 - **2 mentions**, at the bottom, appears when unread messages mention you. Tap it to go to each in turn.
 
 Opening a room marks what you read as read, so its number on the room list goes away.
+
+## On a computer
+
+- Click a room in the list on the left. **Alt+↑** and **Alt+↓** (**Option** on a Mac) move to the room above or below.
+- The browser tab's title shows how many rooms have something unread.
+
+See [Use Jalwa on a computer](../getting-started/use-jalwa-on-a-computer.md).

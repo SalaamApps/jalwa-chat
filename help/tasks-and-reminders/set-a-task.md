@@ -2,7 +2,7 @@
 title: Set a task
 description: Ask people to do something or hand work in, see who has, and approve it.
 audience: [admins]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [tasks-and-reminders/answer-a-task, messages/polls]
 ---
 
@@ -32,3 +32,7 @@ Under your task, tap **2 of 4 done** (or handed in). You see everyone you asked 
 Tap **Thread** to see what they sent you, privately. From the same place you can change the due date or close the task, so nobody can answer it any more.
 
 ![Who has handed in](../images/task-progress.png)
+
+## On a computer
+
+Click **+** beside the message box, then **Task**.

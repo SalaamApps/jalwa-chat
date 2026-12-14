@@ -2,7 +2,7 @@
 title: Turn notifications on or off
 description: Choose whether Jalwa tells you about new messages, and what the number on the app's icon means.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [account/settings, accounts-and-app-lock/lock-the-app]
 ---
 
@@ -33,3 +33,7 @@ Your phone fetches each message from Jalwa when its notification arrives, so App
 ## The number on the icon
 
 It's how many rooms have something unread, in every account on the phone, so you see when something is waiting for your child's account too. Muted rooms don't count.
+
+## On a computer
+
+Jalwa in a web browser doesn't send notifications. Its notification settings, under your name at the bottom of the list on the left, then **Profile and settings**, choose what your phone and your email tell you about.

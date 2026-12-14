@@ -2,7 +2,7 @@
 title: Join your organisation on Jalwa
 description: Accept the invite your organisation sent to your email address, and tell Jalwa your name.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [getting-started/sign-in, admin/start-an-organisation, faq]
 ---
 
@@ -30,3 +30,7 @@ An invite runs out after 30 days. If yours has, ask an admin to send a new one.
 ## If you have a sign-in slip
 
 Your account is already in your organisation, which has set your name. Sign in and you go straight to your rooms. See [Sign in](sign-in.md#with-a-sign-in-slip).
+
+## On a computer
+
+An invite link opens in a web browser too. Sign in at [web.jalwachat.com](https://web.jalwachat.com) with the email address the invite went to, and Jalwa shows the invites waiting for you.

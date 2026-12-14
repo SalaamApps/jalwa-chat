@@ -2,7 +2,7 @@
 title: Send photos, videos and files
 description: Send photos and videos from your library or the camera, send a file, and open, save or share what others send.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [messages/write-a-message, tasks-and-reminders/answer-a-task]
 ---
 
@@ -46,3 +46,9 @@ You can send photos and files without a connection. The message shows a clock un
 ![Photos in a message](../images/photos-in-a-message.png)
 
 With a screen reader, the photos and files are actions on the message: swipe up or down to **Open the photos and videos** or to open a file.
+
+## On a computer
+
+- Click **+** beside the message box, then **Photos or files**.
+- Or paste a picture into the message box, or drag files into the room.
+- Click a photo or video to see it bigger. Other files download.
