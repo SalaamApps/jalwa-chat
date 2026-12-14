@@ -17,6 +17,8 @@ ARG VITE_LINK_URL
 ARG VITE_SUPPORT_EMAIL
 ARG VITE_BILLING_URL
 ARG BUILD_ID
+# Coolify passes the commit as this, with Include Source Commit in Build turned on
+ARG SOURCE_COMMIT
 RUN test -n "$VITE_API_URL" || (echo 'Pass --build-arg VITE_API_URL, the backend address' && exit 1)
 RUN npm run build --workspace @jalwa/web
 

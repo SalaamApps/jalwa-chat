@@ -28,13 +28,13 @@ The image has a health check on `/health`.
 
 The app's settings are fixed when it is built. In Coolify, set them as build variables, and redeploy after changing one.
 
-| Variable             | Example                       | What it is                                                                                                                  |
-| -------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL`       | `https://api.example.com`     | Required. The backend.                                                                                                      |
-| `VITE_LINK_URL`      | `https://link.example.com`    | The backend's `LINK_URL`, for links to messages and invites. Unset, links use the phone app's `jalwa://` scheme.            |
-| `VITE_SUPPORT_EMAIL` | `help@example.com`            | Where the app sends people for what it can't do, such as deleting a workspace. Unset, it names no address.                  |
-| `VITE_BILLING_URL`   | `https://example.com/billing` | A subscription page, linked for owners. Leave it unset on a server of your own.                                             |
-| `BUILD_ID`           | the commit                    | Tells one build from the next, so a tab left open across a deploy offers to reload. Unset, the time of the build stands in. |
+| Variable             | Example                       | What it is                                                                                                                                                                                                                     |
+| -------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_API_URL`       | `https://api.example.com`     | Required. The backend.                                                                                                                                                                                                         |
+| `VITE_LINK_URL`      | `https://link.example.com`    | The backend's `LINK_URL`, for links to messages and invites. Unset, links use the phone app's `jalwa://` scheme.                                                                                                               |
+| `VITE_SUPPORT_EMAIL` | `help@example.com`            | Where the app sends people for what it can't do, such as deleting a workspace. Unset, it names no address.                                                                                                                     |
+| `VITE_BILLING_URL`   | `https://example.com/billing` | A subscription page, linked for owners. Leave it unset on a server of your own.                                                                                                                                                |
+| `BUILD_ID`           | the commit                    | Tells one build from the next, so a tab left open across a deploy offers to reload. Unset, `SOURCE_COMMIT` stands in, which Coolify passes with Include Source Commit in Build turned on, and otherwise the time of the build. |
 
 ## Environment
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 
 // One id per build. The app carries it, and version.json names the newest, so a tab left open across a deploy can tell.
-const BUILD_ID = process.env.BUILD_ID ?? new Date().toISOString()
+const BUILD_ID = process.env.BUILD_ID || process.env.SOURCE_COMMIT || new Date().toISOString()
 
 const versionFile = (): Plugin => ({
   name: 'jalwa-version-file',
