@@ -43,15 +43,17 @@ export const useVoiceRecording = (target: RecordingTarget, onSend: (recording: R
 
   const begin = useCallback((locked: boolean) => context.begin(target, locked), [context, target])
 
+  // Each settles only this composer's note, so letting go of the microphone here never sends or throws away a note
+  // recording for another room
   const finish = useCallback(async () => {
     resetSlide()
-    await context.finish(onSend)
-  }, [context, onSend, resetSlide])
+    await context.finish(target.draftKey, onSend)
+  }, [context, target.draftKey, onSend, resetSlide])
 
   const discard = useCallback(async () => {
     resetSlide()
     try {
-      await context.discard()
+      await context.discard(target.draftKey)
     } catch (error) {
       console.warn('[VOICE] Could not throw the voice note away', error)
     }
@@ -59,12 +61,11 @@ export const useVoiceRecording = (target: RecordingTarget, onSend: (recording: R
 
   // Leaving the room while holding the microphone throws the note away, so it never records with nobody holding it;
   // a locked note carries on
-  const leaving = useRef({ isHere, isLocked: context.isLocked, discard: context.discard })
-  leaving.current = { isHere, isLocked: context.isLocked, discard: context.discard }
+  const leaving = useRef({ isLocked: context.isLocked, discard })
+  leaving.current = { isLocked: context.isLocked, discard }
   useEffect(
     () => () => {
-      const { isHere: wasHere, isLocked: wasLocked, discard: discardNote } = leaving.current
-      if (wasHere && !wasLocked) void discardNote().catch(() => undefined)
+      if (!leaving.current.isLocked) void leaving.current.discard()
     },
     [],
   )

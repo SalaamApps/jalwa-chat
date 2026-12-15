@@ -57,7 +57,12 @@ const VoiceDraftStrip = ({ userId, draftKey, draft, onSend }: Props) => {
   const hasLength = draft.durationMs !== null
   const { fileName } = draft
   useEffect(() => {
-    if (hasLength) return
+    if (hasLength) {
+      if (!voiceFileOf(userId, fileName).exists) {
+        saveDraft(db, { roomId: draftKey, voice: null }).catch(() => undefined)
+      }
+      return
+    }
     const recoverNote = async () => {
       const recovered = await recover(userId, fileName)
       await saveDraft(db, { roomId: draftKey, voice: recovered ? JSON.stringify(recovered) : null })
@@ -86,14 +91,18 @@ const VoiceDraftStrip = ({ userId, draftKey, draft, onSend }: Props) => {
     setSending(true)
     try {
       await onSend({ uri, durationMs: draft.durationMs, waveform: draft.waveform ?? [] })
-      await clear()
     } catch (error) {
       console.error('[VOICE] Could not send the voice note', error)
       Alert.alert('Couldn’t send the voice note', error instanceof FileProblemError ? error.message : 'Try again.')
-    } finally {
       isSendingNow.current = false
       setSending(false)
+      return
     }
+    // Sent, as a copy that waits for its upload, so a failure here only leaves the draft to tidy. Send stays held
+    // until the strip goes, so it can't send the note twice
+    await clear().catch((error: unknown) => {
+      console.warn('[VOICE] Could not clear the sent voice note', error)
+    })
   }
 
   const handlePlay = () => {

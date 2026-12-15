@@ -27,11 +27,11 @@ type VoiceRecorderValue = {
   setLocked: (isLocked: boolean) => void
   // Starts a note for a composer, asking for the microphone the first time
   begin: (target: RecordingTarget, isLocked: boolean) => Promise<void>
-  // Stops and sends the note; one whose sending fails stays in the draft
-  finish: (onSend: (recording: Recording) => Promise<void>) => Promise<void>
-  // Stops and throws the note away
-  discard: () => Promise<void>
-  // Stops and keeps the note in its composer's draft, to send or delete later
+  // Stops and sends the note recording for this draft; one whose sending fails stays in the draft
+  finish: (draftKey: string, onSend: (recording: Recording) => Promise<void>) => Promise<void>
+  // Stops and throws away the note recording for this draft
+  discard: (draftKey: string) => Promise<void>
+  // Stops and keeps the note, whichever room it's for, in its composer's draft, to send or delete later
   keep: () => Promise<void>
 }
 
@@ -79,25 +79,35 @@ export const VoiceRecorderProvider = ({ children }: { children: ReactNode }) => 
       const fileName = `${name}.aac`
       recording.current = { target: next, fileName }
       setTarget(next)
+      // Still this note, as letting go while it starts stops it already
+      const isStillThisNote = () => recording.current?.fileName === fileName
       try {
+        // In the draft before it starts, so a note the app never stops is always found again
+        await keepInDraft(next.draftKey, { fileName, durationMs: null, waveform: null })
+        if (!isStillThisNote()) return
         const started = await recorder.start({ subDirectory: `pending-files/${userId}/voice`, fileName: name })
-        if (started) {
-          await keepInDraft(next.draftKey, { fileName, durationMs: null, waveform: null })
+        if (started && isStillThisNote()) {
           setLocked(locked)
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
           return
         }
-        recording.current = null
-        setTarget(null)
+        if (isStillThisNote()) {
+          recording.current = null
+          setTarget(null)
+          await keepInDraft(next.draftKey, null)
+        }
         // Not started because the person let go while it was starting, or because the microphone isn't allowed
-        if ((await AudioManager.checkRecordingPermissions()) === 'Granted') return
+        if (started || (await AudioManager.checkRecordingPermissions()) === 'Granted') return
         Alert.alert('Jalwa can’t use the microphone', 'Allow it in Settings to record voice notes.', [
           { text: 'Not now', style: 'cancel' },
           { text: 'Open Settings', onPress: () => void Linking.openSettings() },
         ])
       } catch (error) {
-        recording.current = null
-        setTarget(null)
+        if (isStillThisNote()) {
+          recording.current = null
+          setTarget(null)
+        }
+        await keepInDraft(next.draftKey, null).catch(() => undefined)
         // Such as no microphone to record from, or another app holding it
         console.error('[VOICE] Could not start recording', error)
         Alert.alert('Can’t record', 'Jalwa couldn’t start the microphone. Try again in a moment.')
@@ -111,9 +121,13 @@ export const VoiceRecorderProvider = ({ children }: { children: ReactNode }) => 
    * until that's done, so it never shows the file as a draft to work out while the recorder still has it.
    */
   const settle = useCallback(
-    async (then: (current: NonNullable<typeof recording.current>, note: Recording | null) => Promise<void>) => {
+    async (
+      then: (current: NonNullable<typeof recording.current>, note: Recording | null) => Promise<void>,
+      // The composer asking, which may settle only its own note, never one recording for another room
+      draftKey?: string,
+    ) => {
       const current = recording.current
-      if (!current) return
+      if (!current || (draftKey !== undefined && current.target.draftKey !== draftKey)) return
       recording.current = null
       settling.current = true
       setLocked(false)
@@ -141,7 +155,7 @@ export const VoiceRecorderProvider = ({ children }: { children: ReactNode }) => 
   )
 
   const finish = useCallback(
-    (onSend: (note: Recording) => Promise<void>) =>
+    (draftKey: string, onSend: (note: Recording) => Promise<void>) =>
       settle(async (current, note) => {
         if (!note || note.durationMs < MIN_NOTE_MS) {
           await keepNote(current, note)
@@ -149,9 +163,6 @@ export const VoiceRecorderProvider = ({ children }: { children: ReactNode }) => 
         }
         try {
           await onSend(note)
-          // The note was copied to wait for its upload
-          deleteRecording(note.uri)
-          await keepInDraft(current.target.draftKey, null)
         } catch (error) {
           console.error('[VOICE] Could not send the voice note', error)
           await keepNote(current, note)
@@ -159,18 +170,22 @@ export const VoiceRecorderProvider = ({ children }: { children: ReactNode }) => 
             'Couldn’t send the voice note',
             error instanceof FileProblemError ? error.message : 'It’s kept in the room. Try again.',
           )
+          return
         }
-      }),
+        // Sent, as a copy that waits for its upload
+        deleteRecording(note.uri)
+        await keepInDraft(draftKey, null)
+      }, draftKey),
     [settle, keepNote, keepInDraft],
   )
 
   const discard = useCallback(
-    () =>
-      settle(async (current, note) => {
+    (draftKey: string) =>
+      settle(async (_current, note) => {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
         if (note) deleteRecording(note.uri)
-        await keepInDraft(current.target.draftKey, null)
-      }),
+        await keepInDraft(draftKey, null)
+      }, draftKey),
     [settle, keepInDraft],
   )
 
