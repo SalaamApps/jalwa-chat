@@ -5,7 +5,9 @@ import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import dismissWriteRejection from '@jalwa/client/writes/dismissWriteRejection'
 import postMessage from '@jalwa/client/writes/postMessage'
+import saveDraft from '@jalwa/client/writes/saveDraft'
 import { messageLinkOf } from '@jalwa/shared/appLinks'
+import { File } from 'expo-file-system'
 import deleteMessage from '@jalwa/client/writes/deleteMessage'
 import saveMessage from '@jalwa/client/writes/saveMessage'
 import setHidden from '@jalwa/client/writes/setHidden'
@@ -14,6 +16,7 @@ import setReaction from '@jalwa/client/writes/setReaction'
 import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
 import useActor from '@jalwa/hooks/useActor'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import useDraft from '@jalwa/hooks/useDraft'
 import useLabels from '@jalwa/hooks/useLabels'
 import useMarkRead from '@jalwa/hooks/useMarkRead'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
@@ -37,6 +40,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import Composer, { type Editing, type Quote } from './Composer.tsx'
+import { draftKeyOf, type FilesDraft, quoteOf } from './composerDraft.ts'
 import FocusOverlay from './FocusOverlay.tsx'
 import ForwardSheet from './ForwardSheet.tsx'
 import messageActionsOf, { type MessageActionId } from './messageActionsOf.ts'
@@ -73,6 +77,7 @@ import TaskThreadBar from '../tasks/TaskThreadBar.tsx'
 import type { AskedSearch, RoomPlace } from '../shell/SplitView.tsx'
 import useIsWide from '../shell/useIsWide.ts'
 import MiniPlayer from '../voice/MiniPlayer.tsx'
+import RecordingBar from '../voice/RecordingBar.tsx'
 import type { Recording } from '../voice/useVoiceRecorder.ts'
 import { useVoicePlayerActions, type VoiceNote } from '../voice/VoicePlayerContext.tsx'
 import voiceQueueOf from '../voice/voiceQueueOf.ts'
@@ -94,6 +99,8 @@ type Props = {
 }
 
 const PAGE_SIZE = 50
+// Keeping the send screen's caption in the draft waits for a pause in typing, as the composer's does
+const PICKED_SAVE_MS = 400
 // How long after a jump it scrolls again, once rows have found their heights
 const SETTLE_SCROLL_MS = 350
 // How long a message jumped to stays outlined
@@ -139,6 +146,23 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const [mentionIndex, setMentionIndex] = useState(0)
   const [reactionsOf, setReactionsOf] = useState<string | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
+  // The quote kept in the room's draft comes back once, when the draft is first read, and each change is kept
+  const roomDraft = useDraft(roomId)
+  const savedQuote = useRef<string | null | undefined>(undefined)
+  if (savedQuote.current === undefined && roomDraft !== null) {
+    savedQuote.current = roomDraft.quote
+    const kept = quoteOf(roomDraft.quote)
+    if (kept) setQuote(kept)
+  }
+  useEffect(() => {
+    if (savedQuote.current === undefined) return
+    const json = quote ? JSON.stringify(quote) : null
+    if (json === savedQuote.current) return
+    savedQuote.current = json
+    saveDraft(db, { roomId, quote: json }).catch((error: unknown) => {
+      console.warn('[ROOM] Could not keep the quote', error)
+    })
+  }, [quote, db, roomId])
   // The thread open over the room, if any
   const [thread, setThread] = useState<{ rootId: string; threadUserId: string | null } | null>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
@@ -160,6 +184,49 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   // Photos, videos or files picked, on the send screen
   const [picked, setPicked] = useState<PickedFile[] | null>(null)
   const [pickedCaption, setPickedCaption] = useState('')
+  const [pickedHd, setPickedHd] = useState(false)
+  const pickedDraftKey = draftKeyOf(roomId, attachTo)
+  // The send screen's photos, caption and HD wait in the draft until sent or closed, so they come back after the app
+  // closes or the phone dies
+  useEffect(() => {
+    if (!picked) return
+    const timer = setTimeout(() => {
+      const files = JSON.stringify({ files: picked, caption: pickedCaption, isHd: pickedHd })
+      saveDraft(db, { roomId: pickedDraftKey, files }).catch((error: unknown) => {
+        console.warn('[ROOM] Could not keep the picked files', error)
+      })
+    }, PICKED_SAVE_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [picked, pickedCaption, pickedHd, pickedDraftKey, db])
+  const handlePickedDraft = useCallback((caption: string, isHd: boolean) => {
+    setPickedCaption(caption)
+    setPickedHd(isHd)
+  }, [])
+  const closePicked = () => {
+    if (picked) discardSharedFiles(picked)
+    setPicked(null)
+    setPickedCaption('')
+    setPickedHd(false)
+    saveDraft(db, { roomId: pickedDraftKey, files: null }).catch((error: unknown) => {
+      console.warn('[ROOM] Could not clear the picked files', error)
+    })
+  }
+  // Photos and files kept in a composer's draft go back on the send screen, less any no longer on the phone, such as
+  // ones the system cleared from the cache
+  const openFilesDraft = (threadId: string | null, threadUserId: string | null) => (draft: FilesDraft) => {
+    const files = draft.files.filter((file) => !file.uri.startsWith('file://') || new File(file.uri).exists)
+    if (files.length === 0) {
+      saveDraft(db, { roomId: draftKeyOf(roomId, { threadId, threadUserId }), files: null }).catch(() => undefined)
+      Alert.alert('Those photos and files are gone', 'They’re no longer on this phone. Pick them again to send them.')
+      return
+    }
+    setAttachTo({ threadId, threadUserId })
+    setPickedCaption(draft.caption)
+    setPickedHd(draft.isHd)
+    setPicked(files)
+  }
   // A message's photos and videos open full screen, at one of them
   const [viewing, setViewing] = useState<{ messageId: string; index: number } | null>(null)
   // The room's details, over the room, which keeps its place beneath
@@ -442,8 +509,8 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       files: [
         {
           uri: recording.uri,
-          name: 'Voice note.m4a',
-          contentType: 'audio/mp4',
+          name: 'Voice note.aac',
+          contentType: 'audio/aac',
           sizeBytes: null,
           durationMs: recording.durationMs,
           waveform: recording.waveform,
@@ -801,6 +868,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
                     : undefined
                 }
                 onSendVoice={canSendFiles ? sendVoice(thread.rootId, thread.threadUserId) : undefined}
+                onOpenFiles={canSendFiles ? openFilesDraft(thread.rootId, thread.threadUserId) : undefined}
                 onCamera={
                   canSendFiles
                     ? () => {
@@ -846,6 +914,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
             />
             {/* Beside the list on a wide screen, the tab's own shows it */}
             {!isWide && <MiniPlayer />}
+            {!isWide && <RecordingBar exceptRoomId={roomId} />}
             {pinned && (
               <Pressable
                 testID='room-pinned-bar'
@@ -1087,6 +1156,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
                   : undefined
               }
               onSendVoice={canSendFiles ? sendVoice(null, null) : undefined}
+              onOpenFiles={canSendFiles ? openFilesDraft(null, null) : undefined}
               onCamera={
                 canSendFiles
                   ? () => {
@@ -1156,7 +1226,9 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         <SendFilesScreen
           files={picked}
           initialCaption={pickedCaption}
+          initialHd={pickedHd}
           onChangeFiles={setPicked}
+          onChangeDraft={handlePickedDraft}
           onSend={async (caption, isHd) => {
             await sendFiles(db, {
               roomId,
@@ -1169,15 +1241,9 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
               files: picked,
               isHd,
             })
-            discardSharedFiles(picked)
-            setPicked(null)
-            setPickedCaption('')
+            closePicked()
           }}
-          onClose={() => {
-            discardSharedFiles(picked)
-            setPicked(null)
-            setPickedCaption('')
-          }}
+          onClose={closePicked}
         />
       )}
       {viewing && (

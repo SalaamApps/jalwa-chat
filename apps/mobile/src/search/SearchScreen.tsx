@@ -31,6 +31,7 @@ import type { AskedSearch, RoomPlace } from '../shell/SplitView.tsx'
 import taskSummaryOf from '../tasks/taskSummaryOf.ts'
 import useTheme from '../theme/useTheme.ts'
 import MiniPlayer from '../voice/MiniPlayer.tsx'
+import RecordingBar from '../voice/RecordingBar.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 // Messages and files wait for a pause in typing
@@ -297,6 +298,7 @@ const SearchScreen = ({ asked, onClose, onOpenRoom }: Props) => {
         onClose={onClose}
       />
       <MiniPlayer />
+      <RecordingBar />
 
       <SearchTabs
         kinds={kinds}

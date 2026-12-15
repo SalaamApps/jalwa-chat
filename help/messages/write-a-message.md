@@ -49,7 +49,9 @@ Tags show as links. Tap one to see every message in the room with that tag. See 
 
 ## A message you didn't finish
 
-If you leave a room halfway through writing, what you wrote stays there for next time, and the room says **Draft:** in red on your room list. It's kept on this phone only.
+If you leave a room halfway through writing, what you wrote stays there for next time, and the room says **Draft:** in red on your room list. So does the message you were replying to, photos and files you picked but didn't send, and a voice note you didn't send. Drafts are kept on this phone only, even if Jalwa closes or your battery runs out.
+
+Photos and files you picked show above where you write, as **2 photos and files waiting to send**. Tap them to carry on. Close the send screen with **✕** to throw them away.
 
 ## A message that wasn't sent
 

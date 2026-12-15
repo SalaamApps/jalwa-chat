@@ -1,10 +1,11 @@
 import { File } from 'expo-file-system'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import { AudioManager, AudioRecorder, FileFormat, FilePreset } from 'react-native-audio-api'
+import { AudioManager, AudioRecorder, FileDirectory, FileFormat, FilePreset } from 'react-native-audio-api'
 import { WorkletAudioContext, WorkletNode } from 'react-native-audio-worklets'
 import { useSharedValue } from 'react-native-reanimated'
 
+import adtsLengthOf from './adtsLengthOf.ts'
 import waveformOf from './waveformOf.ts'
 
 // How many of the latest peaks the recording bar draws
@@ -20,9 +21,13 @@ export type Recording = { uri: string; durationMs: number; waveform: number[] }
 
 type Session = { recorder: AudioRecorder; context: WorkletAudioContext }
 
-const fileUriOf = (path: string) => (path.startsWith('file://') ? path : `file://${path}`)
+// Where a recording is written, under the app's documents, which the system never clears; named before it starts, so
+// a draft can point at it while it records
+export type RecordingOutput = { subDirectory: string; fileName: string }
 
-/** Deletes a recorded file once it's sent or thrown away, so a private note never stays behind in the cache. */
+export const fileUriOf = (path: string) => (path.startsWith('file://') ? path : `file://${path}`)
+
+/** Deletes a recorded file once it's sent or thrown away, so a private note never stays behind on the phone. */
 export const deleteRecording = (uri: string) => {
   try {
     const file = new File(uri)
@@ -32,8 +37,12 @@ export const deleteRecording = (uri: string) => {
   }
 }
 
+/** A recording's length from its file, as the recorder gives none for raw AAC on iPhone. */
+export const recordedLengthOf = async (uri: string) => adtsLengthOf(await new File(uri).bytes())
+
 /**
- * Records a voice note as AAC, mono, with the platform's echo cancellation and noise suppression: Apple's voice
+ * Records a voice note as raw AAC (ADTS), mono, written frame by frame, so a recording cut off by a dead battery still
+ * plays up to where it stopped, with the platform's echo cancellation and noise suppression: Apple's voice
  * processing on iPhone, the voice communication input on Android. Each buffer's peak is worked out on the UI runtime
  * by a WorkletNode and written to shared values, so the live bars move without the JS thread. The peaks are kept to
  * draw the note's waveform once it's sent. A call, an error or the app going to the background pauses it.
@@ -73,78 +82,93 @@ const useVoiceRecorder = () => {
     }
   }, [peaks])
 
-  const open = useCallback(async () => {
-    if ((await AudioManager.requestRecordingPermissions()) !== 'Granted') return false
-    // Let go while the prompt was up
-    if (!isStillWanted()) return false
-    AudioManager.setSystemOptions({
-      ios: { category: 'playAndRecord', mode: 'default', options: ['defaultToSpeaker', 'allowBluetoothHFP'] },
-    })
-    const recorder = new AudioRecorder({ iosVoiceProcessing: true, androidInputPreset: 'voiceCommunication' })
-    recorder.enableFileOutput({ format: FileFormat.M4A, preset: FilePreset.Low, channelCount: 1 })
-    const context = new WorkletAudioContext()
-    recent.value = Array.from({ length: LIVE_BARS }, () => 0)
-    peaks.value = []
-    const meter = new WorkletNode(
-      context,
-      (samples: Float32Array) => {
-        'worklet'
-        let peak = 0
-        for (let index = 0; index < samples.length; index += 1) {
-          const sample = Math.abs(samples[index] ?? 0)
-          if (sample > peak) peak = sample
-        }
-        recent.modify((list) => {
+  const open = useCallback(
+    async (output: RecordingOutput) => {
+      if ((await AudioManager.requestRecordingPermissions()) !== 'Granted') return false
+      // Let go while the prompt was up
+      if (!isStillWanted()) return false
+      AudioManager.setSystemOptions({
+        ios: { category: 'playAndRecord', mode: 'default', options: ['defaultToSpeaker', 'allowBluetoothHFP'] },
+      })
+      const recorder = new AudioRecorder({ iosVoiceProcessing: true, androidInputPreset: 'voiceCommunication' })
+      recorder.enableFileOutput({
+        format: FileFormat.Adts,
+        preset: FilePreset.Low,
+        channelCount: 1,
+        directory: FileDirectory.Document,
+        subDirectory: output.subDirectory,
+        fileName: output.fileName,
+        // Written out each second on Android, so little is lost if the phone dies
+        androidFlushIntervalMs: 1000,
+      })
+      const context = new WorkletAudioContext()
+      recent.value = Array.from({ length: LIVE_BARS }, () => 0)
+      peaks.value = []
+      const meter = new WorkletNode(
+        context,
+        (samples: Float32Array) => {
           'worklet'
-          list.push(peak)
-          list.shift()
-          return list
-        })
-        peaks.modify((list) => {
-          'worklet'
-          list.push(peak)
-          return list
-        })
-      },
-      { domain: 'time-domain', bufferLength: 2048 },
-    )
-    recorder.connect(context, meter)
-    // The graph runs only what reaches its output, so the meter feeds a silent path there
-    const silence = context.createGain()
-    silence.gain.value = 0
-    meter.connect(silence).connect(context.destination)
-    session.current = { recorder, context }
-    openRecorders += 1
-    // A worklet context starts suspended; resuming starts its clock, and with it the meter
-    await context.resume()
-    const result = await recorder.start()
-    if (result.status !== 'success') {
-      await release()
-      throw new Error(`The recorder didn't start: ${result.message}`)
-    }
-    // Let go while it was starting
-    if (!isStillWanted()) {
-      const stopped = await recorder.stop()
-      if (stopped.status === 'success') {
-        for (const path of stopped.paths) deleteRecording(fileUriOf(path))
+          let peak = 0
+          for (let index = 0; index < samples.length; index += 1) {
+            const sample = Math.abs(samples[index] ?? 0)
+            if (sample > peak) peak = sample
+          }
+          recent.modify((list) => {
+            'worklet'
+            list.push(peak)
+            list.shift()
+            return list
+          })
+          peaks.modify((list) => {
+            'worklet'
+            list.push(peak)
+            return list
+          })
+        },
+        { domain: 'time-domain', bufferLength: 2048 },
+      )
+      recorder.connect(context, meter)
+      // The graph runs only what reaches its output, so the meter feeds a silent path there
+      const silence = context.createGain()
+      silence.gain.value = 0
+      meter.connect(silence).connect(context.destination)
+      session.current = { recorder, context }
+      openRecorders += 1
+      // A worklet context starts suspended; resuming starts its clock, and with it the meter
+      await context.resume()
+      const result = await recorder.start()
+      if (result.status !== 'success') {
+        await release()
+        throw new Error(`The recorder didn't start: ${result.message}`)
       }
-      await release()
-      return false
-    }
-    setRecordedMs(0)
-    setStartedAt(Date.now())
-    return true
-  }, [recent, peaks, release])
+      // Let go while it was starting
+      if (!isStillWanted()) {
+        const stopped = await recorder.stop()
+        if (stopped.status === 'success') {
+          for (const path of stopped.paths) deleteRecording(fileUriOf(path))
+        }
+        await release()
+        return false
+      }
+      setRecordedMs(0)
+      setStartedAt(Date.now())
+      return true
+    },
+    [recent, peaks, release],
+  )
 
   /** Starts recording, asking for the microphone the first time. False when it won't or needn't start. */
-  const start = useCallback(() => {
-    if (session.current) return Promise.resolve(true)
-    isWanted.current = true
-    starting.current ??= open().finally(() => {
-      starting.current = null
-    })
-    return starting.current
-  }, [open])
+  const start = useCallback(
+    (output: RecordingOutput) => {
+      if (session.current) return Promise.resolve(true)
+      isWanted.current = true
+      starting.current ??= open(output).finally(() => {
+        starting.current = null
+      })
+      return starting.current
+    },
+    [open],
+  )
 
   const pause = useCallback(async () => {
     if (!session.current || isPaused) return
@@ -171,7 +195,8 @@ const useVoiceRecorder = () => {
       const result = await current.recorder.stop()
       const path = result.status === 'success' ? result.paths[0] : undefined
       if (!path || result.status !== 'success') return null
-      return { uri: fileUriOf(path), durationMs: Math.round(result.duration * 1000), waveform }
+      const uri = fileUriOf(path)
+      return { uri, durationMs: (await recordedLengthOf(uri)).durationMs, waveform }
     } finally {
       await release()
     }
@@ -203,14 +228,14 @@ const useVoiceRecorder = () => {
     }
   }, [startedAt, pause])
 
-  // Leaving the room mid-note throws it away, so the microphone is never left on
+  // Signing out or switching accounts stops it, leaving the file for the draft that points at it
   useEffect(
     () => () => {
-      void cancel().catch((error: unknown) => {
+      void stop().catch((error: unknown) => {
         console.warn('[VOICE] Could not stop the recorder', error)
       })
     },
-    [cancel],
+    [stop],
   )
 
   return {

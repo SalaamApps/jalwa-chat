@@ -10,6 +10,7 @@ import { hasUnread } from './roomListItemsOf.ts'
 import UnreadBadges from './UnreadBadges.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Icon from '../components/Icon.tsx'
+import { draftPreviewOf } from '../room/composerDraft.ts'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {
@@ -28,6 +29,10 @@ type Props = {
 const firstNameOf = (name: string) => name.split(/\s+/)[0] ?? name
 
 // "Sender: text" for the last message, or the room's description before anyone writes
+// What the person left unsent here: the text, else a voice note or the photos and files
+const draftOf = (room: RoomListRow) =>
+  draftPreviewOf({ content: room.draft, files: room.draft_files, voice: room.draft_voice })
+
 const previewOf = ({ room, userId, nameOf }: Pick<Props, 'room' | 'userId' | 'nameOf'>) => {
   if (!room.last_message_id) return { sender: null, text: room.description || 'No messages yet' }
 
@@ -55,7 +60,8 @@ const previewOf = ({ room, userId, nameOf }: Pick<Props, 'room' | 'userId' | 'na
 export const previewTextOf = (props: Pick<Props, 'room' | 'userId' | 'nameOf' | 'typing' | 'isNotSent'>) => {
   if (props.typing) return props.typing
   const notSent = props.isNotSent ? 'Not sent. ' : ''
-  if (props.room.draft) return `${notSent}Draft: ${props.room.draft}`
+  const draft = draftOf(props.room)
+  if (draft) return `${notSent}Draft: ${draft}`
   const preview = previewOf(props)
   const replies = props.room.new_thread_replies > 0 ? `. ${props.room.new_thread_replies} new in your threads` : ''
   return `${notSent}${preview.sender ? `${preview.sender}: ` : ''}${preview.text}${replies}`
@@ -66,6 +72,7 @@ const RoomRow = ({ room, userId, nameOf, labels, now, typing, isNotSent }: Props
   const isMuted = isMutedAt(room, now)
   const isUnread = hasUnread(room)
   const preview = previewOf({ room, userId, nameOf })
+  const draft = draftOf(room)
   const time = room.last_created_at ? formatListTime(new Date(room.last_created_at), now) : ''
   const deletesOn =
     room.delete_at && new Date(room.delete_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -96,10 +103,10 @@ const RoomRow = ({ room, userId, nameOf, labels, now, typing, isNotSent }: Props
             ) : (
               <Text style={[styles.preview, { color: theme.textMuted }]} numberOfLines={2}>
                 {isNotSent && <Text style={{ color: theme.danger }}>Not sent · </Text>}
-                {room.draft ? (
+                {draft ? (
                   <>
                     <Text style={{ color: theme.danger }}>Draft: </Text>
-                    {room.draft}
+                    {draft}
                   </>
                 ) : (
                   <>

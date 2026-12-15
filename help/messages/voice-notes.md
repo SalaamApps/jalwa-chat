@@ -24,7 +24,21 @@ Slide your finger up to the lock while recording. Then you can let go and:
 - Tap the bin to throw it away.
 - Tap the arrow to send it.
 
-If you get a call or leave Jalwa while recording, it pauses. Tap the microphone to carry on. A voice note can be up to 30 minutes.
+If you get a call or leave Jalwa while recording, it pauses. Tap the microphone to carry on.
+
+You can leave the room while recording hands free, to read another room. A red bar at the top of the screen says it's still recording: pause it there, tap the square to stop and keep it, or tap the bar to go back to the room.
+
+A voice note can be up to 30 minutes. At 30 minutes it stops and waits in the room for you to send it.
+
+## A voice note you didn't send
+
+A voice note you stopped without sending waits where you write, in place of the message box. Tap play to listen to it, the bin to delete it, or the arrow to send it. That happens when:
+
+- you tap the square on the red bar
+- it reaches 30 minutes
+- it couldn't be sent, such as when your phone is full
+- you switch to another account while recording
+- Jalwa closed or your battery ran out while recording. You get everything up to the last second or so.
 
 Voice notes go even if you're offline. They're sent once you're back online.
 

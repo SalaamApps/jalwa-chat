@@ -13,14 +13,31 @@ Recording and playing use [react-native-audio-api](https://docs.swmansion.com/re
 
 `useVoiceRecorder` (`src/voice/useVoiceRecorder.ts`) records with `AudioRecorder`:
 
-- **AAC in an M4A file**, mono, at the library's low preset (22.05 kHz, 48 kbit/s), which is plenty for speech and keeps a minute under half a megabyte.
+- **Raw AAC (ADTS)**, mono, at the library's low preset (22.05 kHz, 48 kbit/s), which is plenty for speech and keeps a minute under half a megabyte. It's sent as `Voice note.aac`, `audio/aac`, which iPhone, Android and every major browser play. Unlike M4A, whose index is written only when recording stops, an ADTS file is a run of frames that each say how long they are, so one cut off by a dead battery plays up to where it stopped. Android writes it out each second (`androidFlushIntervalMs`). iOS reports no length for ADTS, so `adtsLengthOf` counts the frames instead, which is exact.
+- **In the account's voice folder**, `Documents/pending-files/<userId>/voice/<time>.aac`, named before it starts so its draft can point at it while it records. Inside the pending folder, signing out deletes it with the account's other files.
 - **Echo cancellation, noise suppression and gain control** from the platform: Apple's voice processing (`iosVoiceProcessing`) on iPhone, and the `voiceCommunication` input on Android. So a note recorded with something playing nearby, or on speaker, sounds clean.
 - **Live bars off the JS thread.** The recorder feeds a `WorkletAudioContext`, resumed so its clock runs, where a `WorkletNode` hands each buffer to a worklet on the UI runtime. That worklet works out the buffer's peak and writes it to Reanimated shared values: `recent`, the latest 32 peaks the recording strip draws, and `peaks`, every one so far. The bars' animated styles read `recent`, so they move without the JS thread taking part. The meter goes through a silent gain node to the output, as the graph runs only what reaches it.
 - **The saved waveform** is `waveformOf(peaks)`: 64 groups, each its loudest, scaled so the loudest is 255.
 
 The audio session is `playAndRecord` with the speaker while recording, and back to `playback` after, whatever happens. Recording stops any note playing, so it isn't heard in the new one.
 
-A start is tracked with the person's intent: letting go while the microphone prompt is up, or while the recorder starts, means it never starts, or stops at once, so the microphone is never left on with nobody holding it. A call, a recorder error, or the app leaving the front pauses the note, so it never records silence or runs on unseen; Carry on picks it up. A note sends itself at 30 minutes (`MAX_NOTE_MS`), which also bounds the peaks kept. The recorder's file is deleted once the note is copied to send, or thrown away, so a private note never stays in the cache.
+A start is tracked with the person's intent: letting go while the microphone prompt is up, or while the recorder starts, means it never starts, or stops at once, so the microphone is never left on with nobody holding it. A call, a recorder error, or the app leaving the front pauses the note, so it never records silence or runs on unseen; Carry on picks it up. A note stops at 30 minutes (`MAX_NOTE_MS`), which also bounds the peaks kept, and waits in its draft. The recorder's file is deleted once the note is copied to send, or thrown away, so a private note never stays on the phone.
+
+## One recorder for the app
+
+`VoiceRecorderProvider` (`src/voice/VoiceRecorderContext.tsx`), around every signed-in screen beside the player, holds the one recorder, and which composer it records for (`RecordingTarget`: the draft's key, the room and its workspace). So a locked note carries on while the person reads another room. Each composer's `useVoiceRecording` shows the note only while it's that composer's; a hold in another composer meanwhile says to finish the first.
+
+`RecordingBar` shows a note recording in another room under the header of every tab, search and room, like the mini player, though not over its own room or beside it on a wide screen: pause or carry on, stop to keep it in its draft, or tap to go back to the room. Its clock is `useRecordedMs`, which the recording strip uses too.
+
+Sending, keeping and throwing away each go through `settle`, which stops the recorder and holds the note as its composer's until done, and a new note waits for it, so the file is never worked on twice.
+
+## Drafts
+
+The note is in its composer's draft (see [the composer](composer.md#drafts)) from the moment it starts, as `{ fileName, durationMs: null, waveform: null }`, and gets its length and waveform when it stops. Only the file's name is kept, never its path, which iOS can change when the app updates; `voiceFileOf` finds it again.
+
+A note waits in the draft when it's stopped from the recording bar, reaches 30 minutes, fails to send, or its recorder goes with its account on switching or signing out. In the composer, `VoiceDraftStrip` takes the field's place: play it, through the player with the file's `uri`, delete it, after asking, or send it. A note the app never stopped, such as when the battery died or the system closed the app while paused, has no length: the strip works it out once with `adtsLengthOf`, cuts the file back to its last whole frame, and keeps it. A file that's gone, or holds no whole frame, leaves the draft.
+
+At launch, the provider deletes any file in the voice folder that no draft names, such as one whose draft was cleared as the app closed.
 
 ## The microphone
 
@@ -31,7 +48,7 @@ While the composer's field is empty, the microphone takes Send's place, as in Wh
 - **Slide up to lock.** Past 80 points it keeps recording with the finger lifted. Locked shows Delete, Pause or Carry on, the live bars, and Send in the microphone's place.
 - **A tap** shows "Hold to record, let go to send", as a stray tap is the commonest slip on a microphone. A screen reader's double tap records hands free, as it can't hold.
 - **A touch the system takes**, such as for a call or a notification, throws the note away rather than sending half of it.
-- A note under 0.7 seconds is taken as a slip and not sent. Leaving the room mid-note throws it away. A note that can't be sent, such as with the phone full, says so.
+- A note under 0.7 seconds is taken as a slip and not sent. Leaving the room while holding the microphone throws the note away; a locked note carries on. A note that can't be sent, such as with the phone full, says so, and waits in the draft.
 
 The microphone is asked for on the first recording. Refused, an alert points to Settings.
 
@@ -50,3 +67,7 @@ The note sits inside its message's one element for screen readers, which play it
 ## Native set-up
 
 `app.json` adds the `react-native-audio-api` plugin with the microphone's wording and background audio, so a note keeps playing with the screen locked. It asks for no Android foreground service, as nothing starts one; a note recording pauses when the app leaves the front instead, as Android gives a backgrounded recording silence without a microphone service. `react-native-audio-worklets`' podspec still checks `RCT_NEW_ARCH_ENABLED`, which React Native 0.88 no longer sets as the New Architecture is always on, so `plugins/withNewArchFlag.js` sets it at the top of the Podfile.
+
+## Tests
+
+`tests/adtsLengthOf.test.ts` checks a recording's length from its frames, and that a frame cut off part way, as by a dead battery, is left out. `tests/composerDraft.test.ts` reads a draft's voice note back. `.maestro/voice.yaml` plays a note; recording isn't tested there, as the Simulator has no microphone on the Mac that runs it.

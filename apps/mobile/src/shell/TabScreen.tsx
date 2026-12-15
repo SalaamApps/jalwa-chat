@@ -8,6 +8,7 @@ import type { SearchKind } from '../search/searchItemsOf.ts'
 import useTheme from '../theme/useTheme.ts'
 import UpdateNotice from '../updates/UpdateNotice.tsx'
 import MiniPlayer from '../voice/MiniPlayer.tsx'
+import RecordingBar from '../voice/RecordingBar.tsx'
 
 type Props = {
   // The kind of result to put first in a search opened from here
@@ -20,6 +21,7 @@ const TabScreen = ({ searchFirst, children }: Props) => (
   <SplitView>
     <TabHeader searchFirst={searchFirst} />
     <MiniPlayer />
+    <RecordingBar />
     <View style={styles.list}>{children}</View>
     <UpdateNotice />
   </SplitView>

@@ -9,7 +9,11 @@ import { downloadFile, pendingDirectoryOf } from '../attachments/files.ts'
 import { fileUrlOf } from '../attachments/useFileSource.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 
-export type VoiceNote = Pick<AttachmentRow, 'id' | 'stored_file_id' | 'name' | 'duration_ms'> & { authorName: string }
+// A sent note, or with `uri` a note on this phone not sent yet, such as one waiting in a draft
+export type VoiceNote = Pick<AttachmentRow, 'id' | 'stored_file_id' | 'name' | 'duration_ms'> & {
+  authorName: string
+  uri?: string
+}
 
 export const PLAYBACK_RATES = [1, 1.5, 2] as const
 
@@ -88,7 +92,7 @@ export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
       progress.value = 0
       // A context starts suspended, as on the web, until it's asked to run
       void context.resume()
-      const pending = new File(pendingDirectoryOf(userId), note.stored_file_id)
+      const pending = note.uri ? new File(note.uri) : new File(pendingDirectoryOf(userId), note.stored_file_id)
       const found = pending.exists
         ? Promise.resolve(pending)
         : fileUrlOf(request, note.stored_file_id).then((url) => downloadFile(note.stored_file_id, note.name, url))

@@ -17,7 +17,7 @@ The composer's paperclip opens `AttachmentSheet` (`src/attachments/AttachmentShe
 - **File** opens the system's file picker (`File.pickFileAsync` from `expo-file-system`).
 - **The camera** (`CameraScreen`), from the tile or the composer's camera button, takes a photo on a tap and a video while the shutter is held. Holding switches `CameraView` to video mode, waits for it to reconfigure, records, and stops when let go, when the screen closes, or at 10 minutes or 100 MB. Letting go while it gets ready records nothing. It asks for the microphone on opening, since a prompt during a hold would lose the finger lifting; without it, videos have no sound and the screen says so. Screen readers start and stop a video with an action on the shutter. It has flip, flash and the newest photos along the bottom, shown only if Jalwa may already see the library.
 
-`SendFilesScreen` shows each one to look at or remove, a caption, and **HD** when there are photos.
+`SendFilesScreen` shows each one to look at or remove, a caption, and **HD** when there are photos. What's picked waits in the room's or thread's draft until it's sent or the screen is closed, so it comes back after the app closes; see [the composer](composer.md#drafts).
 
 ## Sending
 

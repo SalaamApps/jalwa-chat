@@ -27,7 +27,13 @@ Swiping a message right quotes it (`SwipeToQuote`, `src/room/SwipeToQuote.tsx`),
 
 ## Drafts
 
-What the person writes is kept in the `draft` table, a PowerSync local-only table in `@jalwa/client`'s schema that never uploads. The composer saves it with `saveDraft` 400 ms after typing stops, reads it back with `useDraft` when the room opens, and deletes it once the message is sent. Leaving the room, or another room opening in its place on a wide screen, saves what was typed since the last save. It writes only when the text changed, so opening a room writes nothing. The room list shows "Draft:" in red with the text, from `selectRoomList`.
+What the person starts is kept in the `draft` table, a PowerSync local-only table in `@jalwa/client`'s schema that never uploads, one row for each room and thread (`draftKeyOf`). Besides the text, it keeps the app's JSON for three things, each null for none (`src/room/composerDraft.ts` reads them back, taking none from JSON it can't read):
+
+- **The quoted message** (`quote`), which `RoomScreen` keeps as it changes and puts back when the room opens. Threads quote nothing.
+- **Picked photos and files** (`files`), with the send screen's caption and HD, which `RoomScreen` keeps 400 ms after a change until they're sent or the screen is closed. They stay where they were picked from, such as the photo library or the cache, and any no longer there are left out when they come back. Back in the room they show above the field as "2 photos and files waiting to send", which opens the send screen.
+- **A voice note** (`voice`), from the moment it starts recording; see [Voice notes](voice-notes.md#drafts).
+
+`saveDraft` changes only what it's given, so the text saving never loses a voice note, and deletes the row once nothing is left. The composer saves the text 400 ms after typing stops, reads it back with `useDraft` when the room opens, and clears it once the message is sent. Leaving the room, or another room opening in its place on a wide screen, saves what was typed since the last save. It writes only when the text changed, so opening a room writes nothing. The room list shows "Draft:" in red with the text, or else "Voice note" or the photos and files (`draftPreviewOf`), from `selectRoomList`.
 
 ## Typing
 
@@ -43,4 +49,4 @@ The room is a `KeyboardAvoidingView` with padding. Expo's Android apps draw edge
 
 ## Testing it
 
-`.maestro/compose.yaml` mentions Sam by typing @Sa, sends, quotes the message by swiping it, and checks a draft shows on the room list and comes back in the field. `.maestro/hashtags.yaml` picks #volcano from the suggestions after typing #vol. `tests/mentionQuery.test.ts`, `tests/hashtagQuery.test.ts` and `tests/notSentOf.test.ts` test the logic, and `packages/client/tests/writes.test.ts` the drafts.
+`.maestro/compose.yaml` mentions Sam by typing @Sa, sends, quotes the message by swiping it, and checks a draft shows on the room list and comes back in the field. `.maestro/hashtags.yaml` picks #volcano from the suggestions after typing #vol. `tests/mentionQuery.test.ts`, `tests/hashtagQuery.test.ts` and `tests/notSentOf.test.ts` test the logic, `tests/composerDraft.test.ts` reading drafts back, and `packages/client/tests/writes.test.ts` saving them.

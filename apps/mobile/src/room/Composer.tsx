@@ -8,11 +8,12 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useDraft from '@jalwa/hooks/useDraft'
 import useTagSuggestions from '@jalwa/hooks/useTagSuggestions'
 import { PERSON_PATTERN } from '@jalwa/shared/mentions'
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react'
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { useRouter } from 'expo-router'
 
+import { draftKeyOf, type FilesDraft, filesDraftOf, pickedLabelOf, voiceDraftOf } from './composerDraft.ts'
 import { hashtagQueryOf, insertHashtag } from './hashtagQuery.ts'
 import { insertMention, mentionablePeopleOf, mentionQueryOf } from './mentionQuery.ts'
 import Avatar from '../components/Avatar.tsx'
@@ -23,6 +24,7 @@ import { clearShare, usePendingShare } from '../share/pendingShare.ts'
 import { withSharedText } from '../share/sharedContent.ts'
 import useTheme from '../theme/useTheme.ts'
 import type { Recording } from '../voice/useVoiceRecorder.ts'
+import VoiceDraftStrip from '../voice/VoiceDraftStrip.tsx'
 import { MicButton, RecordingStrip, useVoiceRecording } from '../voice/VoiceRecording.tsx'
 import { useSendTyping } from '../typing/TypingContext.tsx'
 
@@ -53,7 +55,11 @@ type Props = {
   onCamera?: () => void
   // Sends a recorded voice note; none where the person can't send files
   onSendVoice?: (recording: Recording) => Promise<void>
+  // Opens the send screen again with photos and files kept in the draft
+  onOpenFiles?: (draft: FilesDraft) => void
 }
+
+const sendNothing = () => Promise.resolve()
 
 // Saving the draft waits for a pause in typing
 const DRAFT_SAVE_MS = 400
@@ -66,8 +72,7 @@ const SUGGESTIONS_MAX = 6
  */
 const Composer = (props: Props) => {
   const { roomId, workspaceId, userId, members, quote, onClearQuote, thread } = props
-  // A thread's draft is its own, kept apart from the room's, so the room list never shows it
-  const draftKey = thread ? `${roomId}/${thread.rootId}${thread.userId ? `/${thread.userId}` : ''}` : roomId
+  const draftKey = draftKeyOf(roomId, { threadId: thread?.rootId, threadUserId: thread?.userId })
   const theme = useTheme()
   const db = useClientDatabase()
   const draft = useDraft(draftKey)
@@ -77,8 +82,14 @@ const Composer = (props: Props) => {
   const [cursor, setCursor] = useState(0)
   // Set only to move the cursor, as after inserting a mention; the field keeps it the rest of the time, or it jumps
   const [movedCursor, setMovedCursor] = useState<number | null>(null)
-  const voice = useVoiceRecording(props.onSendVoice ?? (() => Promise.resolve()))
-  const isRecording = voice.recorder.isRecording
+  const recordingTarget = useMemo(() => ({ draftKey, roomId, workspaceId }), [draftKey, roomId, workspaceId])
+  const voice = useVoiceRecording(recordingTarget, props.onSendVoice ?? sendNothing)
+  const { isRecording } = voice
+  // A voice note, and photos and files, waiting in the draft
+  const voiceDraft = voiceDraftOf(draft?.voice ?? null)
+  const filesDraft = filesDraftOf(draft?.files ?? null)
+  // Not while its note is still being sent or kept, so the file is never worked on twice
+  const showsVoiceDraft = voiceDraft !== null && Boolean(props.onSendVoice) && !props.editing && !voice.isHere
   const [hasLoadedDraft, setLoadedDraft] = useState(false)
   const [isScheduling, setScheduling] = useState(false)
   const router = useRouter()
@@ -95,9 +106,9 @@ const Composer = (props: Props) => {
   // The draft fills the field once, when it is first read
   if (!hasLoadedDraft && draft !== null) {
     setLoadedDraft(true)
-    setText(draft)
-    setCursor(draft.length)
-    savedText.current = draft
+    setText(draft.content)
+    setCursor(draft.content.length)
+    savedText.current = draft.content
   }
 
   const moveCursor = (position: number) => {
@@ -389,10 +400,30 @@ const Composer = (props: Props) => {
           </Pressable>
         </View>
       )}
+      {filesDraft && props.onOpenFiles && !editing && (
+        <Pressable
+          testID='composer-files-draft'
+          accessibilityRole='button'
+          accessibilityHint='Opens them to send'
+          style={[styles.quote, { borderLeftColor: theme.accent, backgroundColor: theme.surface }]}
+          onPress={() => {
+            props.onOpenFiles?.(filesDraft)
+          }}
+        >
+          <Icon name='attach' size={18} color={theme.accent} />
+          <Text style={[styles.quoteText, { color: theme.text }]} numberOfLines={1}>
+            {pickedLabelOf(filesDraft.files)} waiting to send
+          </Text>
+          <Icon name='chevron-forward' size={16} color={theme.textMuted} />
+        </Pressable>
+      )}
       <View style={styles.row}>
-        {isRecording ? (
-          <RecordingStrip voice={voice} />
-        ) : (
+        {/* A voice note waiting in the draft takes the field's place, with its own Send */}
+        {showsVoiceDraft && props.onSendVoice && (
+          <VoiceDraftStrip userId={userId} draftKey={draftKey} draft={voiceDraft} onSend={props.onSendVoice} />
+        )}
+        {!showsVoiceDraft && isRecording && <RecordingStrip voice={voice} />}
+        {!showsVoiceDraft && !isRecording && (
           <>
             <TextInput
               ref={inputRef}
@@ -437,9 +468,10 @@ const Composer = (props: Props) => {
           </>
         )}
         {/* The microphone takes Send's place while there's nothing to send, as in WhatsApp */}
-        {props.onSendVoice && !editing && (isRecording || !text.trim()) ? (
+        {!showsVoiceDraft && props.onSendVoice && !editing && (isRecording || !text.trim()) && (
           <MicButton voice={voice} />
-        ) : (
+        )}
+        {!showsVoiceDraft && !(props.onSendVoice && !editing && (isRecording || !text.trim())) && (
           <Pressable
             testID='composer-send'
             accessibilityRole='button'

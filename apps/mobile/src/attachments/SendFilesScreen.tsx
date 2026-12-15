@@ -2,7 +2,7 @@ import attachmentKindOf from '@jalwa/client/attachmentKindOf'
 import { AttachmentKind } from '@jalwa/shared/messages'
 import { Image } from 'expo-image'
 import { useVideoPlayer, VideoView } from 'expo-video'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -29,8 +29,11 @@ type Props = {
   // Resolves once the message is written, so the screen can close
   onSend: (caption: string, isHd: boolean) => Promise<void>
   onClose: () => void
-  // What the caption starts as, such as text shared with the files from another app
+  // What the caption starts as, such as text shared with the files from another app or kept in a draft
   initialCaption?: string
+  initialHd?: boolean
+  // The caption or HD changed, for the draft that keeps them
+  onChangeDraft?: (caption: string, isHd: boolean) => void
 }
 
 const VideoPreview = ({ uri }: { uri: string }) => {
@@ -59,17 +62,29 @@ const Preview = ({ file }: { file: PickedFile }) => {
  * What goes before sending photos, videos or files: each to look at, remove any, a caption, and HD, which sends
  * photos at full size rather than 1600 px on the long side.
  */
-const SendFilesScreen = ({ files, onChangeFiles, onSend, onClose, initialCaption = '' }: Props) => {
+const SendFilesScreen = ({
+  files,
+  onChangeFiles,
+  onSend,
+  onClose,
+  initialCaption = '',
+  initialHd = false,
+  onChangeDraft,
+}: Props) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const [index, setIndex] = useState(0)
   const [caption, setCaption] = useState(initialCaption)
-  const [isHd, setHd] = useState(false)
+  const [isHd, setHd] = useState(initialHd)
   const [isSending, setSending] = useState(false)
   // Held at once, so a second tap before the screen redraws sends nothing twice
   const isSendingNow = useRef(false)
   const current = files[Math.min(index, files.length - 1)]
   const hasPhotos = files.some((file) => attachmentKindOf(file.contentType) === AttachmentKind.image)
+
+  useEffect(() => {
+    onChangeDraft?.(caption, isHd)
+  }, [caption, isHd, onChangeDraft])
 
   const handleSend = async () => {
     const problem = pickedProblemOf(files)

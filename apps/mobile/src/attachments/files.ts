@@ -7,6 +7,9 @@ import { Image } from 'expo-image'
  */
 export const pendingDirectoryOf = (userId: string) => new Directory(Paths.document, 'pending-files', userId)
 
+/** Where a person's voice notes record, and wait as drafts, inside their pending folder so signing out deletes them. */
+export const voiceDraftDirectoryOf = (userId: string) => new Directory(pendingDirectoryOf(userId), 'voice')
+
 // The files waiting of every account but these, removed at launch with their databases
 export const deletePendingFilesExcept = (userIds: string[]) => {
   const root = new Directory(Paths.document, 'pending-files')
