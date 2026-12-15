@@ -47,6 +47,8 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         'room_preference.notification_level',
         // What the person started writing here and hasn't sent, shown in place of the last message
         'draft.content as draft',
+        'draft.files as draft_files',
+        'draft.voice as draft_voice',
         countUnread(roomId, userId).as('unread'),
         // Replies the person hasn't read in threads they wrote in, which the room's own count leaves out
         sql<number>`(SELECT count(*) FROM message AS reply

@@ -285,6 +285,27 @@ describe('saveDraft', () => {
     await saveDraft(db, { roomId: 'science', content: '  ' })
     expect(await draft()).toBeUndefined()
   })
+
+  it('should keep a voice note when the text changes, and delete the draft only once all of it is gone', async () => {
+    const { db } = createTestDatabase()
+    const draft = async () => (await selectDraft(db, { roomId: 'science' }).execute())[0]
+
+    await saveDraft(db, { roomId: 'science', voice: '{"uri":"file:///note.aac"}' })
+    await saveDraft(db, { roomId: 'science', content: 'Listen to this', quote: '{"messageId":"m1"}' })
+    expect(await draft()).toEqual({
+      room_id: 'science',
+      content: 'Listen to this',
+      quote: '{"messageId":"m1"}',
+      files: null,
+      voice: '{"uri":"file:///note.aac"}',
+    })
+
+    await saveDraft(db, { roomId: 'science', content: '', quote: null })
+    expect((await draft())?.voice).toBe('{"uri":"file:///note.aac"}')
+
+    await saveDraft(db, { roomId: 'science', voice: null })
+    expect(await draft()).toBeUndefined()
+  })
 })
 
 describe('updateScheduledMessage', () => {

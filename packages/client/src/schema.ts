@@ -330,8 +330,12 @@ const schema = new Schema({
     },
     { indexes: { room: ['room_id'] } },
   ),
-  // What the person started writing in a room and has not sent, kept on this device only and never uploaded
-  draft: new Table({ room_id: text, content: text, updated_at: text }, { localOnly: true }),
+  // What the person started in a room and has not sent, kept on this device only and never uploaded: the text, and the
+  // quoted message, picked files and voice note as the app's JSON, each null for none. A thread's room_id is its key
+  draft: new Table(
+    { room_id: text, content: text, quote: text, files: text, voice: text, updated_at: text },
+    { localOnly: true },
+  ),
   // A file a message on this device attaches, waiting to go to storage; its id is the stored file's. Never uploaded as a
   // row: the bytes go up with a signed URL, and the attachment row waits for them.
   pending_file: new Table(
