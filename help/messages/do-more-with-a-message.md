@@ -10,6 +10,8 @@ related: [messages/write-a-message, messages/read-messages]
 
 Press and hold a message. The room fades behind it, with reactions above and options below. You only see the options you can use.
 
+With a mouse or trackpad, such as on an iPad or using the app on a Mac, right-click the message instead.
+
 ![Options for a message](../images/message-focus.png)
 
 ## React

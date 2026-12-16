@@ -11,6 +11,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
+import SecondaryClickView from '../../modules/secondary-click/index.ts'
 import Icon from '../components/Icon.tsx'
 import { SETTLE_TIMING } from '../theme/motion.ts'
 import useTheme from '../theme/useTheme.ts'
@@ -23,7 +24,7 @@ type Props = {
   onQuote: () => void
   // Swiping left opens Message info, for the person's own messages only
   onInfo?: () => void
-  // Holding opens the focus view over where the message is on screen
+  // Holding, or a right-click with a mouse, opens the focus view over where the message is on screen
   onLongPress: (rect: BubbleRect) => void
   onDoubleTap?: () => void
   children: ReactNode
@@ -41,7 +42,8 @@ const LONG_PRESS_MAX_DISTANCE_PX = 10
 
 /**
  * A message's gestures, racing so only one happens: swipe right to quote, swipe left on your own for Message info,
- * hold for the focus view, double-tap to react. One haptic tap marks the point where letting go of a swipe acts.
+ * hold or right-click for the focus view, double-tap to react. One haptic tap marks the point where letting go of a
+ * swipe acts.
  */
 const MessageGestures = ({ canQuote, onQuote, onInfo, onLongPress, onDoubleTap, children }: Props) => {
   const theme = useTheme()
@@ -59,11 +61,15 @@ const MessageGestures = ({ canQuote, onQuote, onInfo, onLongPress, onDoubleTap, 
     else onInfo?.()
   }
 
-  const handleLongPress = () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+  const openFocus = () => {
     viewRef.current?.measureInWindow((x, y, width, height) => {
       onLongPress({ x, y, width, height })
     })
+  }
+
+  const handleLongPress = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    openFocus()
   }
 
   const pan = usePanGesture({
@@ -123,7 +129,9 @@ const MessageGestures = ({ canQuote, onQuote, onInfo, onLongPress, onDoubleTap, 
         <Icon name='information-circle-outline' size={20} color={theme.accent} />
       </Animated.View>
       <GestureDetector gesture={gesture}>
-        <Animated.View style={rowStyle}>{children}</Animated.View>
+        <Animated.View style={rowStyle}>
+          <SecondaryClickView onSecondaryClick={openFocus}>{children}</SecondaryClickView>
+        </Animated.View>
       </GestureDetector>
     </View>
   )

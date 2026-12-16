@@ -69,6 +69,15 @@ On a list row, one touch can start a scroll, a swipe, a tap, a long-press, or th
 
 Put the list in a `SwipeListProvider` (`src/components/SwipeListContext.tsx`), spread its `listHandlers` onto the list, and pass `useListScrollEnabled()` as `scrollEnabled`.
 
+### Right-click
+
+With a mouse or trackpad, on an iPad, an Android tablet, a Chromebook or the iPhone app on a Mac, a right-click opens what a long-press opens, on a message and on a `SwipeRow`. Neither react-native-gesture-handler nor React Native's touches report the button on iOS, so a small local Expo module does: `SecondaryClickView` (`modules/secondary-click`) wraps the row and calls `onSecondaryClick`.
+
+- **iOS** adds a `UITapGestureRecognizer` with `buttonMaskRequired = .secondary`, alongside the other gestures. UIKit reports mouse buttons only with `UIApplicationSupportsIndirectInputEvents` in `Info.plist`, set in `app.json`. With it, a mouse click is an indirect pointer touch, which the gesture handler's taps and long-presses still take, as they want the primary button.
+- **Android** reads `ACTION_BUTTON_PRESS` with `BUTTON_SECONDARY` in `dispatchGenericMotionEvent`, which a mouse button press goes through before any touch.
+
+The gesture handler's taps ignore any button but the primary one, so a right-click on a row never opens it. A React Native `Pressable` doesn't, so a row built on `Pressable`, such as a search result, has no right-click. The module is native, so changing it needs a new build of the app, not an update.
+
 Screen readers can't swipe, so `SwipeRow` offers each swipe button, and the long-press, as an accessibility action on the row, and hides the buttons under it. Icons are always silent (`Icon.tsx`): the control around one carries the words.
 
 On the room list, a swipe right shows Read (or Unread) and Pin, and a swipe left shows Mute (for 8 hours) and Hide. A long-press opens `RoomActionsSheet`: mark read or unread, pin, mute for 1 hour, 8 hours, until tomorrow morning or until turned back on, what to be notified about, and hide.

@@ -14,11 +14,12 @@ Holding a message opens `FocusOverlay` (`src/room/FocusOverlay.tsx`): the room b
 | Gesture                 | Does                                                                  |
 | ----------------------- | --------------------------------------------------------------------- |
 | Hold                    | The focus view, after 400 ms, failing once the finger moves 10 points |
+| Right-click             | The focus view, at once, with a mouse or trackpad                     |
 | Swipe right             | Quotes it in the composer                                             |
 | Swipe left, on your own | Message info                                                          |
 | Double-tap              | Reacts with the person's first quick reaction                         |
 
-Swipes start after 15 points sideways, fail on movement up or down, give one haptic tap at 60 points where letting go acts, and ignore touches in the left 24 points so the iPhone's back swipe still works.
+A right-click comes from `SecondaryClickView` (see [The room list, lists and gestures](room-list.md#right-click)). Swipes start after 15 points sideways, fail on movement up or down, give one haptic tap at 60 points where letting go acts, and ignore touches in the left 24 points so the iPhone's back swipe still works.
 
 Screen readers hear each bubble as one element: who wrote it, the text without formatting, its files or poll, the time and, on the person's own, the ticks. Its actions are More, which opens the focus view in the middle of the screen, going to the message it quotes, opening its first link, and searching for each tag in it. Reactions and the reply count sit outside the bubble, so screen readers reach them on their own.
 

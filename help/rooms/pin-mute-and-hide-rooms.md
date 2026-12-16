@@ -19,7 +19,7 @@ Then tap the button you want. Tap the room, or start scrolling, to close it agai
 
 ## Press and hold a room
 
-Press and hold a room for all its options:
+Press and hold a room, or right-click it with a mouse, for all its options:
 
 ![The options for a room](../images/room-actions.png)
 

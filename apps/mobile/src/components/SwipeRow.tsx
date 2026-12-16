@@ -19,6 +19,8 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
+import SecondaryClickView from '../../modules/secondary-click/index.ts'
+
 import Icon, { type IconName } from './Icon.tsx'
 import { useSwipeList } from './SwipeListContext.tsx'
 import { SETTLE_TIMING } from '../theme/motion.ts'
@@ -257,7 +259,8 @@ const SwipeRow = ({
           }}
           style={rowStyle}
         >
-          {children}
+          {/* Inside the row, so it slides with it and never covers the swipe buttons */}
+          <SecondaryClickView onSecondaryClick={() => onLongPress?.()}>{children}</SecondaryClickView>
         </Animated.View>
       </GestureDetector>
     </View>

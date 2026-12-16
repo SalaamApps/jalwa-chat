@@ -22,7 +22,8 @@
       },
       "associatedDomains": ["applinks:go.jalwachat.com"],
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIApplicationSupportsIndirectInputEvents": true
       }
     },
     "android": {
