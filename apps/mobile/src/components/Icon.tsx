@@ -121,6 +121,7 @@ export const NATIVE_ICONS = {
   'contrast-outline': { sf: 'circle.lefthalf.filled', md: 'contrast' },
   'download-outline': { sf: 'square.and.arrow.down', md: 'download' },
   'exit-outline': { sf: 'rectangle.portrait.and.arrow.right', md: 'logout' },
+  'headset-outline': { sf: 'headphones', md: 'headset_mic' },
   'hourglass-outline': { sf: 'hourglass', md: 'hourglass_empty' },
   'images-outline': { sf: 'photo.on.rectangle', md: 'photo_library' },
   'key-outline': { sf: 'key', md: 'key' },

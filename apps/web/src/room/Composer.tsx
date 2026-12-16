@@ -17,6 +17,7 @@ import {
   BarChart3,
   Clock,
   FileText,
+  Headset,
   Megaphone,
   Mic,
   Paperclip,
@@ -47,6 +48,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu.tsx'
 import { useTyping } from '../data/TypingContext.tsx'
@@ -623,6 +627,28 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
             <span role='status' className='flex-1 text-sm text-destructive'>
               {voice.isSilent && 'No sound. Check the microphone'}
             </span>
+            {voice.microphones.length > 1 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant='ghost' size='icon' className='rounded-full' aria-label='Choose the microphone'>
+                    <Headset />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end'>
+                  <DropdownMenuLabel>Record from</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={voice.microphoneId ?? ''}
+                    onValueChange={(deviceId) => void voice.chooseMicrophone(deviceId)}
+                  >
+                    {voice.microphones.map((microphone, index) => (
+                      <DropdownMenuRadioItem key={microphone.deviceId} value={microphone.deviceId}>
+                        {microphone.label || `Microphone ${String(index + 1)}`}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             {voice.isSilent ? (
               <Button variant='outline' className='rounded-full' onClick={() => void handleVoiceSend()}>
                 Send anyway

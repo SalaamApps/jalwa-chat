@@ -42,7 +42,7 @@ test.use({
 test.describe('voice notes', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chrome takes a file as its microphone')
 
-  test('should warn when the microphone hears nothing, and send only when asked', async ({ page }) => {
+  test('should warn when the microphone hears nothing, let another be chosen, and send only when asked', async ({ page }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'voice')
     const api = await apiOf(page, apiUrl)
     const workspaceId = workspaceIdOf(page)
@@ -50,6 +50,14 @@ test.describe('voice notes', () => {
     await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
 
     await page.getByRole('button', { name: 'Record a voice note' }).click()
+    await expect(page.getByRole('status').getByText('No sound. Check the microphone')).toBeVisible()
+
+    // Another microphone starts the recording again, and is kept for the next one
+    await page.getByRole('button', { name: 'Choose the microphone' }).click()
+    await page.getByRole('menuitemradio').nth(1).click()
+    await page.getByRole('button', { name: 'Choose the microphone' }).click()
+    await expect(page.getByRole('menuitemradio').nth(1)).toBeChecked()
+    await page.keyboard.press('Escape')
     await expect(page.getByRole('status').getByText('No sound. Check the microphone')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Send the voice note' })).toBeHidden()
     await page.getByRole('button', { name: 'Send anyway' }).click()

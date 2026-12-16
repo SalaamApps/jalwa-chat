@@ -23,12 +23,13 @@ Slide your finger up to the lock while recording. Then you can let go and:
 - Tap **pause** to stop for a moment, and the microphone to carry on.
 - Tap the bin to throw it away.
 - Tap the arrow to send it.
+- Tap the headphones to choose the microphone, such as your phone's or a headset's. It's there when more than one is connected, and the recording carries on from the new one.
 
 Your screen stays on while you record. If you get a call or leave Jalwa while recording, it pauses. Tap the microphone to carry on.
 
 ## If it says "No sound"
 
-If your microphone hears nothing for two seconds, Jalwa says **No sound. Check the microphone**. Check that nothing covers it, that another app isn't using it, and that Jalwa is allowed to use it in your phone's settings.
+If your microphone hears nothing for two seconds, Jalwa says **No sound. Check the microphone**. Check that nothing covers it, that another app isn't using it, and that Jalwa is allowed to use it in your phone's settings. If a headset is connected, record hands free and tap the headphones to choose another microphone.
 
 A voice note with no sound isn't sent. It waits in the room, so you can listen to it, then send it anyway or delete it.
 
@@ -66,4 +67,4 @@ With a screen reader, double tap the microphone to record hands free, and play a
 
 With nothing typed, click the microphone beside the message box. The browser asks to use your microphone the first time. Voice notes play in the room, one after another. Click **1×** beside the one playing to play it at 1.5 or 2 times the speed.
 
-If the microphone hears nothing, Jalwa says **No sound. Check the microphone**, and the send button becomes **Send anyway**. Check your computer's sound settings for the right microphone.
+If the microphone hears nothing, Jalwa says **No sound. Check the microphone**, and the send button becomes **Send anyway**. Click the headset beside it to choose another microphone. The recording starts again from that one, and Jalwa uses it next time too.

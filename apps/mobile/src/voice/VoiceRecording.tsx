@@ -10,11 +10,13 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
+import { useAudioInput } from 'react-native-audio-api'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { formatDuration } from '@jalwa/client/fileSizes'
 import { SILENT_PEAK } from '@jalwa/client/waveformOf'
 
+import MicrophoneSheet from './MicrophoneSheet.tsx'
 import { LIVE_BARS, type Recording } from './useVoiceRecorder.ts'
 import { type RecordingTarget, useVoiceRecorderContext } from './VoiceRecorderContext.tsx'
 import Icon from '../components/Icon.tsx'
@@ -122,6 +124,38 @@ export const useRecordedMs = (recorder: VoiceRecording['recorder']) => {
   )
 }
 
+/** Opens the choice of microphone, when the phone has more than its own, such as a headset's. */
+const MicrophoneButton = () => {
+  const theme = useTheme()
+  const inputs = useAudioInput()
+  const [isChoosing, setChoosing] = useState(false)
+
+  if (inputs.availableInputs.length < 2) return null
+
+  return (
+    <>
+      <Pressable
+        testID='voice-microphone'
+        accessibilityRole='button'
+        accessibilityLabel={`Microphone, ${inputs.currentInput?.name ?? 'chosen by the phone'}`}
+        hitSlop={8}
+        onPress={() => {
+          setChoosing(true)
+        }}
+      >
+        <Icon name='headset-outline' size={22} color={theme.accent} />
+      </Pressable>
+      <MicrophoneSheet
+        visible={isChoosing}
+        inputs={inputs}
+        onClose={() => {
+          setChoosing(false)
+        }}
+      />
+    </>
+  )
+}
+
 /** What takes the field's place while recording: the time, the live bars, and the way to cancel, or the controls. */
 export const RecordingStrip = ({ voice }: { voice: VoiceRecording }) => {
   const theme = useTheme()
@@ -173,6 +207,7 @@ export const RecordingStrip = ({ voice }: { voice: VoiceRecording }) => {
       {!isSilent && !voice.isLocked && (
         <Animated.Text style={[styles.hint, { color: theme.textMuted }, hintStyle]}>‹ Slide to cancel</Animated.Text>
       )}
+      {voice.isLocked && <MicrophoneButton />}
       {voice.isLocked && (
         <Pressable
           testID='voice-pause'
