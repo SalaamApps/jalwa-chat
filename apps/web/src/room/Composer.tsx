@@ -131,10 +131,10 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
   // The draft fills the field once, when it is first read, unless something was typed while it was being read
   if (!hasLoadedDraft && draft !== null) {
     setLoadedDraft(true)
-    savedText.current = draft
+    savedText.current = draft.content
     if (!text) {
-      setText(draft)
-      setCursor(draft.length)
+      setText(draft.content)
+      setCursor(draft.content.length)
     }
   }
 
