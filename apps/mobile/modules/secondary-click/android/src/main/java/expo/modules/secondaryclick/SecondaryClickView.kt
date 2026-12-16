@@ -7,7 +7,8 @@ import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
 
 // A right-click on its children, from a mouse on a tablet or a Chromebook. A mouse button press isn't a touch, so it
-// comes through generic motion events, parents first, before React Native's touch handling sees the click.
+// comes through generic motion events, parents first, before React Native's touch handling sees the click. The gesture
+// handler's taps and long presses only take the primary button, so the click doesn't also open the row.
 class SecondaryClickView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   private val onSecondaryClick by EventDispatcher<Unit>()
 

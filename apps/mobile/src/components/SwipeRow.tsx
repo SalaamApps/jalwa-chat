@@ -260,7 +260,7 @@ const SwipeRow = ({
           style={rowStyle}
         >
           {/* Inside the row, so it slides with it and never covers the swipe buttons */}
-          <SecondaryClickView onSecondaryClick={() => onLongPress?.()}>{children}</SecondaryClickView>
+          {onLongPress ? <SecondaryClickView onSecondaryClick={onLongPress}>{children}</SecondaryClickView> : children}
         </Animated.View>
       </GestureDetector>
     </View>
