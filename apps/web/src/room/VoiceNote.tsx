@@ -14,7 +14,10 @@ type Props = {
   onPlay: (attachment: AttachmentRow) => void
 }
 
-/** A voice note: play and pause, its saved waveform filling as it plays, a click on it to move, and its length. */
+/**
+ * A voice note: play and pause, its saved waveform filling as it plays, a click on it to move, its length, and, while
+ * it's the one playing, its speed, as on the phone.
+ */
 const VoiceNote = ({ attachment, isMine, onPlay }: Props) => {
   const player = useVoicePlayer()
   const isCurrent = player.currentId === attachment.id
@@ -67,6 +70,16 @@ const VoiceNote = ({ attachment, isMine, onPlay }: Props) => {
       <span className='w-10 shrink-0 text-right text-xs tabular-nums opacity-75'>
         {attachment.duration_ms ? formatDuration(attachment.duration_ms) : ''}
       </span>
+      {isCurrent && (
+        <button
+          type='button'
+          aria-label={`Speed ${player.rate} times`}
+          className='shrink-0 rounded-full bg-current/15 px-2 py-0.5 text-xs font-bold tabular-nums'
+          onClick={player.nextRate}
+        >
+          {player.rate}×
+        </button>
+      )}
     </div>
   )
 }

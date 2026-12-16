@@ -1,3 +1,4 @@
+import nextPlaybackRateOf, { type PlaybackRate } from '@jalwa/client/nextPlaybackRateOf'
 import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -8,10 +9,13 @@ type VoicePlayer = {
   currentId: string | null
   isPlaying: boolean
   progress: number
+  // The speed every note plays at, kept from one note to the next, as on the phone
+  rate: PlaybackRate
   // Plays a note, then each in the queue after it, as the phone does
   play: (attachment: AttachmentRow, queue: AttachmentRow[]) => void
   pause: () => void
   seek: (progress: number) => void
+  nextRate: () => void
 }
 
 const VoicePlayerContext = createContext<VoicePlayer | null>(null)
@@ -28,6 +32,7 @@ export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [isPlaying, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [rate, setRate] = useState<PlaybackRate>(1)
 
   const start = useCallback(async (attachment: AttachmentRow) => {
     const count = ++playCount.current
@@ -100,9 +105,20 @@ export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
     if (element?.duration) element.currentTime = to * element.duration
   }, [])
 
+  const nextRate = useCallback(() => {
+    setRate(nextPlaybackRateOf)
+  }, [])
+
+  // A new source resets playbackRate to defaultPlaybackRate, so both carry the speed; the browser keeps the pitch
+  useEffect(() => {
+    audio.current ??= new Audio()
+    audio.current.defaultPlaybackRate = rate
+    audio.current.playbackRate = rate
+  }, [rate])
+
   const value = useMemo(
-    () => ({ currentId, isPlaying, progress, play, pause, seek }),
-    [currentId, isPlaying, progress, play, pause, seek],
+    () => ({ currentId, isPlaying, progress, rate, play, pause, seek, nextRate }),
+    [currentId, isPlaying, progress, rate, play, pause, seek, nextRate],
   )
 
   return <VoicePlayerContext value={value}>{children}</VoicePlayerContext>

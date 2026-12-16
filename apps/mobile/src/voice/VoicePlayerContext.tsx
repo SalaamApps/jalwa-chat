@@ -1,3 +1,4 @@
+import nextPlaybackRateOf, { type PlaybackRate } from '@jalwa/client/nextPlaybackRateOf'
 import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import { File } from 'expo-file-system'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -15,10 +16,6 @@ export type VoiceNote = Pick<AttachmentRow, 'id' | 'stored_file_id' | 'name' | '
   uri?: string
 }
 
-export const PLAYBACK_RATES = [1, 1.5, 2] as const
-
-type Rate = (typeof PLAYBACK_RATES)[number]
-
 // What starts, stops and steers a note: the same functions for as long as the app runs, so the room never redraws for
 // a note playing
 type VoicePlayerActions = {
@@ -35,7 +32,7 @@ type VoicePlayerState = {
   current: VoiceNote | null
   isPlaying: boolean
   isLoading: boolean
-  rate: Rate
+  rate: PlaybackRate
   // Whole seconds played, for the time shown; progress moves smoothly on the UI thread
   positionSeconds: number
   progress: SharedValue<number>
@@ -59,7 +56,7 @@ export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
   // The same object while the note is the same, as a new one makes the element load the file again
   const source = useMemo(() => (uri ? { uri } : null), [uri])
   const [isPlaying, setPlaying] = useState(false)
-  const [rate, setRate] = useState<Rate>(1)
+  const [rate, setRate] = useState<PlaybackRate>(1)
   const [positionSeconds, setPositionSeconds] = useState(0)
   const progress = useSharedValue(0)
   const queue = useRef<VoiceNote[]>([])
@@ -135,7 +132,7 @@ export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
         audio.current?.seekToTime(duration.current * clamped)
       },
       nextRate: () => {
-        setRate((before) => PLAYBACK_RATES[(PLAYBACK_RATES.indexOf(before) + 1) % PLAYBACK_RATES.length] ?? 1)
+        setRate(nextPlaybackRateOf)
       },
     }),
     [play, close, context, progress],

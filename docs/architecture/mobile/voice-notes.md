@@ -58,7 +58,7 @@ The microphone is asked for on the first recording. Refused, an alert points to 
 
 The provider gives two contexts: actions (`useVoicePlayerActions`), the same functions for as long as the app runs, for the room and composer, so they never redraw for a note playing; and state (`useVoicePlayer`), for the note's own view and the mini player. The `<Audio>` element's source and callbacks are kept steady, as a new source reloads the file and a new position callback restarts its tracking.
 
-`VoiceNoteView`, in the message, has play and pause, the bars filling as it plays, and the speed, 1×, 1.5× or 2×, with the pitch kept, while it's the one playing. Tapping the bars of the note playing goes to that point; tapping another note's bars plays it. Progress is a shared value, so the bars fill on the UI thread; the time shown changes once a second.
+`VoiceNoteView`, in the message, has play and pause, the bars filling as it plays, and the speed, 1×, 1.5× or 2× (`nextPlaybackRateOf` in `@jalwa/client`, shared with the web), with the pitch kept, while it's the one playing. Tapping the bars of the note playing goes to that point; tapping another note's bars plays it. Progress is a shared value, so the bars fill on the UI thread; the time shown changes once a second.
 
 `MiniPlayer` shows the note playing under the header of every tab and room, though not over a thread, which has its own header: play and pause, whose it is, the time, the speed and stop. Beside the list on a wide screen, only the tab's shows.
 

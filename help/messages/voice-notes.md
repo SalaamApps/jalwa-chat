@@ -57,4 +57,4 @@ With a screen reader, double tap the microphone to record hands free, and play a
 
 ## On a computer
 
-With nothing typed, click the microphone beside the message box. The browser asks to use your microphone the first time. Voice notes play in the room, one after another.
+With nothing typed, click the microphone beside the message box. The browser asks to use your microphone the first time. Voice notes play in the room, one after another. Click **1×** beside the one playing to play it at 1.5 or 2 times the speed.
