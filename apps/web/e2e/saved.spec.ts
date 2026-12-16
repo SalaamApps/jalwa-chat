@@ -32,7 +32,8 @@ test.describe('saved messages', () => {
 
     await page.getByRole('link', { name: 'Saved' }).click()
     const list = page.getByRole('tabpanel')
-    await expect(list.getByText('Today', { exact: true })).toBeVisible()
+    // "In an hour" lands tomorrow after 23:00
+    await expect(list.getByText(/^(Today|Tomorrow)$/)).toBeVisible()
     await expect(list.getByRole('button', { name: /^Maths.*Mark the quizzes/ })).toBeVisible()
     await page.getByRole('checkbox', { name: 'Done: Mark the quizzes' }).click()
     await expect(list.getByText('Done', { exact: true })).toBeVisible()
