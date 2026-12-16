@@ -1,11 +1,12 @@
 import { File } from 'expo-file-system'
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { AudioManager, AudioRecorder, FileDirectory, FileFormat, FilePreset } from 'react-native-audio-api'
 import { WorkletAudioContext, WorkletNode } from 'react-native-audio-worklets'
 import { useSharedValue } from 'react-native-reanimated'
 
-import waveformOf from '@jalwa/client/waveformOf'
+import waveformOf, { SILENT_PEAK } from '@jalwa/client/waveformOf'
 
 import adtsLengthOf from './adtsLengthOf.ts'
 
@@ -18,7 +19,10 @@ export const MAX_NOTE_MS = 30 * 60 * 1000
 let openRecorders = 0
 export const isRecordingVoiceNote = () => openRecorders > 0
 
-export type Recording = { uri: string; durationMs: number; waveform: number[] }
+// isSilent is known only for a note just recorded, not one sent from its draft
+export type Recording = { uri: string; durationMs: number; waveform: number[]; isSilent?: boolean }
+
+const KEEP_AWAKE_TAG = 'voice-note'
 
 type Session = { recorder: AudioRecorder; context: WorkletAudioContext }
 
@@ -59,6 +63,8 @@ const useVoiceRecorder = () => {
   const recent = useSharedValue<number[]>(Array.from({ length: LIVE_BARS }, () => 0))
   // Every peak since recording began, for the saved waveform
   const peaks = useSharedValue<number[]>([])
+  // The loudest peak since recording began, to tell a silent microphone
+  const loudest = useSharedValue(0)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   // Time recorded before the last pause, so pausing stops the clock
   const [recordedMs, setRecordedMs] = useState(0)
@@ -105,6 +111,7 @@ const useVoiceRecorder = () => {
       const context = new WorkletAudioContext()
       recent.value = Array.from({ length: LIVE_BARS }, () => 0)
       peaks.value = []
+      loudest.value = 0
       const meter = new WorkletNode(
         context,
         (samples: Float32Array) => {
@@ -125,6 +132,7 @@ const useVoiceRecorder = () => {
             list.push(peak)
             return list
           })
+          if (peak > loudest.value) loudest.value = peak
         },
         { domain: 'time-domain', bufferLength: 2048 },
       )
@@ -155,7 +163,7 @@ const useVoiceRecorder = () => {
       setStartedAt(Date.now())
       return true
     },
-    [recent, peaks, release],
+    [recent, peaks, loudest, release],
   )
 
   /** Starts recording, asking for the microphone the first time. False when it won't or needn't start. */
@@ -192,16 +200,17 @@ const useVoiceRecorder = () => {
     const current = session.current
     if (!current) return null
     const waveform = waveformOf(peaks.value)
+    const isSilent = loudest.value < SILENT_PEAK
     try {
       const result = await current.recorder.stop()
       const path = result.status === 'success' ? result.paths[0] : undefined
       if (!path || result.status !== 'success') return null
       const uri = fileUriOf(path)
-      return { uri, durationMs: (await recordedLengthOf(uri)).durationMs, waveform }
+      return { uri, durationMs: (await recordedLengthOf(uri)).durationMs, waveform, isSilent }
     } finally {
       await release()
     }
-  }, [peaks, release])
+  }, [peaks, loudest, release])
 
   /** Stops and throws the note away, file and all. */
   const cancel = useCallback(async () => {
@@ -229,6 +238,18 @@ const useVoiceRecorder = () => {
     }
   }, [startedAt, pause])
 
+  // The screen stays on while recording, as locking it leaves the app and so pauses the note
+  const isRecordingNow = startedAt !== null && !isPaused
+  useEffect(() => {
+    if (!isRecordingNow) return
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch((error: unknown) => {
+      console.warn('[VOICE] Could not keep the screen on', error)
+    })
+    return () => {
+      void deactivateKeepAwake(KEEP_AWAKE_TAG)
+    }
+  }, [isRecordingNow])
+
   // Signing out or switching accounts stops it, leaving the file for the draft that points at it
   useEffect(
     () => () => {
@@ -246,6 +267,7 @@ const useVoiceRecorder = () => {
     stop,
     cancel,
     recent,
+    loudest,
     startedAt,
     recordedMs,
     isPaused,

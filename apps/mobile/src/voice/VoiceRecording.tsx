@@ -5,6 +5,7 @@ import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } f
 import Animated, {
   interpolate,
   type SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -12,6 +13,8 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { formatDuration } from '@jalwa/client/fileSizes'
+import { SILENT_PEAK } from '@jalwa/client/waveformOf'
+
 import { LIVE_BARS, type Recording } from './useVoiceRecorder.ts'
 import { type RecordingTarget, useVoiceRecorderContext } from './VoiceRecorderContext.tsx'
 import Icon from '../components/Icon.tsx'
@@ -87,6 +90,9 @@ export const useVoiceRecording = (target: RecordingTarget, onSend: (recording: R
 
 export type VoiceRecording = ReturnType<typeof useVoiceRecording>
 
+// How long a note records hearing nothing before the strip says so
+const SILENCE_WARNING_MS = 2000
+
 const LiveBar = ({ recent, index, color }: { recent: SharedValue<number[]>; index: number; color: string }) => {
   // Drawn on the UI thread from the peaks the audio worklet writes, so the JS thread never sees them
   const style = useAnimatedStyle(() => {
@@ -121,6 +127,14 @@ export const RecordingStrip = ({ voice }: { voice: VoiceRecording }) => {
   const theme = useTheme()
   const { recorder } = voice
   const elapsed = useRecordedMs(recorder)
+  const [hasSound, setHasSound] = useState(false)
+  useAnimatedReaction(
+    () => recorder.loudest.value >= SILENT_PEAK,
+    (heard, before) => {
+      if (heard !== before) scheduleOnRN(setHasSound, heard)
+    },
+  )
+  const isSilent = !hasSound && elapsed > SILENCE_WARNING_MS
   const hintStyle = useAnimatedStyle(() => ({
     opacity: interpolate(voice.slideX.value, [-CANCEL_PX, 0], [0, 1], 'clamp'),
     transform: [{ translateX: voice.slideX.value / 2 }],
@@ -144,30 +158,36 @@ export const RecordingStrip = ({ voice }: { voice: VoiceRecording }) => {
       <Text style={[styles.time, { color: theme.text }]} accessibilityLabel={`Recording, ${formatDuration(elapsed)}`}>
         {formatDuration(elapsed)}
       </Text>
-      {voice.isLocked ? (
-        <>
-          <View style={styles.bars} importantForAccessibility='no-hide-descendants' accessibilityElementsHidden>
-            {Array.from({ length: LIVE_BARS }, (_, index) => (
-              <LiveBar key={index} recent={recorder.recent} index={index} color={theme.accent} />
-            ))}
-          </View>
-          <Pressable
-            testID='voice-pause'
-            accessibilityRole='button'
-            accessibilityLabel={recorder.isPaused ? 'Carry on recording' : 'Pause'}
-            hitSlop={8}
-            onPress={() => {
-              const change = recorder.isPaused ? recorder.resume() : recorder.pause()
-              change.catch((error: unknown) => {
-                console.warn('[VOICE] Could not pause or carry on', error)
-              })
-            }}
-          >
-            <Icon name={recorder.isPaused ? 'mic' : 'pause'} size={22} color={theme.danger} />
-          </Pressable>
-        </>
-      ) : (
+      {isSilent && (
+        <Text testID='voice-silent' style={[styles.hint, { color: theme.danger }]} accessibilityLiveRegion='polite'>
+          No sound. Check the microphone
+        </Text>
+      )}
+      {!isSilent && voice.isLocked && (
+        <View style={styles.bars} importantForAccessibility='no-hide-descendants' accessibilityElementsHidden>
+          {Array.from({ length: LIVE_BARS }, (_, index) => (
+            <LiveBar key={index} recent={recorder.recent} index={index} color={theme.accent} />
+          ))}
+        </View>
+      )}
+      {!isSilent && !voice.isLocked && (
         <Animated.Text style={[styles.hint, { color: theme.textMuted }, hintStyle]}>‹ Slide to cancel</Animated.Text>
+      )}
+      {voice.isLocked && (
+        <Pressable
+          testID='voice-pause'
+          accessibilityRole='button'
+          accessibilityLabel={recorder.isPaused ? 'Carry on recording' : 'Pause'}
+          hitSlop={8}
+          onPress={() => {
+            const change = recorder.isPaused ? recorder.resume() : recorder.pause()
+            change.catch((error: unknown) => {
+              console.warn('[VOICE] Could not pause or carry on', error)
+            })
+          }}
+        >
+          <Icon name={recorder.isPaused ? 'mic' : 'pause'} size={22} color={theme.danger} />
+        </Pressable>
       )}
     </View>
   )

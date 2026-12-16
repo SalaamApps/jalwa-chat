@@ -24,7 +24,13 @@ Slide your finger up to the lock while recording. Then you can let go and:
 - Tap the bin to throw it away.
 - Tap the arrow to send it.
 
-If you get a call or leave Jalwa while recording, it pauses. Tap the microphone to carry on.
+Your screen stays on while you record. If you get a call or leave Jalwa while recording, it pauses. Tap the microphone to carry on.
+
+## If it says "No sound"
+
+If your microphone hears nothing for two seconds, Jalwa says **No sound. Check the microphone**. Check that nothing covers it, that another app isn't using it, and that Jalwa is allowed to use it in your phone's settings.
+
+A voice note with no sound isn't sent. It waits in the room, so you can listen to it, then send it anyway or delete it.
 
 You can leave the room while recording hands free, to read another room. A red bar at the top of the screen says it's still recording: pause it there, tap the square to stop and keep it, or tap the bar to go back to the room.
 
@@ -37,6 +43,7 @@ A voice note you stopped without sending waits where you write, in place of the 
 - you tap the square on the red bar
 - it reaches 30 minutes
 - it couldn't be sent, such as when your phone is full
+- it had no sound
 - you switch to another account while recording
 - Jalwa closed or your battery ran out while recording. You get everything up to the last second or so.
 
@@ -58,3 +65,5 @@ With a screen reader, double tap the microphone to record hands free, and play a
 ## On a computer
 
 With nothing typed, click the microphone beside the message box. The browser asks to use your microphone the first time. Voice notes play in the room, one after another. Click **1×** beside the one playing to play it at 1.5 or 2 times the speed.
+
+If the microphone hears nothing, Jalwa says **No sound. Check the microphone**, and the send button becomes **Send anyway**. Check your computer's sound settings for the right microphone.

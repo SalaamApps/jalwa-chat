@@ -1,4 +1,4 @@
-import waveformOf from '@jalwa/client/waveformOf'
+import waveformOf, { SILENT_PEAK } from '@jalwa/client/waveformOf'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Recording = { file: File; durationMs: number; waveform: number[] }
@@ -7,6 +7,8 @@ export type Recording = { file: File; durationMs: number; waveform: number[] }
 const TYPES = ['audio/mp4', 'audio/webm']
 // How many loudness samples to take from the recording before grouping them into bars
 const PEAK_SAMPLES = 512
+// How long a note records hearing nothing before the composer says so
+const SILENCE_WARNING_MS = 2000
 
 /**
  * A recording's peaks, from 0 to 1, read from the decoded audio, so the waveform matches the phone's. A file the
@@ -35,6 +37,8 @@ const peaksOf = async (blob: Blob) => {
 /** Records a voice note from the microphone: start, then stop to keep it or cancel to throw it away. */
 const useVoiceRecorder = () => {
   const recorder = useRef<MediaRecorder | null>(null)
+  // Listens to the microphone while recording, to tell one that hears nothing
+  const meter = useRef<{ context: AudioContext; analyser: AnalyserNode } | null>(null)
   const chunks = useRef<Blob[]>([])
   const startedAt = useRef(0)
   const isStarting = useRef(false)
@@ -42,11 +46,15 @@ const useVoiceRecorder = () => {
   const [isRecording, setRecording] = useState(false)
   const [elapsedMs, setElapsedMs] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [hasSound, setHasSound] = useState(false)
 
   useEffect(() => {
     if (!isRecording) return
+    const samples = new Float32Array(meter.current?.analyser.fftSize ?? 0)
     const timer = setInterval(() => {
       setElapsedMs(Date.now() - startedAt.current)
+      meter.current?.analyser.getFloatTimeDomainData(samples)
+      if (samples.some((sample) => Math.abs(sample) >= SILENT_PEAK)) setHasSound(true)
     }, 250)
     return () => {
       clearInterval(timer)
@@ -55,9 +63,12 @@ const useVoiceRecorder = () => {
 
   const release = () => {
     for (const track of recorder.current?.stream.getTracks() ?? []) track.stop()
+    void meter.current?.context.close()
+    meter.current = null
     recorder.current = null
     setRecording(false)
     setElapsedMs(0)
+    setHasSound(false)
   }
 
   // Leaving the room mid-recording lets go of the microphone
@@ -66,6 +77,7 @@ const useVoiceRecorder = () => {
     return () => {
       isMounted.current = false
       for (const track of recorder.current?.stream.getTracks() ?? []) track.stop()
+      void meter.current?.context.close()
     }
   }, [])
 
@@ -88,6 +100,10 @@ const useVoiceRecorder = () => {
         chunks.current.push(event.data)
       })
       media.start()
+      const context = new AudioContext()
+      const analyser = context.createAnalyser()
+      context.createMediaStreamSource(stream).connect(analyser)
+      meter.current = { context, analyser }
       recorder.current = media
       startedAt.current = Date.now()
       setRecording(true)
@@ -125,7 +141,7 @@ const useVoiceRecorder = () => {
     return { file: new File([blob], `Voice note.${extension}`, { type }), durationMs, waveform: waveformOf(peaks) }
   }, [])
 
-  return { isRecording, elapsedMs, error, start, stop, cancel }
+  return { isRecording, elapsedMs, isSilent: !hasSound && elapsedMs > SILENCE_WARNING_MS, error, start, stop, cancel }
 }
 
 export default useVoiceRecorder

@@ -1,5 +1,8 @@
 // How many bars a voice note's waveform keeps; the backend takes up to 128
 export const WAVEFORM_BARS = 64
+// Below this peak a recording heard nothing: a covered or broken microphone, or one another app holds. Speech peaks
+// far above it
+export const SILENT_PEAK = 0.01
 
 /**
  * A voice note's waveform to save: the recorder's peaks, from 0 to 1, in WAVEFORM_BARS groups, each its loudest,

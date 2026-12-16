@@ -161,6 +161,15 @@ export const VoiceRecorderProvider = ({ children }: { children: ReactNode }) => 
           await keepNote(current, note)
           return
         }
+        // Silent notes went out unnoticed in the pilot, so one waits in the room to send anyway or delete
+        if (note.isSilent) {
+          await keepNote(current, note)
+          Alert.alert(
+            'No sound was recorded',
+            'Check that nothing covers the microphone and no other app is using it. The voice note is kept in the room, to send anyway or delete.',
+          )
+          return
+        }
         try {
           await onSend(note)
         } catch (error) {

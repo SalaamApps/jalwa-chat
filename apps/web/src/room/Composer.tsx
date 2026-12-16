@@ -619,15 +619,24 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
               <Trash2 />
             </Button>
             <span className='size-2.5 animate-pulse rounded-full bg-destructive' />
-            <span className='flex-1 tabular-nums'>Recording {formatDuration(voice.elapsedMs)}</span>
-            <Button
-              size='icon'
-              className='rounded-full'
-              aria-label='Send the voice note'
-              onClick={() => void handleVoiceSend()}
-            >
-              <SendHorizontal />
-            </Button>
+            <span className='tabular-nums'>Recording {formatDuration(voice.elapsedMs)}</span>
+            <span role='status' className='flex-1 text-sm text-destructive'>
+              {voice.isSilent && 'No sound. Check the microphone'}
+            </span>
+            {voice.isSilent ? (
+              <Button variant='outline' className='rounded-full' onClick={() => void handleVoiceSend()}>
+                Send anyway
+              </Button>
+            ) : (
+              <Button
+                size='icon'
+                className='rounded-full'
+                aria-label='Send the voice note'
+                onClick={() => void handleVoiceSend()}
+              >
+                <SendHorizontal />
+              </Button>
+            )}
           </div>
         ) : (
           <div className='flex items-end gap-1 px-2 py-1.5'>
