@@ -1,3 +1,4 @@
+import continueListOf from '@jalwa/client/continueListOf'
 import { toEditableText, toMessageContent } from '@jalwa/client/mentionText'
 import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
 import editMessage from '@jalwa/client/writes/editMessage'
@@ -231,7 +232,10 @@ const Composer = (props: Props) => {
           .slice(0, SUGGESTIONS_MAX)
 
   const handleChange = (next: string) => {
-    setText(next)
+    // The cursor is still where the new line went in, as the selection changes after the text
+    const continued = continueListOf(text, next, cursor)
+    setText(continued?.text ?? next)
+    if (continued) moveCursor(continued.cursor)
     // Nobody sees typing in a task's private thread
     if (next.trim() && !thread?.userId) sendTyping(roomId)
   }

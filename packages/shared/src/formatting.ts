@@ -20,6 +20,8 @@ const FORMATTED = new RegExp(
   'gu',
 )
 const QUOTE = /^> ?/gm
+// A list item's dash, at a line's start after any indent
+const LIST_DASH = /(^|\n)(\s*)- /g
 
 // Markers can sit inside one another, as in *_~all~_*. Only three levels are followed, which is all the three kinds
 // need, so a message of thousands of markers cannot run out of stack.
@@ -78,13 +80,26 @@ const piecesOf = (text: string, style: Style, depth: number): FormattedPiece[] =
 }
 
 /**
- * A message's text as pieces to draw, each with its formatting, by the same rules stripFormatting follows. Quote and
- * list markers stay in the text, as they apply to whole lines.
+ * A message's text as pieces to draw, each with its formatting, by the same rules stripFormatting follows. A list
+ * item's "- " shows as a bullet; quote markers and numbers stay in the text.
  *
  * @example
  * formattedPiecesOf('*Trip* on') // [{ text: 'Trip', bold: true }, { text: ' on' }]
+ * formattedPiecesOf('- Eggs') // [{ text: '• Eggs' }]
  */
-export const formattedPiecesOf = (text: string): FormattedPiece[] => piecesOf(text, {}, 1)
+export const formattedPiecesOf = (text: string): FormattedPiece[] => {
+  // Whether the piece starts a line, as a piece can start part way along one
+  let isLineStart = true
+  return piecesOf(text, {}, 1).map((piece) => {
+    const shown = piece.code
+      ? piece.text
+      : piece.text.replace(LIST_DASH, (dash, before: string, indent: string, offset: number) =>
+          offset === 0 && !isLineStart ? dash : `${before}${indent}• `,
+        )
+    isLineStart = piece.text.endsWith('\n')
+    return shown === piece.text ? piece : { ...piece, text: shown }
+  })
+}
 
 /** The tags in a message, without their #, in the order written, such as ['volcano'] for "See #volcano". */
 export const hashtagsOf = (text: string) =>

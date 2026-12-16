@@ -1,3 +1,4 @@
+import continueListOf from '@jalwa/client/continueListOf'
 import { formatDuration } from '@jalwa/client/fileSizes'
 import { hashtagQueryOf, insertHashtag } from '@jalwa/client/hashtagQuery'
 import { isEditable } from '@jalwa/client/messageActionsOf'
@@ -173,6 +174,14 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
     },
     [keepDraft],
   )
+
+  // Where a continued list puts the cursor, set as soon as the field has the new text, before the next key lands
+  const listCursor = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (listCursor.current === null) return
+    field.current?.setSelectionRange(listCursor.current, listCursor.current)
+    listCursor.current = null
+  })
 
   const moveCursor = (position: number) => {
     setCursor(position)
@@ -720,8 +729,11 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
               className='max-h-[200px] min-h-9 flex-1 resize-none bg-transparent px-2 py-2 leading-5 outline-none placeholder:text-muted-foreground'
               value={text}
               onChange={(event) => {
-                setText(event.target.value)
-                setCursor(event.target.selectionStart)
+                const { value, selectionStart } = event.target
+                const continued = continueListOf(text, value, selectionStart - 1)
+                setText(continued?.text ?? value)
+                listCursor.current = continued?.cursor ?? null
+                setCursor(continued?.cursor ?? selectionStart)
                 setActiveIndex(0)
                 // Nobody sees typing in a task's private thread
                 if (event.target.value.trim() && !threadUserId) sendTyping(room.room_id)

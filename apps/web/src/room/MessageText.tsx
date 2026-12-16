@@ -13,9 +13,9 @@ type Props = {
 const TOKEN = /(<@[0-9a-f-]{36}>|<!all>|<!important>)/gi
 const PERSON = /^<@([0-9a-f-]{36})>$/i
 
-// shortcut: quote ("> ") and list ("- ") lines show their markers as written, as on the phone; style them once asked
+// shortcut: quote lines ("> ") show their marker as written, as on the phone; style them once asked
 /**
- * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links and hashtags), with
+ * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links, hashtags and list bullets), with
  * mention tokens shown as names, as the phone's MessageText does. A hashtag searches for it when clicked.
  */
 const MessageText = ({ className, content, nameOf, onHashtag }: Props) => (

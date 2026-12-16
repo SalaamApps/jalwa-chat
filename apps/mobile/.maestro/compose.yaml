@@ -1,4 +1,5 @@
-# Writing in a room: an @ offers people, Send posts, a swipe right quotes a message, and an unsent draft stays
+# Writing in a room: an @ offers people, Send posts, a swipe right quotes a message, lists carry on, and an unsent
+# draft stays
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -56,6 +57,18 @@ appId: ${APP_ID}
     timeout: 10000
 - assertNotVisible:
     id: composer-quote-clear
+
+# A new line after a list item starts the next; the bubble's label keeps the dashes its bullets show as
+- tapOn:
+    id: composer-input
+- inputText: '- Coats'
+- pressKey: Enter
+- inputText: 'Hats'
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: '[\s\S]*- Coats\s+- Hats[\s\S]*'
+    timeout: 10000
 
 # Something written and not sent stays as a draft, shown on the room list
 - tapOn:

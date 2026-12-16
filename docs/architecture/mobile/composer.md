@@ -21,6 +21,10 @@ In a broadcast room, someone who may not post (`message.post_in_broadcast`) sees
 
 `hashtagQueryOf` (`@jalwa/client/hashtagQuery`) finds the tag being typed after a # before the cursor, from a # at the start or after a space, so `C#` starts none. `useTagSuggestions` (`@jalwa/hooks`) offers the tags used anywhere in the workspace that start with it, ignoring case, the most recently used first, as last written. They come from the workspace's newest 200 messages with a `#` (`selectTaggedMessages`), read once while a tag is typed rather than on every letter, and `tagsSuggestedFrom` (both in `@jalwa/client`) picks out the ones that fit. Messages of hidden people are left out. They show in the same list as names. Picking one replaces the tag around the cursor with the whole one and a space, or no space before punctuation (`insertHashtag`). A tag used only in older messages comes back once someone uses it again.
 
+## Lists
+
+A new line after a list item, `- ` or a number then `. `, starts the next one, with the same indent and the next number. A new line after an empty item ends the list, taking its marker away. `continueListOf` (`@jalwa/client/continueListOf`) works this out from the text before and after, and the cursor, as a new line just before or after another gives the same text. The composer reads the cursor before the field moves it, as the selection changes after the text. Messages show a list item's dash as a bullet (`formattedPiecesOf`).
+
 ## Quoting
 
 Swiping a message right quotes it (`SwipeToQuote`, `src/room/SwipeToQuote.tsx`), with the gesture rules from [The room list, lists and gestures](room-list.md): it starts after 15 points to the right, fails on movement left or up and down, ignores touches in the left 24 points so the iPhone's back swipe still works, and gives one haptic tap at 60 points, where letting go quotes. The quoted message shows above the field with ✕ to stop quoting. Screen readers will quote from the message's long-press menu, which comes with the next step.
@@ -49,4 +53,4 @@ The room is a `KeyboardAvoidingView` with padding. Expo's Android apps draw edge
 
 ## Testing it
 
-`.maestro/compose.yaml` mentions Sam by typing @Sa, sends, quotes the message by swiping it, and checks a draft shows on the room list and comes back in the field. `.maestro/hashtags.yaml` picks #volcano from the suggestions after typing #vol. `packages/client/tests/mentionQuery.test.ts`, `hashtagQuery.test.ts` and `notSentOf.test.ts` test the logic, `apps/mobile/tests/composerDraft.test.ts` reading drafts back, and `packages/client/tests/writes.test.ts` saving them.
+`.maestro/compose.yaml` mentions Sam by typing @Sa, sends, quotes the message by swiping it, and checks a draft shows on the room list and comes back in the field. `.maestro/hashtags.yaml` picks #volcano from the suggestions after typing #vol. `packages/client/tests/mentionQuery.test.ts`, `hashtagQuery.test.ts`, `continueListOf.test.ts` and `notSentOf.test.ts` test the logic, `apps/mobile/tests/composerDraft.test.ts` reading drafts back, and `packages/client/tests/writes.test.ts` saving them.

@@ -80,11 +80,13 @@ Formatting is written into the text, WhatsApp style, so it stays with the messag
 | `` `code` ``                                  | `code`          |
 | Three backticks on the lines before and after | a block of code |
 | `> ` at a line's start                        | a quote         |
-| `- ` at a line's start                        | a list item     |
+| `- ` at a line's start                        | a bulleted item |
+| `1. ` at a line's start                       | a numbered item |
 
 - A marker counts only around text that starts and ends with something other than a space, with no letter or digit just outside it. So `snake_case` and `2*3*4` stay as written.
 - Bare links are shown as links.
 - A tag is `#` then letters, digits, `_`, or `-` between them, with at least one letter, matched ignoring case. It doesn't count straight after a letter, digit, `&` or `/`. So `#year-7` is a tag, and `#1`, `C#` and the `#` in a link are not. Tapping a tag searches the room for messages with it, on the device, so the backend stores nothing for tags. See [Search](mobile/search.md#hashtags).
+- A list item's dash shows as a bullet, `•`, after any indent, but not inside code. `formattedPiecesOf` swaps it, and the text keeps the dash. A number stays as written. Writing one in the composer starts the next on a new line.
 - Places that show plain text, such as a push, take the markers out with `stripFormatting` from `@jalwa/shared/formatting`. It leaves links, the inside of code and list dashes as written.
 
 ## The archive

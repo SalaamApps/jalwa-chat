@@ -39,6 +39,12 @@ Put stars, underscores or tildes around words, as on WhatsApp:
 | `~strike~`   | ~~strike~~ |
 | `` `code` `` | `code`     |
 
+## Lists
+
+Start a line with **-** and a space for a bulleted list, or **1.** and a space for a numbered one. When you start a new line, the next **-** or number is added for you. To end the list, start a new line on the empty one.
+
+On a computer, press Shift+Enter to start a new line.
+
 ## Hashtags
 
 Put **#** before a word, such as **#volcano** or **#summer-fair**, to tag a message. As you type after **#**, Jalwa suggests tags people have used in your workspace. Tap one to add it.

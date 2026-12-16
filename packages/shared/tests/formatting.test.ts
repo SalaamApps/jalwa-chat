@@ -76,6 +76,16 @@ describe('formattedPiecesOf', () => {
     ])
   })
 
+  it("should show a list item's dash as a bullet, only at a line's start and outside code", () => {
+    expect(formattedPiecesOf('Bring:\n- Coats\n  - *Hats*')).toEqual([
+      { text: 'Bring:\n• Coats\n  • ' },
+      { text: 'Hats', bold: true },
+    ])
+    expect(formattedPiecesOf('*Bold*- not a list')).toEqual([{ text: 'Bold', bold: true }, { text: '- not a list' }])
+    expect(formattedPiecesOf('```\n- code\n```')).toEqual([{ text: '- code', code: 'block' }])
+    expect(formattedPiecesOf('2 - 1 = 1')).toEqual([{ text: '2 - 1 = 1' }])
+  })
+
   it('should split a long message of unclosed markers quickly', () => {
     const startedAt = Date.now()
     formattedPiecesOf('*a '.repeat(3300))

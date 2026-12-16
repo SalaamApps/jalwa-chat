@@ -69,6 +69,30 @@ test.describe('a room', () => {
     await expect(page.getByLabel('Message Form 7B')).toHaveValue('Unsent words')
   })
 
+  test('should carry a list on to the next line, end it on an empty item, and show bullets', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'lists')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Trip' })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const composer = page.getByLabel('Message Trip')
+
+    await composer.pressSequentially('Bring:')
+    await composer.press('Shift+Enter')
+    await composer.pressSequentially('- Coats')
+    await composer.press('Shift+Enter')
+    await expect(composer).toHaveValue('Bring:\n- Coats\n- ')
+    await composer.pressSequentially('Hats')
+    await expect(composer).toHaveValue('Bring:\n- Coats\n- Hats')
+    await composer.press('Shift+Enter')
+    await expect(composer).toHaveValue('Bring:\n- Coats\n- Hats\n- ')
+    await composer.press('Shift+Enter')
+    await expect(composer).toHaveValue('Bring:\n- Coats\n- Hats\n')
+    await composer.pressSequentially('Thanks')
+    await composer.press('Enter')
+    await expect(bubble(page, 'Thanks')).toContainText('• Coats\n• Hats\nThanks')
+  })
+
   test('should send files and a poll, and open a photo in the viewer', async ({ page }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'files')
     const api = await apiOf(page, apiUrl)

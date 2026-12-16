@@ -17,9 +17,9 @@ const TOKEN = /(<@[0-9a-f-]{36}>|<!all>|<!important>)/gi
 const PERSON = /^<@([0-9a-f-]{36})>$/i
 const MONOSPACE = Platform.select({ ios: 'Menlo', default: 'monospace' })
 
-// shortcut: quote ("> ") and list ("- ") lines show their markers as written; style them once someone asks
+// shortcut: quote lines ("> ") show their marker as written; style them once someone asks
 /**
- * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links and hashtags), with
+ * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links, hashtags and list bullets), with
  * mention tokens shown as names. A hashtag looks like a link and searches the room for it when tapped.
  */
 const MessageText = ({ content, color, mentionColor, nameOf, onHashtag, isSelectable = false }: Props) => (
