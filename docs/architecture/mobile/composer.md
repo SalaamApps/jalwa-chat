@@ -5,7 +5,7 @@ sidebar_position: 27
 
 # Writing in a room
 
-`Composer` (`src/room/Composer.tsx`) is the bar at the bottom of a room. It has the message field, Send, @ mentions, # tags, quoting, drafts and typing. After the field come the paperclip, which opens the attachment sheet, and the camera, which gives way to Send once there's text; see [Photos and files](files.md). While the field is empty, the microphone takes Send's place; see [Voice notes](voice-notes.md).
+`Composer` (`src/room/Composer.tsx`) is the bar at the bottom of a room. It has the message field, Send, @ mentions, # tags, quoting, drafts and typing. A smiley at the end of the field opens `EmojiPicker` in a sheet, the one reactions use, whose emoji goes in at the cursor; `emojiRowsOf` in `@jalwa/client` groups and searches the emoji for both apps. After the field come the paperclip, which opens the attachment sheet, and the camera, which gives way to Send once there's text; see [Photos and files](files.md). While the field is empty, the microphone takes Send's place; see [Voice notes](voice-notes.md).
 
 ## Sending
 
@@ -53,4 +53,4 @@ The room is a `KeyboardAvoidingView` with padding. Expo's Android apps draw edge
 
 ## Testing it
 
-`.maestro/compose.yaml` mentions Sam by typing @Sa, sends, quotes the message by swiping it, and checks a draft shows on the room list and comes back in the field. `.maestro/hashtags.yaml` picks #volcano from the suggestions after typing #vol. `packages/client/tests/mentionQuery.test.ts`, `hashtagQuery.test.ts`, `continueListOf.test.ts` and `notSentOf.test.ts` test the logic, `apps/mobile/tests/composerDraft.test.ts` reading drafts back, and `packages/client/tests/writes.test.ts` saving them.
+`.maestro/compose.yaml` mentions Sam by typing @Sa, sends, quotes the message by swiping it, and checks a draft shows on the room list and comes back in the field. It also continues a list and adds 👍 from the picker. `.maestro/hashtags.yaml` picks #volcano from the suggestions after typing #vol. `packages/client/tests/mentionQuery.test.ts`, `hashtagQuery.test.ts`, `continueListOf.test.ts` and `notSentOf.test.ts` test the logic, `apps/mobile/tests/composerDraft.test.ts` reading drafts back, and `packages/client/tests/writes.test.ts` saving them.

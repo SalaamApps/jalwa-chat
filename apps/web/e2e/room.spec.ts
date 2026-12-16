@@ -93,6 +93,24 @@ test.describe('a room', () => {
     await expect(bubble(page, 'Thanks')).toContainText('• Coats\n• Hats\nThanks')
   })
 
+  test('should add an emoji from the picker where the cursor is', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'emoji')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Art' })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const composer = page.getByLabel('Message Art')
+
+    await composer.fill('Well done!')
+    await composer.press('ArrowLeft')
+    await page.getByRole('button', { name: 'Emoji', exact: true }).click()
+    await page.getByLabel('Search emoji').fill('thumbs up')
+    await page.getByRole('button', { name: '👍', exact: true }).click()
+    await expect(composer).toHaveValue('Well done👍!')
+    await composer.press('Enter')
+    await expect(bubble(page, 'Well done👍!')).toBeVisible()
+  })
+
   test('should send files and a poll, and open a photo in the viewer', async ({ page }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'files')
     const api = await apiOf(page, apiUrl)

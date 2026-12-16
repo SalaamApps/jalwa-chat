@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import emojiRowsOf from '../src/components/emojiRowsOf.ts'
+import emojiRowsOf from '../src/emojiRowsOf.ts'
 
 const GROUPS = [
   {

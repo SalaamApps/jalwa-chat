@@ -39,6 +39,10 @@ Put stars, underscores or tildes around words, as on WhatsApp:
 | `~strike~`   | ~~strike~~ |
 | `` `code` `` | `code`     |
 
+## Emoji
+
+Tap the smiley at the end of where you write. Search by name, such as **thumbs up**, or scroll, then tap one. It goes where your cursor is. On a computer, click the smiley beside the message box.
+
 ## Lists
 
 Start a line with **-** and a space for a bulleted list, or **1.** and a space for a numbered one. When you start a new line, the next **-** or number is added for you. To end the list, start a new line on the empty one.

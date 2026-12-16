@@ -26,6 +26,7 @@ import {
   Plus,
   Reply,
   SendHorizontal,
+  Smile,
   SquareCheck,
   Trash2,
   X,
@@ -44,6 +45,7 @@ import {
 
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import messageOf from '../components/messageOf.ts'
+import EmojiPicker from '../components/EmojiPicker.tsx'
 import { Button } from '../components/ui/button.tsx'
 import {
   DropdownMenu,
@@ -54,6 +56,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu.tsx'
+import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover.tsx'
 import { useTyping } from '../data/TypingContext.tsx'
 import lineOf from './lineOf.ts'
 import PollDialog from './PollDialog.tsx'
@@ -182,6 +185,15 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
     field.current?.setSelectionRange(listCursor.current, listCursor.current)
     listCursor.current = null
   })
+
+  const [isPickingEmoji, setPickingEmoji] = useState(false)
+
+  // An emoji goes in where the cursor is, and writing carries on after it
+  const handlePickEmoji = (emoji: string) => {
+    setPickingEmoji(false)
+    setText(text.slice(0, cursor) + emoji + text.slice(cursor))
+    moveCursor(cursor + emoji.length)
+  }
 
   const moveCursor = (position: number) => {
     setCursor(position)
@@ -744,6 +756,16 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
             />
+            <Popover open={isPickingEmoji} onOpenChange={setPickingEmoji}>
+              <PopoverTrigger asChild>
+                <Button variant='ghost' size='icon' className='rounded-full text-muted-foreground' aria-label='Emoji'>
+                  <Smile />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className='w-auto' align='end'>
+                <EmojiPicker onPick={handlePickEmoji} />
+              </PopoverContent>
+            </Popover>
             {canRecord ? (
               <Button
                 variant='ghost'

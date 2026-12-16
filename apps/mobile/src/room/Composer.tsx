@@ -17,7 +17,8 @@ import { hashtagQueryOf, insertHashtag } from '@jalwa/client/hashtagQuery'
 import { insertMention, mentionablePeopleOf, mentionQueryOf, pickedMentionsOf } from '@jalwa/client/mentionQuery'
 import { draftKeyOf, type FilesDraft, filesDraftOf, pickedLabelOf, voiceDraftOf } from './composerDraft.ts'
 import Avatar from '../components/Avatar.tsx'
-import { afterSheetCloses } from '../components/Sheet.tsx'
+import EmojiPicker from '../components/EmojiPicker.tsx'
+import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import { clearShare, usePendingShare } from '../share/pendingShare.ts'
@@ -82,6 +83,7 @@ const Composer = (props: Props) => {
   const [cursor, setCursor] = useState(0)
   // Set only to move the cursor, as after inserting a mention; the field keeps it the rest of the time, or it jumps
   const [movedCursor, setMovedCursor] = useState<number | null>(null)
+  const [isPickingEmoji, setPickingEmoji] = useState(false)
   const recordingTarget = useMemo(() => ({ draftKey, roomId, workspaceId }), [draftKey, roomId, workspaceId])
   const voice = useVoiceRecording(recordingTarget, props.onSendVoice ?? sendNothing)
   const { isRecording } = voice
@@ -230,6 +232,16 @@ const Composer = (props: Props) => {
               .some((word) => word.startsWith(query.toLowerCase())),
           )
           .slice(0, SUGGESTIONS_MAX)
+
+  // An emoji goes in where the cursor is, and the keyboard comes back to carry on writing
+  const handlePickEmoji = (emoji: string) => {
+    setPickingEmoji(false)
+    setText(text.slice(0, cursor) + emoji + text.slice(cursor))
+    moveCursor(cursor + emoji.length)
+    afterSheetCloses(() => {
+      inputRef.current?.focus()
+    })
+  }
 
   const handleChange = (next: string) => {
     // The cursor is still where the new line went in, as the selection changes after the text
@@ -427,21 +439,35 @@ const Composer = (props: Props) => {
         {!showsVoiceDraft && isRecording && <RecordingStrip voice={voice} />}
         {!showsVoiceDraft && !isRecording && (
           <>
-            <TextInput
-              ref={inputRef}
-              testID='composer-input'
-              style={[styles.input, { color: theme.text, backgroundColor: theme.surface }]}
-              placeholder='Message'
-              placeholderTextColor={theme.textMuted}
-              multiline
-              value={text}
-              selection={movedCursor === null ? undefined : { start: movedCursor, end: movedCursor }}
-              onChangeText={handleChange}
-              onSelectionChange={({ nativeEvent }) => {
-                setCursor(nativeEvent.selection.end)
-                setMovedCursor(null)
-              }}
-            />
+            <View style={[styles.field, { backgroundColor: theme.surface }]}>
+              <TextInput
+                ref={inputRef}
+                testID='composer-input'
+                style={[styles.input, { color: theme.text }]}
+                placeholder='Message'
+                placeholderTextColor={theme.textMuted}
+                multiline
+                value={text}
+                selection={movedCursor === null ? undefined : { start: movedCursor, end: movedCursor }}
+                onChangeText={handleChange}
+                onSelectionChange={({ nativeEvent }) => {
+                  setCursor(nativeEvent.selection.end)
+                  setMovedCursor(null)
+                }}
+              />
+              <Pressable
+                testID='composer-emoji'
+                accessibilityRole='button'
+                accessibilityLabel='Emoji'
+                hitSlop={6}
+                style={styles.emojiButton}
+                onPress={() => {
+                  setPickingEmoji(true)
+                }}
+              >
+                <Icon name='happy-outline' size={24} color={theme.textMuted} />
+              </Pressable>
+            </View>
             {props.onAttach && !editing && (
               <Pressable
                 testID='composer-attach'
@@ -503,6 +529,14 @@ const Composer = (props: Props) => {
           </Pressable>
         )}
       </View>
+      <Sheet
+        visible={isPickingEmoji}
+        onClose={() => {
+          setPickingEmoji(false)
+        }}
+      >
+        <EmojiPicker height={360} onPick={handlePickEmoji} />
+      </Sheet>
       <DateTimeSheet
         visible={isScheduling}
         title='Schedule message'
@@ -536,12 +570,14 @@ export default Composer
 const styles = StyleSheet.create({
   bar: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 10, paddingVertical: 8, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  field: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 19 },
+  emojiButton: { height: 38, justifyContent: 'center', paddingRight: 10 },
   input: {
     flex: 1,
     minHeight: 38,
     maxHeight: 140,
-    borderRadius: 19,
-    paddingHorizontal: 14,
+    paddingLeft: 14,
+    paddingRight: 4,
     paddingTop: 9,
     paddingBottom: 9,
     fontSize: 16,

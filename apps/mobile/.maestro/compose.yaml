@@ -1,5 +1,5 @@
-# Writing in a room: an @ offers people, Send posts, a swipe right quotes a message, lists carry on, and an unsent
-# draft stays
+# Writing in a room: an @ offers people, Send posts, a swipe right quotes a message, lists carry on, the smiley adds
+# an emoji, and an unsent draft stays
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -68,6 +68,23 @@ appId: ${APP_ID}
     id: composer-send
 - extendedWaitUntil:
     visible: '[\s\S]*- Coats\s+- Hats[\s\S]*'
+    timeout: 10000
+
+# The smiley in the field adds an emoji where the cursor is
+- tapOn:
+    id: composer-input
+- inputText: 'Well done '
+- tapOn:
+    id: composer-emoji
+- tapOn:
+    id: emoji-search
+- inputText: 'thumbs up'
+- tapOn:
+    id: emoji-👍
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: '.*Well done 👍.*'
     timeout: 10000
 
 # Something written and not sent stays as a draft, shown on the room list

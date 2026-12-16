@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import groups from 'unicode-emoji-json/data-by-group.json'
 
-import emojiRowsOf from './emojiRowsOf.ts'
+import emojiRowsOf from '@jalwa/client/emojiRowsOf'
 import Icon from './Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
 
