@@ -11,9 +11,9 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
+import { formatDuration } from '@jalwa/client/fileSizes'
 import { LIVE_BARS, type Recording } from './useVoiceRecorder.ts'
 import { type RecordingTarget, useVoiceRecorderContext } from './VoiceRecorderContext.tsx'
-import { formatDuration } from '../attachments/pickedFiles.ts'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
 

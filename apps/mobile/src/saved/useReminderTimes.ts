@@ -1,7 +1,7 @@
 import usePreferences from '@jalwa/hooks/usePreferences'
 import { useCallback } from 'react'
 
-import { reminderTimes } from '../components/dateTime.ts'
+import { reminderTimes } from '@jalwa/client/dateTime'
 
 /** The reminder sheet's chips, with tomorrow's as the person's quiet hours end. */
 const useReminderTimes = () => {

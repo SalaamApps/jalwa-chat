@@ -2,7 +2,7 @@
 title: See your tasks
 description: Find what you've been asked to do, tick it off, and see how the tasks you set are going.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [tasks-and-reminders/answer-a-task, tasks-and-reminders/set-a-task]
 ---
 
@@ -20,3 +20,7 @@ The **Tasks** tab lists the tasks you've been asked to do in this workspace, and
 A due time turns red once it has passed. Tap any task to go to it in its room.
 
 If you look after a child's account, their tasks show here too, marked **For** and their name. You can tick them off for them.
+
+## On a computer
+
+Click **Tasks** in the list on the left.

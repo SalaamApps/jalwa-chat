@@ -2,7 +2,7 @@
 title: Make and change labels
 description: Make labels for rooms and people, put them in groups, and choose how everyone's room list is grouped.
 audience: [admins]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [admin/manage-people, rooms/room-details, rooms/find-a-room, admin/make-a-room]
 ---
 
@@ -52,3 +52,7 @@ Tap the label to change its name, group, colour or who sees it. You can't change
 - **Delete** a label you made by mistake. Jalwa only deletes a label that nothing uses. If someone or a room has it, take it off them first, or archive it.
 
 A group can be archived too. You can delete it once it has no labels.
+
+## On a computer
+
+Click **Manage** at the top of the list on the left, then **Labels**.

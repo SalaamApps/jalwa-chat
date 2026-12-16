@@ -2,7 +2,7 @@
 title: Make a room
 description: Make a new room for a team, a committee or a class.
 audience: [admins]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [rooms/room-details, admin/manage-people]
 ---
 
@@ -18,3 +18,7 @@ Workspace admins can do this.
 6. Tap **Create room**.
 
 The room opens. To add people or labels, tap its name at the top, then **Add people** or **Bring in everyone with a label**.
+
+## On a computer
+
+Click **New room** at the bottom of your rooms in the list on the left. Admins can also click **Manage**, then **Rooms**, then **New room**.

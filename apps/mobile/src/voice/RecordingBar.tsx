@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { useRecordedMs } from './VoiceRecording.tsx'
 import { useVoiceRecorderContext } from './VoiceRecorderContext.tsx'
-import { formatDuration } from '../attachments/pickedFiles.ts'
+import { formatDuration } from '@jalwa/client/fileSizes'
 import Icon from '../components/Icon.tsx'
 import { useOpenRoom, useSelectedRoomId } from '../shell/SplitView.tsx'
 import useTheme from '../theme/useTheme.ts'

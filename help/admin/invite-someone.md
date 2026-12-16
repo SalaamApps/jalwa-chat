@@ -2,7 +2,7 @@
 title: Invite someone to your organisation
 description: Send an invite by email, as a member, an admin or a guest, into the rooms you choose.
 audience: [admins]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [admin/manage-people, getting-started/join-your-organisation]
 ---
 
@@ -22,3 +22,10 @@ Workspace admins can do this.
 ![Inviting someone](../images/admin-invite.png)
 
 They get an email, and join when they sign in to Jalwa with that address. Until then, the invite waits under the **Invites** chip on the people list, where **Withdraw** cancels it.
+
+## On a computer
+
+1. Click **Manage** at the top of the list on the left, then **People**.
+2. Click **Invite someone**.
+
+To invite many people at once, use **Import and export** in the same list, which reads a spreadsheet.

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-import { blockedWordsOf } from './organisationSettings.ts'
+import { blockedWordsOf } from '@jalwa/client/organisationSettings'
 import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import Sheet from '../components/Sheet.tsx'

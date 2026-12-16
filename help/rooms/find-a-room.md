@@ -2,7 +2,7 @@
 title: Find a room
 description: How your rooms are listed, and how to filter, search and fold them to find the one you want.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [rooms/pin-mute-and-hide-rooms, rooms/switch-workspaces, getting-started/find-your-way-around, messages/search]
 ---
 
@@ -52,3 +52,7 @@ At the bottom of the list, **Message the admins** starts a private conversation 
 ## On a tablet
 
 On a tablet, a phone on its side or an open foldable, your rooms stay on the left and the room you open shows on the right.
+
+## On a computer
+
+Your rooms are in the list on the left. Press **Ctrl+K** (**⌘K** on a Mac) and type a room's name to jump to it.

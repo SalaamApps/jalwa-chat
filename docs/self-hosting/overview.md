@@ -5,13 +5,14 @@ sidebar_position: 1
 
 # Self-hosting
 
-Jalwa runs as three services, plus file storage and email:
+Jalwa runs as three services, plus file storage and email, and the web app if you want it:
 
 | Service      | What it does                                                          | Built from                         |
 | ------------ | --------------------------------------------------------------------- | ---------------------------------- |
 | Postgres 18  | Holds everything. PowerSync reads its changes by logical replication. | The official `postgres` image      |
 | Backend      | The HTTP API, uploads from devices, and background jobs.              | `apps/backend/Dockerfile`          |
 | PowerSync    | Sends each device its rows and keeps them up to date.                 | `powersync/Dockerfile`             |
+| Web app      | Jalwa in the browser. Optional.                                       | `apps/web/Dockerfile`              |
 | File storage | Attachments. Any S3-compatible service.                               | AWS S3, Cloudflare R2, RustFS, ... |
 | Email        | Sign-in codes and invites. Any SMTP server.                           | Your email provider                |
 
@@ -22,6 +23,7 @@ These pages use [Coolify](https://coolify.io), with each service deployed separa
 1. [Postgres](./postgres.md)
 2. [The backend](./backend.md)
 3. [PowerSync](./powersync.md)
+4. [The web app](./web-app.md), if you want it
 
 ## Deploy order
 
@@ -29,6 +31,7 @@ The backend runs its migrations when it starts. The migrations also create the P
 
 1. Deploy the backend, and wait until it is healthy.
 2. Deploy PowerSync.
+3. Deploy the web app.
 
 If PowerSync starts first with a sync config that names a table the migrations have not made yet, it fails to load the config. [PowerSync](./powersync.md#deploying-after-the-backend) shows how to have each backend deploy trigger PowerSync's.
 

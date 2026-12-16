@@ -67,6 +67,8 @@ Checked against the person's role in the workspace.
 | `label.manage`           | Make and change the workspace's labels, put them on people and fill rooms with them         | ✓               |                  |
 | `support.open`           | Message the workspace's admins                                                              | ✓               | ✓                |
 | `archive.read`           | Read the archive of edited, deleted and expired messages                                    | ✓               |                  |
+| `room.list`              | See every room of the workspace with its members, labels and newest message                 | ✓               |                  |
+| `activity.read`          | Read who changed what in the workspace and to its people                                    | ✓               |                  |
 
 ### A room
 

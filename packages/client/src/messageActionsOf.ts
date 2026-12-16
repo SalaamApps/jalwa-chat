@@ -1,0 +1,91 @@
+export type MessageActionId =
+  | 'thread'
+  | 'quote'
+  | 'copy'
+  | 'link'
+  | 'edit'
+  | 'save'
+  | 'remind'
+  | 'forward'
+  | 'pin'
+  | 'info'
+  | 'report'
+  | 'hide'
+  | 'delete'
+
+export type MessageAction = { id: MessageActionId; label: string; isDestructive?: boolean }
+
+type Context = {
+  isMine: boolean
+  hasText: boolean
+  // A poll or a task, which keep to their room
+  isPollOrTask: boolean
+  // A forwarded copy, whose text belongs to the original's author
+  isForward: boolean
+  isPinned: boolean
+  // Saved without a reminder. A message with a reminder is in Reminders, not Saved
+  isSaved: boolean
+  hasReminder: boolean
+  canPost: boolean
+  canPin: boolean
+  canDeleteAny: boolean
+  // May delete their own messages, which a read-only organisation takes away
+  canDeleteOwn: boolean
+  // The room lets its messages be forwarded
+  allowsForwarding: boolean
+  // The author runs the room or workspace, and can't be hidden
+  isAuthorAdmin: boolean
+  // Shown in a thread, where replies go to the thread and quoting is the room's
+  isInThread: boolean
+}
+
+// The server takes an edit only from someone who may still post here. Also what ↑ in the web's composer edits
+export const isEditable = (
+  context: Pick<Context, 'isMine' | 'hasText' | 'isPollOrTask' | 'isForward' | 'canPost'>,
+): boolean => context.isMine && context.hasText && !context.isPollOrTask && !context.isForward && context.canPost
+
+/**
+ * What a message's menu offers, the phone's focus view or the web's menu: only what this person may do with this
+ * message, as the server checks again.
+ */
+const messageActionsOf = (context: Context): MessageAction[] => {
+  const actions: MessageAction[] = []
+  const add = (isShown: boolean, action: MessageAction) => {
+    if (isShown) actions.push(action)
+  }
+
+  // A task's thread is private to each person, so a task gets none in public
+  add(context.canPost && !context.isInThread && !context.isPollOrTask, {
+    id: 'thread',
+    label: 'Reply in thread',
+  })
+  add(context.canPost && !context.isInThread, { id: 'quote', label: 'Reply' })
+  add(context.hasText, { id: 'copy', label: 'Copy' })
+  // A link that opens the room at the message, for those in the room; a thread's replies are private to some
+  add(!context.isInThread, { id: 'link', label: 'Copy link' })
+  add(isEditable(context), {
+    id: 'edit',
+    label: 'Edit',
+  })
+  add(!context.hasReminder, {
+    id: 'save',
+    label: context.isSaved ? 'Unsave' : 'Save',
+  })
+  add(true, { id: 'remind', label: context.hasReminder ? 'Change reminder' : 'Remind me' })
+  add(context.allowsForwarding && !context.isPollOrTask, {
+    id: 'forward',
+    label: 'Forward',
+  })
+  add(context.canPin, { id: 'pin', label: context.isPinned ? 'Unpin' : 'Pin' })
+  add(context.isMine, { id: 'info', label: 'Message info' })
+  add(!context.isMine, { id: 'report', label: 'Report to admins' })
+  add(!context.isMine && !context.isAuthorAdmin, { id: 'hide', label: 'Hide this person' })
+  add((context.isMine && context.canDeleteOwn) || context.canDeleteAny, {
+    id: 'delete',
+    label: 'Delete',
+    isDestructive: true,
+  })
+  return actions
+}
+
+export default messageActionsOf

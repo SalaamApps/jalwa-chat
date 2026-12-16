@@ -1,3 +1,4 @@
+import durationOf from '@jalwa/client/durationOf'
 import { toEditableText } from '@jalwa/client/mentionText'
 import messagePreviewOf from '@jalwa/client/messagePreviewOf'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
@@ -43,18 +44,18 @@ import Composer, { type Editing, type Quote } from './Composer.tsx'
 import { draftKeyOf, type FilesDraft, quoteOf } from './composerDraft.ts'
 import FocusOverlay from './FocusOverlay.tsx'
 import ForwardSheet from './ForwardSheet.tsx'
-import messageActionsOf, { type MessageActionId } from './messageActionsOf.ts'
+import messageActionsOf, { type MessageActionId } from '@jalwa/client/messageActionsOf'
 import MessageBubble, { type BubbleProps } from './MessageBubble.tsx'
 import MessageGestures, { type BubbleRect } from './MessageGestures.tsx'
 import MessageInfoSheet from './MessageInfoSheet.tsx'
 import PollCard from './PollCard.tsx'
-import notSentOf, { editsNotSavedOf } from './notSentOf.ts'
+import notSentOf, { editsNotSavedOf } from '@jalwa/client/notSentOf'
 import ReactionsSheet from './ReactionsSheet.tsx'
 import ReportSheet from './ReportSheet.tsx'
 import RoomHeader from './RoomHeader.tsx'
 import ThreadView from './ThreadView.tsx'
-import tickOf from './tickOf.ts'
-import timelineOf from './timelineOf.ts'
+import tickOf, { readSeqsOf } from '@jalwa/client/tickOf'
+import timelineOf from '@jalwa/client/timelineOf'
 import AttachmentSheet from '../attachments/AttachmentSheet.tsx'
 import CameraScreen from '../attachments/CameraScreen.tsx'
 import MediaViewer from '../attachments/MediaViewer.tsx'
@@ -66,7 +67,7 @@ import sendFiles from '../attachments/sendFiles.ts'
 import SendFilesScreen from '../attachments/SendFilesScreen.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
 import RoomDetails from '../roomDetails/RoomDetails.tsx'
-import colorOfPerson from '../components/colorOfPerson.ts'
+import colorOfPerson from '@jalwa/client/colorOfPerson'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import { afterSheetCloses } from '../components/Sheet.tsx'
@@ -80,7 +81,7 @@ import MiniPlayer from '../voice/MiniPlayer.tsx'
 import RecordingBar from '../voice/RecordingBar.tsx'
 import type { Recording } from '../voice/useVoiceRecorder.ts'
 import { useVoicePlayerActions, type VoiceNote } from '../voice/VoicePlayerContext.tsx'
-import voiceQueueOf from '../voice/voiceQueueOf.ts'
+import voiceQueueOf from '@jalwa/client/voiceQueueOf'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
 import { clearRoomOnScreen, setRoomOnScreen } from '../notifications/pushOpen.ts'
 import useReminderTimes from '../saved/useReminderTimes.ts'
@@ -122,12 +123,6 @@ const lineOf = (message: MessageRow, nameOf: (userId: string) => string) =>
         },
         nameOf,
       ) || 'A message'
-
-// A whole number of days reads as days, as rooms are usually set to delete after a week or so
-const durationOf = (hours: number) => {
-  if (hours % 24 !== 0) return hours === 1 ? '1 hour' : `${hours} hours`
-  return hours === 24 ? '1 day' : `${hours / 24} days`
-}
 
 const newestSeqOf = (messages: MessageRow[]) => Math.max(0, ...messages.map((message) => message.seq ?? 0))
 
@@ -274,6 +269,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const { nameOf } = usePeopleNames(workspace.id)
   const { peopleLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const { receipts } = useReadReceipts(roomId)
+  const readSeqs = useMemo(() => readSeqsOf(receipts, userId), [receipts, userId])
   // What comes while a search or another room is over this one isn't read yet
   const isFocused = useIsFocused()
   useMarkRead({ userId, roomId, threadId: null, newestSeq: isFocused ? newestSeqOf(messages) : 0 })
@@ -658,7 +654,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         .filter((row) => row.thread_user_id === null)
         .reduce((sum, row) => sum + row.replies, 0),
       // Receipts say how far people read the room, not a thread, so a reply in one only shows it went
-      tick: isMine ? tickOf(message.seq, { userId, receipts: message.thread_id ? [] : receipts }) : null,
+      tick: isMine ? tickOf(message.seq, message.thread_id ? [] : readSeqs) : null,
       isAuthorHidden: extras.hiddenUserIds.has(authorId),
       isHighlighted: highlightedId === message.id,
       canReact,
@@ -1331,7 +1327,6 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
             canInRoom={(action) => can(actor, action, target)}
             extras={extras}
             nameOf={nameOf}
-            authorNameOf={(messageId) => nameOf(messagesById.get(messageId)?.author_user_id ?? '')}
             canManageLabels={can(actor, 'label.manage', {
               type: 'workspace',
               organisationId: room.organisation_id,

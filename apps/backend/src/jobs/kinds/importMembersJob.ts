@@ -2,14 +2,17 @@ import { type Kysely, sql } from 'kysely'
 import { z } from 'zod'
 
 import type { Database, MemberImportResult } from '../../database/types.ts'
+import addManagedAccountToWorkspace from '../../domains/members/addManagedAccountToWorkspace.ts'
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
+import linkAccount from '../../domains/members/linkAccount.ts'
 import AppError from '../../errors/AppError.ts'
 import loadActor from '../../permissions/loadActor.ts'
 import defineJobKind from '../JobKind.ts'
 
 /**
- * Brings the people of a member import into its workspace, one row per transaction, so nothing holds the workspace
+ * Brings the people of a member import into its workspace: invites, new managed accounts, and managed accounts already
+ * in another workspace, each linked to whoever looks after it. One row per transaction, so nothing holds the workspace
  * and a person's rooms are granted with theirs alone. Each row's result is saved with it, so a run that stops picks up
  * at the next row. A row refused, such as a username taken since the preview or a daily invite limit reached, is
  * recorded with why and the rest carry on. Each row acts as the admin who started the import, as they can act now.
@@ -55,6 +58,20 @@ const importMembersJob = defineJobKind({
               linkUrl,
             })
             await recordResult(trx, { line: row.line, ok: true, inviteId: invite.id })
+          } else if (row.existingUserId && row.fromWorkspaceId) {
+            const workspaceId = memberImport.workspace_id
+            const userId = row.existingUserId
+            await addManagedAccountToWorkspace(trx, actor, {
+              workspaceId,
+              userId,
+              fromWorkspaceId: row.fromWorkspaceId,
+              roomIds: row.roomIds,
+              labelIds: row.labelIds,
+            })
+            if (row.lookedAfterByUserId) {
+              await linkAccount(trx, actor, { workspaceId, linkedUserId: userId, mainUserId: row.lookedAfterByUserId })
+            }
+            await recordResult(trx, { line: row.line, ok: true, userId, isExisting: true, slip: null })
           } else {
             const account = await createManagedAccount(trx, actor, {
               workspaceId: memberImport.workspace_id,
@@ -63,6 +80,13 @@ const importMembersJob = defineJobKind({
               roomIds: row.roomIds,
               labelIds: row.labelIds,
             })
+            if (row.lookedAfterByUserId) {
+              await linkAccount(trx, actor, {
+                workspaceId: memberImport.workspace_id,
+                linkedUserId: account.userId,
+                mainUserId: row.lookedAfterByUserId,
+              })
+            }
             await recordResult(trx, { line: row.line, ok: true, userId: account.userId, slip: account.slip })
           }
         })

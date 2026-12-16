@@ -11,7 +11,7 @@ const LIGHT = {
   surface: '#f4f4f7',
   surfaceRaised: '#ffffff',
   text: '#17171c',
-  textMuted: '#6b6b78',
+  textMuted: '#62626e',
   line: '#e4e4ea',
   pressed: '#ececf1',
   bubbleIn: '#f0f0f4',

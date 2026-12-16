@@ -13,7 +13,7 @@ type AddTestMemberOverHttp = {
 
 /**
  * Signs a new person in over HTTP, then puts them in the workspace directly, since inviting is tested on its own.
- * Returns their token and id.
+ * Returns their token, id and email.
  */
 const addTestMemberOverHttp = async ({
   signIn,
@@ -31,7 +31,7 @@ const addTestMemberOverHttp = async ({
     .executeTakeFirstOrThrow()
 
   await addTestWorkspaceMember(testDatabase.db, { organisationId, workspaceId, role, userId: user.id })
-  return { token, userId: user.id }
+  return { token, userId: user.id, email }
 }
 
 export default addTestMemberOverHttp

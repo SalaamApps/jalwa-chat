@@ -1,5 +1,5 @@
-import messagePreviewOf from '@jalwa/client/messagePreviewOf'
 import type { SavedMessageRow } from '@jalwa/client/queries/selectSavedMessages'
+import savedTextOf, { isGone } from '@jalwa/client/savedTextOf'
 import setReminder from '@jalwa/client/writes/setReminder'
 import setSavedMessageDone from '@jalwa/client/writes/setSavedMessageDone'
 import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
@@ -14,33 +14,12 @@ import {
   inAnHour,
   nextMondayMorning,
   tomorrowMorning,
-} from '../components/dateTime.ts'
+} from '@jalwa/client/dateTime'
 import ListItem, { toneOf } from '../components/ListItem.tsx'
 import SwipeRow, { type SwipeAction } from '../components/SwipeRow.tsx'
-import formatListTime from '../rooms/formatListTime.ts'
+import formatListTime from '@jalwa/client/formatListTime'
 import { useOpenRoom } from '../shell/SplitView.tsx'
 import useTheme from '../theme/useTheme.ts'
-
-// A message saved but no longer on the device, such as after leaving its room
-export const isGone = (saved: SavedMessageRow) => !saved.is_on_device
-
-export const savedTextOf = (saved: SavedMessageRow, nameOf: (userId: string) => string) => {
-  if (isGone(saved)) return 'The message is no longer on this device.'
-  if (saved.deleted_at) return 'This message was deleted.'
-  const preview = messagePreviewOf(
-    {
-      content: saved.content,
-      attachmentKind: saved.attachment_kind,
-      attachmentCount: saved.attachment_count,
-      attachmentName: saved.attachment_name,
-      attachmentDurationMs: saved.attachment_duration_ms,
-      pollQuestion: saved.poll_question,
-      hasTask: Boolean(saved.has_task),
-    },
-    nameOf,
-  )
-  return preview || 'A message'
-}
 
 const logFailure = (what: string) => (error: unknown) => {
   console.error(`[SAVED] Could not ${what}`, error)
@@ -73,7 +52,7 @@ const SavedRow = memo(({ saved, mode, userId, workspaceId, nameOf, workspaceName
 
   let from = ''
   if (saved.workspace_id && saved.workspace_id !== workspaceId) from = ` · ${workspaceNameOf(saved.workspace_id)}`
-  else if (saved.author_user_id) from = ` · ${nameOf(saved.author_user_id)}`
+  else if (saved.author_user_id) from = ` · ${saved.author_user_id === userId ? 'You' : nameOf(saved.author_user_id)}`
   const meta = saved.room_name ? `${saved.room_name}${from}` : 'A room no longer on this device'
 
   let when: string | null = formatListTime(new Date(saved.saved_at), now)

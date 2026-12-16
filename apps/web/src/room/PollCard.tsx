@@ -1,0 +1,104 @@
+import { isPollClosed, pickPollOption, type PollResults } from '@jalwa/client/pollResults'
+import castVote from '@jalwa/client/writes/castVote'
+import closePoll from '@jalwa/client/writes/closePoll'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import { cn } from 'cn'
+import { Check } from 'lucide-react'
+
+import formatTime from '../data/formatTime.ts'
+import { useRoom } from './RoomContext.tsx'
+
+type Props = {
+  poll: PollResults
+  authorUserId: string
+  isMine: boolean
+}
+
+const logFailure = (what: string) => (error: unknown) => {
+  console.error(`[POLL] Could not ${what}`, error)
+}
+
+/** A poll as bars, each option filled by its share of the votes, the person's own ticked. Clicking one votes. */
+const PollCard = ({ poll, authorUserId, isMine }: Props) => {
+  const db = useClientDatabase()
+  const { room, userId, canInRoom } = useRoom()
+  const { options, myOptionIds } = poll
+  const isClosed = isPollClosed(poll)
+  const totalVotes = options.reduce((total, option) => total + option.votes, 0)
+  // Voting is reacting to the poll, which members of a broadcast room may do too
+  const canVote = !isClosed && canInRoom('message.react')
+  const canClose = !isClosed && (authorUserId === userId || canInRoom('poll.close_any'))
+
+  const handleVote = (optionId: string) => {
+    castVote(db, {
+      pollId: poll.id,
+      roomId: room.room_id,
+      workspaceId: room.workspace_id,
+      userId,
+      optionIds: pickPollOption(Boolean(poll.allows_multiple), myOptionIds, optionId),
+    }).catch(logFailure('vote'))
+  }
+
+  return (
+    <div className='flex w-80 max-w-full flex-col gap-2'>
+      <p className='font-semibold'>{poll.question}</p>
+      <p className='text-xs opacity-75'>{poll.allows_multiple ? 'Pick any' : 'Pick one'}</p>
+      {options.map((option) => {
+        const isChosen = myOptionIds.includes(option.id)
+        const share = totalVotes > 0 ? option.votes / totalVotes : 0
+        return (
+          <button
+            key={option.id}
+            type='button'
+            aria-pressed={isChosen}
+            disabled={!canVote}
+            className={cn(
+              'relative flex items-center gap-2 overflow-hidden rounded-lg px-3 py-2 text-left disabled:cursor-default',
+              isMine ? 'bg-white/15 enabled:hover:bg-white/25' : 'bg-muted enabled:hover:bg-accent',
+            )}
+            onClick={() => {
+              handleVote(option.id)
+            }}
+          >
+            <span
+              aria-hidden
+              className={cn('absolute inset-y-0 left-0', isMine ? 'bg-white/25' : 'bg-primary/15')}
+              style={{ width: `${share * 100}%` }}
+            />
+            <span
+              className={cn(
+                'relative flex size-4 shrink-0 items-center justify-center rounded-full border',
+                isChosen && (isMine ? 'border-white bg-white text-primary' : 'border-primary bg-primary text-white'),
+              )}
+            >
+              {isChosen && <Check className='size-3' strokeWidth={3} />}
+            </span>
+            <span className='relative flex-1'>{option.text}</span>
+            <span className='relative text-xs tabular-nums opacity-75'>{option.votes}</span>
+          </button>
+        )
+      })}
+      <div className='flex items-center justify-between gap-2 text-xs opacity-75'>
+        <span>
+          {totalVotes === 0 && 'No votes yet'}
+          {totalVotes > 0 && (totalVotes === 1 ? '1 vote' : `${totalVotes} votes`)}
+          {isClosed && ' · Closed'}
+          {!isClosed && poll.closes_at && ` · Closes ${formatTime(poll.closes_at)}`}
+        </span>
+        {canClose && (
+          <button
+            type='button'
+            className='font-medium underline-offset-2 hover:underline'
+            onClick={() => {
+              closePoll(db, poll.id).catch(logFailure('close the poll'))
+            }}
+          >
+            Close poll
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default PollCard

@@ -2,11 +2,14 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "lib": ["es2024", "dom", "dom.iterable"],
+    "lib": ["es2024", "dom", "dom.iterable", "dom.asynciterable"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "types": ["vite/client", "node"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
-  "include": ["src", "*.ts"]
+  "include": ["src", "e2e", "tests", "*.ts"]
 }

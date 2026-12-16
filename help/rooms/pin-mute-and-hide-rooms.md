@@ -2,7 +2,7 @@
 title: Pin, mute and hide rooms
 description: Keep a room at the top, stop its notifications for a while, mark it read or unread, or hide it from your list.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [rooms/find-a-room]
 ---
 
@@ -34,3 +34,7 @@ Press and hold a room for all its options:
 At the bottom of your rooms, tap the link that says how many you have hidden, such as **Show 2 hidden**. Or search for the room by name. Then press and hold it and tap **Show in my list**.
 
 With a screen reader, swipe up or down on a room to hear its options, such as Read, Pin, Mute and Hide.
+
+## On a computer
+
+Move the pointer over a room in the list on the left and click **⋮** beside it, for **Pin to the top**, **Mute for 8 hours**, **Hide from the list** and marking it read or unread. The same settings are in the room's details.

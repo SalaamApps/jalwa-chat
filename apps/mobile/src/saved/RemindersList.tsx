@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { View } from 'react-native'
 
-import reminderItemsOf from './reminderItemsOf.ts'
+import reminderItemsOf from '@jalwa/client/reminderItemsOf'
 import ReminderSheet from './ReminderSheet.tsx'
 import SavedRow from './SavedRow.tsx'
 import useSavedRows from './useSavedRows.ts'

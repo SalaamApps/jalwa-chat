@@ -6,7 +6,7 @@ import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
 import { deletePendingFiles, deletePendingFilesExcept } from '../attachments/files.ts'
-import setupMessageSearch from '../search/setupMessageSearch.ts'
+import setupMessageSearch from '@jalwa/client/setupMessageSearch'
 import { deleteRecentSearches } from '../search/useRecentSearches.ts'
 
 // 32 random bytes, as hex: SQLCipher's key for one account's database

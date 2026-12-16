@@ -1,3 +1,4 @@
+import { mentionablePeopleOf, pickedMentionsOf } from '@jalwa/client/mentionQuery'
 import { toEditableText, toMessageContent } from '@jalwa/client/mentionText'
 import type { ScheduledMessageRow } from '@jalwa/client/queries/selectScheduledMessages'
 import deleteScheduledMessage from '@jalwa/client/writes/deleteScheduledMessage'
@@ -15,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Button from '../components/Button.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
-import { formatWhen } from '../components/dateTime.ts'
+import { formatWhen } from '@jalwa/client/dateTime'
 import Icon from '../components/Icon.tsx'
 import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
 import SheetAction from '../components/SheetAction.tsx'
@@ -176,8 +177,11 @@ const ScheduledScreen = ({ onBack }: { onBack: () => void }) => {
           label='Save'
           disabled={!text.trim()}
           onPress={() => {
-            // "@Name" of someone in the message's room becomes a mention again
-            if (chosen) update(chosen, { content: toMessageContent(text.trim(), members) })
+            // "@Name" of someone in the message's room becomes a mention again, of the one it meant before
+            if (chosen) {
+              const people = mentionablePeopleOf(members, pickedMentionsOf(chosen.content, members))
+              update(chosen, { content: toMessageContent(text.trim(), people) })
+            }
             close()
           }}
         />

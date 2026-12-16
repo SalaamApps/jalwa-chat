@@ -1,18 +1,41 @@
 import type { Kysely } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import SessionLockedError from '../../errors/SessionLockedError.ts'
 import hashSecret from './hashSecret.ts'
 
 const LAST_USED_PRECISION_MS = 60 * 1000 // 1 min
+// An unlock lasts this long unused. The web app locks itself sooner, after 5 minutes without a key press or click
+export const UNLOCK_LASTS_MS = 15 * 60 * 1000 // 15 mins
+
+type FindSessionOptions = {
+  // The proof of the last unlock, which a session with a passcode must carry
+  unlockProof?: string | null
+  // For unlocking and signing out, the only things a locked session may do
+  allowLocked?: boolean
+}
 
 /**
- * Finds the live session a bearer token belongs to, or null. A revoked session or a deleted account has none.
+ * Finds the live session a bearer token belongs to, or null. A revoked session or a deleted account has none. A
+ * session with a passcode throws SessionLockedError without a proof of an unlock in the last 15 minutes, so the token
+ * alone, which anyone at a shared computer can read, opens nothing. Every way in calls this, so none skips the check.
  */
-const findSessionByToken = async (db: Kysely<Database>, token: string) => {
+const findSessionByToken = async (
+  db: Kysely<Database>,
+  token: string,
+  { unlockProof = null, allowLocked = false }: FindSessionOptions = {},
+) => {
   const session = await db
     .selectFrom('app.session')
     .innerJoin('app.user', 'app.user.id', 'app.session.user_id')
-    .select(['app.session.id', 'app.session.user_id', 'app.session.last_used_at'])
+    .select([
+      'app.session.id',
+      'app.session.user_id',
+      'app.session.passcode_hash',
+      'app.session.unlock_proof_hash',
+      'app.session.last_used_at',
+      'app.session.unlock_proof_used_at',
+    ])
     .where('app.session.token_hash', '=', hashSecret(token))
     .where('app.session.revoked_at', 'is', null)
     .where('app.user.deleted_at', 'is', null)
@@ -20,12 +43,33 @@ const findSessionByToken = async (db: Kysely<Database>, token: string) => {
 
   if (!session) return null
 
-  // Writing on every request would add a row update to each one, so the time is kept to the nearest minute
-  if (Date.now() - session.last_used_at.getTime() > LAST_USED_PRECISION_MS) {
-    await db.updateTable('app.session').set({ last_used_at: new Date() }).where('id', '=', session.id).execute()
+  const now = Date.now()
+  const hasPasscode = session.passcode_hash !== null
+  const isUnlocked =
+    !hasPasscode ||
+    (unlockProof !== null &&
+      session.unlock_proof_hash === hashSecret(unlockProof) &&
+      session.unlock_proof_used_at !== null &&
+      now - session.unlock_proof_used_at.getTime() < UNLOCK_LASTS_MS)
+  if (!isUnlocked && !allowLocked) throw new SessionLockedError()
+
+  // Writing on every request would add a row update to each one, so the times are kept to the nearest minute. The
+  // proof's is written only once it has passed, so a wrong one never keeps another alive
+  const isLastUsedStale = now - session.last_used_at.getTime() > LAST_USED_PRECISION_MS
+  const isProofUseStale =
+    hasPasscode && isUnlocked && now - (session.unlock_proof_used_at?.getTime() ?? 0) > LAST_USED_PRECISION_MS
+  if (isLastUsedStale || isProofUseStale) {
+    await db
+      .updateTable('app.session')
+      .set({
+        last_used_at: new Date(now),
+        ...(isProofUseStale ? { unlock_proof_used_at: new Date(now) } : {}),
+      })
+      .where('id', '=', session.id)
+      .execute()
   }
 
-  return { id: session.id, userId: session.user_id }
+  return { id: session.id, userId: session.user_id, hasPasscode, isLocked: !isUnlocked }
 }
 
 export default findSessionByToken

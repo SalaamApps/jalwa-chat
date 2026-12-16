@@ -25,7 +25,7 @@ Separate databases are what let several accounts share a phone later, such as a 
 
 ## Keeping it in sync
 
-`DatabaseProvider` in `src/sync/DatabaseProvider.tsx` wraps every signed-in screen, through the `(app)` route group's layout. It opens the account's database, connects it with `createConnector` from `@jalwa/client`, which the web client uses too, and puts it in PowerSync's `PowerSyncContext`, where the shared hooks in `@jalwa/hooks` find it.
+`DatabaseProvider` in `src/sync/DatabaseProvider.tsx` wraps every signed-in screen, through the `(app)` route group's layout. It opens the account's database, connects it with `createConnector` from `@jalwa/client`, which the web app uses too, and puts it in PowerSync's `PowerSyncContext`, where the shared hooks in `@jalwa/hooks` find it.
 
 Syncing runs while the app is open. The connector asks `GET /sync/token` for a token that lasts a few minutes, and PowerSync asks again before it runs out. Local writes go up through `POST /sync/upload` in whole transactions, as [The upload endpoint](../uploads.md) describes. Both go through the session's signed-in request, so a revoked session signs the phone out from a sync too.
 

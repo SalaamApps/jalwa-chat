@@ -40,6 +40,13 @@ const ConfigSchema = z.object({
   // ANDROID_PACKAGE and ANDROID_CERT_SHA256 for Android). A server of its own leaves it unset, as the app opens only
   // the addresses it was built with.
   LINK_URL: z.url().optional(),
+  // The web app's address, such as https://web.jalwachat.com. It may call the backend from the browser (CORS), and the
+  // page for a link opened where the phone app isn't offers to open it there. Unset, no browser page may call it. Kept
+  // as its origin, so a trailing slash or path can't stop CORS matching
+  WEB_ORIGIN: z
+    .url()
+    .transform((url) => new URL(url).origin)
+    .optional(),
   ANDROID_PACKAGE: z.string().min(1).default('com.jalwachat.android'),
   // The SHA-256 fingerprints of the keys Android builds are signed with, comma separated
   ANDROID_CERT_SHA256: z.string().min(1).optional(),

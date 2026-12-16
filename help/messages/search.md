@@ -2,7 +2,7 @@
 title: Search Jalwa
 description: Find rooms, people, tasks, messages and files from any tab, narrow a search, look in one room, and go back to a recent search.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [rooms/find-a-room, rooms/room-details, messages/read-messages]
 ---
 
@@ -74,3 +74,9 @@ Tap **Search** to see your last five searches in this workspace, with their filt
 - Tap the cross beside one to forget it, or **Clear** to forget them all.
 
 They're kept on this phone only. Nobody else can see them, they don't show on your other phones, and they're forgotten when you sign out.
+
+## On a computer
+
+- Click **Search** at the top of the list on the left, or press **Ctrl+K** (**⌘K** on a Mac) and type.
+- The magnifying glass at the top of a room searches only that room.
+- Searches aren't remembered, as others may use the computer after you.

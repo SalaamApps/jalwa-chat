@@ -11,7 +11,7 @@ import {
   type SearchFilter,
   type SearchFilters,
   type SearchNames,
-} from './searchFilters.ts'
+} from '@jalwa/client/searchFilters'
 import Button from '../components/Button.tsx'
 import Icon from '../components/Icon.tsx'
 import Sheet from '../components/Sheet.tsx'

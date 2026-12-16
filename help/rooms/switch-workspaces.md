@@ -2,7 +2,7 @@
 title: Switch between workspaces
 description: See the rooms of another workspace you're in, such as another site or another organisation.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [getting-started/find-your-way-around]
 ---
 
@@ -21,3 +21,7 @@ Jalwa remembers which workspace you were in, and opens on it next time.
 **A dot on the workspace square** means another of your workspaces has something unread.
 
 If you're only in one workspace, there's no square.
+
+## On a computer
+
+Click your name at the bottom of the list on the left. Your workspaces are listed there, with how many rooms have something unread in each.

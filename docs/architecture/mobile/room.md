@@ -19,11 +19,11 @@ sidebar_position: 26
 | Who has read the person's messages             | `useReadReceipts`, which subscribes to `room_receipts` while it's open |
 | Names and people labels                        | `usePeopleNames`, `useLabels`                                          |
 
-An admin whose devices don't hold every room asks the server for this one when they open it (`POST /rooms/:id/open`), as the web client does.
+An admin whose devices don't hold every room asks the server for this one when they open it (`POST /rooms/:id/open`), as the web app does.
 
 ## The timeline
 
-`timelineOf` (`src/room/timelineOf.ts`, tested in `tests/timelineOf.test.ts`) turns messages and events into the list's rows, in seq order:
+`timelineOf` (`@jalwa/client/timelineOf`, tested in `packages/client/tests/timelineOf.test.ts`) turns messages and events into the list's rows, in seq order:
 
 - A line for each new day: Today, Yesterday, the weekday within a week, then the date.
 - A **New messages** line before the first message from someone else after the read cursor the room opened with. The room opens there, or at the newest message when nothing is new. The cursor is kept from the opening, so the line stays put while reading moves the cursor on.

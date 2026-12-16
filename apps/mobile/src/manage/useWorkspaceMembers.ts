@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 
-import type { Invite, WorkspaceMember } from './workspaceMembers.ts'
+import type { Invite, WorkspaceMember } from '@jalwa/client/workspaceMembers'
 import { useSession } from '../auth/SessionContext.tsx'
 
 /**

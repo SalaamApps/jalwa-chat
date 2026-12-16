@@ -42,7 +42,7 @@ Both are only for looks, so the backend checks their shape and nothing else. A f
 
 ## Downloading a file
 
-`GET /files/:id/download-url` answers with a URL valid for 5 minutes, after the same check as reading the message the file is attached to. The download is served with the type the file was uploaded as, and as an attachment with its name, so a browser saves it rather than showing it. Someone who cannot read that room gets `404`, as if the file did not exist.
+`GET /files/:id/download-url` answers with a URL valid for 5 minutes, after the same check as reading the message the file is attached to. The download is served with the type the file was uploaded as, and as an attachment with its name, so a browser saves it rather than showing it. Anyone may upload a file of any type, so this is what keeps a page sent as a file from running when its link is opened, and `tests/integration/infra/storage.test.ts` checks it. Photos, video and sound still show in the apps, which load them into an image or a player rather than opening the link. The links point at storage's own address, never the web app's, so a file there could reach none of the web app's data in any case. They carry no `nosniff` header: signed links go to the storage service's API address, where R2 can't add headers, and the attachment rule makes the header unneeded. Someone who cannot read that room gets `404`, as if the file did not exist.
 
 ## Deleting
 

@@ -7,7 +7,7 @@ import type { LabelRow } from '@jalwa/client/queries/selectLabels'
 import { useRouter } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 
-import { groupWordsOf, type LabelSection, labelSectionsOf, labelWordsOf } from './labels.ts'
+import { groupWordsOf, type LabelSection, labelSectionsOf, labelWordsOf } from '@jalwa/client/labelSettings'
 import useAction from '../api/useAction.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import ErrorText from '../components/ErrorText.tsx'

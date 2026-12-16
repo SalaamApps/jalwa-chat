@@ -2,7 +2,7 @@
 title: Update Jalwa
 description: How Jalwa updates itself, how to restart onto a new version, and how to see which version you have.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [account/settings]
 ---
 
@@ -39,3 +39,7 @@ To go back, tap **Back to the normal version** in **Settings**. Jalwa restarts o
 ## See which version you have
 
 At the bottom of **Settings**, under **Account**, you'll see the version you have, such as **Jalwa 1.0.0 (3f9a2c)**. The letters and numbers in brackets name the update Jalwa downloaded by itself; with none yet, there are none. On a test version, the brackets name it too. If you contact support, tell them all of it.
+
+## On a computer
+
+Jalwa in a web browser updates itself. When a new version is ready, a bar at the top says so: click **Reload** when you're ready. If Jalwa is too old to send your messages, the bar says so: reload, and what was waiting is sent.

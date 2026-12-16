@@ -2,7 +2,7 @@
 title: Write a message
 description: Send a message, mention someone, quote a message in your reply, and find a message you didn't finish.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [messages/read-messages, rooms/find-a-room]
 ---
 
@@ -60,3 +60,7 @@ If Jalwa couldn't send a message, for example because you were taken out of the 
 ## See who's typing
 
 When someone in the room is typing, their name shows under the room's name, and on your room list in place of the last message.
+
+## On a computer
+
+**Enter** sends, and **Shift+Enter** starts a new line. Typing **@** or **#** suggests people or tags: use **↑** and **↓** to pick one, and **Enter** or **Tab** to use it.

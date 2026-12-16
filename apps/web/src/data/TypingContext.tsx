@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { readToken } from '../auth/tokenStorage.ts'
+import { readCredentials } from '../auth/accountStorage.ts'
+import { API_URL } from '../settings.ts'
 
 // How long someone shows as typing after their last event, and how often this device says it is typing
 const TYPING_SHOWN_MS = 5 * 1000 // 5 secs
@@ -29,9 +30,9 @@ export const TypingProvider = ({ children }: { children: ReactNode }) => {
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined
 
     const connect = () => {
-      const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/typing`)
+      const socket = new WebSocket(`${API_URL.replace(/^http/, 'ws')}/typing`)
       socket.onopen = () => {
-        socket.send(JSON.stringify({ type: 'auth', token: readToken() }))
+        socket.send(JSON.stringify({ type: 'auth', ...readCredentials() }))
       }
       socket.onmessage = (event: MessageEvent<string>) => {
         const message = JSON.parse(event.data) as TypingEvent | { type: 'ready' }

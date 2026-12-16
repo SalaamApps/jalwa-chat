@@ -2,7 +2,7 @@
 title: Switch to your child's account
 description: Add your child's account to your phone, switch between accounts, and sign one out.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [accounts-and-app-lock/lock-the-app, getting-started/sign-in]
 ---
 
@@ -33,3 +33,11 @@ Switching always opens the account's room list. A locked account asks for Face I
 ## Sign an account out
 
 Switch to it, tap your picture, then **Sign out**. The next account on the phone opens. Signing out the last one takes you back to the sign-in screen. Messages stay on the server, so signing in again later brings everything back.
+
+## On a computer
+
+- Click your name at the bottom of the list on the left. The other accounts on the computer are listed there: click one to switch to it.
+- **Add an account** signs in another one. Jalwa offers to lock your own account with a passcode first.
+- **Sign out** signs out only the account that's open.
+
+See [Use Jalwa on a computer](../getting-started/use-jalwa-on-a-computer.md).

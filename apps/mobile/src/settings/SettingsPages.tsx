@@ -3,6 +3,7 @@ import setHidden from '@jalwa/client/writes/setHidden'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useHiddenPeople from '@jalwa/hooks/useHiddenPeople'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
+import usePreferenceChange from '@jalwa/hooks/usePreferenceChange'
 import usePreferences from '@jalwa/hooks/usePreferences'
 import useRoomList from '@jalwa/hooks/useRoomList'
 import useWriteRejections from '@jalwa/hooks/useWriteRejections'
@@ -11,16 +12,15 @@ import { QUICK_REACTIONS_MAX } from '@jalwa/shared/limits'
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, StyleSheet, View } from 'react-native'
 
-import usePreferenceChange from './usePreferenceChange.ts'
 import { setWifiOnlyMedia, useWifiOnlyMedia } from './mediaDownloads.ts'
 import { clearDownloads, downloadsSize } from '../attachments/files.ts'
-import { formatSize } from '../attachments/pickedFiles.ts'
+import { formatSize } from '@jalwa/client/fileSizes'
 import { useSession } from '../auth/SessionContext.tsx'
 import EmojiPicker from '../components/EmojiPicker.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
 import SettingsView, { type SettingSection } from '../components/SettingsView.tsx'
 import Sheet from '../components/Sheet.tsx'
-import { isMutedAt, mutedText } from '../rooms/mutes.ts'
+import { isMutedAt, mutedText } from '@jalwa/client/mutes'
 import useRoomActions from '../rooms/useRoomActions.ts'
 import { databaseSizeOf } from '../sync/accountDatabases.ts'
 import useTheme from '../theme/useTheme.ts'
@@ -186,8 +186,9 @@ const useStorage = (): SettingSection[] => {
 }
 
 const useQuickReactions = ({ onAdd }: { onAdd: () => void }): SettingSection[] => {
+  const { session } = useSession()
   const { quickReactions } = usePreferences()
-  const change = usePreferenceChange()
+  const change = usePreferenceChange(session?.userId ?? '')
   return [
     {
       key: 'reactions',
@@ -266,8 +267,9 @@ const Sections = ({ page, onAddReaction }: { page: SettingsPageName; onAddReacti
 const SettingsPage = ({ page }: { page: SettingsPageName }) => {
   const theme = useTheme()
   const router = useRouter()
+  const { session } = useSession()
   const { quickReactions } = usePreferences()
-  const change = usePreferenceChange()
+  const change = usePreferenceChange(session?.userId ?? '')
   const [isPicking, setPicking] = useState(false)
   return (
     <View style={[styles.screen, { backgroundColor: theme.surface }]}>

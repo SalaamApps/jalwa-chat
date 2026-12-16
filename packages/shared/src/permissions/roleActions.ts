@@ -32,6 +32,8 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'label.manage',
     'support.open',
     'archive.read',
+    'room.list',
+    'activity.read',
     'room.read_all',
     'room.edit',
     'room.delete',

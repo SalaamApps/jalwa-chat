@@ -143,11 +143,13 @@ A suspended person keeps their messages and their sources, but every projected r
 
 Admin screens read over HTTP when they open. They are rarely needed offline. Since they are not synced, giving a role one of these permissions changes no stream.
 
-| Route                           | Who may call it                                         | What it returns                                                                                                                                                                                |
-| ------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /workspaces/:id/members`   | Roles with `member.list`: workspace admins              | Everyone in the workspace: name, email, role, guest end date, linked account, managed, username, status, and which of the organisation's workspaces they are in, out of those the caller runs. |
-| `GET /workspaces/:id/invites`   | Roles with `member.invite`: workspace admins            | Pending invites.                                                                                                                                                                               |
-| `GET /rooms/:id/member-sources` | Roles with `room.add_member`: workspace and room admins | Why each person is in the room: every source, who added it and when.                                                                                                                           |
+| Route                                    | Who may call it                                         | What it returns                                                                                                                                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /workspaces/:id/members`            | Roles with `member.list`: workspace admins              | Everyone in the workspace: name, email, role, guest end date, linked account, managed, username, status, and which of the organisation's workspaces they are in, out of those the caller runs.                                           |
+| `GET /workspaces/:id/invites`            | Roles with `member.invite`: workspace admins            | Pending invites.                                                                                                                                                                                                                         |
+| `GET /rooms/:id/member-sources`          | Roles with `room.add_member`: workspace and room admins | Why each person is in the room: every source, who added it and when.                                                                                                                                                                     |
+| `GET /workspaces/:id/rooms`              | Roles with `room.list`: workspace admins                | Every room of the workspace, joined or not, with how many people are in it, its labels, the labels that bring people in, and when it last had a message. Support conversations are left out.                                             |
+| `GET /workspaces/:id/activity?beforeId=` | Roles with `activity.read`: workspace admins            | The activity log: 100 audit events at a time, newest first, made in the workspace or done across the organisation to someone in it, such as a suspension. Each carries the names of who did it and what it was done to, as they are now. |
 
 ## Member health
 
@@ -166,7 +168,7 @@ Delivery receipts come from the same devices: the notification service extension
 
 ## CSV import and export
 
-`GET /workspaces/:id/members.csv` downloads everyone in the workspace, for roles with `member.list`, in the columns an import reads: `name`, `email`, `username`, `role`, `guest_until` and `labels`. Labels are named and separated by `;`. The `rooms` column is left empty, since a person's rooms come from many places. A field that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so a spreadsheet does not run it as a formula.
+`GET /workspaces/:id/members.csv` downloads everyone in the workspace, for roles with `member.list`, in the columns an import reads, which `MEMBER_CSV_COLUMNS` in `@jalwa/shared/memberCsv` lists: `name`, `email`, `username`, `role`, `guest_until`, `labels`, `rooms`, `looked_after_by` and `owner`. Labels and rooms are named and separated by `;`. `rooms` holds only the rooms someone was added to themselves, as their labels and linked accounts bring the rest again. `looked_after_by` is the email of whoever looks after a managed account. Owners are in it, with `owner` set to `yes`, which an import reads past. A field that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so a spreadsheet does not run it as a formula.
 
 An import takes the same columns, in any order, with `name` required, and up to 1,000 people:
 
@@ -175,8 +177,9 @@ An import takes the same columns, in any order, with `name` required, and up to 
 | `POST /workspaces/:id/imports/preview`  | Checks each row and says how many rooms each person will join, and what is wrong. Changes nothing.           |
 | `POST /workspaces/:id/imports`          | Starts the import and answers `202` with its id. A file with any problem is refused whole, naming each line. |
 | `GET /workspaces/:id/imports/:importId` | How far it has got, with each row's result.                                                                  |
+| `GET /workspaces/:id/imports`           | The latest 20 imports: who ran each, when, and how many rows went in or were refused. Never their slips.     |
 
-- A row with an email sends an invite. A row with a username makes a managed account. Labels and rooms are found by name, ignoring case, `;` between them. Names need not be unique, so a name two rooms or two labels share is a problem on that line, never a guess.
+- A row with an email sends an invite. A row with a username makes a managed account, or adds one already in another of the organisation's workspaces, from one the admin runs, with no new slip, giving it the row's labels and rooms in the same step. A row of a managed account can name in `looked_after_by` the email of someone in the workspace with their own sign-in, and is linked to them once it is in. Labels and rooms are found by name, ignoring case, `;` between them. Names need not be unique, so a name two rooms or two labels share is a problem on that line, never a guess.
 - The `import_members` job does one row per transaction, saving each result with it, so a run that stops picks up at the next row and nothing holds the workspace.
 - Invites from an import do not count towards the daily invite limits of the workspace and the inviter. Instead a workspace can start 5 imports a day. The limit of 5 invites a day to one address still applies.
 - A row refused while importing, such as a username taken since the preview, is recorded with why, and the rest carry on. Each row acts as the admin who started it, as they can act then.
@@ -184,7 +187,7 @@ An import takes the same columns, in any order, with `name` required, and up to 
 
 ## Bulk changes
 
-`POST /workspaces/:id/members/bulk` changes up to 500 people at once: `addLabelIds`, `removeLabelIds`, `addRoomIds` and `removeRoomIds`, with `roomHistory` for the rooms added. With `"preview": true` it changes nothing and says, for each person, how many rooms they would join and leave: "Adds Jane to 12 rooms". Otherwise it answers `202` with the same and hands the change to the `bulk_change` job.
+`POST /workspaces/:id/members/bulk` changes up to 10,000 people (`BULK_CHANGE_PEOPLE_MAX`) at once, so a client sends a whole choice in one request and the backend takes all of it or none: `addLabelIds`, `removeLabelIds`, `addRoomIds` and `removeRoomIds`, with `roomHistory` for the rooms added. With `"preview": true` it changes nothing and says, for each person, how many rooms they would join and leave: "Adds Jane to 12 rooms". Otherwise it answers `202` with the same and hands the change to the `bulk_change` job. The job changes each room 500 people a transaction and each person's labels in a transaction of their own, so a large change never holds everyone at once. A part after the first takes the history period the first started, while it holds no message, so people added from when they join still share one.
 
 - Each room is one transaction for everyone, so adding 30 people from when they join starts one history period.
 - Each person's labels are one transaction for them. A label added from a group that takes one replaces the one they had from it.

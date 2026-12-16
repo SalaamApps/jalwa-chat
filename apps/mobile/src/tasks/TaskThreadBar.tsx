@@ -7,7 +7,7 @@ import type { RoomExtras } from '@jalwa/hooks/useRoomExtras'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import taskStatusOf from './taskStatusOf.ts'
+import taskStatusOf from '@jalwa/client/taskStatusOf'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {

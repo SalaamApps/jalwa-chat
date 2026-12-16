@@ -1,12 +1,14 @@
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import { LocalTimeSchema } from '@jalwa/shared/uploads/tableSchemas'
 import { RoomAudience, RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
-import { EMAIL_MAX_LENGTH, GROUPING_GROUPS_MAX } from '@jalwa/shared/limits'
+import { BULK_CHANGE_PEOPLE_MAX, EMAIL_MAX_LENGTH, GROUPING_GROUPS_MAX } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import listWorkspaceInvites from '../../domains/admin/listWorkspaceInvites.ts'
+import listWorkspaceActivity from '../../domains/admin/listWorkspaceActivity.ts'
 import listWorkspaceMembers from '../../domains/admin/listWorkspaceMembers.ts'
+import listWorkspaceRooms from '../../domains/admin/listWorkspaceRooms.ts'
 import addManagedAccountToWorkspace from '../../domains/members/addManagedAccountToWorkspace.ts'
 import createManagedAccount from '../../domains/members/createManagedAccount.ts'
 import inviteMember from '../../domains/members/inviteMember.ts'
@@ -16,6 +18,7 @@ import getArchivedFileDownloadUrl from '../../domains/archive/getArchivedFileDow
 import listArchive from '../../domains/archive/listArchive.ts'
 import exportMembersCsv from '../../domains/imports/exportMembersCsv.ts'
 import prepareMemberImport from '../../domains/imports/prepareMemberImport.ts'
+import listMemberImports from '../../domains/imports/listMemberImports.ts'
 import readMemberImport from '../../domains/imports/readMemberImport.ts'
 import startMemberImport from '../../domains/imports/startMemberImport.ts'
 import setDefaultGrouping from '../../domains/labels/setDefaultGrouping.ts'
@@ -28,6 +31,7 @@ import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
 import setAdminsHoldAll from '../../domains/workspaces/setAdminsHoldAll.ts'
 import setWorkspaceQuietHours from '../../domains/workspaces/setWorkspaceQuietHours.ts'
+import readWorkspaceSettings from '../../domains/workspaces/readWorkspaceSettings.ts'
 import updateWorkspace from '../../domains/workspaces/updateWorkspace.ts'
 import ValidationError from '../../errors/ValidationError.ts'
 import { REQUEST_BODY_MAX_BYTES, ROOM_AUTO_DELETE_HOURS_MAX } from '../../limits.ts'
@@ -35,10 +39,11 @@ import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
 import requireSession from '../requireSession.ts'
-import { IdSchema, NameSchema, UsernameSchema } from '../validators.ts'
+import { IdSchema, NameSchema, TimeZoneSchema, UsernameSchema } from '../validators.ts'
 
 const UpdateWorkspaceSchema = z.object({
   name: NameSchema.optional(),
+  timeZone: TimeZoneSchema.optional(),
 })
 
 const CreateRoomSchema = z.object({
@@ -83,6 +88,8 @@ const SetDefaultGroupingSchema = z.object({
   groupIds: z.array(IdSchema).max(GROUPING_GROUPS_MAX),
 })
 
+const ActivityQuerySchema = z.object({ beforeId: IdSchema.optional() })
+
 const ArchiveQuerySchema = z.object({
   roomId: IdSchema.optional(),
   beforeId: IdSchema.optional(),
@@ -95,7 +102,7 @@ const QuietHoursSchema = z
 const MemberCsvSchema = z.object({ csv: z.string().min(1).max(REQUEST_BODY_MAX_BYTES) })
 
 const BulkChangeSchema = z.object({
-  userIds: z.array(IdSchema).min(1).max(500),
+  userIds: z.array(IdSchema).min(1).max(BULK_CHANGE_PEOPLE_MAX),
   addLabelIds: z.array(IdSchema).max(100).default([]),
   removeLabelIds: z.array(IdSchema).max(100).default([]),
   addRoomIds: z.array(IdSchema).max(100).default([]),
@@ -112,6 +119,11 @@ const LinkAccountSchema = z.object({
 
 const workspaces = new Hono<ActorEnv>()
   .use(requireSession, requireActor)
+  .get('/:workspaceId', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    return c.json({ workspace: await readWorkspaceSettings(c.var.db, c.var.actor, { workspaceId }) })
+  })
   .patch('/:workspaceId', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
     const changes = await parseJson(c, UpdateWorkspaceSchema)
@@ -230,6 +242,19 @@ const workspaces = new Hono<ActorEnv>()
 
     return c.json({ members: await listWorkspaceMembers(c.var.db, c.var.actor, { workspaceId }) })
   })
+  .get('/:workspaceId/rooms', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    return c.json({ rooms: await listWorkspaceRooms(c.var.db, c.var.actor, { workspaceId }) })
+  })
+  .get('/:workspaceId/activity', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const query = ActivityQuerySchema.safeParse(c.req.query())
+    if (!query.success) throw ValidationError.fromZodError(query.error)
+
+    const events = await listWorkspaceActivity(c.var.db, c.var.actor, { workspaceId, beforeId: query.data.beforeId })
+    return c.json({ events })
+  })
   .get('/:workspaceId/archive', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
     const query = ArchiveQuerySchema.safeParse(c.req.query())
@@ -297,6 +322,11 @@ const workspaces = new Hono<ActorEnv>()
       .transaction()
       .execute((trx) => startMemberImport(trx, c.var.actor, { workspaceId, csv }))
     return c.json({ import: { id: memberImport.id } }, 202)
+  })
+  .get('/:workspaceId/imports', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    return c.json({ imports: await listMemberImports(c.var.db, c.var.actor, { workspaceId }) })
   })
   .get('/:workspaceId/imports/:importId', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

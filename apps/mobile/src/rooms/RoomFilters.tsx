@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
 
-import type { RoomFilter } from './roomListItemsOf.ts'
+import type { RoomFilter } from '@jalwa/client/roomListItemsOf'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {

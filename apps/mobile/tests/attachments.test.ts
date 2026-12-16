@@ -1,53 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import ApiError from '../src/api/ApiError.ts'
-import voiceQueueOf from '../src/voice/voiceQueueOf.ts'
-import waveformOf from '../src/voice/waveformOf.ts'
 import albumLayoutOf, { nearestTileOf } from '../src/attachments/albumLayoutOf.ts'
-import {
-  contentTypeOf,
-  formatDuration,
-  formatSize,
-  isPassingFailure,
-  isShownImage,
-  pickedProblemOf,
-  shrunkSizeOf,
-} from '../src/attachments/pickedFiles.ts'
+import { contentTypeOf, isPassingFailure, isShownImage, shrunkSizeOf } from '../src/attachments/pickedFiles.ts'
 
 describe('shrunkSizeOf', () => {
   it('should bring the long side down to 1600, keeping the shape, and leave a small photo alone', () => {
     expect(shrunkSizeOf(4032, 3024)).toEqual({ width: 1600, height: 1200 })
     expect(shrunkSizeOf(3024, 4032)).toEqual({ width: 1200, height: 1600 })
     expect(shrunkSizeOf(1200, 900)).toBeNull()
-  })
-})
-
-describe('pickedProblemOf', () => {
-  it('should refuse more than ten files, or one over 100 MB', () => {
-    const file = { name: 'a.jpg', sizeBytes: 1000 }
-    expect(pickedProblemOf([file])).toBeNull()
-    expect(pickedProblemOf(Array.from({ length: 11 }, () => file))).toBe('A message can hold up to 10 photos or files.')
-    expect(pickedProblemOf([{ name: 'film.mov', sizeBytes: 101 * 1024 * 1024 }])).toBe(
-      'film.mov is over 100 MB, the most Jalwa sends.',
-    )
-    expect(pickedProblemOf([{ name: 'blank.txt', sizeBytes: 0 }])).toBe('blank.txt is empty.')
-    // A size not known yet is checked again on the copy
-    expect(pickedProblemOf([{ name: 'clip.mov', sizeBytes: null }])).toBeNull()
-  })
-})
-
-describe('formatSize and formatDuration', () => {
-  it('should read as people say them', () => {
-    expect([formatSize(512), formatSize(820 * 1024), formatSize(4.24 * 1024 * 1024)]).toEqual([
-      '512 bytes',
-      '820 KB',
-      '4.2 MB',
-    ])
-    expect([formatDuration(42_000), formatDuration(65_000), formatDuration(3_909_000)]).toEqual([
-      '0:42',
-      '1:05',
-      '1:05:09',
-    ])
   })
 })
 
@@ -126,38 +87,5 @@ describe('isPassingFailure and isShownImage', () => {
       false,
       false,
     ])
-  })
-})
-
-describe('waveformOf', () => {
-  it('should group peaks into bars, each its loudest, with the loudest at 255', () => {
-    expect(waveformOf([0.1, 0.2, 0.4, 0.1, 0.05, 0.2], 3)).toEqual([128, 255, 128])
-    expect(waveformOf([0.5, 0.25], 64)).toEqual([255, 128])
-    expect(waveformOf([0, 0], 2)).toEqual([0, 0])
-    expect(waveformOf([])).toEqual([])
-  })
-
-  it('should never make more bars than it is given', () => {
-    expect(waveformOf(Array.from({ length: 1000 }, (_, index) => index / 1000))).toHaveLength(64)
-  })
-})
-
-describe('voiceQueueOf', () => {
-  it('should queue the voice notes of later messages, in order, leaving out deleted ones', () => {
-    const messages = [
-      { id: 'a', deleted_at: null },
-      { id: 'b', deleted_at: null },
-      { id: 'c', deleted_at: '2026-11-25T10:00:00.000Z' },
-      { id: 'd', deleted_at: null },
-    ]
-    const voice = (id: string) => ({ id, kind: 'audio' })
-    const attachmentsByMessage = new Map([
-      ['a', [voice('a1')]],
-      ['b', [{ id: 'b1', kind: 'image' }, voice('b2')]],
-      ['c', [voice('c1')]],
-      ['d', [voice('d1')]],
-    ])
-    expect(voiceQueueOf(messages, attachmentsByMessage, 'a').map((attachment) => attachment.id)).toEqual(['b2', 'd1'])
-    expect(voiceQueueOf(messages, attachmentsByMessage, 'd')).toEqual([])
   })
 })

@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { useCallback, useState } from 'react'
 
-import { filtersOn, NO_FILTERS, type SearchFilters } from './searchFilters.ts'
+import { filtersOn, NO_FILTERS, type SearchFilters } from '@jalwa/client/searchFilters'
 
 // Words with their filters, or a room or person opened straight from a search, each in its workspace
 export type RecentSearch = { workspaceId: string } & (

@@ -1,5 +1,6 @@
 import useIsManagedAccount from '@jalwa/hooks/useIsManagedAccount'
 import useLabels from '@jalwa/hooks/useLabels'
+import usePreferenceChange from '@jalwa/hooks/usePreferenceChange'
 import usePreferences from '@jalwa/hooks/usePreferences'
 import useUserProfile from '@jalwa/hooks/useUserProfile'
 import useWriteRejections from '@jalwa/hooks/useWriteRejections'
@@ -10,7 +11,6 @@ import * as Updates from 'expo-updates'
 import { useRouter } from 'expo-router'
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native'
 
-import usePreferenceChange from './usePreferenceChange.ts'
 import { API_URL } from '../api/request.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
@@ -48,7 +48,7 @@ const SettingsScreen = () => {
   const { preferences, groupingGroupIds } = usePreferences()
   const { groups } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const { rejections } = useWriteRejections()
-  const change = usePreferenceChange()
+  const change = usePreferenceChange(userId)
   const signOut = useSignOut()
   const { locks } = useAppLock()
   const notifications = useNotificationPermission()

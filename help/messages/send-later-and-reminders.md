@@ -2,7 +2,7 @@
 title: Send a message later, or get a reminder
 description: Schedule a message to send at a time you choose, and set a reminder to come back to a message.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [messages/write-a-message, messages/do-more-with-a-message, tasks-and-reminders/reminders-and-saved]
 ---
 
@@ -38,3 +38,8 @@ With a screen reader, swipe up or down on the send button for **Send later**.
 4. Tap **Remind me** with the time shown.
 
 Jalwa saves the message and reminds you then. To change the time, do the same again. Your reminders are in the **Reminders** tab, where you can snooze them or mark them done. See [Reminders and saved messages](../tasks-and-reminders/reminders-and-saved.md).
+
+## On a computer
+
+- To send later, click **+** beside the message box, then **Schedule message**. **Scheduled** in the list on the left shows what's waiting.
+- For a reminder, move the pointer over a message, click **More actions** (**…**), then **Remind me**. **Saved** in the list on the left shows your reminders.

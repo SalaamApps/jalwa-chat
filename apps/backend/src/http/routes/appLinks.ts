@@ -11,18 +11,32 @@ const APP_PATHS = [
   `/${APP_LINK_PATHS.testUpdate}/*`,
 ]
 
+// The paths the web app opens too, at the same path
+const WEB_PATHS = new Set([
+  `/${APP_LINK_PATHS.addAccount}`,
+  `/${APP_LINK_PATHS.invite}`,
+  `/${APP_LINK_PATHS.message}/*`,
+])
+
 // Shown when a link is opened where the app isn't, in a browser or on a computer. A slip's details sit after the #,
 // which never reaches the server; the page drops them from the address and the browser's history too, and is never
-// cached or named as a referrer
-const PAGE = `<!doctype html>
+// cached or named as a referrer. Given the web app's address, it offers the same link there, # and all, so a slip
+// still fills in its sign-in.
+const pageOf = (webOrigin: string | undefined) => `<!doctype html>
 <html lang="en-GB">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jalwa</title>
-<style>body{font:17px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#18181f}</style>
-<script>history.replaceState(null, '', location.pathname)</script>
+<style>body{font:17px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#18181f}a{color:#4f46e5}</style>
+<script>var link = location.pathname + location.hash; history.replaceState(null, '', location.pathname)</script>
 </head>
 <body>
 <h1>Open this in the Jalwa app</h1>
 <p>This link opens Jalwa on a phone with the app. Install Jalwa from the App Store or Google Play, then open the link again, or scan the QR again with the phone's camera.</p>
+${
+  webOrigin
+    ? `<p>On a computer, <a id="web" href="${webOrigin}">open it in Jalwa on the web</a>.</p>
+<script>document.getElementById('web').href = ${JSON.stringify(webOrigin)} + link</script>`
+    : ''
+}
 </body>
 </html>`
 
@@ -65,7 +79,7 @@ for (const path of APP_PATHS) {
   appLinks.get(path, (c) => {
     c.header('Cache-Control', 'no-store')
     c.header('Referrer-Policy', 'no-referrer')
-    return c.html(PAGE)
+    return c.html(pageOf(WEB_PATHS.has(path) ? c.var.config.WEB_ORIGIN : undefined))
   })
 }
 

@@ -51,10 +51,15 @@ export type SessionTable = {
   user_id: string
 
   token_hash: string
+  // A passcode set from the web, and the proof of the last unlock, which every request must then carry
+  passcode_hash: string | null
+  unlock_proof_hash: string | null
 
   created_at: CreatedAt
   last_used_at: Generated<Date>
   revoked_at: Date | null
+  // Kept to the nearest minute, as last_used_at is. The proof ends after UNLOCK_LASTS_MS unused
+  unlock_proof_used_at: Date | null
 }
 
 export type SignInCodeTable = {
@@ -392,6 +397,12 @@ export type MemberImportRow = {
   memberExpiresAt: string | null
   labelIds: string[]
   roomIds: string[]
+  // A managed account already in another of the organisation's workspaces, added here rather than made anew, from a
+  // workspace the admin runs
+  existingUserId?: string | null
+  fromWorkspaceId?: string | null
+  // Who looks after the managed account, linked once it is in
+  lookedAfterByUserId?: string | null
 }
 
 export type MemberImportResult =
@@ -399,6 +410,8 @@ export type MemberImportResult =
       line: number
       ok: true
       userId?: string
+      // Added from another workspace, so no new slip
+      isExisting?: boolean
       inviteId?: string
       slip?: { organisation: string; username: string; password: string } | null
     }

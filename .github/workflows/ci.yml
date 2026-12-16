@@ -21,6 +21,8 @@ jobs:
       - run: npm run typecheck
       # A broken image would only show once the change is merged and deploying
       - run: docker build -f apps/backend/Dockerfile .
+      - run: docker build -f apps/web/Dockerfile --build-arg VITE_API_URL=https://api.example.com -t jalwa-web .
+      - run: apps/web/hosting/checkImage.sh jalwa-web
 
   test:
     name: Tests (${{ matrix.project }})
@@ -75,5 +77,35 @@ jobs:
       - run: npm ci
       - run: docker compose up -d --build --wait
       - run: npm run test:powersync -w @jalwa/backend
+      - if: failure()
+        run: docker compose logs --tail 200
+
+  # The web app's flows in a browser, against the stack as Compose runs it
+  web:
+    name: Web app flows (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Chromium also stands for Edge and Chromebooks, and WebKit for Safari
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The browsers' system packages come from Ubuntu; the runner's Microsoft source has failed apt-get update before
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+        working-directory: apps/web
+      - run: docker compose up -d --build --wait
+      - run: npm run test:flows -w @jalwa/web -- --project=${{ matrix.browser }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces-${{ matrix.browser }}
+          path: apps/web/test-results
       - if: failure()
         run: docker compose logs --tail 200

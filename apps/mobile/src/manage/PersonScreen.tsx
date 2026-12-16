@@ -24,10 +24,10 @@ import {
   nextLabelIdsOf,
   roleWordsOf,
   type WorkspaceMember,
-} from './workspaceMembers.ts'
+} from '@jalwa/client/workspaceMembers'
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
-import { formatShortWhen } from '../components/dateTime.ts'
+import { formatShortWhen } from '@jalwa/client/dateTime'
 import ErrorText from '../components/ErrorText.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
 import { afterSheetCloses } from '../components/Sheet.tsx'

@@ -2,7 +2,7 @@
 title: Reminders and saved messages
 description: Come back to messages you saved, get reminded about them, snooze a reminder, and mark it done.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [messages/send-later-and-reminders, messages/do-more-with-a-message]
 ---
 
@@ -33,3 +33,7 @@ The **Saved** tab lists every message you saved, the newest first. Messages with
 - **Add a reminder:** press and hold it, then pick a time. It moves to **Reminders**.
 
 Tap any reminder or saved message to go to it in its room. If you've left the room, it says the message is no longer on this device.
+
+## On a computer
+
+Click **Saved** in the list on the left. It has **Reminders** and **Saved** tabs, as on your phone.

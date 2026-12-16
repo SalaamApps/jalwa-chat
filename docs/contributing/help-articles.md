@@ -38,7 +38,7 @@ related: [getting-started/join-your-organisation]
 
 - `description`: one sentence, used for search.
 - `audience`: any of `everyone`, `parents`, `admins`.
-- `platforms`: `ios`, `android` or both.
+- `platforms`: any of `ios`, `android`, `web`.
 - `related`: other articles, by their path under `help/` without `.md`.
 
 ## How to write them
@@ -47,6 +47,7 @@ related: [getting-started/join-your-organisation]
 - "Your organisation", never "your school". Examples should suit a club or a business as much as a school.
 - Numbered steps, one action each.
 - A note wherever the iPhone and Android differ.
+- Where the feature is in the web app too, an **On a computer** section at the end that says where it is there, and `web` in `platforms`.
 - Say who can do it (everyone, room admins or workspace admins) and what the other people in the room see.
 - Screenshots come from the feature's Maestro flow (`takeScreenshot`), saved in `help/images/`, so they stay current as the app changes.
 - For each feature, write down the questions people will ask, such as why a hand-in was refused or why a notification didn't arrive, and answer them in the FAQ.

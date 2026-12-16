@@ -2,7 +2,7 @@
 title: Add another workspace
 description: Give another site or branch its own people and rooms, and rename a workspace.
 audience: [admins]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related:
   [
     admin/make-an-account-for-a-child,
@@ -43,3 +43,7 @@ Other people see the new name the next time they open Jalwa.
 - **An account made for someone without an email address**, such as a child's, can be added to other workspaces with the same username and password. See [Add the account to another workspace](make-an-account-for-a-child.md#add-the-account-to-another-workspace).
 - **Labels can be shared.** An owner can make a label for **Every workspace**. See [Make and change labels](make-labels.md).
 - **You can't delete a workspace in the app.**
+
+## On a computer
+
+Click **Manage** at the top of the list on the left, then **Organisation**, then **New workspace**. The same page renames workspaces.

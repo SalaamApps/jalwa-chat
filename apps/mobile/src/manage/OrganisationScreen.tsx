@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native'
 
 import AddBlockedWordsSheet from './AddBlockedWordsSheet.tsx'
-import { retentionOptionsOf } from './organisationSettings.ts'
+import { retentionOptionsOf } from '@jalwa/client/organisationSettings'
 import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'

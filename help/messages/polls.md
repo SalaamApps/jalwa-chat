@@ -2,7 +2,7 @@
 title: Ask a question with a poll, and vote
 description: Send a poll for people to vote on, vote in one, and close it.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [messages/write-a-message, tasks-and-reminders/set-a-task]
 ---
 
@@ -22,3 +22,7 @@ Tap an answer. Tap it again to take your vote back, or tap another to change it.
 4. Tap **Send poll**.
 
 You can **Close poll** at any time; the results stay. In a room where only admins post, only they can send a poll, but everyone can vote.
+
+## On a computer
+
+Click **+** beside the message box, then **Poll**.

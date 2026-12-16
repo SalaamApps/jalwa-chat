@@ -24,7 +24,7 @@ Screen readers hear each bubble as one element: who wrote it, the text without f
 
 ## The menu
 
-`messageActionsOf` (`src/room/messageActionsOf.ts`, tested in `tests/messageActionsOf.test.ts`) gives only what the person may do with the message. The server checks each again.
+`messageActionsOf` (`@jalwa/client/messageActionsOf`, tested in `packages/client/tests/messageActionsOf.test.ts`) gives only what the person may do with the message, and the phone puts an icon to each (`ICON_BY_ACTION` in `FocusOverlay.tsx`). The server checks each again.
 
 | Action           | Shown when                                                                                                     | Does                                                              |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |

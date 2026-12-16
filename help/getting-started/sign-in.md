@@ -2,7 +2,7 @@
 title: Sign in
 description: Sign in to Jalwa with a code sent to your email address, or with the details on your sign-in slip.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [faq]
 ---
 
@@ -44,3 +44,7 @@ Lost the slip, or the password doesn't work? Ask an admin for a new one.
 ## Signing out
 
 You stay signed in until you sign out, however long the phone is offline. Signing out on one phone leaves you signed in on your others.
+
+## On a computer
+
+Go to [web.jalwachat.com](https://web.jalwachat.com) and sign in the same way. See [Use Jalwa on a computer](../getting-started/use-jalwa-on-a-computer.md).

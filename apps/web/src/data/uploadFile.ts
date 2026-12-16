@@ -13,9 +13,8 @@ const uploadFile = async (organisationId: string, file: File): Promise<string> =
     body: { organisationId, contentType, sizeBytes: file.size },
   })
 
-  // Through the dev server, since storage sends no CORS headers
-  const { pathname, search } = new URL(uploadUrl)
-  const response = await fetch(`/storage${pathname}${search}`, {
+  // Straight to storage, which lets this app's address in (docs/self-hosting/web-app.md)
+  const response = await fetch(uploadUrl, {
     method: 'PUT',
     headers: { 'Content-Type': contentType },
     body: file,

@@ -1,4 +1,7 @@
 import { LabelAppliesTo } from '@jalwa/shared/labels'
+import { MEMBER_CSV_COLUMNS } from '@jalwa/shared/memberCsv'
+import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import { RoomKind, RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import { sql } from 'kysely'
 
@@ -6,11 +9,15 @@ import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import { writeCsv } from './parseCsv.ts'
-import { MEMBER_CSV_COLUMNS } from './prepareMemberImport.ts'
+
+// Owners run every workspace of the organisation, by what their role allows
+const OWNER_ROLES = getOrganisationRolesAllowing('organisation.manage_owners')
 
 /**
- * Everyone in a workspace as a CSV, in the columns an import reads: name, email, username, role, guest end date and
- * labels for people, by name. Rooms are left empty, since a person's rooms come from many places.
+ * Everyone in a workspace as a CSV, in the columns an import reads: name, email, username, role, guest end date,
+ * labels for people and the rooms they were added to themselves, by name, and the email of whoever looks after a
+ * managed account. Rooms their labels or a linked account bring are left out, as the labels bring them again. Owners
+ * are in it too, marked, though an import reads past that.
  */
 const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceId }: { workspaceId: string }) => {
   const workspace = await db
@@ -36,6 +43,26 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
       'sync.organisation_member.username',
       'sync.workspace_member.role',
       'sync.workspace_member.expires_at',
+      'sync.organisation_member.role as organisation_role',
+      (eb) =>
+        eb
+          .selectFrom('app.user as main')
+          .select('main.email')
+          .whereRef('main.id', '=', 'sync.workspace_member.linked_to_user_id')
+          .as('looked_after_by'),
+      (eb) =>
+        eb
+          .selectFrom('app.room_member_source')
+          .innerJoin('app.room', 'app.room.id', 'app.room_member_source.room_id')
+          .select(
+            sql<string>`coalesce(string_agg(DISTINCT app.room.name, '; ' ORDER BY app.room.name), '')`.as('names'),
+          )
+          .whereRef('app.room_member_source.user_id', '=', 'sync.workspace_member.user_id')
+          .where('app.room_member_source.source', '=', RoomMemberSource.direct)
+          .where('app.room.workspace_id', '=', workspaceId)
+          .where('app.room.deleted_at', 'is', null)
+          .where('app.room.kind', '!=', RoomKind.support)
+          .as('rooms'),
       (eb) =>
         eb
           .selectFrom('app.person_label')
@@ -53,7 +80,6 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
           .as('labels'),
     ])
     .where('sync.workspace_member.workspace_id', '=', workspaceId)
-    .where('sync.workspace_member.via_ownership', '=', false)
     .orderBy('app.user.name')
     .execute()
 
@@ -66,7 +92,9 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
       member.role,
       member.expires_at?.toISOString().slice(0, 10) ?? '',
       member.labels ?? '',
-      '',
+      member.rooms ?? '',
+      member.looked_after_by ?? '',
+      OWNER_ROLES.includes(member.organisation_role) ? 'yes' : '',
     ]),
   ])
 }

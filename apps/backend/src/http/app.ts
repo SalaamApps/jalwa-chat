@@ -1,6 +1,7 @@
 import { UPLOAD_BATCH_MAX_BYTES } from '@jalwa/shared/uploads/UploadBatch'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { cors } from 'hono/cors'
 import type { Kysely } from 'kysely'
 
 import type { Config } from '../loadConfig.ts'
@@ -12,6 +13,7 @@ import type { PowerSyncTokens } from '../infra/powersync/createPowerSyncTokens.t
 import type { FileStorage } from '../infra/storage/FileStorage.ts'
 import type { TypingHub } from '../typing/createTypingHub.ts'
 import errorToResponse from './errorToResponse.ts'
+import { UNLOCK_PROOF_HEADER } from './requireSession.ts'
 import auth from './routes/auth.ts'
 import files from './routes/files.ts'
 import health from './routes/health.ts'
@@ -57,6 +59,18 @@ const uploadBodyLimit = bodyLimit({ maxSize: UPLOAD_BATCH_MAX_BYTES, onError: th
 
 const createApp = ({ config, db, mailer, storage, powerSyncTokens, typingHub = null }: AppDependencies) => {
   const app = new Hono<AppEnv>()
+
+  // Requests carry a bearer token and never a cookie, so letting the web app's origin read answers opens nothing to
+  // other sites. First, so refusals and errors carry the headers too.
+  if (config.WEB_ORIGIN) {
+    app.use(
+      cors({
+        origin: config.WEB_ORIGIN,
+        allowHeaders: ['Authorization', 'Content-Type', UNLOCK_PROOF_HEADER],
+        maxAge: 60 * 60,
+      }),
+    ) // 1 hour
+  }
 
   app.use(async (c, next) => {
     c.set('config', config)

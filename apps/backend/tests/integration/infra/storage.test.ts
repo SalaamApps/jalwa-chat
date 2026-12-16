@@ -32,6 +32,20 @@ describe('createS3Storage', () => {
     expect(await storage.findObjectSize(key)).toBeNull()
   })
 
+  // Anyone may upload a file of any type, so a page sent as a file must never run when its link is opened
+  it('should hand every file out as a download, under its own name and the type it was sent with', async () => {
+    const key = `test/${crypto.randomUUID()}`
+    const body = '<script>alert(1)</script>'
+    const uploadUrl = await storage.createUploadUrl(key, { contentType: 'text/html', sizeBytes: body.length })
+    await fetch(uploadUrl, { method: 'PUT', body, headers: { 'content-type': 'text/html' } })
+
+    const downloadUrl = await storage.createDownloadUrl(key, { fileName: 'a "page".html', contentType: 'text/html' })
+    const download = await fetch(downloadUrl)
+
+    expect(download.headers.get('content-disposition')).toBe(`attachment; filename*=UTF-8''a%20%22page%22.html`)
+    expect(download.headers.get('content-type')).toBe('text/html')
+  })
+
   it('should refuse an upload larger than the size it was signed for', async () => {
     const key = `test/${crypto.randomUUID()}`
     const url = await storage.createUploadUrl(key, { contentType: 'text/plain', sizeBytes: 2 })

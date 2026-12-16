@@ -17,12 +17,12 @@ import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import RoomMedia from './RoomMedia.tsx'
-import whyHereOf, { isRemovableAlone, type MemberSource } from './whyHereOf.ts'
+import whyHereOf, { isRemovableAlone, type MemberSource } from '@jalwa/client/whyHereOf'
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Button from '../components/Button.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
-import { formatWhen } from '../components/dateTime.ts'
+import { formatWhen } from '@jalwa/client/dateTime'
 import Icon from '../components/Icon.tsx'
 import SettingsView, { type SettingRow, type SettingSection } from '../components/SettingsView.tsx'
 import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
@@ -30,7 +30,7 @@ import SheetAction from '../components/SheetAction.tsx'
 import TextField from '../components/TextField.tsx'
 import useBackButton from '../components/useBackButton.ts'
 import LabelChips from '../rooms/LabelChips.tsx'
-import { isMutedAt, MUTE_CHOICES, mutedText, NOTIFY_CHOICES } from '../rooms/mutes.ts'
+import { isMutedAt, MUTE_CHOICES, mutedText, NOTIFY_CHOICES } from '@jalwa/client/mutes'
 import useRoomActions from '../rooms/useRoomActions.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -45,7 +45,6 @@ type Props = {
   extras: RoomExtras
   nameOf: (userId: string) => string
   // Who sent the message a file is on
-  authorNameOf: (messageId: string) => string
   onBack: () => void
   // After leaving the room, which is no longer the person's to show
   onLeft: () => void
@@ -92,7 +91,6 @@ const RoomDetails = ({
   canManageLabels,
   extras,
   nameOf,
-  authorNameOf,
   onBack,
   onLeft,
   onJumpTo,
@@ -174,7 +172,7 @@ const RoomDetails = ({
     return (
       <RoomMedia
         attachments={[...extras.attachmentsByMessage.values()].flat()}
-        authorNameOf={authorNameOf}
+        nameOf={nameOf}
         onBack={() => {
           setPage('details')
         }}

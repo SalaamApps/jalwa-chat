@@ -2,7 +2,7 @@
 title: See a room's details and settings
 description: Change how a room tells you about messages, find its photos and files, see who is in it, and leave it.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [rooms/pin-mute-and-hide-rooms, messages/photos-and-files]
 ---
 
@@ -48,3 +48,7 @@ Room admins and workspace admins can also:
 - Change the room's labels, which sort everyone's room list. Workspace admins [make the labels](../admin/make-labels.md).
 - **Add people**, and choose whether they see messages from before they joined. Workspace admins can also **Bring in everyone with a label**, such as every Coach.
 - Tap someone to make them a room admin, or to remove them. Each person's row says why they're in the room, such as **Came with the Coach label**. People who came with a label, or are there because the whole workspace is, can't be removed one by one. To remove people who came with a label, take the label off the room.
+
+## On a computer
+
+Click **Room details**, at the top right of the room. The details open beside the room, and **Escape** closes them.

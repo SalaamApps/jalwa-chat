@@ -2,6 +2,7 @@ import { CURRENT_UPLOAD_SCHEMA_VERSION } from '@jalwa/shared/uploads/uploadSchem
 import { UploadBatchSchema } from '@jalwa/shared/uploads/UploadBatch'
 import { Hono } from 'hono'
 
+import deriveDatabaseKey from '../../domains/accounts/deriveDatabaseKey.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import uploadBatch from '../../sync/uploadBatch.ts'
 import parseJson from '../parseJson.ts'
@@ -28,7 +29,13 @@ const sync = new Hono<ActorEnv>()
 
     const { token, expiresAt } = await c.var.powerSyncTokens.signToken(c.var.session.userId)
 
-    return c.json({ token, expiresAt, powerSyncUrl: c.var.config.POWERSYNC_URL ?? null })
+    // The web app encrypts its database in the browser with this key, kept only in memory
+    return c.json({
+      token,
+      expiresAt,
+      powerSyncUrl: c.var.config.POWERSYNC_URL ?? null,
+      databaseKey: deriveDatabaseKey(c.var.config.SECRET_KEY, c.var.session.id),
+    })
   })
   .post('/upload', requireSession, requireActor, async (c) => {
     const batch = await parseJson(c, UploadBatchSchema)

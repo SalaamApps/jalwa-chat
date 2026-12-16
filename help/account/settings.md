@@ -2,7 +2,7 @@
 title: Change your settings and profile
 description: Change your name and email, how Jalwa tells you about messages, your quick reactions, hidden people, storage, and your account.
 audience: [everyone]
-platforms: [ios, android]
+platforms: [ios, android, web]
 related: [rooms/pin-mute-and-hide-rooms, rooms/room-details, account/update-jalwa]
 ---
 
@@ -48,3 +48,9 @@ These follow you to your other devices.
 - **Delete your account** can't be undone. Your messages stay in your rooms. If your organisation manages your account, ask an admin instead.
 
 Under these, you'll see which version of Jalwa you have. See [Update Jalwa](update-jalwa.md).
+
+## On a computer
+
+- Click your name at the bottom of the list on the left, then **Profile and settings**. The list is the same as on your phone.
+- Light and dark follow your computer's setting.
+- Jalwa on a computer sends no notifications, so the notification settings choose what your phone and your email tell you about.

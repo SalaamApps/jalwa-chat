@@ -38,6 +38,8 @@ services:
       S3_SECRET_ACCESS_KEY: jalwa-local-secret
       S3_CREATE_BUCKET: 'true'
       POWERSYNC_URL: http://localhost:8080
+      # The web app's dev server, which calls the backend and storage from the browser
+      WEB_ORIGIN: http://localhost:5173
       # For local development only. Make a new key for any real deployment.
       POWERSYNC_PRIVATE_KEY: '{"kty":"OKP","crv":"Ed25519","x":"R5JFRL4aghsixQebiDW8JjjZXhThcQ1sNYIhmdw8LsI","d":"CyDjcYZF_0SXt6rZDbA7oAUUh-lbk7PdyeZQ8a2foGk","kid":"jalwa-local","alg":"EdDSA"}'
       # Lets `npm run publish-update` publish to this backend. For local development only.

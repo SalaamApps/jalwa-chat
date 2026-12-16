@@ -12,7 +12,7 @@ The rules every screen in `apps/mobile` follows, on top of the repository's [con
 One feature at a time, and a feature is done only when it has all of these:
 
 1. **The screens**, built from the components the app already has, with the shared queries, hooks and writes. Keep the gestures, sheets and timings that took work to get right.
-2. **Vitest tests** for its logic: formatting, grouping, dates, anything with a branch. Put logic that the web client could use in `@jalwa/client` and test it there.
+2. **Vitest tests** for its logic: formatting, grouping, dates, anything with a branch. Put logic that the web app could use in `@jalwa/client` and test it there.
 3. **A Maestro flow** that signs in as a seeded person and walks the feature, run on the iPhone simulator and the Android emulator.
 4. **A look on real screens:** both platforms, light and dark, a phone and the unfolded Pixel Fold.
 5. **Developer docs** in `docs/` and **a help article** in `help/`, with the questions people are likely to ask added to `help/faq.md`. See [Writing help articles](help-articles.md).

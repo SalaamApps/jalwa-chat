@@ -13,6 +13,8 @@ export const SIGN_IN_ATTEMPTS_PER_IP = { limit: 1500, windowMs: 15 * 60 * 1000 }
 // Each attempt counts, right or wrong. Someone guessing can ask for codes too, so a guess may match any of about 4
 // live codes. The daily limit holds the chance of guessing into an address to about 1 in 8,000 a day.
 export const SIGN_IN_ATTEMPTS_PER_EMAIL = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
+// Passcode tries for one web session; a school shares one public address, so the limit is per session
+export const UNLOCK_ATTEMPTS_PER_SESSION = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
 export const SIGN_IN_ATTEMPTS_PER_EMAIL_PER_DAY = { limit: 30, windowMs: 24 * 60 * 60 * 1000 } // 30 a day
 
 // Open sign-up lets anyone signed in create an organisation, so one account cannot create them without end
@@ -53,6 +55,10 @@ export const ARCHIVE_RETENTION_DAYS_MAX = 3650
 
 // The most people one CSV import brings in
 export const MEMBER_IMPORT_ROWS_MAX = 1000
+// How many of a workspace's latest imports its import page lists
+export const MEMBER_IMPORTS_LISTED = 20
+// Audit events on one page of a workspace's activity log
+export const ACTIVITY_PAGE_SIZE = 100
 export const MEMBER_IMPORTS_PER_WORKSPACE = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } // 5 a day
 
 // PowerSync fails a whole sync past 1,000 buckets on one connection, so someone at this many raises an alert

@@ -7,10 +7,10 @@ import {
   ONLY_LABELS,
   type SearchFilter,
   type SearchNames,
-} from './searchFilters.ts'
+} from '@jalwa/client/searchFilters'
 import { type RecentSearch, recentKeyOf } from './useRecentSearches.ts'
 import Avatar from '../components/Avatar.tsx'
-import colorOfPerson from '../components/colorOfPerson.ts'
+import colorOfPerson from '@jalwa/client/colorOfPerson'
 import Icon, { type IconName } from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
 

@@ -22,6 +22,10 @@ export const ACTION_TARGETS = {
   'label.manage': 'workspace',
   'support.open': 'workspace',
   'archive.read': 'workspace',
+  // The back-office's room table, with every room's members and newest message
+  'room.list': 'workspace',
+  // Who changed what in the workspace and to its people, from the audit log
+  'activity.read': 'workspace',
 
   'room.read_all': 'room',
   'room.edit': 'room',
@@ -48,4 +52,10 @@ export type Action = keyof typeof ACTION_TARGETS
 export type TargetType = (typeof ACTION_TARGETS)[Action]
 
 // Actions that only read. A read-only organisation still allows them.
-export const READ_ACTIONS: ReadonlySet<Action> = new Set<Action>(['member.list', 'room.read_all', 'room.read'])
+export const READ_ACTIONS: ReadonlySet<Action> = new Set<Action>([
+  'member.list',
+  'room.list',
+  'activity.read',
+  'room.read_all',
+  'room.read',
+])
