@@ -17,8 +17,8 @@ type AcknowledgeMessage = {
 }
 
 /**
- * Records that the actor has seen and taken in someone else's @important message, which stops its reminders to them
- * and tells its sender. Once only: acknowledging again keeps the first time.
+ * Records that the actor has seen and taken in someone else's @important message, which tells its sender. Once
+ * only: acknowledging again keeps the first time.
  */
 const acknowledgeMessage = async (
   trx: Transaction<Database>,

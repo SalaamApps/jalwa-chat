@@ -12,6 +12,7 @@ import { FORWARD_MESSAGES_MAX } from '@jalwa/shared/limits'
 import { messageLinkOf } from '@jalwa/shared/appLinks'
 import { File } from 'expo-file-system'
 import acknowledgeMessage from '@jalwa/client/writes/acknowledgeMessage'
+import acknowledgementsOf from '@jalwa/client/acknowledgementsOf'
 import deleteMessage from '@jalwa/client/writes/deleteMessage'
 import saveMessage from '@jalwa/client/writes/saveMessage'
 import setHidden from '@jalwa/client/writes/setHidden'
@@ -615,15 +616,18 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
     const todo = extras.tasksByMessage.get(message.id)
     if (!todo) {
       if (message.thread_id || !findMentions(message.content).important) return undefined
-      const isAuthor = message.author_user_id === userId
-      const acknowledgedIds = new Set((extras.acknowledgedByMessage.get(message.id) ?? []).map((row) => row.user_id))
-      const others = members.filter((member) => member.user_id !== message.author_user_id)
+      const { isAcknowledged, count, total } = acknowledgementsOf({
+        members,
+        authorUserId: message.author_user_id,
+        acknowledgedUserIds: (extras.acknowledgedByMessage.get(message.id) ?? []).map((row) => row.user_id),
+        userId,
+      })
       return (
         <AcknowledgeCard
-          isMine={isAuthor}
-          isAcknowledged={acknowledgedIds.has(userId)}
-          acknowledgedCount={others.filter((member) => acknowledgedIds.has(member.user_id)).length}
-          memberCount={others.length}
+          isMine={message.author_user_id === userId}
+          isAcknowledged={isAcknowledged}
+          acknowledgedCount={count}
+          memberCount={total}
           {...colours}
           onAcknowledge={() => {
             acknowledgeMessage(db, ids(message)).catch(logFailure('acknowledge the message'))

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import createSession from '../../../../src/domains/accounts/createSession.ts'
+import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
@@ -59,5 +60,24 @@ describe('createSession', () => {
     })
 
     expect((await readSignIn(member.userId, room.id)).hasSignedIn).toBe(true)
+  })
+
+  it('should leave the rows of rooms they have left alone', async () => {
+    const { organisation, workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+    const member = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId],
+    })
+    await testDatabase.db
+      .transaction()
+      .execute((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: member.userId }))
+
+    await createSession(testDatabase.db, member.userId)
+
+    expect((await readSignIn(member.userId, room.id)).hasSignedIn).toBe(false)
   })
 })

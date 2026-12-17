@@ -16,7 +16,8 @@ const OVERDUE_FOR_MS = 7 * 24 * 60 * 60 * 1000 // 1 week
 
 /**
  * Reminds the people a task asks, who have not answered yet, a day before it is due, then every 12 hours once it is
- * overdue, for a week. Their quiet hours hold a reminder back, and the next one comes as usual. Added when a task
+ * overdue, for a week. A reminder in someone's quiet hours is skipped, but a night shorter than 12 hours lets the other
+ * one of the day through. Added when a task
  * gets a due date or a new one. A job that finds the date moved later adds itself again for the new time, and one
  * for a task closed, answered by everyone, or with no date does nothing more.
  */

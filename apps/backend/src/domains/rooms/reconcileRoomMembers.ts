@@ -2,7 +2,7 @@ import { getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAll
 import { RoomEventType } from '@jalwa/shared/messages'
 import { MemberStatus } from '@jalwa/shared/roles'
 import { RoomMemberSource } from '@jalwa/shared/rooms'
-import type { Transaction } from 'kysely'
+import { sql, type Transaction } from 'kysely'
 
 import type { Database, Room } from '../../database/types.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
@@ -83,7 +83,6 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
       'app.user.preferred_name',
       'app.user.title',
       'app.user.deleted_at',
-      'app.user.first_signed_in_at',
       'sync.workspace_member.role as workspace_role',
       'sync.workspace_member.expires_at',
       'sync.workspace_member.linked_to_user_id',
@@ -158,7 +157,8 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
           name: change.name,
           title: change.title,
           label_ids: JSON.stringify(change.labelIds),
-          has_signed_in: Boolean(peopleById.get(change.userId)?.first_signed_in_at),
+          // Read in the insert itself, so a first sign-in a moment ago isn't missed
+          has_signed_in: sql<boolean>`exists (select 1 from app.user where id = ${change.userId} and first_signed_in_at is not null)`,
         })),
       )
       .execute()

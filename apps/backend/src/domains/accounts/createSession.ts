@@ -36,6 +36,7 @@ const createSession = async (db: Kysely<Database> | Transaction<Database>, userI
       .set({ has_signed_in: true, room_period_id: sql<string>`room.current_period_id` })
       .whereRef('room.id', '=', 'member.room_id')
       .where('member.user_id', '=', userId)
+      .where('member.left_at', 'is', null)
       .execute()
   }
 

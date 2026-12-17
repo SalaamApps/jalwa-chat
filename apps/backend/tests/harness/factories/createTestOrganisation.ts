@@ -19,9 +19,15 @@ const createTestOrganisation = async (db: Kysely<Database>, { ownerUserId }: { o
       ownerUserId: owner.id,
       name: 'Test School',
       handle: `test-${randomBytes(6).toString('hex')}`,
-      workspace: { name: 'Main', timeZone: 'Europe/London', quietHours: null },
+      workspace: { name: 'Main', timeZone: 'Europe/London' },
     }),
   )
+
+  await db
+    .updateTable('app.workspace')
+    .set({ quiet_hours_start: null, quiet_hours_end: null })
+    .where('id', '=', workspace.id)
+    .execute()
 
   const ownerActor = await loadActor(db, owner.id)
   return { organisation, workspace, owner, ownerActor }

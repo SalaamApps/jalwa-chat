@@ -1,3 +1,4 @@
+import acknowledgementsOf from '@jalwa/client/acknowledgementsOf'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import acknowledgeMessage from '@jalwa/client/writes/acknowledgeMessage'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
@@ -14,11 +15,14 @@ type Props = { message: MessageRow }
 const AcknowledgeCard = ({ message }: Props) => {
   const db = useClientDatabase()
   const { room, members, userId, extras, onAction } = useRoom()
-  const acknowledgedIds = new Set((extras.acknowledgedByMessage.get(message.id) ?? []).map((row) => row.user_id))
-  const others = members.filter((member) => member.user_id !== message.author_user_id)
+  const { isAcknowledged, count, total } = acknowledgementsOf({
+    members,
+    authorUserId: message.author_user_id,
+    acknowledgedUserIds: (extras.acknowledgedByMessage.get(message.id) ?? []).map((row) => row.user_id),
+    userId,
+  })
 
   if (message.author_user_id === userId) {
-    const count = others.filter((member) => acknowledgedIds.has(member.user_id)).length
     return (
       <button
         type='button'
@@ -28,12 +32,12 @@ const AcknowledgeCard = ({ message }: Props) => {
         }}
       >
         <CheckCheck className='size-4' />
-        {count} of {others.length} acknowledged
+        {count} of {total} acknowledged
       </button>
     )
   }
 
-  if (acknowledgedIds.has(userId)) {
+  if (isAcknowledged) {
     return (
       <p className='flex items-center gap-1.5 text-sm text-muted-foreground'>
         <CheckCheck className='size-4' />

@@ -1,3 +1,4 @@
+import readSeqAtOpenOf from '@jalwa/client/readSeqAtOpenOf'
 import updateRoomPreference from '@jalwa/client/writes/updateRoomPreference'
 import { useEffect, useState } from 'react'
 
@@ -8,8 +9,7 @@ import useRoomPreference from './useRoomPreference.ts'
 type Opening = { readSeq: number; wasMarkedUnread: boolean }
 
 /**
- * Where a room's "New messages" line goes as it opens: how far the person had read, or just before the message they
- * marked unread, if that is earlier. Kept while reading moves the cursor on, so the line stays put. Opening a room
+ * Where a room's "New messages" line goes as it opens, from readSeqAtOpenOf. Kept while reading moves the cursor on, so the line stays put. Opening a room
  * marked unread clears the mark. Null until both are known.
  */
 const useReadSeqAtOpen = ({ userId, roomId }: { userId: string; roomId: string }): number | null => {
@@ -19,9 +19,8 @@ const useReadSeqAtOpen = ({ userId, roomId }: { userId: string; roomId: string }
   const [opening, setOpening] = useState<Opening | null>(null)
 
   if (opening === null && !isLoading && !isLoadingPreference) {
-    const unreadFromSeq = preference?.marked_unread ? preference.unread_from_seq : null
     setOpening({
-      readSeq: unreadFromSeq ? Math.min(readSeq, unreadFromSeq - 1) : readSeq,
+      readSeq: readSeqAtOpenOf(readSeq, preference),
       wasMarkedUnread: Boolean(preference?.marked_unread),
     })
   }

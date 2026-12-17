@@ -21,7 +21,12 @@ describe('createWorkspace', () => {
         createWorkspace(trx, ownerActor, { organisationId: organisation.id, name: 'South', timeZone: 'Europe/London' }),
       )
 
-    expect(workspace).toMatchObject({ organisation_id: organisation.id, name: 'South' })
+    expect(workspace).toMatchObject({
+      organisation_id: organisation.id,
+      name: 'South',
+      quiet_hours_start: '22:00',
+      quiet_hours_end: '07:00',
+    })
   })
 
   it('should make every owner an admin of the new workspace', async () => {
