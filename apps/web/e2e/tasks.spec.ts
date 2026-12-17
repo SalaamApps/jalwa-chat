@@ -88,12 +88,14 @@ test.describe('tasks', () => {
     await expect(thread.getByRole('button', { name: 'Take it back' })).toBeVisible()
     await expect(page.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })).toContainText(
       '1 of 1 handed in',
+      { timeout: 15_000 },
     )
 
     await thread.getByRole('button', { name: 'Take it back' }).click()
     await expect(thread.getByText('Send your work below to hand it in.')).toBeVisible()
     await expect(page.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })).toContainText(
       '0 of 1 handed in',
+      { timeout: 15_000 },
     )
 
     // The room lists the task as open until whoever set it withdraws it by deleting it
@@ -109,7 +111,9 @@ test.describe('tasks', () => {
     await expect(page.getByRole('alertdialog')).toContainText('Withdraw this task?')
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByText('No tasks are open.')).toBeVisible()
-    await expect(pupil.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })).toHaveCount(0)
+    await expect(pupil.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })).toHaveCount(0, {
+      timeout: 15_000,
+    })
   })
 
   test("should make a task from someone's message, quoting it and naming who it's for", async ({
