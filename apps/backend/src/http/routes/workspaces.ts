@@ -52,6 +52,8 @@ const CreateRoomSchema = z.object({
   postPermission: z.enum(RoomPostPermission).default(RoomPostPermission.everyone),
   audience: z.enum(RoomAudience).default(RoomAudience.selected),
   memberUserIds: z.array(IdSchema).max(500).default([]),
+  personLabelIds: z.array(IdSchema).max(100).default([]),
+  labelIds: z.array(IdSchema).max(100).default([]),
   autoDeleteHours: z.int().min(1).max(ROOM_AUTO_DELETE_HOURS_MAX).nullable().optional(),
   deleteAt: z.coerce.date().nullable().optional(),
 })

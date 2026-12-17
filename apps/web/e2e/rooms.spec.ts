@@ -4,7 +4,16 @@ import { signUpWithWorkspace } from './signUp.ts'
 
 test.describe('rooms, activity and the archive', () => {
   test('should make a room from the rooms table, then show it there and in the activity log', async ({ page }) => {
-    await signUpWithWorkspace(page, 'rooms')
+    const { apiUrl } = await signUpWithWorkspace(page, 'rooms')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { workspaces } = await api<{ workspaces: { id: string; organisation_id: string }[] }>('GET', '/me')
+    const organisationId = workspaces.find((workspace) => workspace.id === workspaceId)?.organisation_id
+    await api('POST', '/labels', { organisationId, workspaceId, appliesTo: 'rooms', name: 'Notices' })
+    await api('POST', `/workspaces/${workspaceId}/managed-accounts`, {
+      name: 'Ben Bright',
+      username: `u${Date.now().toString(36)}`,
+    })
     await page.getByRole('link', { name: 'Manage' }).click()
     await page.getByRole('link', { name: 'Rooms', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Rooms' })).toBeVisible()
@@ -12,12 +21,18 @@ test.describe('rooms, activity and the archive', () => {
     await page.getByRole('button', { name: 'New room' }).click()
     await page.getByLabel('Room name').fill('Year 7 notices')
     await page.getByRole('radio', { name: 'Room admins only' }).check()
+    await page.getByLabel('Add people').fill('ben')
+    await page.getByRole('button', { name: 'Add Ben Bright' }).click()
+    await expect(page.getByRole('list', { name: 'People added' })).toContainText('Ben Bright')
+    await page.getByRole('checkbox', { name: 'Notices' }).check()
     await page.getByRole('button', { name: 'Create room' }).click()
     await expect(page).toHaveURL(/\/rooms\/[^/]+$/)
 
     await page.goBack()
     const row = page.getByRole('row', { name: /Year 7 notices/ })
     await expect(row).toContainText('Admins')
+    await expect(row).toContainText('Notices')
+    await expect(row.getByRole('cell').nth(1)).toHaveText('2')
     await expect(row).toContainText('None yet')
     await page.getByLabel('Search rooms').fill('nothing like it')
     await expect(page.getByText('No room has that name.')).toBeVisible()

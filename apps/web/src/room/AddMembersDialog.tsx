@@ -1,9 +1,8 @@
-import type { WorkspaceMember } from '@jalwa/client/workspaceMembers'
 import { RoomHistory } from '@jalwa/shared/rooms'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import HistorySwitch from './HistorySwitch.tsx'
-import request from '../api/request.ts'
+import useWorkspaceNames from './useWorkspaceNames.ts'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
@@ -32,28 +31,11 @@ const AddMembersDialog = ({ workspaceId, canListWorkspace, knownNamesById, membe
   const [search, setSearch] = useState('')
   const [history, setHistory] = useState(RoomHistory.full)
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set())
-  const [workspaceNamesById, setWorkspaceNamesById] = useState<Map<string, string> | null>(null)
+  const workspaceNamesById = useWorkspaceNames(workspaceId, { canList: canListWorkspace })
   const query = search.trim().toLowerCase()
   const shown = [...(workspaceNamesById ?? knownNamesById)]
     .filter(([id, name]) => !memberIds.has(id) && !added.has(id) && name.toLowerCase().includes(query))
     .toSorted(([, a], [, b]) => a.localeCompare(b))
-
-  useEffect(() => {
-    if (!canListWorkspace) return
-    let isCurrent = true
-    request<{ members: WorkspaceMember[] }>(`/workspaces/${workspaceId}/members`).then(
-      ({ members }) => {
-        if (isCurrent) setWorkspaceNamesById(new Map(members.map((member) => [member.id, member.name ?? 'Someone'])))
-      },
-      // The people this browser knows still show
-      (error: unknown) => {
-        console.error('[ROOM] Could not list the workspace’s people', error)
-      },
-    )
-    return () => {
-      isCurrent = false
-    }
-  }, [canListWorkspace, workspaceId])
 
   return (
     <Dialog

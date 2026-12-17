@@ -1,7 +1,11 @@
 import { RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
-import { RoomAudience } from '@jalwa/shared/rooms'
+import { LabelAppliesTo, LabelAudience } from '@jalwa/shared/labels'
+import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
 import { describe, expect, it } from 'vitest'
 
+import createLabel from '../../../../src/domains/labels/createLabel.ts'
+import setPersonLabels from '../../../../src/domains/labels/setPersonLabels.ts'
+import createRoom from '../../../../src/domains/rooms/createRoom.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import NotInWorkspaceError from '../../../../src/errors/NotInWorkspaceError.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -37,6 +41,50 @@ describe('createRoom', () => {
 
     const state = await readRoomState(testDatabase.db, room.id)
     expect(state.members).toContainEqual(expect.objectContaining({ user_id: member.userId, role: RoomRole.member }))
+  })
+
+  it('should give it the chosen labels, and bring in everyone with a label for people', async () => {
+    const { organisation, workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+    const member = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+    const makeLabel = (appliesTo: LabelAppliesTo) =>
+      testDatabase.db.transaction().execute((trx) =>
+        createLabel(trx, ownerActor, {
+          organisationId: organisation.id,
+          workspaceId: workspace.id,
+          appliesTo,
+          audience: LabelAudience.everyone,
+          name: 'Year 7',
+        }),
+      )
+    const label = await makeLabel(LabelAppliesTo.rooms)
+    const parents = await makeLabel(LabelAppliesTo.people)
+    await testDatabase.db
+      .transaction()
+      .execute((trx) =>
+        setPersonLabels(trx, ownerActor, { workspaceId: workspace.id, userId: member.userId, labelIds: [parents.id] }),
+      )
+
+    const room = await testDatabase.db.transaction().execute((trx) =>
+      createRoom(trx, ownerActor, {
+        workspaceId: workspace.id,
+        name: 'Year 7 parents',
+        audience: RoomAudience.selected,
+        postPermission: RoomPostPermission.everyone,
+        personLabelIds: [parents.id],
+        labelIds: [label.id],
+      }),
+    )
+
+    const labels = await testDatabase.db
+      .selectFrom('app.room_label')
+      .select('label_id')
+      .where('room_id', '=', room.id)
+      .execute()
+    expect(labels).toEqual([{ label_id: label.id }])
+    expect((await readRoomState(testDatabase.db, room.id)).activeMemberIds).toContain(member.userId)
   })
 
   it('should put a room with chosen members on the list of everyone who runs the workspace', async () => {

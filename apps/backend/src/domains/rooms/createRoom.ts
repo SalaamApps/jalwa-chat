@@ -7,6 +7,8 @@ import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import addRoomPersonLabel from '../labels/addRoomPersonLabel.ts'
+import setRoomLabels from '../labels/setRoomLabels.ts'
 import assertCanAddPeople from './assertCanAddPeople.ts'
 import assertValidRoomDeletion from './assertValidRoomDeletion.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
@@ -19,13 +21,18 @@ type CreateRoom = {
   postPermission: RoomPostPermission
   audience: RoomAudience
   memberUserIds?: string[]
+  // Labels for people, which bring in everyone who has them, now and later
+  personLabelIds?: string[]
+  // Room labels, which sort everyone's room list
+  labelIds?: string[]
   autoDeleteHours?: number | null
   deleteAt?: Date | null
 }
 
 /**
  * Makes a room. Whoever makes it is its admin and reads it in full, so someone who may make rooms but does not run
- * the workspace can still run the rooms they make. A workspace room holds everyone in the workspace.
+ * the workspace can still run the rooms they make. A workspace room holds everyone in the workspace. It can start with
+ * people, labels for people and room labels, as Room details would add them.
  */
 const createRoom = async (
   trx: Transaction<Database>,
@@ -37,6 +44,8 @@ const createRoom = async (
     postPermission,
     audience,
     memberUserIds = [],
+    personLabelIds = [],
+    labelIds = [],
     autoDeleteHours = null,
     deleteAt = null,
   }: CreateRoom,
@@ -106,6 +115,9 @@ const createRoom = async (
 
   // Everyone who runs the workspace has the room on their list, though only its members were granted access above
   await projectUserRooms(trx, { roomId: room.id })
+
+  for (const labelId of new Set(personLabelIds)) await addRoomPersonLabel(trx, actor, { roomId: room.id, labelId })
+  if (labelIds.length > 0) await setRoomLabels(trx, actor, { roomId: room.id, labelIds })
 
   await recordAuditEvent(trx, {
     organisationId,

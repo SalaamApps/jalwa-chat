@@ -233,6 +233,7 @@ const ChatNav = () => {
 
       {creatingRoom && (
         <NewRoomDialog
+          organisationId={workspace.organisation_id}
           workspaceId={workspace.id}
           workspaceName={workspace.name}
           onCreated={(roomId) => {

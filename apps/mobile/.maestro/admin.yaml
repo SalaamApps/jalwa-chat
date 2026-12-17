@@ -1,5 +1,5 @@
 # Admin: from the avatar's sheet, the people list with its search and chips, a person with a label change previewed
-# first, an invite sent and withdrawn, a managed account with its slip, and a new room
+# first, an invite sent and withdrawn, a managed account with its slip, and a new room with a person and a label
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -212,6 +212,20 @@ appId: ${APP_ID}
     id: new-room-name
 - inputText: Chess club
 - pressKey: Enter
+# Someone found by name, and a room label, chosen before it's made
+- tapOn:
+    id: new-room-find-people
+- inputText: tara
+- tapOn:
+    id: new-room-people-Tara Thompson
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: new-room-labels-⚽ Clubs
+    direction: DOWN
+- tapOn:
+    id: new-room-labels-⚽ Clubs
+- assertVisible: 1 added
 - tapOn:
     id: new-room-create
 - extendedWaitUntil:
@@ -219,3 +233,8 @@ appId: ${APP_ID}
       id: room-title
     timeout: 15000
 - assertVisible: Chess club
+- tapOn:
+    id: room-details
+- scrollUntilVisible:
+    element: '2 members'
+    direction: DOWN

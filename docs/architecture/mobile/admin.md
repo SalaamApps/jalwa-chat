@@ -56,7 +56,7 @@ These are short forms on `FormPage`, with `TextField`s and `ChipChoice`, chips t
 
 - **Invite someone** (`POST /workspaces/:id/invites`): email, Member or Admin, Stays or a guest until a day picked on the [date and time sheet](date-and-time.md), rooms, what the rooms show, and labels.
 - **Make an account** (`POST /workspaces/:id/managed-accounts`): name, username, rooms and labels. The answer has the sign-in slip, shown once in `SlipSheet`, as the backend keeps only a hash of the password. Swiped away or closed with Android's back, it asks first, with Show it again. It shows the slip's QR, which the phone that will use the account scans to sign in (see [Links and the sign-in slip QR](links.md)). **Share or print** hands it to the phone's share sheet as text, with the link, to print, AirDrop or message.
-- **New room** (`POST /workspaces/:id/rooms`): name, description, who is in it and who can post. It opens with `router.replace` only once the room has synced to the phone, as the room screen shows rooms the phone holds; until then the button says Opening the room…. After ten seconds, as when the phone is offline, it says the room is made and shows once the phone is back online, with Done. People and labels are added in [room details](room-details.md).
+- **New room** (`POST /workspaces/:id/rooms`): name, description, who is in it, who can post and its room labels. A room of people you add can start with labels for people (`personLabelIds`, each added as Room details' Bring in everyone with a label does) and people found by name (`memberUserIds`, from `usePeopleNames`, eight matches at a time). Room labels go through `nextLabelIdsOf`, so another from a group that takes one replaces the first, as in Room details. It opens with `router.replace` only once the room has synced to the phone, as the room screen shows rooms the phone holds; until then the button says Opening the room…. After ten seconds, as when the phone is offline, it says the room is made and shows once the phone is back online, with Done. Everything is changed later in [room details](room-details.md).
 
 The support inbox is already on the room list, under Support, for admins (see [room list](room-list.md)).
 
@@ -84,7 +84,7 @@ No client can delete a workspace or put labels in a chosen order yet.
 
 ## Testing it
 
-`.maestro/admin.yaml` signs in as Adam, the seeded admin, and walks the people list's chips and search, a label change with its preview (Cancel, then Give the label), someone made an admin and a member again, an invite sent and withdrawn, a managed account and its slip, and a new room opening. It takes the help pictures `admin-people`, `admin-person`, `admin-change-role`, `admin-invite` and `admin-slip`.
+`.maestro/admin.yaml` signs in as Adam, the seeded admin, and walks the people list's chips and search, a label change with its preview (Cancel, then Give the label), someone made an admin and a member again, an invite sent and withdrawn, a managed account and its slip, and a new room made with Tara and a label, which opens with two members. It takes the help pictures `admin-people`, `admin-person`, `admin-change-role`, `admin-invite` and `admin-slip`.
 
 `.maestro/labels.yaml` makes a group and a label in it as Adam, changes the label, archives and deletes it, deletes the group, and groups the room list another way. It takes `admin-new-label` and `admin-labels`. `tests/labels.test.ts` tests the helpers.
 

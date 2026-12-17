@@ -4,6 +4,7 @@ import { isMutedAt, MUTE_CHOICES, mutedText, NOTIFY_CHOICES } from '@jalwa/clien
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
 import whyHereOf, { isRemovableAlone, type MemberSource } from '@jalwa/client/whyHereOf'
+import { nextLabelIdsOf } from '@jalwa/client/workspaceMembers'
 import useLabels from '@jalwa/hooks/useLabels'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import useRoomPreference from '@jalwa/hooks/useRoomPreference'
@@ -93,7 +94,10 @@ const RoomDetails = () => {
   const { room, members, userId, nameOf, extras, canInRoom, setPanel, jumpTo } = useRoom()
   const actions = useRoomActions(userId)
   const { preference } = useRoomPreference({ userId, roomId: room.room_id })
-  const { roomLabels, peopleLabels } = useLabels({ organisationId: room.organisation_id, workspaceId: workspace.id })
+  const { roomLabels, peopleLabels, groups } = useLabels({
+    organisationId: room.organisation_id,
+    workspaceId: workspace.id,
+  })
   const { namesById } = usePeopleNames(workspace.id)
   const [page, setPage] = useState<Page>('details')
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -457,9 +461,12 @@ const RoomDetails = () => {
                         aria-label={label.name}
                         checked={roomLabelIds.includes(label.id)}
                         onCheckedChange={(isChecked) => {
-                          const next = isChecked
-                            ? [...roomLabelIds, label.id]
-                            : roomLabelIds.filter((id) => id !== label.id)
+                          // Another from a group that takes one replaces the one it had
+                          const next = nextLabelIdsOf(
+                            roomLabelIds,
+                            { labelId: label.id, isOn: isChecked },
+                            { labels: roomLabels, groups },
+                          )
                           setLabelIds(next)
                           void change('change the labels', `/rooms/${roomId}/labels`, {
                             method: 'PUT',

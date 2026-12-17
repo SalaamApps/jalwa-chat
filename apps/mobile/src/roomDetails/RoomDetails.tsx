@@ -2,6 +2,7 @@ import { toEditableText } from '@jalwa/client/mentionText'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import type { RoomRow } from '@jalwa/client/queries/selectRoom'
 import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
+import { nextLabelIdsOf } from '@jalwa/client/workspaceMembers'
 import useLabels from '@jalwa/hooks/useLabels'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import useRoomPreference from '@jalwa/hooks/useRoomPreference'
@@ -101,7 +102,7 @@ const RoomDetails = ({
   const { workspace } = useWorkspace()
   const actions = useRoomActions()
   const { preference } = useRoomPreference({ userId, roomId: room.room_id })
-  const { roomLabels, peopleLabels } = useLabels({
+  const { roomLabels, peopleLabels, groups } = useLabels({
     organisationId: room.organisation_id,
     workspaceId: room.workspace_id,
   })
@@ -386,7 +387,12 @@ const RoomDetails = ({
               label: label.name,
               value: roomLabelIds.includes(label.id),
               onChange: (value: boolean) => {
-                const next = value ? [...roomLabelIds, label.id] : roomLabelIds.filter((id) => id !== label.id)
+                // Another from a group that takes one replaces the one it had
+                const next = nextLabelIdsOf(
+                  roomLabelIds,
+                  { labelId: label.id, isOn: value },
+                  { labels: roomLabels, groups },
+                )
                 setLabelIds(next)
                 change('change the labels', `/rooms/${room.room_id}/labels`, {
                   method: 'PUT',

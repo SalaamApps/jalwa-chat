@@ -15,6 +15,8 @@ A room belongs to one workspace. Nobody joins a room by themselves. There are no
 | `audience`        | `selected`, `workspace` | A workspace room holds everyone in its workspace.                  |
 | `kind`            | `room`, `support`       | A support conversation is a person's private room with the admins. |
 
+A new room (`createRoom`) can start with people (`memberUserIds`), labels for people that bring in everyone who has them (`personLabelIds`, through `addRoomPersonLabel`) and room labels (`labelIds`, through `setRoomLabels`), all in one transaction. Only workspace admins make rooms, and they may do all three, so the actor needs no reload once the room exists.
+
 ## Why each person is in a room
 
 Membership is worked out, never written by hand. `app.room_member_source` records each reason a person is in a room:

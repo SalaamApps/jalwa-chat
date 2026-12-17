@@ -169,6 +169,7 @@ const RoomsPage = () => {
 
       {isCreating && (
         <NewRoomDialog
+          organisationId={workspace.organisation_id}
           workspaceId={workspace.id}
           workspaceName={workspace.name}
           onCreated={handleCreated}
