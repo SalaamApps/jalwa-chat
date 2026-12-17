@@ -180,13 +180,21 @@ describe('searchItemsOf', () => {
 
 describe('resultTextOf', () => {
   const row = (extra: Partial<MessageSearchRow>) =>
-    ({ snippet: '', poll_question: null, attachment_kind: null, attachment_count: 0, ...extra }) as MessageSearchRow
+    ({
+      snippet: '',
+      poll_question: null,
+      event_title: null,
+      attachment_kind: null,
+      attachment_count: 0,
+      ...extra,
+    }) as MessageSearchRow
   const nameOf = () => 'Sam'
 
   it('should give a message as one line: its text, its poll, or what it holds', () => {
     const snippet = `*Hand in* your ${MATCH_START}volcano${MATCH_END}\n<@ab12cd34-0000-4000-8000-000000000000> …<@ab12`
     expect(marked(resultTextOf(row({ snippet }), [], nameOf))).toBe('Hand in your [volcano] @Sam …@…')
     expect(marked(resultTextOf(row({ poll_question: 'Which day?' }), ['day'], nameOf))).toBe('Poll: Which [day]?')
+    expect(marked(resultTextOf(row({ event_title: 'Sports day' }), ['day'], nameOf))).toBe('Event: Sports [day]')
     expect(resultTextOf(row({ attachment_kind: AttachmentKind.image, attachment_count: 3 }), [], nameOf)).toBe(
       '3 photos',
     )

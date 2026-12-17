@@ -17,6 +17,7 @@ import useClientDatabase from './useClientDatabase.ts'
 import useHiddenPeople from './useHiddenPeople.ts'
 import usePinnedMessages from './usePinnedMessages.ts'
 import usePreferences from './usePreferences.ts'
+import useRoomCalendarEvents from './useRoomCalendarEvents.ts'
 import useRoomPolls from './useRoomPolls.ts'
 import useRoomReactions from './useRoomReactions.ts'
 import useSavedMessages from './useSavedMessages.ts'
@@ -24,7 +25,7 @@ import useSavedMessages from './useSavedMessages.ts'
 type UseRoomExtras = { roomId: string; workspaceId: string; userId: string }
 
 /**
- * Everything hung off a room's messages, kept live: files, reactions, polls, tasks and their answers, pins, saves,
+ * Everything hung off a room's messages, kept live: files, reactions, polls, events, tasks and their answers, pins, saves,
  * forwards, reply counts and acknowledgements, each read once for the room and looked up by message, so each message renders without
  * its own queries. Rows left from the last room while the new queries run are never looked up, as their messages are
  * not shown.
@@ -33,6 +34,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
   const db = useClientDatabase()
   const { reactionsByMessage } = useRoomReactions(roomId)
   const { pollsByMessage } = useRoomPolls(roomId, userId)
+  const eventsByMessage = useRoomCalendarEvents(roomId)
   const { pinned, pinnedIds, isLoading: isLoadingPins } = usePinnedMessages(roomId)
   const { savedByMessage } = useSavedMessages()
   const { hiddenUserIds } = useHiddenPeople()
@@ -52,6 +54,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
       reactionsByMessage,
       attachmentsByMessage: groupBy(attachments, (row) => row.message_id),
       pollsByMessage,
+      eventsByMessage,
       pinned,
       pinnedIds,
       isLoadingPins,
@@ -73,6 +76,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
       reactionsByMessage,
       attachments,
       pollsByMessage,
+      eventsByMessage,
       pinned,
       pinnedIds,
       isLoadingPins,

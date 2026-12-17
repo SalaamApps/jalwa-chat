@@ -254,6 +254,23 @@ const schema = new Schema({
     },
     { indexes: { message: ['message_id'], room: ['room_id'] } },
   ),
+  calendar_event: new Table(
+    {
+      ...ids,
+      message_id: text,
+      author_user_id: text,
+      title: text,
+      location: text,
+      starts_at: text,
+      ends_at: text,
+      reminder_minutes: text,
+      reminds_everyone: integer,
+      cancelled_at: text,
+      created_at: text,
+      updated_at: text,
+    },
+    { indexes: { message: ['message_id'], room: ['room_id'] } },
+  ),
   poll_vote: new Table(
     { ...ids, poll_id: text, user_id: text, option_ids: text, voted_at: text },
     { indexes: { poll: ['poll_id'] } },

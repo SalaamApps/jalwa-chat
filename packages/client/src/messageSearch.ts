@@ -119,6 +119,7 @@ export type MessageSearchRow = {
   attachment_name: string | null
   attachment_duration_ms: number | null
   poll_question: string | null
+  event_title: string | null
   has_task: number
 }
 
@@ -201,7 +202,7 @@ export const textMatchesOf = (query: string, table: string) => sql`
 
 /**
  * Messages in a workspace that match a search and its filters, the newest first, each with the words it matched: in
- * its text, or in its poll's question. With no words, such as for everything one person sent, the filters alone
+ * its text, its poll's question or its event's title. With no words, such as for everything one person sent, the filters alone
  * choose. `areTasks` picks between the messages that are tasks and all the others. `table` is where the messages' rows
  * are kept, as for messageSearchSetupOf. The newest are chosen first, so the snippets are worked out for those alone,
  * as a short word can match nearly every message.
@@ -214,7 +215,10 @@ export const selectMessageSearch = (
   const matched = sql`(${textMatchesOf(query, table)}
       UNION ALL
       SELECT poll.message_id, NULL FROM poll WHERE ${hasWords(sql`poll.question`, query)}
-        AND poll.message_id NOT IN (SELECT id FROM (${textMatchesOf(query, table)}))) AS matched
+        AND poll.message_id NOT IN (SELECT id FROM (${textMatchesOf(query, table)}))
+      UNION ALL
+      -- An event's message has no text of its own, so its title can't match twice
+      SELECT calendar_event.message_id, NULL FROM calendar_event WHERE ${hasWords(sql`calendar_event.title`, query)}) AS matched
     JOIN message ON message.id = matched.id`
   // Materialised, as SQLite otherwise runs the whole match again for each result
   const snippets = sql`, snippets AS MATERIALIZED (

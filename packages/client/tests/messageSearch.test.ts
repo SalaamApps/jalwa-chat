@@ -171,6 +171,21 @@ describe('selectMessageSearch', () => {
     expect((await search(db, 'volcano trip', { has: 'polls' })).map((row) => row.id)).toEqual([])
   })
 
+  it('should find an event by its title', async () => {
+    const { db, insert } = await setUp()
+    const event = insert('message', {
+      room_id: 'science',
+      author_user_id: 'tara',
+      content: '',
+      created_at: '2026-11-21T09:00:00.000Z',
+    })
+    insert('calendar_event', { message_id: event, title: 'Volcano museum visit' })
+
+    expect((await search(db, 'museum')).map((row) => [row.id, row.event_title])).toEqual([
+      [event, 'Volcano museum visit'],
+    ])
+  })
+
   it('should keep tasks apart from other messages', async () => {
     const { db, insert } = await setUp()
     insert('message', {

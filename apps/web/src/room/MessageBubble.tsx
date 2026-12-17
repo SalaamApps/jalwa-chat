@@ -44,6 +44,7 @@ import lineOf from './lineOf.ts'
 import MessageAttachments from './MessageAttachments.tsx'
 import MessageText from './MessageText.tsx'
 import AcknowledgeCard from './AcknowledgeCard.tsx'
+import EventCard from './EventCard.tsx'
 import PollCard from './PollCard.tsx'
 import { useRoom } from './RoomContext.tsx'
 import TaskCard from './TaskCard.tsx'
@@ -121,6 +122,7 @@ const MessageBubble = ({
   const attachments = extras.attachmentsByMessage.get(message.id) ?? []
   const poll = extras.pollsByMessage.get(message.id)
   const todo = extras.tasksByMessage.get(message.id)
+  const event = extras.eventsByMessage.get(message.id)
   const forward = extras.forwardsByMessage.get(message.id)
   const saved = extras.savedByMessage.get(message.id)
   const isPinned = extras.pinnedIds.has(message.id)
@@ -142,7 +144,7 @@ const MessageBubble = ({
     : messageActionsOf({
         isMine,
         hasText: message.content !== '',
-        isPollOrTask: Boolean(poll ?? todo),
+        isPollTaskOrEvent: Boolean(poll ?? todo ?? event),
         isForward: Boolean(forward),
         isPinned,
         isSaved: saved?.remind_at === null,
@@ -288,6 +290,7 @@ const MessageBubble = ({
                 />
               )}
               {poll && <PollCard poll={poll} authorUserId={authorId} isMine={isAccent} />}
+              {event && <EventCard event={event} isMine={isAccent} />}
               {todo && (
                 <TaskCard
                   todo={todo}

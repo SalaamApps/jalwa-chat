@@ -5,7 +5,7 @@ import messageActionsOf from '../src/messageActionsOf.ts'
 const CONTEXT = {
   isMine: false,
   hasText: true,
-  isPollOrTask: false,
+  isPollTaskOrEvent: false,
   isForward: false,
   isPinned: false,
   isSaved: false,
@@ -41,7 +41,7 @@ describe('messageActionsOf', () => {
 
   it('should offer someone who sends tasks to make one from a message, but not from a poll, a task, a thread or where they may not post', () => {
     expect(idsOf({ canMakeTask: true })).toContain('task')
-    expect(idsOf({ canMakeTask: true, isPollOrTask: true })).not.toContain('task')
+    expect(idsOf({ canMakeTask: true, isPollTaskOrEvent: true })).not.toContain('task')
     expect(idsOf({ canMakeTask: true, isInThread: true })).not.toContain('task')
     // The task is a new message, so it needs a room the person may post in
     expect(idsOf({ canMakeTask: true, canPost: false })).not.toContain('task')
@@ -86,7 +86,7 @@ describe('messageActionsOf', () => {
     ])
     expect(idsOf({ isMine: true, isForward: true })).not.toContain('edit')
     expect(idsOf({ isMine: true, canDeleteOwn: false })).not.toContain('delete')
-    expect(idsOf({ isMine: true, isPollOrTask: true, canPost: false, allowsForwarding: false })).toEqual([
+    expect(idsOf({ isMine: true, isPollTaskOrEvent: true, canPost: false, allowsForwarding: false })).toEqual([
       'copy',
       'link',
       'save',

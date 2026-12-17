@@ -512,7 +512,8 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
     message.seq !== null &&
     !message.thread_id &&
     !extras.pollsByMessage.has(message.id) &&
-    !extras.tasksByMessage.has(message.id)
+    !extras.tasksByMessage.has(message.id) &&
+    !extras.eventsByMessage.has(message.id)
 
   const dismiss = (rejectionId: string) => {
     dismissWriteRejection(db, rejectionId).catch(logFailure('dismiss the refused message'))

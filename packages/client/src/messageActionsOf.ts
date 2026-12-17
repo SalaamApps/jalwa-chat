@@ -21,8 +21,8 @@ export type MessageAction = { id: MessageActionId; label: string; isDestructive?
 type Context = {
   isMine: boolean
   hasText: boolean
-  // A poll or a task, which keep to their room
-  isPollOrTask: boolean
+  // A poll, a task or an event, which keep to their room
+  isPollTaskOrEvent: boolean
   // A forwarded copy, whose text belongs to the original's author
   isForward: boolean
   isPinned: boolean
@@ -46,8 +46,8 @@ type Context = {
 
 // The server takes an edit only from someone who may still post here. Also what ↑ in the web's composer edits
 export const isEditable = (
-  context: Pick<Context, 'isMine' | 'hasText' | 'isPollOrTask' | 'isForward' | 'canPost'>,
-): boolean => context.isMine && context.hasText && !context.isPollOrTask && !context.isForward && context.canPost
+  context: Pick<Context, 'isMine' | 'hasText' | 'isPollTaskOrEvent' | 'isForward' | 'canPost'>,
+): boolean => context.isMine && context.hasText && !context.isPollTaskOrEvent && !context.isForward && context.canPost
 
 /**
  * What a message's menu offers, the phone's focus view or the web's menu: only what this person may do with this
@@ -60,7 +60,7 @@ const messageActionsOf = (context: Context): MessageAction[] => {
   }
 
   // A task's thread is private to each person, so a task gets none in public
-  add(context.canPost && !context.isInThread && !context.isPollOrTask, {
+  add(context.canPost && !context.isInThread && !context.isPollTaskOrEvent, {
     id: 'thread',
     label: 'Reply in thread',
   })
@@ -80,16 +80,16 @@ const messageActionsOf = (context: Context): MessageAction[] => {
   // The room opens at this message next time, under the "New messages" line. A thread's replies have their own place
   add(!context.isMine && !context.isInThread, { id: 'unread', label: 'Mark as unread' })
   // A new task in the room that quotes this message, so a voice note or photo can be set as work openly
-  add(context.canPost && context.canMakeTask && !context.isInThread && !context.isPollOrTask, {
+  add(context.canPost && context.canMakeTask && !context.isInThread && !context.isPollTaskOrEvent, {
     id: 'task',
     label: 'Make a task',
   })
-  add(context.allowsForwarding && !context.isPollOrTask, {
+  add(context.allowsForwarding && !context.isPollTaskOrEvent, {
     id: 'forward',
     label: 'Forward',
   })
   // Picks this and more of the room's messages to forward together
-  add(context.allowsForwarding && !context.isPollOrTask && !context.isInThread, { id: 'select', label: 'Select' })
+  add(context.allowsForwarding && !context.isPollTaskOrEvent && !context.isInThread, { id: 'select', label: 'Select' })
   add(context.canPin, { id: 'pin', label: context.isPinned ? 'Unpin' : 'Pin' })
   add(context.isMine, { id: 'info', label: 'Message info' })
   add(!context.isMine, { id: 'report', label: 'Report to admins' })

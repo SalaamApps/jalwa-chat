@@ -52,6 +52,7 @@ const previewOf = ({ room, userId, nameOf }: Pick<Props, 'room' | 'userId' | 'na
       attachmentName: room.last_attachment_name,
       attachmentDurationMs: room.last_attachment_duration_ms,
       pollQuestion: room.last_poll_question,
+      eventTitle: room.last_event_title,
       hasTask: Boolean(room.last_has_task),
     },
     nameOf,

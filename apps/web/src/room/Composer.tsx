@@ -16,6 +16,7 @@ import useTagSuggestions from '@jalwa/hooks/useTagSuggestions'
 import { cn } from 'cn'
 import {
   BarChart3,
+  CalendarPlus,
   Clock,
   FileText,
   Headset,
@@ -60,6 +61,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover.tsx'
 import { useTyping } from '../data/TypingContext.tsx'
 import lineOf from './lineOf.ts'
+import EventDialog from './EventDialog.tsx'
 import PollDialog from './PollDialog.tsx'
 import { useRoom } from './RoomContext.tsx'
 import ScheduleDialog from './ScheduleDialog.tsx'
@@ -126,7 +128,7 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
   const [files, setFiles] = useState<Staged[]>([])
   const [problem, setProblem] = useState<string | null>(null)
   const [isSending, setSending] = useState(false)
-  const [dialog, setDialog] = useState<'poll' | 'task' | 'schedule' | null>(null)
+  const [dialog, setDialog] = useState<'poll' | 'task' | 'event' | 'schedule' | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const voice = useVoiceRecorder()
   // Who each name picked from the suggestions means, for names two people share
@@ -513,7 +515,10 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
         isEditable({
           isMine: true,
           hasText: newest.content !== '',
-          isPollOrTask: extras.pollsByMessage.has(newest.id) || extras.tasksByMessage.has(newest.id),
+          isPollTaskOrEvent:
+            extras.pollsByMessage.has(newest.id) ||
+            extras.tasksByMessage.has(newest.id) ||
+            extras.eventsByMessage.has(newest.id),
           isForward: extras.forwardsByMessage.has(newest.id),
           canPost,
         })
@@ -739,6 +744,16 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
                       Task
                     </DropdownMenuItem>
                   )}
+                  {!threadId && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setDialog('event')
+                      }}
+                    >
+                      <CalendarPlus />
+                      Event
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem
                     disabled={!canSchedule}
                     onSelect={() => {
@@ -838,6 +853,13 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
       )}
       {dialog === 'task' && (
         <TaskDialog
+          onClose={() => {
+            setDialog(null)
+          }}
+        />
+      )}
+      {dialog === 'event' && (
+        <EventDialog
           onClose={() => {
             setDialog(null)
           }}

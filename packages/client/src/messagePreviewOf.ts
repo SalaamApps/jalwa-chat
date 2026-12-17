@@ -9,6 +9,8 @@ type LastMessage = {
   attachmentName: string | null
   attachmentDurationMs: number | null
   pollQuestion: string | null
+  // Left out where a message can't be an event's, such as a search result's line
+  eventTitle?: string | null
   hasTask: boolean
 }
 
@@ -19,7 +21,7 @@ const formatDuration = (durationMs: number) => {
 
 /**
  * A message as one line of plain text, for a room list row or a push: mentions as names, no formatting, and what it
- * holds in words when it is a poll, a task, a voice note or files. No emoji, as the app's own words use none.
+ * holds in words when it is a poll, an event, a task, a voice note or files. No emoji, as the app's own words use none.
  *
  * @example
  * messagePreviewOf({ content: 'Hi <@id>', ... }, nameOf) // 'Hi @Sam'
@@ -34,6 +36,7 @@ const messagePreviewOf = (message: LastMessage, nameOf: (userId: string) => stri
     .trim()
 
   if (message.pollQuestion !== null) return `Poll: ${message.pollQuestion}`
+  if (message.eventTitle) return `Event: ${message.eventTitle}`
   if (message.hasTask) return `Task: ${text}`
   if (message.attachmentKind === AttachmentKind.audio) {
     return `Voice note · ${formatDuration(message.attachmentDurationMs ?? 0)}`

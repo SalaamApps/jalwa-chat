@@ -16,6 +16,7 @@ const savedTextOf = (saved: SavedMessageRow, nameOf: (userId: string) => string)
       attachmentName: saved.attachment_name,
       attachmentDurationMs: saved.attachment_duration_ms,
       pollQuestion: saved.poll_question,
+      eventTitle: saved.event_title,
       hasTask: Boolean(saved.has_task),
     },
     nameOf,

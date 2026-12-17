@@ -2,11 +2,13 @@
 export const BOOLEAN_COLUMNS: Record<string, string[]> = {
   room_preference: ['pinned', 'hidden', 'marked_unread'],
   poll: ['allows_multiple'],
+  calendar_event: ['reminds_everyone'],
   todo: ['needs_hand_in'],
 }
 export const JSON_COLUMNS: Record<string, string[]> = {
   attachment: ['waveform'],
   poll: ['options'],
+  calendar_event: ['reminder_minutes'],
   poll_vote: ['option_ids'],
   todo: ['chosen_user_ids'],
   user_preference: ['quick_reactions', 'grouping_group_ids', 'chip_label_ids'],

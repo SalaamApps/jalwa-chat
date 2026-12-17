@@ -29,10 +29,18 @@ type PostMessage = {
   }[]
   poll?: { question: string; options: string[]; allowsMultiple: boolean; closesAt: string | null }
   task?: { chosenUserIds: string[]; dueAt: string | null; needsHandIn: boolean }
+  event?: {
+    title: string
+    location: string | null
+    startsAt: string
+    endsAt: string | null
+    reminderMinutes: number[]
+    remindsEveryone: boolean
+  }
 }
 
 /**
- * Writes a message on the device, with its files, poll or task in the same local transaction, so the upload applies
+ * Writes a message on the device, with its files, poll, task or event in the same local transaction, so the upload applies
  * them together. Returns the message's id.
  */
 const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
@@ -88,6 +96,25 @@ const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
           options: JSON.stringify(options.map((text, index) => ({ id: String(index + 1), text }))),
           allows_multiple: allowsMultiple ? 1 : 0,
           closes_at: closesAt,
+        })
+        .execute()
+    }
+
+    if (message.event) {
+      const { title, location, startsAt, endsAt, reminderMinutes, remindsEveryone } = message.event
+      await trx
+        .insertInto('calendar_event')
+        .values({
+          id: uuidv4(),
+          message_id: messageId,
+          ...ids,
+          author_user_id: message.userId,
+          title,
+          location,
+          starts_at: startsAt,
+          ends_at: endsAt,
+          reminder_minutes: JSON.stringify(reminderMinutes),
+          reminds_everyone: remindsEveryone ? 1 : 0,
         })
         .execute()
     }

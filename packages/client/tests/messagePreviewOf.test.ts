@@ -27,6 +27,7 @@ describe('messagePreviewOf', () => {
     const preview = (extra: Partial<Parameters<typeof messagePreviewOf>[0]>) => messagePreviewOf(message(extra), nameOf)
 
     expect(preview({ pollQuestion: 'Which day?' })).toBe('Poll: Which day?')
+    expect(preview({ eventTitle: 'Parents’ evening' })).toBe('Event: Parents’ evening')
     expect(preview({ content: 'Read chapter 3', hasTask: true })).toBe('Task: Read chapter 3')
     expect(preview({ attachmentKind: AttachmentKind.audio, attachmentCount: 1, attachmentDurationMs: 62_400 })).toBe(
       'Voice note · 1:02',
