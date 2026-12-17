@@ -58,6 +58,10 @@ describe('selectWorkspaceUnread', () => {
     room('marked-unread', { marked_unread: 1 }, { author_user_id: ME })
     insert('user_room', { room_id: 'south', workspace_id: 'south', name: 'Room', kind: RoomKind.room, joined: 1 })
     insert('message', { room_id: 'south', author_user_id: 'someone', seq: 1, content: `Hi <@${ME}>` })
+    // Read, but a voice note answering the person waits there unplayed
+    room('unheard', {}, { id: 'note' })
+    insert('read_cursor', { room_id: 'unheard', read_seq: 1 })
+    insert('unheard_voice_note', { room_id: 'unheard', message_id: 'note' })
 
     const rows = await selectWorkspaceUnread(db, { userId: ME })
       .select('user_room.room_id')
@@ -65,20 +69,22 @@ describe('selectWorkspaceUnread', () => {
       .execute()
 
     expect(rows).toEqual([
-      { room_id: 'marked-unread', workspace_id: 'north', muted_until: null, mentioned: 0 },
-      { room_id: 'muted', workspace_id: 'north', muted_until: '2026-11-25T12:00:00.000Z', mentioned: 0 },
-      { room_id: 'south', workspace_id: 'south', muted_until: null, mentioned: 1 },
-      { room_id: 'unread', workspace_id: 'north', muted_until: null, mentioned: 0 },
+      { room_id: 'marked-unread', workspace_id: 'north', muted_until: null, is_unread: 1, mentioned: 0 },
+      { room_id: 'muted', workspace_id: 'north', muted_until: '2026-11-25T12:00:00.000Z', is_unread: 1, mentioned: 0 },
+      { room_id: 'south', workspace_id: 'south', muted_until: null, is_unread: 1, mentioned: 1 },
+      { room_id: 'unheard', workspace_id: 'north', muted_until: null, is_unread: 0, mentioned: 1 },
+      { room_id: 'unread', workspace_id: 'north', muted_until: null, is_unread: 1, mentioned: 0 },
     ])
   })
 })
 
 describe('workspaceUnreadOf', () => {
   it('should sum rooms by workspace, leaving out those still muted, and say when the next mute runs out', () => {
-    const room = (workspaceId: string, mutedUntil: string | null = null, mentioned = 0) => ({
-      room_id: `${workspaceId}-${mutedUntil ?? 'unmuted'}`,
+    const room = (workspaceId: string, mutedUntil: string | null = null, mentioned = 0, isUnread = 1) => ({
+      room_id: `${workspaceId}-${mutedUntil ?? 'unmuted'}${isUnread ? '' : '-read'}`,
       workspace_id: workspaceId,
       muted_until: mutedUntil,
+      is_unread: isUnread,
       mentioned,
     })
     const rooms = [
@@ -87,12 +93,15 @@ describe('workspaceUnreadOf', () => {
       room('north', '2026-11-26T12:00:00.000Z', 1),
       room('north', '2026-11-25T12:00:00.000Z'),
       room('south', null, 1),
+      // Read, with only a voice note answering the person, which marks the @ without counting
+      room('east', null, 1, 0),
     ]
 
     expect(workspaceUnreadOf(rooms, new Date('2026-11-24T12:00:00.000Z'))).toEqual({
       byWorkspace: new Map([
         ['north', { unreadRooms: 2, mentioned: false }],
         ['south', { unreadRooms: 1, mentioned: true }],
+        ['east', { unreadRooms: 0, mentioned: true }],
       ]),
       nextMuteEnd: new Date('2026-11-25T12:00:00.000Z'),
       roomIds: ['north-unmuted', 'north-2026-11-23T12:00:00.000Z', 'south-unmuted'],

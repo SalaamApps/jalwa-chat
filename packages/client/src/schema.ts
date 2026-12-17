@@ -122,6 +122,8 @@ const schema = new Schema({
     updated_at: text,
   }),
   hidden_person: new Table({ user_id: text, hidden_user_id: text, created_at: text }),
+  // Voice notes replying to the person that they haven't played yet; the server adds them, the device takes them away
+  unheard_voice_note: new Table({ user_id: text, message_id: text, room_id: text, created_at: text }),
   write_rejection: new Table({
     user_id: text,
     table_name: text,

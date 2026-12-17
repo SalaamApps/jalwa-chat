@@ -1,6 +1,13 @@
 export type WorkspaceUnread = { unreadRooms: number; mentioned: boolean }
 
-type UnreadRoom = { room_id: string; workspace_id: string; muted_until: string | null; mentioned: number }
+type UnreadRoom = {
+  room_id: string
+  workspace_id: string
+  muted_until: string | null
+  // A read room comes only for a voice note answering the person, which marks the @ but isn't counted
+  is_unread: number
+  mentioned: number
+}
 
 /**
  * Sums unread rooms by workspace, leaving out rooms muted at `now`, as their counts are grey on the room list. Also
@@ -17,10 +24,10 @@ const workspaceUnreadOf = (rooms: UnreadRoom[], now: Date) => {
       if (!nextMuteEnd || mutedUntil < nextMuteEnd) nextMuteEnd = mutedUntil
       continue
     }
-    roomIds.push(room.room_id)
+    if (room.is_unread) roomIds.push(room.room_id)
     const unread = byWorkspace.get(room.workspace_id) ?? { unreadRooms: 0, mentioned: false }
     byWorkspace.set(room.workspace_id, {
-      unreadRooms: unread.unreadRooms + 1,
+      unreadRooms: unread.unreadRooms + (room.is_unread ? 1 : 0),
       mentioned: unread.mentioned || room.mentioned === 1,
     })
   }

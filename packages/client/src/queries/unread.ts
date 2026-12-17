@@ -21,8 +21,15 @@ const unreadMessagesIn = (roomId: RoomIdRef, userId: string) => sql`
 export const countUnread = (roomId: RoomIdRef, userId: string) =>
   sql<number>`(SELECT count(*) FROM message WHERE ${unreadMessagesIn(roomId, userId)})`
 
-// Whether an unread message mentions the person, everyone, or is @important, for the @ badge
-export const hasUnreadMention = (roomId: RoomIdRef, userId: string) => sql<number>`EXISTS (
+/**
+ * Whether an unread message mentions the person, everyone, or is @important, for the @ badge. A voice note replying to
+ * them that they haven't played counts too, even once the room is read, as reading past it isn't hearing it.
+ */
+export const hasUnreadMention = (roomId: RoomIdRef, userId: string) => sql<number>`(EXISTS (
   SELECT 1 FROM message WHERE ${unreadMessagesIn(roomId, userId)}
   AND (message.content LIKE ${`%<@${userId}>%`} OR message.content LIKE ${`%${MENTION_ALL}%`}
-    OR message.content LIKE ${`%${MENTION_IMPORTANT}%`}))`
+    OR message.content LIKE ${`%${MENTION_IMPORTANT}%`}))
+  OR EXISTS (SELECT 1 FROM unheard_voice_note
+    JOIN message ON message.id = unheard_voice_note.message_id AND message.deleted_at IS NULL
+    WHERE unheard_voice_note.room_id = ${roomId}
+    AND NOT EXISTS (SELECT 1 FROM hidden_person WHERE hidden_person.hidden_user_id = message.author_user_id)))`

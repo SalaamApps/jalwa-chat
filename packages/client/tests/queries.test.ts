@@ -85,6 +85,34 @@ describe('selectRoomList', () => {
     ])
   })
 
+  it('should flag a room with a voice note replying to the person until they play it, even once it is read', () => {
+    const { db, all, room, post, read, insert } = setUp()
+    room('Science')
+    room('Football')
+    const question = post('Science', ME, 'Can you explain question 2?')
+    const answer = post('Science', SAM, '', { reply_to_message_id: question })
+    read('Science', 2)
+    insert('unheard_voice_note', { user_id: ME, message_id: answer, room_id: 'Science' })
+    // One whose message was deleted since doesn't count
+    const deleted = post('Football', SAM, '', { deleted_at: '2026-11-20T10:00:00.000Z' })
+    read('Football', 3)
+    insert('unheard_voice_note', { user_id: ME, message_id: deleted, room_id: 'Football' })
+
+    const mentionedOf = () =>
+      all(selectRoomList(db, { userId: ME, workspaceId: WORKSPACE })).map(({ name, unread, mentioned }) => ({
+        name,
+        unread,
+        mentioned,
+      }))
+
+    expect(mentionedOf()).toEqual([
+      { name: 'Science', unread: 0, mentioned: 1 },
+      { name: 'Football', unread: 0, mentioned: 0 },
+    ])
+    insert('hidden_person', { user_id: ME, hidden_user_id: SAM })
+    expect(mentionedOf()[0]?.mentioned).toBe(0)
+  })
+
   it('should flag @all but not a mention of someone else, and count a room with no cursor in full', () => {
     const { db, all, room, post, insert } = setUp()
     room('All')

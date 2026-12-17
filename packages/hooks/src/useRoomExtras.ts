@@ -11,6 +11,7 @@ import {
 } from '@jalwa/client/queries/selectRoomTasks'
 import selectOpenRoomTasks from '@jalwa/client/queries/selectOpenRoomTasks'
 import selectThreadCounts from '@jalwa/client/queries/selectThreadCounts'
+import selectUnheardVoiceNotes from '@jalwa/client/queries/selectUnheardVoiceNotes'
 import { useQuery } from '@powersync/react'
 import { useMemo } from 'react'
 
@@ -50,6 +51,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
   const { data: threadCounts } = useQuery(selectThreadCounts(db, { roomId }))
   const { data: linked } = useQuery(selectLinkedAccounts(db, { userId, workspaceId }))
   const { data: acknowledgements } = useQuery(selectRoomAcknowledgements(db, { roomId }))
+  const { data: unheard } = useQuery(selectUnheardVoiceNotes(db, { roomId }))
 
   return useMemo(
     () => ({
@@ -71,6 +73,8 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
       // Who has acknowledged each @important message
       acknowledgedByMessage: groupBy(acknowledgements, (row) => row.message_id),
       hiddenUserIds,
+      // Voice notes replying to the person that they haven't played, by message, each marked until they do
+      unheardMessageIds: new Set(unheard.map((row) => row.message_id)),
       // The accounts the person looks after, whom they act for on tasks
       linkedUserIds: linked.filter((row) => row.workspace_id === workspaceId).map((row) => row.user_id),
       quickReactions,
@@ -92,6 +96,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
       reviews,
       threadCounts,
       acknowledgements,
+      unheard,
       hiddenUserIds,
       linked,
       workspaceId,
