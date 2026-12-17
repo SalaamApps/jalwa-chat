@@ -16,6 +16,7 @@ export type RoomPreferenceChanges = {
   mutedUntil?: Date | null
   hidden?: boolean
   markedUnread?: boolean
+  unreadFromSeq?: number | null
 }
 
 type SetRoomPreference = {
@@ -46,6 +47,7 @@ const setRoomPreference = async (
     ...(changes.mutedUntil !== undefined ? { muted_until: changes.mutedUntil } : {}),
     ...(changes.hidden !== undefined ? { hidden: changes.hidden } : {}),
     ...(changes.markedUnread !== undefined ? { marked_unread: changes.markedUnread } : {}),
+    ...(changes.unreadFromSeq !== undefined ? { unread_from_seq: changes.unreadFromSeq } : {}),
     updated_at: capClientTime(updatedAt, new Date()),
   }
 

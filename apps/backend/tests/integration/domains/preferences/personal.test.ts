@@ -63,6 +63,26 @@ describe('setRoomPreference', () => {
     expect(preference).toMatchObject({ pinned: true, notification_level: NotificationLevel.mentions })
   })
 
+  it('should mark a room unread from a message, and clear the message with the mark', async () => {
+    const { room, jane } = await setUp()
+    const id = makeKeyedId('room_preference', jane.userId, room.id)
+    const set = (changes: Parameters<typeof setRoomPreference>[2]['changes']) =>
+      run((trx) => setRoomPreference(trx, jane, { id, roomId: room.id, changes, updatedAt: new Date() }))
+    const read = () =>
+      testDatabase.db
+        .selectFrom('sync.room_preference')
+        .select(['marked_unread', 'unread_from_seq'])
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow()
+
+    await set({ markedUnread: true, unreadFromSeq: 3 })
+    const marked = await read()
+    await set({ markedUnread: false, unreadFromSeq: null })
+
+    expect(marked).toEqual({ marked_unread: true, unread_from_seq: 3 })
+    expect(await read()).toEqual({ marked_unread: false, unread_from_seq: null })
+  })
+
   it('should refuse a room the person cannot read, and an id not made from the person and room', async () => {
     const { room, jane, addMember } = await setUp()
     const outsider = await addMember()

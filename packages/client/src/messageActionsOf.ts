@@ -6,6 +6,7 @@ export type MessageActionId =
   | 'edit'
   | 'save'
   | 'remind'
+  | 'unread'
   | 'task'
   | 'forward'
   | 'select'
@@ -76,6 +77,8 @@ const messageActionsOf = (context: Context): MessageAction[] => {
     label: context.isSaved ? 'Unsave' : 'Save',
   })
   add(true, { id: 'remind', label: context.hasReminder ? 'Change reminder' : 'Remind me' })
+  // The room opens at this message next time, under the "New messages" line. A thread's replies have their own place
+  add(!context.isMine && !context.isInThread, { id: 'unread', label: 'Mark as unread' })
   // A new task in the room that quotes this message, so a voice note or photo can be set as work openly
   add(context.canPost && context.canMakeTask && !context.isInThread && !context.isPollOrTask, {
     id: 'task',

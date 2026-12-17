@@ -880,6 +880,8 @@ export type RoomPreferenceTable = {
   muted_until: Date | null
   hidden: Generated<boolean>
   marked_unread: Generated<boolean>
+  // While marked unread from one message, its seq, so the room opens there
+  unread_from_seq: number | null
 
   updated_at: Date
 }

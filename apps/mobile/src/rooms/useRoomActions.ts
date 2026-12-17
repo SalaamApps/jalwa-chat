@@ -24,14 +24,14 @@ const useRoomActions = () => {
 
     return {
       markRead: (room: Room) => {
-        if (room.marked_unread) update(room, { isMarkedUnread: false })
+        if (room.marked_unread) update(room, { isMarkedUnread: false, unreadFromSeq: null })
         if (room.newest_seq === null) return
         markRead(db, { userId, roomId: room.room_id, threadId: null, seq: room.newest_seq }).catch((error: unknown) => {
           console.error('[ROOMS] Could not mark the room read', error)
         })
       },
       markUnread: (room: Room) => {
-        update(room, { isMarkedUnread: true })
+        update(room, { isMarkedUnread: true, unreadFromSeq: null })
       },
       setPinned: (room: Room, isPinned: boolean) => {
         update(room, { isPinned })

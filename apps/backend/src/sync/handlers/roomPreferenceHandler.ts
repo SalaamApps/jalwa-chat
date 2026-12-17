@@ -20,6 +20,7 @@ const write = async (context: UploadContext, entry: CrudEntry, data: Record<stri
         mutedUntil: parsed.muted_until,
         hidden: parsed.hidden,
         markedUnread: parsed.marked_unread,
+        unreadFromSeq: parsed.unread_from_seq,
       },
     },
     { via: 'upload' },

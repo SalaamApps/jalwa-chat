@@ -28,6 +28,7 @@ Tap an emoji above the message, or **+** for any other. You have one reaction pe
 - **Edit** changes your own message. Everyone sees it marked **edited**. If someone changed it on another device first, Jalwa keeps your change for you to copy, and says it wasn't saved.
 - **Save** keeps it in your **Saved** tab. **Unsave** takes it out.
 - **Remind me** puts it in your **Reminders** tab, to come back to at a time you pick. A message with a reminder shows **Change reminder** instead, and no **Save**.
+- **Mark as unread** puts a dot on the room in your list, and the room opens at this message next time, under **New messages**. The writer still sees that you read it.
 - **Make a task** sets a task from any message, such as a voice note or photo someone sent. The task is a new message that quotes the first, and says who it's for. Room admins and workspace admins see this.
 - **Forward** sends a copy to up to five of your rooms. Some rooms don't allow forwarding, and messages in your conversation with the admins can't be forwarded.
 - **Select** lets you pick more messages, up to 30, to forward together. Tap each one you want, then tap the forward arrow at the top. They arrive in the order they were sent. Tap **×** to stop. On a computer, click the messages, then **Forward**, or press Escape to stop.

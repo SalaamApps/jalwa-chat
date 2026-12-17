@@ -107,6 +107,7 @@ export const RoomPreferencePutSchema = z.object({
   muted_until: Time.nullable().optional(),
   hidden: z.boolean().optional(),
   marked_unread: z.boolean().optional(),
+  unread_from_seq: z.number().int().positive().nullable().optional(),
   updated_at: Time,
 })
 

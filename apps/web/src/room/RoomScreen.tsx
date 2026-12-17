@@ -14,11 +14,12 @@ import saveMessage from '@jalwa/client/writes/saveMessage'
 import setHidden from '@jalwa/client/writes/setHidden'
 import setPinned from '@jalwa/client/writes/setPinned'
 import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
+import updateRoomPreference from '@jalwa/client/writes/updateRoomPreference'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useMarkRead from '@jalwa/hooks/useMarkRead'
 import useMessage from '@jalwa/hooks/useMessage'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
-import useReadCursor from '@jalwa/hooks/useReadCursor'
+import useReadSeqAtOpen from '@jalwa/hooks/useReadSeqAtOpen'
 import { readSeqsOf } from '@jalwa/client/tickOf'
 import useReadReceipts from '@jalwa/hooks/useReadReceipts'
 import useRoomAndMembers from '@jalwa/hooks/useRoomAndMembers'
@@ -338,6 +339,14 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
         },
         remind: () => {
           setSheet({ kind: 'remind', message })
+        },
+        // The room's dot in the list says so; it opens here next time
+        unread: () => {
+          if (message.seq === null) return
+          updateRoomPreference(db, { userId, roomId }, { isMarkedUnread: true, unreadFromSeq: message.seq }).then(
+            () => toast.success('Marked unread from here.'),
+            logFailure('mark the message unread'),
+          )
         },
         task: () => {
           setSheet({ kind: 'task', message })
@@ -943,9 +952,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
  */
 const RoomScreen = ({ roomId, messageId, threadUserId }: Props) => {
   const { me } = useWorkspace()
-  const { readSeq, isLoading } = useReadCursor({ userId: me.user.id, roomId, threadId: null })
-  const [readSeqAtOpen, setReadSeqAtOpen] = useState<number | null>(null)
-  if (readSeqAtOpen === null && !isLoading) setReadSeqAtOpen(readSeq)
+  const readSeqAtOpen = useReadSeqAtOpen({ userId: me.user.id, roomId })
 
   if (readSeqAtOpen === null) return <div className='flex-1 bg-chat' />
 

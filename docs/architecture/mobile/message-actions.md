@@ -34,6 +34,7 @@ Screen readers hear each bubble as one element: who wrote it, the text without f
 | Edit             | Their own, with text, not a poll, task or forwarded copy, while they may still post here                       | Puts it in the composer to change (`editMessage`)                    |
 | Save, Unsave     | It has no reminder                                                                                             | `saveMessage`, `unsaveMessage`                                       |
 | Remind me        | Always, as Change reminder when it has one                                                                     | `DateTimeSheet`, then `saveMessage` with the time                    |
+| Mark as unread   | Someone else's, outside a thread                                                                               | `updateRoomPreference` with `unreadFromSeq`, then back to the list   |
 | Make a task      | The person may send tasks here (`todo.create`), and it is not a poll, a task or in a thread                    | `TaskSheet` with `quoting`, which posts a task replying to it        |
 | Forward          | The room allows forwarding, and it isn't a poll or task                                                        | `ForwardSheet`: up to five rooms, `POST /messages/forward`           |
 | Select           | As Forward, outside a thread                                                                                   | Starts picking messages, with this one picked                        |
@@ -57,4 +58,4 @@ The quick reactions are the person's own (`usePreferences().quickReactions`), or
 
 ## Testing it
 
-`.maestro/focus.yaml` holds Adam's message in Whole school as Tom: a quick reaction, an emoji from the picker in its place, save and unsave, report and forward. Then it writes a message of Tom's own, edits it, opens Message info, selects it with Adam's to forward both, and deletes it.
+`.maestro/focus.yaml` holds Adam's message in Whole school as Tom: a quick reaction, an emoji from the picker in its place, save and unsave, report and forward. Then it writes a message of Tom's own, edits it, opens Message info, selects it with Adam's to forward both, and deletes it. Last, it marks Adam's message unread and checks the room opens at it.

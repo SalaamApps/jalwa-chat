@@ -20,8 +20,11 @@ Each row's id comes from `makeKeyedId(table, userId, ...)`, so two devices writi
 | `muted_until`        | No notifications until then.                                     |
 | `hidden`             | Left off the room list.                                          |
 | `marked_unread`      | Shown as unread until the person opens it.                       |
+| `unread_from_seq`    | Marked unread from this message, so the room opens at it.        |
 
 `PUT /rooms/:id/preference` changes them. The person must be able to read the room.
+
+Marking one message unread sets `marked_unread` and `unread_from_seq`, and leaves the read cursor alone, so the sender's ticks still say it was read. `useReadSeqAtOpen` places the room's "New messages" line before that message, if it is earlier than the cursor, and opening the room clears both. Mark as read and Mark as unread on the whole room clear `unread_from_seq`.
 
 ## Account preferences
 

@@ -21,7 +21,11 @@ const Badge = ({ text, isMuted = false }: { text: string; isMuted?: boolean }) =
 // The unread count, grey while muted, with an @ beside it while an unread message mentions the person, as on the phone
 const UnreadBadges = ({ unread, isMentioned, isMarkedUnread, isMuted }: Props) => {
   // A room marked unread by hand has no count, so it shows a dot
-  if (unread === 0) return isMarkedUnread ? <span className='size-2.5 rounded-full bg-primary' /> : null
+  if (unread === 0) {
+    return isMarkedUnread ? (
+      <span role='img' aria-label='Marked unread' className='size-2.5 rounded-full bg-primary' />
+    ) : null
+  }
 
   return (
     <span className='flex gap-1'>

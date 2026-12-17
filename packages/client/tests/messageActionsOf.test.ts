@@ -23,7 +23,7 @@ const CONTEXT = {
 const idsOf = (context: Partial<typeof CONTEXT>) => messageActionsOf({ ...CONTEXT, ...context }).map(({ id }) => id)
 
 describe('messageActionsOf', () => {
-  it("should offer a member someone else's message to reply to, copy, link to, save, forward, select, report and hide", () => {
+  it("should offer a member someone else's message to reply to, copy, link to, save, mark unread, forward, select, report and hide", () => {
     expect(idsOf({})).toEqual([
       'thread',
       'quote',
@@ -31,6 +31,7 @@ describe('messageActionsOf', () => {
       'link',
       'save',
       'remind',
+      'unread',
       'forward',
       'select',
       'report',
@@ -76,6 +77,7 @@ describe('messageActionsOf', () => {
       'link',
       'save',
       'remind',
+      'unread',
       'forward',
       'select',
       'pin',
@@ -99,5 +101,6 @@ describe('messageActionsOf', () => {
     expect(idsOf({ isInThread: true })).not.toContain('quote')
     expect(idsOf({ isInThread: true })).not.toContain('link')
     expect(idsOf({ isInThread: true })).not.toContain('select')
+    expect(idsOf({ isInThread: true })).not.toContain('unread')
   })
 })

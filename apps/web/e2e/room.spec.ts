@@ -245,7 +245,7 @@ test.describe('a room', () => {
     await expect(page.getByRole('region', { name: 'Blue' })).toContainText('Blue · 0 votes')
   })
 
-  test('should grey out who never signed in, show another person’s replies in a thread, tick a message once they read it, and say who deleted it', async ({
+  test('should grey out who never signed in, tick a message once read, mark it unread, show replies in a thread, and say who deleted it', async ({
     page,
     openOtherPerson,
   }) => {
@@ -285,6 +285,14 @@ test.describe('a room', () => {
     // Read by the colleague, though not by the account that has never signed in
     // The read goes up from one browser and down to the other, which takes longer on a busy machine
     await expect(bubble(page, 'Meeting at four').getByLabel('Read by some')).toBeVisible({ timeout: 15_000 })
+
+    // Marked unread, the room gets a dot and opens at the message next time, which clears the dot
+    await chooseAction(colleague, 'Meeting at four', 'Mark as unread')
+    await expect(colleague.getByText('Marked unread from here.')).toBeVisible()
+    await expect(colleague.getByRole('img', { name: 'Marked unread' })).toBeVisible()
+    await colleague.reload()
+    await expect(colleague.getByTestId('room-new-messages')).toBeVisible()
+    await expect(colleague.getByRole('img', { name: 'Marked unread' })).toHaveCount(0)
 
     await bubble(colleague, 'Meeting at four').hover()
     await bubble(colleague, 'Meeting at four').getByRole('button', { name: 'Reply in thread' }).click()

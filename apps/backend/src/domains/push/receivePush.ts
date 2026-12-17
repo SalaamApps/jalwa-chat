@@ -53,7 +53,7 @@ const receivePush = async (db: Kysely<Database>, actor: Actor, { messageId, kind
         await setRoomPreference(trx, actor, {
           id: makeKeyedId('room_preference', actor.userId, roomId),
           roomId,
-          changes: { markedUnread: false },
+          changes: { markedUnread: false, unreadFromSeq: null },
           updatedAt: new Date(),
         })
       }

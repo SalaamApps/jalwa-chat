@@ -17,13 +17,14 @@ import setHidden from '@jalwa/client/writes/setHidden'
 import setPinned from '@jalwa/client/writes/setPinned'
 import setReaction from '@jalwa/client/writes/setReaction'
 import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
+import updateRoomPreference from '@jalwa/client/writes/updateRoomPreference'
 import useActor from '@jalwa/hooks/useActor'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useDraft from '@jalwa/hooks/useDraft'
 import useLabels from '@jalwa/hooks/useLabels'
 import useMarkRead from '@jalwa/hooks/useMarkRead'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
-import useReadCursor from '@jalwa/hooks/useReadCursor'
+import useReadSeqAtOpen from '@jalwa/hooks/useReadSeqAtOpen'
 import useReadReceipts from '@jalwa/hooks/useReadReceipts'
 import useRoomAndMembers from '@jalwa/hooks/useRoomAndMembers'
 import useRoomExtras from '@jalwa/hooks/useRoomExtras'
@@ -742,6 +743,13 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       write.catch(logFailure('save the message'))
     }
     if (id === 'select') setSelectedIds([message.id])
+    // Back to the list on a phone, where the room shows its dot; beside the list on a tablet, it shows there already
+    if (id === 'unread' && message.seq !== null) {
+      updateRoomPreference(db, { userId, roomId }, { isMarkedUnread: true, unreadFromSeq: message.seq }).catch(
+        logFailure('mark the message unread'),
+      )
+      onBack?.()
+    }
     if (id === 'pin') {
       setPinned(db, { ...ids(message), isPinned: !extras.pinnedIds.has(message.id) }).catch(logFailure('pin'))
     }
@@ -1477,10 +1485,7 @@ const RoomScreen = ({ roomId, onBack, onSearch, place }: Props) => {
       }
     }, [userId, roomId]),
   )
-  const { readSeq, isLoading } = useReadCursor({ userId, roomId, threadId: null })
-  // Where the person had read to when the room opened, kept while reading moves the cursor on
-  const [readSeqAtOpen, setReadSeqAtOpen] = useState<number | null>(null)
-  if (readSeqAtOpen === null && !isLoading) setReadSeqAtOpen(readSeq)
+  const readSeqAtOpen = useReadSeqAtOpen({ userId, roomId })
 
   if (readSeqAtOpen === null) return <View style={[styles.screen, { backgroundColor: theme.chatBackground }]} />
   return <Room roomId={roomId} onBack={onBack} onSearch={onSearch} place={place} readSeqAtOpen={readSeqAtOpen} />

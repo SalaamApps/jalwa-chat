@@ -9,6 +9,8 @@ export type UpdateRoomPreferencePayload = {
   isPinned?: boolean
   isHidden?: boolean
   isMarkedUnread?: boolean
+  // The message it is marked unread from, so it opens there; null for the room as a whole
+  unreadFromSeq?: number | null
   // Null follows the person's default
   notificationLevel?: NotificationLevel | null
   mutedUntil?: string | null
@@ -26,6 +28,7 @@ const updateRoomPreference = async (
     pinned: toFlag(payload.isPinned),
     hidden: toFlag(payload.isHidden),
     marked_unread: toFlag(payload.isMarkedUnread),
+    unread_from_seq: payload.unreadFromSeq,
     notification_level: payload.notificationLevel,
     muted_until: payload.mutedUntil,
   }

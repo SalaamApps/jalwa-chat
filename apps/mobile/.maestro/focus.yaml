@@ -184,3 +184,18 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: '.*This message was deleted.*'
     timeout: 10000
+
+# Marked unread from Adam's message, the room shows as unread on the list and opens at it, which clears the mark
+- longPressOn: 'Adam Adeyemi: .*School closes early.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-unread
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: 'Whole school, unread.*'
+    timeout: 10000
+- tapOn:
+    id: room-Whole school
+- extendedWaitUntil:
+    visible: 'New messages'
+    timeout: 10000

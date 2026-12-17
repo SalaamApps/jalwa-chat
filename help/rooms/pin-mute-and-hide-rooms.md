@@ -23,7 +23,7 @@ Press and hold a room, or right-click it with a mouse, for all its options:
 
 ![The options for a room](../images/room-actions.png)
 
-- **Mark as read** clears its unread count. **Mark as unread** leaves a dot on it, to come back to later.
+- **Mark as read** clears its unread count. **Mark as unread** leaves a dot on it, to come back to later. The dot goes when you open the room. To come back to one message, use **Mark as unread** in that message's menu.
 - **Pin to the top** keeps it above your other rooms.
 - **Mute** stops its notifications for 1 hour, 8 hours, until tomorrow morning, or until you turn them back on. Messages still arrive; the room's unread number turns grey. Messages marked **important** still notify you.
 - **Notify me about** chooses whether this room tells you about every message, only mentions of you, or nothing. **Your default** follows your settings.

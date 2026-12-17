@@ -79,6 +79,7 @@ const SetRoomPreferenceSchema = z.object({
   mutedUntil: z.coerce.date().nullable().optional(),
   hidden: z.boolean().optional(),
   markedUnread: z.boolean().optional(),
+  unreadFromSeq: z.number().int().positive().nullable().optional(),
   updatedAt: z.coerce.date().optional(),
 })
 

@@ -80,6 +80,7 @@ const schema = new Schema({
     muted_until: text,
     hidden: integer,
     marked_unread: integer,
+    unread_from_seq: integer,
     updated_at: text,
   }),
   user_preference: new Table({
