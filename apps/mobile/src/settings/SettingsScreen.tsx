@@ -1,3 +1,4 @@
+import { ROOM_SORT_CHOICES, SAVED_SORT_CHOICES, sortChoiceOf, TASK_SORT_CHOICES } from '@jalwa/client/listSortChoices'
 import useIsManagedAccount from '@jalwa/hooks/useIsManagedAccount'
 import useLabels from '@jalwa/hooks/useLabels'
 import usePreferenceChange from '@jalwa/hooks/usePreferenceChange'
@@ -45,7 +46,7 @@ const SettingsScreen = () => {
   const { workspace } = useWorkspace()
   const userId = session?.userId ?? ''
   const { profile } = useUserProfile(userId)
-  const { preferences, groupingGroupIds } = usePreferences()
+  const { preferences, groupingGroupIds, roomSort, savedSort, taskSort } = usePreferences()
   const { groups } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const { rejections } = useWriteRejections()
   const change = usePreferenceChange(userId)
@@ -217,6 +218,42 @@ const SettingsScreen = () => {
               },
             ]
           : []),
+        {
+          type: 'picker',
+          key: 'room-sort',
+          icon: 'swap-vertical-outline',
+          label: 'Sort rooms',
+          value: roomSort,
+          options: [...ROOM_SORT_CHOICES],
+          onChange: (value: string) => {
+            const roomSort = sortChoiceOf(ROOM_SORT_CHOICES, value)
+            if (roomSort) change({ roomSort })
+          },
+        },
+        {
+          type: 'picker',
+          key: 'saved-sort',
+          icon: 'swap-vertical-outline',
+          label: 'Sort saved messages',
+          value: savedSort,
+          options: [...SAVED_SORT_CHOICES],
+          onChange: (value: string) => {
+            const savedSort = sortChoiceOf(SAVED_SORT_CHOICES, value)
+            if (savedSort) change({ savedSort })
+          },
+        },
+        {
+          type: 'picker',
+          key: 'task-sort',
+          icon: 'swap-vertical-outline',
+          label: 'Sort tasks',
+          value: taskSort,
+          options: [...TASK_SORT_CHOICES],
+          onChange: (value: string) => {
+            const taskSort = sortChoiceOf(TASK_SORT_CHOICES, value)
+            if (taskSort) change({ taskSort })
+          },
+        },
         { type: 'link', key: 'hidden', icon: 'eye-off-outline', label: 'Hidden people', onPress: page('hidden') },
         ...(rejections.length > 0
           ? [

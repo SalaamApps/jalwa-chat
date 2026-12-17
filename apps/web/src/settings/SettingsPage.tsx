@@ -1,3 +1,4 @@
+import { ROOM_SORT_CHOICES, SAVED_SORT_CHOICES, sortChoiceOf, TASK_SORT_CHOICES } from '@jalwa/client/listSortChoices'
 import { isMutedAt, mutedText } from '@jalwa/client/mutes'
 import dismissWriteRejection from '@jalwa/client/writes/dismissWriteRejection'
 import setHidden from '@jalwa/client/writes/setHidden'
@@ -14,6 +15,7 @@ import { LabelAppliesTo } from '@jalwa/shared/labels'
 import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
 import { useNavigate } from '@tanstack/react-router'
 import {
+  ArrowDownUp,
   BellOff,
   Clock,
   EyeOff,
@@ -80,7 +82,7 @@ const SettingsPage = () => {
   const confirm = useConfirm()
   const { me, workspace } = useWorkspace()
   const userId = me.user.id
-  const { preferences, quickReactions, groupingGroupIds } = usePreferences()
+  const { preferences, quickReactions, groupingGroupIds, roomSort, savedSort, taskSort } = usePreferences()
   const change = usePreferenceChange(userId)
   const { groups } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const { data: rooms } = useRoomList({ userId, workspaceId: workspace.id })
@@ -272,6 +274,51 @@ const SettingsPage = () => {
             }
           />
         )}
+        <DetailsRow
+          icon={ArrowDownUp}
+          label='Sort rooms'
+          control={
+            <DetailsPicker
+              label='Sort rooms'
+              value={roomSort}
+              options={[...ROOM_SORT_CHOICES]}
+              onChange={(value) => {
+                const roomSort = sortChoiceOf(ROOM_SORT_CHOICES, value)
+                if (roomSort) change({ roomSort })
+              }}
+            />
+          }
+        />
+        <DetailsRow
+          icon={ArrowDownUp}
+          label='Sort saved messages'
+          control={
+            <DetailsPicker
+              label='Sort saved messages'
+              value={savedSort}
+              options={[...SAVED_SORT_CHOICES]}
+              onChange={(value) => {
+                const savedSort = sortChoiceOf(SAVED_SORT_CHOICES, value)
+                if (savedSort) change({ savedSort })
+              }}
+            />
+          }
+        />
+        <DetailsRow
+          icon={ArrowDownUp}
+          label='Sort tasks'
+          control={
+            <DetailsPicker
+              label='Sort tasks'
+              value={taskSort}
+              options={[...TASK_SORT_CHOICES]}
+              onChange={(value) => {
+                const taskSort = sortChoiceOf(TASK_SORT_CHOICES, value)
+                if (taskSort) change({ taskSort })
+              }}
+            />
+          }
+        />
         <DetailsRow
           icon={EyeOff}
           label='Hidden people'

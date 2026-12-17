@@ -1,5 +1,6 @@
 import { MENTION_ALL } from '@jalwa/shared/mentions'
 import { AttachmentKind } from '@jalwa/shared/messages'
+import { SavedSort, TaskSort } from '@jalwa/shared/preferences'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { describe, expect, it } from 'vitest'
 
@@ -332,6 +333,30 @@ describe('selectTasksAsked and selectTasksSent', () => {
     )
     expect(all(selectTasksSent(db, { userId: 'tara', workspaceId: WORKSPACE })).map((row) => row.id)).toEqual([todo])
   })
+
+  it('should put open tasks first, then the soonest due, or the newest when asked', () => {
+    const { db, all, post, insert } = setUp()
+    const task = (text: string, extra: Record<string, unknown>) => {
+      const id = insert('todo', {
+        message_id: post('Science', 'tara', text),
+        room_id: 'Science',
+        workspace_id: WORKSPACE,
+        sender_user_id: 'tara',
+        ...extra,
+      })
+      insert('todo_recipient', { todo_id: id, user_id: ME })
+      return text
+    }
+    const later = task('Due later', { due_at: '2026-11-25T09:00:00.000Z', created_at: '2026-11-01T09:00:00.000Z' })
+    const sooner = task('Due sooner', { due_at: '2026-11-22T09:00:00.000Z', created_at: '2026-11-02T09:00:00.000Z' })
+    const undated = task('No date', { created_at: '2026-11-03T09:00:00.000Z' })
+    const closed = task('Closed', { closed_at: '2026-11-04T09:00:00.000Z', created_at: '2026-11-04T09:00:00.000Z' })
+    const contentOf = (sort: TaskSort) =>
+      all(selectTasksAsked(db, { userId: ME, workspaceId: WORKSPACE, sort })).map((row) => row.content)
+
+    expect(contentOf(TaskSort.due)).toEqual([sooner, later, undated, closed])
+    expect(contentOf(TaskSort.newest)).toEqual([undated, sooner, later, closed])
+  })
 })
 
 describe('selectRoomReactions, selectPinnedMessages and selectSavedMessages', () => {
@@ -389,6 +414,12 @@ describe('selectRoomReactions, selectPinnedMessages and selectSavedMessages', ()
       { content: 'Second', room_name: 'Science', workspace_id: WORKSPACE, attachment_count: 0 },
       { content: 'First', room_name: 'Science', workspace_id: WORKSPACE, attachment_count: 0 },
       { content: 'Elsewhere', room_name: 'Science', workspace_id: WORKSPACE, attachment_count: 0 },
+    ])
+    expect(all(selectSavedMessages(db, SavedSort.oldest)).map((row) => row.content)).toEqual([
+      'Elsewhere',
+      'First',
+      'Second',
+      null,
     ])
     // Only reminders not done count for the badge
     expect(all(selectWaitingReminders(db)).map((row) => row.remind_at)).toEqual(['2026-11-22T09:00:00.000Z'])

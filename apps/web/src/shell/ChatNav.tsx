@@ -4,6 +4,7 @@ import roomListItemsOf from '@jalwa/client/roomListItemsOf'
 import useCallAt from '@jalwa/hooks/useCallAt'
 import useLabels from '@jalwa/hooks/useLabels'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
+import usePreferences from '@jalwa/hooks/usePreferences'
 import useRoomGrouping from '@jalwa/hooks/useRoomGrouping'
 import useRoomList from '@jalwa/hooks/useRoomList'
 import useSupportInbox from '@jalwa/hooks/useSupportInbox'
@@ -45,6 +46,7 @@ const ChatNav = () => {
   const { nameOf } = usePeopleNames(workspace.id)
   const { roomLabels } = useLabels({ organisationId: workspace.organisation_id, workspaceId: workspace.id })
   const groupLabels = useRoomGrouping({ userId, organisationId: workspace.organisation_id, workspaceId: workspace.id })
+  const { roomSort } = usePreferences()
 
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [showHidden, setShowHidden] = useState(false)
@@ -62,7 +64,13 @@ const ChatNav = () => {
   )
 
   const labelsById = useMemo(() => new Map(roomLabels.map((label) => [label.id, label])), [roomLabels])
-  const { items, counts } = roomListItemsOf(rooms.data, { filter: 'all', groupLabels, collapsed, showHidden })
+  const { items, counts } = roomListItemsOf(rooms.data, {
+    filter: 'all',
+    groupLabels,
+    collapsed,
+    showHidden,
+    sort: roomSort,
+  })
 
   // Alt+Up and Alt+Down move to the room above or below in the list, as in other chat apps
   const { roomId: openRoomId } = useParams({ strict: false })

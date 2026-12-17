@@ -1,5 +1,11 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
-import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
+import {
+  DigestFrequency,
+  NotificationLevel,
+  type RoomSort,
+  type SavedSort,
+  type TaskSort,
+} from '@jalwa/shared/preferences'
 import type { Kysely } from 'kysely'
 
 import type { Database } from '../schema.ts'
@@ -15,6 +21,9 @@ export type UpdatePreferencesPayload = {
   quickReactions: string[]
   // The label groups the room list groups by. Empty follows the workspace's default.
   groupingGroupIds: string[]
+  roomSort: RoomSort
+  savedSort: SavedSort
+  taskSort: TaskSort
 }
 
 /**
@@ -40,6 +49,9 @@ const updatePreferences = async (db: Kysely<Database>, userId: string, change: P
       grouping_group_ids: change.groupingGroupIds
         ? toJsonOrNull(change.groupingGroupIds)
         : (current?.grouping_group_ids ?? null),
+      room_sort: change.roomSort ?? current?.room_sort ?? null,
+      saved_sort: change.savedSort ?? current?.saved_sort ?? null,
+      task_sort: change.taskSort ?? current?.task_sort ?? null,
       updated_at: new Date().toISOString(),
     })
   })

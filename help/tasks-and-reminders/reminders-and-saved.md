@@ -25,7 +25,7 @@ To set a reminder, press and hold a message in a room and tap **Remind me**. If 
 
 ## Saved messages
 
-The **Saved** tab lists every message you saved, the newest first. Messages with a reminder are in **Reminders** instead. Tap a room's name at the top to see only its messages.
+The **Saved** tab lists every message you saved, the newest first. To put the oldest first, change **Sort saved messages** in [Settings](../account/settings.md). Messages with a reminder are in **Reminders** instead. Tap a room's name at the top to see only its messages.
 
 ![The Saved tab](../images/saved.png)
 

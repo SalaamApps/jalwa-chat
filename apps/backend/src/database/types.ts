@@ -1,5 +1,5 @@
 import type { DevicePlatform } from '@jalwa/shared/devices'
-import type { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
+import type { DigestFrequency, NotificationLevel, RoomSort, SavedSort, TaskSort } from '@jalwa/shared/preferences'
 import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import type { AttachmentKind, MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
 import type { RoomAudience, RoomKind, RoomMemberSource, RoomPostPermission } from '@jalwa/shared/rooms'
@@ -940,6 +940,10 @@ export type UserPreferenceTable = {
   // The person's own room list grouping and the labels they keep as chips. Null uses the workspace's.
   grouping_group_ids: ColumnType<string[] | null, string | null, string | null>
   chip_label_ids: ColumnType<string[] | null, string | null, string | null>
+  // How the person orders each list. Null is the first order of each
+  room_sort: RoomSort | null
+  saved_sort: SavedSort | null
+  task_sort: TaskSort | null
 
   updated_at: Date
 }

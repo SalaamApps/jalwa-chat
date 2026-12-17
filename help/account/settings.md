@@ -31,6 +31,9 @@ These follow you to your other devices.
 
 - **Quick reactions:** the reactions that show first when you hold a message. Tap one to move it up or remove it, or **Add a reaction**.
 - **Group rooms by:** how your room list is grouped, such as by team or year group.
+- **Sort rooms:** **Most recent** puts the room with the latest message first. **Name, A to Z** keeps rooms in name order instead. Pinned rooms stay at the top either way.
+- **Sort saved messages:** the newest saved first, or the oldest.
+- **Sort tasks:** the soonest due first, or the newest. Open tasks always come before closed ones.
 - **Hidden people:** tap someone to show their messages again.
 - **Changes not saved:** anything you changed that couldn't be saved, with why.
 

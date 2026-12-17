@@ -171,7 +171,7 @@ const RoomListContent = () => {
   const inbox = useSupportInbox({ userId, workspaceId: workspace.id })
   const { nameOf } = usePeopleNames(workspace.id)
   const { roomLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
-  const { chipLabelIds } = usePreferences()
+  const { chipLabelIds, roomSort } = usePreferences()
   const groupLabels = useRoomGrouping({ userId, organisationId: workspace.organisationId, workspaceId: workspace.id })
 
   const [filter, setFilter] = useState<RoomFilter>('all')
@@ -199,6 +199,7 @@ const RoomListContent = () => {
     groupLabels,
     collapsed,
     showHidden,
+    sort: roomSort,
   })
   const isSectioned = shownFilter === 'all'
   const hasSupportRoom = rooms.data.some((room) => room.kind === RoomKind.support)

@@ -17,6 +17,7 @@ import setSavedMessageDone from '@jalwa/client/writes/setSavedMessageDone'
 import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
+import usePreferences from '@jalwa/hooks/usePreferences'
 import useSavedMessages from '@jalwa/hooks/useSavedMessages'
 import { useNavigate } from '@tanstack/react-router'
 import { cn } from 'cn'
@@ -48,7 +49,8 @@ const logFailure = (what: string) => (error: unknown) => {
 
 /**
  * Saved messages from every workspace, as the phone's Reminders and Saved tabs have them: those with a reminder by day,
- * the soonest first and done ones last, to tick off or snooze; and the rest, the latest saved first, with a chip for
+ * the soonest first and done ones last, to tick off or snooze; and the rest, the latest saved first or the oldest as
+ * the person chose in Settings, with a chip for
  * each room. A row opens the message where it was sent.
  */
 const SavedPage = () => {
@@ -57,7 +59,8 @@ const SavedPage = () => {
   const { me, workspace } = useWorkspace()
   const userId = me.user.id
   const { nameOf } = usePeopleNames(workspace.id)
-  const { saved, isLoading, error } = useSavedMessages()
+  const { savedSort } = usePreferences()
+  const { saved, isLoading, error } = useSavedMessages({ sort: savedSort })
   const now = useClock(useMemo(() => saved.map((row) => (row.completed_at ? null : row.remind_at)), [saved]))
   const [roomFilter, setRoomFilter] = useState<string | null>(null)
   const [reminding, setReminding] = useState<SavedMessageRow | null>(null)

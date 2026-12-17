@@ -48,6 +48,31 @@ test.describe('personal settings', () => {
     await expect(page.getByText('Signed out everywhere else')).toBeVisible()
   })
 
+  test('should sort the room list by name, kept after a reload', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'sorting')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    // Art has the older message, so by recent activity Zoo trip comes first
+    for (const name of ['Art', 'Zoo trip']) {
+      const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name })
+      await api('POST', `/rooms/${room.id}/messages`, { content: `Hello from ${name}` })
+    }
+    const nav = page.getByRole('navigation', { name: 'Rooms' })
+    const positionOf = async (name: string) =>
+      (await nav.locator('a[href*="/rooms/"] .truncate.text-sm').allInnerTexts()).indexOf(name)
+    await page.goto(`/w/${workspaceId}/settings`)
+    await expect(nav.getByText('Zoo trip', { exact: true })).toBeVisible()
+    await expect.poll(async () => (await positionOf('Zoo trip')) < (await positionOf('Art'))).toBe(true)
+
+    await page.getByRole('combobox', { name: 'Sort rooms' }).click()
+    await page.getByRole('option', { name: 'Name, A to Z' }).click()
+    await expect.poll(async () => (await positionOf('Art')) < (await positionOf('Zoo trip'))).toBe(true)
+
+    await page.reload()
+    await expect(page.getByRole('combobox', { name: 'Sort rooms' })).toContainText('Name, A to Z')
+    await expect.poll(async () => (await positionOf('Art')) < (await positionOf('Zoo trip'))).toBe(true)
+  })
+
   test('should delete an account only with a code from its email, and keep it when they sign in again', async ({
     page,
     openOtherPerson,

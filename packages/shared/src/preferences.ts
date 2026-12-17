@@ -10,3 +10,19 @@ export enum DigestFrequency {
   off = 'off',
   daily = 'daily',
 }
+
+// How the person orders their lists. Null on the row means the first of each
+export enum RoomSort {
+  recent = 'recent',
+  name = 'name',
+}
+
+export enum SavedSort {
+  newest = 'newest',
+  oldest = 'oldest',
+}
+
+export enum TaskSort {
+  due = 'due',
+  newest = 'newest',
+}

@@ -5,6 +5,7 @@ import { answerActionOf, isAnswered } from '@jalwa/client/taskState'
 import setTaskDone from '@jalwa/client/writes/setTaskDone'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
+import usePreferences from '@jalwa/hooks/usePreferences'
 import useTasks from '@jalwa/hooks/useTasks'
 import { useNavigate } from '@tanstack/react-router'
 import { cn } from 'cn'
@@ -30,7 +31,8 @@ const TasksPage = () => {
   const { me, workspace } = useWorkspace()
   const userId = me.user.id
   const { nameOf } = usePeopleNames(workspace.id)
-  const { asked, sent, isLoading, error } = useTasks({ userId, workspaceId: workspace.id })
+  const { taskSort } = usePreferences()
+  const { asked, sent, isLoading, error } = useTasks({ userId, workspaceId: workspace.id, sort: taskSort })
   const items = useMemo(() => taskListItemsOf(asked, sent), [asked, sent])
   // A due time turns red as it passes, without waiting for the rows to change
   const now = useClock(useMemo(() => [...asked, ...sent].map((task) => task.due_at), [asked, sent]))

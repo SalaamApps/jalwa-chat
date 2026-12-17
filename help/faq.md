@@ -187,6 +187,10 @@ An admin can make a new one: tap your picture, then **Manage people**, tap the c
 
 If you're an admin, make a group of room labels, such as your teams, and put them on your rooms. Then tap your picture, **Labels**, and choose the group under **Group rooms by**. See [Make and change labels](admin/make-labels.md).
 
+## Can I keep my rooms in name order?
+
+Yes. Tap your picture, **Settings**, then choose **Name, A to Z** under **Sort rooms**. Saved messages and tasks have their own **Sort** settings there too. Your choice follows you to your other phones and computers.
+
 ## Why can't I delete a label?
 
 Someone or a room still has it, or a waiting invite gives it. Take it off them first, or archive it. See [Make and change labels](admin/make-labels.md).

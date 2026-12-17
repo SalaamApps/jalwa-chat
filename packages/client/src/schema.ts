@@ -97,6 +97,9 @@ const schema = new Schema({
     quick_reactions: text,
     grouping_group_ids: text,
     chip_label_ids: text,
+    room_sort: text,
+    saved_sort: text,
+    task_sort: text,
     updated_at: text,
   }),
   saved_message: new Table({

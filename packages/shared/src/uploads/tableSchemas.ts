@@ -12,7 +12,7 @@ import {
   WAVEFORM_PEAKS_MAX,
 } from '../limits.ts'
 import { AttachmentKind } from '../messages.ts'
-import { DigestFrequency, NotificationLevel } from '../preferences.ts'
+import { DigestFrequency, NotificationLevel, RoomSort, SavedSort, TaskSort } from '../preferences.ts'
 import { TodoReviewVerdict } from '../todos.ts'
 
 // What each table's uploads may carry, in the columns' own names. Columns the backend sets, such as seq, week and
@@ -125,6 +125,9 @@ export const UserPreferencePutSchema = z.object({
   quick_reactions: z.array(z.string().min(1).max(32)).max(QUICK_REACTIONS_MAX).nullable().optional(),
   grouping_group_ids: z.array(Id).max(GROUPING_GROUPS_MAX).nullable().optional(),
   chip_label_ids: z.array(Id).max(CHIP_LABELS_MAX).nullable().optional(),
+  room_sort: z.enum(RoomSort).nullable().optional(),
+  saved_sort: z.enum(SavedSort).nullable().optional(),
+  task_sort: z.enum(TaskSort).nullable().optional(),
   updated_at: Time,
 })
 

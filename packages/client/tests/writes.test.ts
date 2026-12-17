@@ -3,7 +3,7 @@ import { NotificationLevel } from '@jalwa/shared/preferences'
 import { describe, expect, it } from 'vitest'
 
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
-import { DigestFrequency } from '@jalwa/shared/preferences'
+import { DigestFrequency, RoomSort } from '@jalwa/shared/preferences'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 
 import castVote from '../src/writes/castVote.ts'
@@ -242,12 +242,20 @@ describe('updatePreferences', () => {
     ])
 
     // A change of one field keeps the rest, read in the same transaction
-    await updatePreferences(db, 'sam', { digest: DigestFrequency.off })
+    await updatePreferences(db, 'sam', { digest: DigestFrequency.off, roomSort: RoomSort.name })
     await updatePreferences(db, 'sam', { quietHoursStart: null })
     expect(
       await db
         .selectFrom('user_preference')
-        .select(['default_notification_level', 'digest', 'quiet_hours_start', 'quiet_hours_end', 'grouping_group_ids'])
+        .select([
+          'default_notification_level',
+          'digest',
+          'quiet_hours_start',
+          'quiet_hours_end',
+          'grouping_group_ids',
+          'room_sort',
+          'task_sort',
+        ])
         .executeTakeFirst(),
     ).toEqual({
       default_notification_level: NotificationLevel.mentions,
@@ -255,6 +263,8 @@ describe('updatePreferences', () => {
       quiet_hours_start: null,
       quiet_hours_end: '07:00',
       grouping_group_ids: '["clubs"]',
+      room_sort: RoomSort.name,
+      task_sort: null,
     })
   })
 })

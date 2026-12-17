@@ -1,14 +1,15 @@
+import { SavedSort } from '@jalwa/shared/preferences'
 import { type Kysely, type NotNull, sql } from 'kysely'
 
 import type { Database } from '../schema.ts'
 import previewColumnsOf from './previewColumns.ts'
 
 /**
- * The messages the person saved, in every workspace, the latest saved first, with any reminder. The message and room
+ * The messages the person saved, in every workspace, the latest saved first or the oldest, with any reminder. The message and room
  * are null when they are no longer on the device, such as after leaving the room. Each comes with what
  * messagePreviewOf needs.
  */
-const selectSavedMessages = (db: Kysely<Database>) =>
+const selectSavedMessages = (db: Kysely<Database>, sort = SavedSort.newest) =>
   db
     .selectFrom('saved_message')
     .leftJoin('message', 'message.id', 'saved_message.message_id')
@@ -31,7 +32,7 @@ const selectSavedMessages = (db: Kysely<Database>) =>
       'user_room.workspace_id',
       ...previewColumnsOf(sql`message.id`, ''),
     ])
-    .orderBy('saved_message.saved_at', 'desc')
+    .orderBy('saved_message.saved_at', sort === SavedSort.oldest ? 'asc' : 'desc')
     .$narrowType<{ message_id: NotNull; room_id: NotNull; saved_at: NotNull }>()
 
 export default selectSavedMessages

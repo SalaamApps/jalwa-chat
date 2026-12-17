@@ -1,5 +1,6 @@
 import type { SavedMessageRow } from '@jalwa/client/queries/selectSavedMessages'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
+import usePreferences from '@jalwa/hooks/usePreferences'
 import useSavedMessages from '@jalwa/hooks/useSavedMessages'
 import { useCallback, useMemo, useState } from 'react'
 
@@ -15,7 +16,8 @@ const useSavedRows = () => {
   const { session } = useSession()
   const { workspace, workspaces } = useWorkspace()
   const { nameOf } = usePeopleNames(workspace.id)
-  const { saved, isLoading } = useSavedMessages()
+  const { savedSort } = usePreferences()
+  const { saved, isLoading } = useSavedMessages({ sort: savedSort })
   const [changing, setChanging] = useState<SavedMessageRow | null>(null)
   const { offerUndo, undoBar } = useUndo()
 

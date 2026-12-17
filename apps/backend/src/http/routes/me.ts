@@ -7,7 +7,7 @@ import {
   PASSWORD_MIN_LENGTH,
   QUICK_REACTIONS_MAX,
 } from '@jalwa/shared/limits'
-import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
+import { DigestFrequency, NotificationLevel, RoomSort, SavedSort, TaskSort } from '@jalwa/shared/preferences'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -149,6 +149,9 @@ const SetUserPreferenceSchema = z.object({
   quickReactions: z.array(z.string().min(1).max(32)).max(QUICK_REACTIONS_MAX).nullable().optional(),
   groupingGroupIds: z.array(z.uuid()).max(GROUPING_GROUPS_MAX).nullable().optional(),
   chipLabelIds: z.array(z.uuid()).max(CHIP_LABELS_MAX).nullable().optional(),
+  roomSort: z.enum(RoomSort).nullable().optional(),
+  savedSort: z.enum(SavedSort).nullable().optional(),
+  taskSort: z.enum(TaskSort).nullable().optional(),
   updatedAt: z.coerce.date().optional(),
 })
 

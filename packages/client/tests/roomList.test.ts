@@ -1,3 +1,4 @@
+import { RoomSort } from '@jalwa/shared/preferences'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { describe, expect, it } from 'vitest'
 
@@ -27,6 +28,7 @@ const OPTIONS = {
   ],
   collapsed: new Set<string>(),
   showHidden: false,
+  sort: RoomSort.recent,
 }
 
 const ROOMS = [
@@ -76,6 +78,28 @@ describe('roomListItemsOf', () => {
     ])
     expect(keysOf(roomListItemsOf(ROOMS, { ...OPTIONS, filter: 'mentions' }).items)).toEqual(['Parents'])
     expect(keysOf(roomListItemsOf(ROOMS, { ...OPTIONS, filter: 'label:year-8' }).items)).toEqual(['Parents'])
+  })
+
+  it('should order rooms by name in each section, numbers in number order, and pinned rooms still first', () => {
+    const rooms = [
+      room('year 10', { unread: 1 }),
+      room('Zoo trip', { pinned: 1 }),
+      room('Year 9'),
+      room('art', { unread: 1 }),
+    ]
+
+    expect(keysOf(roomListItemsOf(rooms, { ...OPTIONS, sort: RoomSort.name }).items)).toEqual([
+      'header-pinned',
+      'pinned:Zoo trip',
+      'header-other',
+      'other:art',
+      'other:Year 9',
+      'other:year 10',
+    ])
+    expect(keysOf(roomListItemsOf(rooms, { ...OPTIONS, filter: 'unread', sort: RoomSort.name }).items)).toEqual([
+      'art',
+      'year 10',
+    ])
   })
 
   it('should call the one section Rooms when nothing is pinned or grouped', () => {

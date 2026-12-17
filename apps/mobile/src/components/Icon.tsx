@@ -143,6 +143,7 @@ export const NATIVE_ICONS = {
   'print-outline': { sf: 'printer', md: 'print' },
   'settings-outline': { sf: 'gearshape', md: 'settings' },
   'share-outline': { sf: 'square.and.arrow.up', md: 'ios_share' },
+  'swap-vertical-outline': { sf: 'arrow.up.arrow.down', md: 'swap_vert' },
   'swap-horizontal-outline': { sf: 'arrow.left.arrow.right', md: 'swap_horiz' },
 } as const satisfies Record<string, NativeName>
 

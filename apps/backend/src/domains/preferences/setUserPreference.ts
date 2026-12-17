@@ -2,7 +2,7 @@ import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import isSingleEmoji from '@jalwa/shared/isSingleEmoji'
 import { QUICK_REACTIONS_MAX } from '@jalwa/shared/limits'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import type { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
+import type { DigestFrequency, NotificationLevel, RoomSort, SavedSort, TaskSort } from '@jalwa/shared/preferences'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
@@ -23,6 +23,9 @@ export type UserPreferenceChanges = {
   // Label groups and labels are only the person's own choice of arrangement, so they need no check of access
   groupingGroupIds?: string[] | null
   chipLabelIds?: string[] | null
+  roomSort?: RoomSort | null
+  savedSort?: SavedSort | null
+  taskSort?: TaskSort | null
 }
 
 type SetUserPreference = {
@@ -73,6 +76,9 @@ const setUserPreference = async (
     ...(changes.chipLabelIds !== undefined
       ? { chip_label_ids: changes.chipLabelIds === null ? null : JSON.stringify(changes.chipLabelIds) }
       : {}),
+    ...(changes.roomSort !== undefined ? { room_sort: changes.roomSort } : {}),
+    ...(changes.savedSort !== undefined ? { saved_sort: changes.savedSort } : {}),
+    ...(changes.taskSort !== undefined ? { task_sort: changes.taskSort } : {}),
     updated_at: capClientTime(updatedAt, new Date()),
   }
 

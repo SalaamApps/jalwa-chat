@@ -8,7 +8,7 @@ related: [tasks-and-reminders/answer-a-task, tasks-and-reminders/set-a-task]
 
 # See your tasks
 
-The **Tasks** tab lists the tasks you've been asked to do in this workspace, and the ones you sent. The soonest due come first. The number on the tab is how many wait on you.
+The **Tasks** tab lists the tasks you've been asked to do in this workspace, and the ones you sent. The soonest due come first, or the newest if you change **Sort tasks** in [Settings](../account/settings.md). The number on the tab is how many wait on you.
 
 ![The Tasks tab](../images/tasks-tab.png)
 

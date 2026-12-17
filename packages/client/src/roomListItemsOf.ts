@@ -1,5 +1,6 @@
 import groupRoomsByLabel from '@jalwa/client/groupRoomsByLabel'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
+import { RoomSort } from '@jalwa/shared/preferences'
 import { RoomKind } from '@jalwa/shared/rooms'
 
 export type RoomFilter = 'all' | 'unread' | 'mentions' | `label:${string}`
@@ -27,6 +28,7 @@ type Options = {
   groupLabels: { id: string; name: string }[]
   collapsed: ReadonlySet<string>
   showHidden: boolean
+  sort: RoomSort
 }
 
 export const hasUnread = (room: Room) => room.unread > 0 || Boolean(room.marked_unread)
@@ -40,13 +42,19 @@ const matches = (room: Room, filter: RoomFilter) => {
   return true
 }
 
+const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
+
 /**
- * The room list's rows, in the order the rooms come (pinned first, then the most recent). With no filter,
+ * The room list's rows, in the order the rooms come (pinned first, then the most recent), or A to Z by name with
+ * pinned rooms still first. With no filter,
  * in sections: pinned, one per grouping label, other rooms, support, and rooms not joined, each folded by its key. A
  * filter gives one flat list instead.
  */
-const roomListItemsOf = <R extends Room>(rooms: R[], { filter, groupLabels, collapsed, showHidden }: Options) => {
+const roomListItemsOf = <R extends Room>(rooms: R[], { filter, groupLabels, collapsed, showHidden, sort }: Options) => {
   const shown = rooms.filter((room) => showHidden || !room.hidden)
+  if (sort === RoomSort.name) {
+    shown.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || byName.compare(a.name, b.name))
+  }
   // What each chip would show, muted rooms included, so a chip's number matches its list
   const counts = {
     unread: shown.filter((room) => matches(room, 'unread')).length,

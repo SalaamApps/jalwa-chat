@@ -37,8 +37,19 @@ Marking one message unread sets `marked_unread` and `unread_from_seq`, and leave
 | `quiet_hours_start`, `quiet_hours_end` | Local times as `HH:MM`, such as `22:00` and `07:00`.                     |
 | `language`                             | A language tag such as `en-GB`.                                          |
 | `quick_reactions`                      | Up to six emoji in the person's order. Empty uses the default row.       |
+| `room_sort`                            | `recent` (default) or `name`, for the room list.                         |
+| `saved_sort`                           | `newest` (default) or `oldest`, for the Saved tab.                       |
+| `task_sort`                            | `due` (default) or `newest`, for the Tasks tab.                          |
 
 `PUT /me/preference` changes them.
+
+### List order
+
+Each app orders its lists on the device, from the synced choice, so the order follows the person to their other devices. Settings offers the choices from `packages/client/src/listSortChoices.ts` on both apps. A value the app doesn't know falls back to the default, so a newer app can add orders.
+
+- **Rooms:** `roomListItemsOf` keeps the query's order (pinned, then the latest message) for `recent`. For `name` it sorts by name, case-blind with numbers in number order, and pinned rooms still first. Sections and filters keep that order.
+- **Saved:** `selectSavedMessages` orders by when it was saved, either way. The Reminders tab always goes by reminder time.
+- **Tasks:** `selectTasksAsked` and `selectTasksSent` keep open tasks first, then go by due date or by `created_at`, newest first.
 
 ## Saved messages
 

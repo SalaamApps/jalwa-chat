@@ -1,4 +1,4 @@
-# Settings: from your avatar, preferences that sync, your profile, hidden people, storage and quick reactions
+# Settings: from your avatar, preferences that sync, list order, your profile, hidden people, storage and quick reactions
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -51,6 +51,24 @@ appId: ${APP_ID}
     id: profile-save
 - tapOn:
     id: profile-back
+
+# Rooms by name, then back to the most recent, as the order is shared with the other flows
+- scrollUntilVisible:
+    element: 'Sort rooms'
+    direction: DOWN
+    timeout: 10000
+- tapOn: 'Sort rooms'
+- tapOn: 'Name, A to Z'
+- extendedWaitUntil:
+    visible: 'Name, A to Z'
+    timeout: 5000
+- assertVisible: 'Newest saved first'
+- assertVisible: 'Due soonest'
+- tapOn: 'Sort rooms'
+- tapOn: 'Most recent'
+- extendedWaitUntil:
+    visible: 'Most recent'
+    timeout: 5000
 
 # Mo hid Gina; showing her again
 - scrollUntilVisible:

@@ -1,5 +1,6 @@
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import selectPreferences from '@jalwa/client/queries/selectPreferences'
+import { RoomSort, SavedSort, TaskSort } from '@jalwa/shared/preferences'
 import { useQuery } from '@powersync/react'
 import { useMemo } from 'react'
 
@@ -24,6 +25,10 @@ const usePreferences = () => {
       groupingGroupIds: parseJsonColumn<string[]>(preferences?.grouping_group_ids ?? null, []),
       // The room labels the person keeps as filter chips on their room list
       chipLabelIds: parseJsonColumn<string[]>(preferences?.chip_label_ids ?? null, []),
+      // An order a newer app chose that this one doesn't know falls back to the first
+      roomSort: orderOf(RoomSort, preferences?.room_sort, RoomSort.recent),
+      savedSort: orderOf(SavedSort, preferences?.saved_sort, SavedSort.newest),
+      taskSort: orderOf(TaskSort, preferences?.task_sort, TaskSort.due),
       isLoading,
       error,
     }
@@ -31,3 +36,6 @@ const usePreferences = () => {
 }
 
 export default usePreferences
+
+const orderOf = <T extends string>(choices: Record<string, T>, value: string | null | undefined, fallback: T): T =>
+  Object.values(choices).find((choice) => choice === value) ?? fallback

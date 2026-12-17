@@ -66,14 +66,28 @@ describe('preference uploads', () => {
     const { jane, janeDevice } = await setUp()
     const id = makeKeyedId('user_preference', jane.userId)
 
-    await janeDevice.send([put('user_preference', id, { quick_reactions: ['🙏'], digest: 'off', updated_at: ago(1) })])
+    await janeDevice.send([
+      put('user_preference', id, { quick_reactions: ['🙏'], digest: 'off', room_sort: 'name', updated_at: ago(2) }),
+      // A later change to another list keeps the room list's order
+      patch('user_preference', id, { task_sort: 'newest', updated_at: ago(1) }),
+    ])
 
     const row = await testDatabase.db
       .selectFrom('sync.user_preference')
       .selectAll()
       .where('id', '=', id)
       .executeTakeFirstOrThrow()
-    expect(row).toMatchObject({ quick_reactions: ['🙏'], digest: 'off' })
+    expect(row).toMatchObject({ quick_reactions: ['🙏'], digest: 'off', room_sort: 'name', task_sort: 'newest' })
+  })
+
+  it('should refuse a list order the app does not know', async () => {
+    const { jane, janeDevice } = await setUp()
+
+    await janeDevice.send([
+      put('user_preference', makeKeyedId('user_preference', jane.userId), { saved_sort: 'random', updated_at: ago(1) }),
+    ])
+
+    expect(await janeDevice.readRejections()).toHaveLength(1)
   })
 
   it('should reject a room preference for a room the person cannot read', async () => {
