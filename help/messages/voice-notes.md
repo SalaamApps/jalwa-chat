@@ -61,10 +61,16 @@ It keeps playing if you scroll away or leave the room, in a bar at the top of th
 
 ![A voice note playing](../images/voice-note.png)
 
+### Voice notes that answer you
+
+To answer a message with a voice note, swipe right on it, or choose **Reply**, then record. The voice note is sent as a reply to it.
+
+A voice note that answers one of your messages has a dot beside its length until you play it. The room keeps its **@** in your list until then, even once you've read the room, so you don't miss it.
+
 With a screen reader, double tap the microphone to record hands free, and play a voice note from its message's actions.
 
 ## On a computer
 
-With nothing typed, click the microphone beside the message box. The browser asks to use your microphone the first time. Voice notes play in the room, one after another. Click **1×** beside the one playing to play it at 1.5 or 2 times the speed.
+With nothing typed, click the microphone beside the message box. The browser asks to use your microphone the first time. Voice notes play in the room, one after another. Click **1×** beside the one playing to play it at 1.5 or 2 times the speed. To answer a message with a voice note, hover over it, click **Reply**, then record.
 
 If the microphone hears nothing, Jalwa says **No sound. Check the microphone**, and the send button becomes **Send anyway**. Click the headset beside it to choose another microphone. The recording starts again from that one, and Jalwa uses it next time too.

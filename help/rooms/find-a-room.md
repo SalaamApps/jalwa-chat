@@ -16,7 +16,7 @@ Each room shows:
 
 - **Who wrote last and what they said.** A poll, a task, a voice note or a photo says so in words, such as "Poll: Which day suits?".
 - **When it came**: the time today, "Yesterday", the day of the week, then the date.
-- **How many messages you haven't read.** An **@** beside the number means one of them mentions you, everyone in the room, or is marked important. The number is grey while the room is muted.
+- **How many messages you haven't read.** An **@** beside the number means one of them mentions you, everyone in the room, or is marked important. An **@** on its own means a voice note answering you is waiting to be played. The number is grey while the room is muted.
 - **Its labels**, such as a team or a year group, as small tags under the message.
 - Small signs after the name: a **megaphone** for a room where only admins post, a **timer** for a room whose messages delete themselves after a while, and a **bell with a line through it** for a muted room. "Deletes on" says when a room will be deleted.
 

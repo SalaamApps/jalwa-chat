@@ -99,9 +99,10 @@ The device may send the same batch more than once, for example when a response i
 | `scheduled_message`       | Schedules                                                      | Changes the text or the time                                              | Cancels       |
 | `saved_message`           | Saves                                                          | Changes the reminder, or marks it done                                    | Unsaves       |
 | `hidden_person`           | Hides                                                          | Refused                                                                   | Shows again   |
+| `unheard_voice_note`      | Refused                                                        | Refused                                                                   | Marks heard   |
 | `write_rejection`         | Refused                                                        | Refused                                                                   | Dismisses     |
 
-A write to any other table is rejected with `unknown_table`. A refused operation is rejected with `not_allowed`.
+The server alone adds `unheard_voice_note` rows: `addAttachment` adds one for the author of the message an audio file replies to, unless that's the note's own author or someone who left the room (`addUnheardVoiceNote`). The device deletes its person's row when they play the note (`markVoiceNoteHeard`), and only their own. A write to any other table is rejected with `unknown_table`. A refused operation is rejected with `not_allowed`.
 
 Each table's columns are checked against the schemas in `packages/shared/src/uploads/tableSchemas.ts`, which the app imports too. Columns the backend sets, such as `seq`, `week` and `workspace_id`, are ignored if a device sends them.
 

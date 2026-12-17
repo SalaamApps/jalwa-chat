@@ -64,6 +64,8 @@ The provider gives two contexts: actions (`useVoicePlayerActions`), the same fun
 
 `MiniPlayer` shows the note playing under the header of every tab and room, though not over a thread, which has its own header: play and pause, whose it is, the time, the speed and stop. Beside the list on a wide screen, only the tab's shows.
 
+A note that replies to the person and that they haven't played has a row in `unheard_voice_note`, kept only while it waits. `VoiceNoteView` shows a dot beside its time, the message reads "not played yet" to screen readers, and the room list keeps its @ even once the room is read (`hasUnreadMention`). Starting a note, by a tap or from the queue, deletes its row (`markVoiceNoteHeard`). A note recorded while quoting a message replies to it, and the quote clears once it is sent.
+
 The note sits inside its message's one element for screen readers, which play it with the message's **Play the voice note** action.
 
 ## Native set-up

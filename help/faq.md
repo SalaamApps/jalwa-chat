@@ -108,7 +108,7 @@ The room is muted. Its messages still arrive, but it doesn't notify you, and it 
 
 ## What does the @ next to a room mean?
 
-An unread message in that room mentions you, everyone in the room, or is marked important. Tap **@ Mentions** above your rooms to see only those rooms. See [Find a room](rooms/find-a-room.md).
+An unread message in that room mentions you, everyone in the room, or is marked important. It also stays while a voice note that answers one of your messages hasn't been played, even once you've read the room. Tap **@ Mentions** above your rooms to see only those rooms. See [Find a room](rooms/find-a-room.md).
 
 ## I can't find a room someone told me about
 
