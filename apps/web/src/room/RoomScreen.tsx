@@ -623,7 +623,13 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
                 setScrolledUp(event.currentTarget.scrollTop < -SHOW_NEWEST_PX)
               }}
             >
-              <div className='mx-auto flex w-full max-w-190 flex-col pt-4 pb-2'>
+              {/* Room under the newest message for the mentions button, so it never covers it */}
+              <div
+                className={cn(
+                  'mx-auto flex w-full max-w-190 flex-col pt-4',
+                  unreadMentions.length > 0 ? 'pb-14' : 'pb-2',
+                )}
+              >
                 <div ref={olderEdge} />
                 {hasOlder && <p className='py-2 text-center text-xs text-muted-foreground'>Loading older messages…</p>}
                 {!hasOlder &&

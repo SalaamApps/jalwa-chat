@@ -596,7 +596,7 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
         </ul>
       )}
 
-      <div className='flex flex-col rounded-3xl border bg-background shadow-xs focus-within:border-ring/60'>
+      <div className='flex flex-col rounded-3xl border bg-card shadow-xs focus-within:border-ring/60'>
         {(quoted ?? myEditing) && (
           <div className='flex items-center gap-2 border-b px-4 py-2 text-xs'>
             {myEditing ? <Pencil className='size-3.5 text-primary' /> : <Reply className='size-3.5 text-primary' />}
