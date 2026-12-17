@@ -23,7 +23,7 @@ import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Button from '../components/Button.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
-import { formatWhen } from '@jalwa/client/dateTime'
+import { formatDay, formatWhen } from '@jalwa/client/dateTime'
 import roomMadeWordsOf from '@jalwa/client/roomMadeWordsOf'
 import Icon from '../components/Icon.tsx'
 import SettingsView, { type SettingRow, type SettingSection } from '../components/SettingsView.tsx'
@@ -44,6 +44,8 @@ type Props = {
   canInRoom: (action: Action) => boolean
   // Bringing in everyone with a label is a workspace admin's, as it changes who the label reaches
   canManageLabels: boolean
+  // Those who send invites see the ones that will bring someone into the room
+  canInvite: boolean
   extras: RoomExtras
   nameOf: (userId: string) => string
   // Who sent the message a file is on
@@ -53,6 +55,8 @@ type Props = {
   // Closes the details and goes to a message in the room, such as a pinned one
   onJumpTo: (messageId: string) => void
 }
+
+type RoomInvite = { id: string; email: string; created_at: string }
 
 type Step =
   | { kind: 'edit' }
@@ -91,6 +95,7 @@ const RoomDetails = ({
   userId,
   canInRoom,
   canManageLabels,
+  canInvite,
   extras,
   nameOf,
   onBack,
@@ -111,6 +116,7 @@ const RoomDetails = ({
   const [page, setPage] = useState<'details' | 'media'>('details')
   const [step, setStep] = useState<Step>(null)
   const [sources, setSources] = useState<MemberSource[]>([])
+  const [invites, setInvites] = useState<RoomInvite[]>([])
   const [history, setHistory] = useState(RoomHistory.full)
   // The member whose sheet is open, kept while it closes so its content doesn't vanish mid-animation
   const [member, setMember] = useState<RoomMemberRow | null>(null)
@@ -154,6 +160,15 @@ const RoomDetails = ({
   }
   // Only admins who change who is in the room see why each person is there
   useEffect(loadSources, [canManage, request, room.room_id])
+
+  useEffect(() => {
+    if (!canInvite || isSupport) return
+    request<{ invites: RoomInvite[] }>(`/rooms/${room.room_id}/invites`)
+      .then((result) => {
+        setInvites(result.invites)
+      })
+      .catch(logFailure('find the room’s invites'))
+  }, [canInvite, isSupport, request, room.room_id])
 
   // A change to the room: the backend's refusal, such as for someone who came with a label, is said plainly
   const change = (
@@ -451,6 +466,7 @@ const RoomDetails = ({
               each.title,
               each.role === RoomRole.admin ? 'Room admin' : null,
               whyHereOf(sourcesByUser.get(each.user_id) ?? [], each.user_id, { labelNameOf, nameOf }),
+              each.has_signed_in ? null : 'Never signed in',
             ]
               .filter(Boolean)
               .join(' · ') || undefined,
@@ -476,6 +492,21 @@ const RoomDetails = ({
           : []),
       ],
     },
+    ...(invites.length > 0
+      ? [
+          {
+            key: 'invites',
+            title: 'Invited, not joined yet',
+            footer: 'They join once they accept. Withdraw an invite from People.',
+            rows: invites.map((invite): SettingRow => ({
+              type: 'link',
+              key: `invite-${invite.id}`,
+              label: invite.email,
+              detail: `Invited ${formatDay(new Date(invite.created_at))}`,
+            })),
+          },
+        ]
+      : []),
     ...(room.joined && canInRoom('room.leave')
       ? [
           {

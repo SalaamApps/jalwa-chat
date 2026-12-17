@@ -30,7 +30,7 @@ Tap **Pinned messages**, then one, to go to it in the room.
 
 ## Who is in the room
 
-The members list shows everyone in the room, with the room's admins first.
+The members list shows everyone in the room, with the room's admins first. Someone who has never signed in, so can't have seen anything yet, says **Never signed in**.
 
 ## Leave the room
 
@@ -47,6 +47,7 @@ Room admins and workspace admins see when the room was made, and who made it, un
 - Delete the whole room on a day you choose (workspace admins).
 - Change the room's labels, which sort everyone's room list. From a group that takes one label, such as the year, turning on another turns off the one it had. Workspace admins [make the labels](../admin/make-labels.md).
 - **Add people**, and choose whether they see messages from before they joined. Workspace admins can also **Bring in everyone with a label**, such as every Coach.
+- See who is invited but hasn't joined yet (workspace admins), under **Invited, not joined yet**. That lists invites to the room itself, invites with a label that brings people into it, and in a room for everyone in the workspace, every invite. They join once they accept. Withdraw an invite from **People**.
 - Tap someone to make them a room admin, or to remove them. Each person's row says why they're in the room, such as **Came with the Coach label**. People who came with a label, or are there because the whole workspace is, can't be removed one by one. To remove people who came with a label, take the label off the room.
 
 ## On a computer

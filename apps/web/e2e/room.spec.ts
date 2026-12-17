@@ -342,6 +342,8 @@ test.describe('a room', () => {
     await signInWithCode(colleague, colleagueEmail)
     await colleague.getByRole('button', { name: 'Join workspace' }).click()
     await expect(colleague).toHaveURL(/\/w\/[^/]+/)
+    const invitedEmail = newEmail('invited')
+    await api('POST', `/workspaces/${workspaceId}/invites`, { email: invitedEmail, roomIds: [room.id] })
 
     await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
     await page.getByLabel('Message Year 9').fill('Trip on Friday')
@@ -350,6 +352,8 @@ test.describe('a room', () => {
     await page.getByRole('button', { name: 'Room details' }).click()
     const details = page.getByRole('complementary', { name: 'Room details' })
     await expect(details.getByTestId('details-made')).toHaveText(/^Made on \d+ \w+ \d{4} by /)
+    await expect(details.getByRole('heading', { name: 'Invited, not joined yet' })).toBeVisible()
+    await expect(details.getByText(invitedEmail)).toBeVisible()
 
     await details.getByRole('button', { name: /Name and description/ }).click()
     await page.getByRole('textbox', { name: 'Name' }).fill('Year 9 Science')

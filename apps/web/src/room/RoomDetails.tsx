@@ -1,4 +1,4 @@
-import { formatWhen } from '@jalwa/client/dateTime'
+import { formatDay, formatWhen } from '@jalwa/client/dateTime'
 import roomMadeWordsOf from '@jalwa/client/roomMadeWordsOf'
 import { toEditableText } from '@jalwa/client/mentionText'
 import { isMutedAt, MUTE_CHOICES, mutedText, NOTIFY_CHOICES } from '@jalwa/client/mutes'
@@ -57,6 +57,8 @@ import {
 import { Switch } from '../components/ui/switch.tsx'
 import useRoomActions from '../rooms/useRoomActions.ts'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
+
+type RoomInvite = { id: string; email: string; created_at: string }
 
 type Page = 'details' | 'media' | 'pinned'
 
@@ -139,6 +141,29 @@ const RoomDetails = () => {
   useEffect(() => {
     void loadSources()
   }, [loadSources])
+
+  // Those who send invites see the ones that will bring someone into the room
+  const canInvite = can(actor, 'member.invite', {
+    type: 'workspace',
+    organisationId: room.organisation_id,
+    workspaceId: workspace.id,
+  })
+  const [invites, setInvites] = useState<RoomInvite[]>([])
+  useEffect(() => {
+    if (!canInvite || room.kind === RoomKind.support) return
+    let isCurrent = true
+    request<{ invites: RoomInvite[] }>(`/rooms/${roomId}/invites`).then(
+      (result) => {
+        if (isCurrent) setInvites(result.invites)
+      },
+      (error: unknown) => {
+        console.error('[ROOM] Could not find the room’s invites', error)
+      },
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [canInvite, room.kind, roomId])
 
   // A change to the room: the backend's refusal, such as for someone who came with a label, is said plainly
   const change = async (what: string, path: string, init: Change) => {
@@ -525,6 +550,7 @@ const RoomDetails = () => {
                   member.title,
                   member.role === RoomRole.admin ? 'Room admin' : null,
                   whyHereOf(sourcesByUser.get(member.user_id) ?? [], member.user_id, { labelNameOf, nameOf }),
+                  member.has_signed_in ? null : 'Never signed in',
                 ]
                   .filter(Boolean)
                   .join(' · ')
@@ -590,6 +616,21 @@ const RoomDetails = () => {
                 />
               )}
             </DetailsSection>
+
+            {invites.length > 0 && (
+              <DetailsSection
+                title='Invited, not joined yet'
+                footer='They join once they accept. Withdraw an invite from People.'
+              >
+                {invites.map((invite) => (
+                  <DetailsRow
+                    key={invite.id}
+                    label={invite.email}
+                    detail={`Invited ${formatDay(new Date(invite.created_at))}`}
+                  />
+                ))}
+              </DetailsSection>
+            )}
 
             {room.joined && canInRoom('room.leave') && (
               <DetailsSection>

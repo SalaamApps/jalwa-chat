@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import listRoomMemberSources from '../../domains/admin/listRoomMemberSources.ts'
+import listRoomInvites from '../../domains/admin/listRoomInvites.ts'
 import addRoomPersonLabel from '../../domains/labels/addRoomPersonLabel.ts'
 import removeRoomPersonLabel from '../../domains/labels/removeRoomPersonLabel.ts'
 import setRoomLabels from '../../domains/labels/setRoomLabels.ts'
@@ -237,6 +238,11 @@ const rooms = new Hono<ActorEnv>()
     const roomId = parseIdParam(c, 'roomId', 'room')
 
     return c.json({ sources: await listRoomMemberSources(c.var.db, c.var.actor, { roomId }) })
+  })
+  .get('/:roomId/invites', async (c) => {
+    const roomId = parseIdParam(c, 'roomId', 'room')
+
+    return c.json({ invites: await listRoomInvites(c.var.db, c.var.actor, { roomId }) })
   })
 
 export default rooms
