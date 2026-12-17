@@ -66,7 +66,6 @@ const SearchScreen = ({ asked, onClose, onOpenRoom }: Props) => {
   const { savedByMessage } = useSavedMessages()
   const { asked: tasksAsked, sent: tasksSent } = useTasks({ userId, workspaceId: workspace.id })
   const { recents, remember, forget, clear } = useRecentSearches(userId)
-  const tags = useWorkspaceTags(workspace.id)
 
   const [search, setSearch] = useState<SearchState>({
     words: asked.words ?? '',
@@ -140,6 +139,7 @@ const SearchScreen = ({ asked, onClose, onOpenRoom }: Props) => {
   const shownWords = rest || words
 
   const isStart = kind === 'all' && !words.trim() && filtersOn(filters).length === 0
+  const tags = useWorkspaceTags(workspace.id, { isShown: isStart })
   const isCounted = Boolean(words.trim()) || filtersOn(filters).length > 0
   const heldRoom = rooms.find((room) => room.room_id === heldRoomId) ?? null
 

@@ -14,7 +14,7 @@ import selectRoomPolls from '../src/queries/selectRoomPolls.ts'
 import selectRoomReactions from '../src/queries/selectRoomReactions.ts'
 import selectSavedMessages from '../src/queries/selectSavedMessages.ts'
 import selectSupportInbox from '../src/queries/selectSupportInbox.ts'
-import selectTaggedMessages, { tagsSuggestedFrom } from '../src/queries/selectTaggedMessages.ts'
+import selectTaggedMessages, { tagsAToZ, tagsSuggestedFrom } from '../src/queries/selectTaggedMessages.ts'
 import { selectTasksAsked, selectTasksSent } from '../src/queries/selectTasks.ts'
 import selectThreadReplies from '../src/queries/selectThreadReplies.ts'
 import selectWaitingReminders from '../src/queries/selectWaitingReminders.ts'
@@ -443,6 +443,10 @@ describe('selectTaggedMessages and tagsSuggestedFrom', () => {
     expect(suggest('VOL')).toEqual(['volcano'])
     expect(suggest('')).toEqual(['saturday', 'volcano', 'year-7'])
     expect(suggest('x')).toEqual([])
+  })
+
+  it('should list tags A to Z, ignoring case, with numbers in number order', () => {
+    expect(tagsAToZ(['year10', 'Volcano', 'year9', 'art'])).toEqual(['art', 'Volcano', 'year9', 'year10'])
   })
 })
 

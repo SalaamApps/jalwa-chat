@@ -43,3 +43,8 @@ export const tagsSuggestedFrom = (contents: (string | null)[], tagStart: string)
   }
   return [...tagsByLowerCase.values()]
 }
+
+const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
+
+// Tags A to Z, ignoring case, with numbers in number order, as the search screen lists them
+export const tagsAToZ = (tags: string[]): string[] => [...tags].sort((a, b) => byName.compare(a, b))

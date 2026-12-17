@@ -33,6 +33,7 @@ const selectSavedMessages = (db: Kysely<Database>, sort = SavedSort.newest) =>
       ...previewColumnsOf(sql`message.id`, ''),
     ])
     .orderBy('saved_message.saved_at', sort === SavedSort.oldest ? 'asc' : 'desc')
+    .orderBy('saved_message.id')
     .$narrowType<{ message_id: NotNull; room_id: NotNull; saved_at: NotNull }>()
 
 export default selectSavedMessages

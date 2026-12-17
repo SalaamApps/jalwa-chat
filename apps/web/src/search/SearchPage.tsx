@@ -164,7 +164,7 @@ const SearchPage = () => {
   const shown = rest ? foundByRest : found
   const { items, fullKind } = rest ? rowsOf(foundByRest, true) : foundRows
   const isStart = kind === 'all' && !words.trim() && filtersOn(filters).length === 0
-  const tags = useWorkspaceTags(workspace.id)
+  const tags = useWorkspaceTags(workspace.id, { isShown: isStart })
   const isCounted = Boolean(words.trim()) || filtersOn(filters).length > 0
   const canShowMore =
     fullKind !== null && fullKind !== 'rooms' && fullKind !== 'people' && shown[fullKind].length >= limit

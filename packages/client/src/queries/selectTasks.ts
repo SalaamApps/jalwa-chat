@@ -38,6 +38,8 @@ const selectTaskColumns = (db: Kysely<Database>, sort: TaskSort) =>
         ? query.orderBy('todo.created_at', 'desc')
         : query.orderBy(sql`todo.due_at IS NULL`).orderBy('todo.due_at'),
     )
+    // Tasks set for the same time keep their places as the rows change
+    .orderBy('todo.id')
     // The backend always sets these on a task
     .$narrowType<{
       id: NotNull

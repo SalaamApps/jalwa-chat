@@ -45,7 +45,7 @@ Marking one message unread sets `marked_unread` and `unread_from_seq`, and leave
 
 ### List order
 
-Each app orders its lists on the device, from the synced choice, so the order follows the person to their other devices. Settings offers the choices from `packages/client/src/listSortChoices.ts` on both apps. A value the app doesn't know falls back to the default, so a newer app can add orders.
+Each app orders its lists on the device, from the synced choice, so the order follows the person to their other devices. Settings offers the choices from `packages/client/src/listSortChoices.ts` on both apps. A value the app doesn't know falls back to the default, so a newer app can add orders. Each write sends the whole row, so a device that changes another setting before it has the new order sends back its older one, and the later write wins, as for every column here.
 
 - **Rooms:** `roomListItemsOf` keeps the query's order (pinned, then the latest message) for `recent`. For `name` it sorts by name, case-blind with numbers in number order, and pinned rooms still first. Sections and filters keep that order.
 - **Saved:** `selectSavedMessages` orders by when it was saved, either way. The Reminders tab always goes by reminder time.
