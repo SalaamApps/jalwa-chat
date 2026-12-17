@@ -51,6 +51,10 @@ const EMAILS = {
     subject: 'Confirm your new Jalwa email address',
     text: `Enter this code in Jalwa to move your account to this address: ${code}`,
   }),
+  digest_email: (code: string) => ({
+    subject: 'Confirm your email for unread Jalwa messages',
+    text: `Enter this code in Jalwa to get a daily email of your unread messages at this address: ${code}`,
+  }),
   delete_account: (code: string) => ({
     subject: 'Confirm deleting your Jalwa account',
     text: `Enter this code in Jalwa to delete your account: ${code}\n\nIf you didn't ask to delete it, ignore this email: without the code nothing happens.`,

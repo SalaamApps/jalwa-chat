@@ -28,7 +28,12 @@ const sendDigestsJob = defineJobKind({
       .selectFrom('sync.user_preference')
       .innerJoin('app.user', 'app.user.id', 'sync.user_preference.user_id')
       .leftJoin('app.digest_sent', 'app.digest_sent.user_id', 'app.user.id')
-      .select(['app.user.id', 'app.user.email', 'app.digest_sent.sent_at'])
+      // A managed account has no email of its own, so it gets the digest at the address it added for it
+      .select((eb) => [
+        'app.user.id',
+        eb.fn.coalesce('app.user.email', 'app.user.digest_email').as('email'),
+        'app.digest_sent.sent_at',
+      ])
       .select((eb) => [
         eb
           .selectFrom('app.device')
@@ -47,7 +52,7 @@ const sendDigestsJob = defineJobKind({
           .as('workspace_time_zone'),
       ])
       .where('sync.user_preference.digest', '=', DigestFrequency.daily)
-      .where('app.user.email', 'is not', null)
+      .where((eb) => eb.or([eb('app.user.email', 'is not', null), eb('app.user.digest_email', 'is not', null)]))
       .where('app.user.deleted_at', 'is', null)
       // Signed out everywhere, waiting to be deleted
       .where('app.user.deletion_due_at', 'is', null)

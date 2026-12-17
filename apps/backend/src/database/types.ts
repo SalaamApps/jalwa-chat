@@ -16,6 +16,8 @@ export type UserTable = {
   id: Generated<string>
 
   email: string | null
+  // A managed account's address for the email of unread messages only; it still signs in with its username
+  digest_email: string | null
   name: string | null
   preferred_name: string | null
   title: string | null
@@ -65,7 +67,7 @@ export type SessionTable = {
   unlock_proof_used_at: Date | null
 }
 
-export type SignInCodePurpose = 'sign_in' | 'change_email' | 'delete_account'
+export type SignInCodePurpose = 'sign_in' | 'change_email' | 'delete_account' | 'digest_email'
 
 export type SignInCodeTable = {
   id: Generated<string>

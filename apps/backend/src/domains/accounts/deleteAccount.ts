@@ -77,6 +77,7 @@ const deleteAccount = async (trx: Transaction<Database>, { userId }: Pick<Actor,
     .updateTable('app.user')
     .set({
       email: null,
+      digest_email: null,
       name: null,
       preferred_name: null,
       title: null,

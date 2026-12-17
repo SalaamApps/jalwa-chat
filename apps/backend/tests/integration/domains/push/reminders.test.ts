@@ -257,4 +257,32 @@ describe('the digest', () => {
     expect(emails[0]?.subject).toBe('You have 2 unread messages on Jalwa')
     expect(emails[0]?.text).toContain(`- ${room.name}: 2 unread`)
   })
+
+  it('should email a managed account at the address it added for the digest', async () => {
+    const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const eightNow = Intl.supportedValuesOf('timeZone').find(
+      (timeZone) =>
+        new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()) === '08',
+    )
+    await addTestDevice(testDatabase.db, jane.userId, { timeZone: eightNow ?? 'UTC' })
+    await testDatabase.db
+      .updateTable('app.user')
+      .set({ email: null, digest_email: 'janes-mum@example.com' })
+      .where('id', '=', jane.userId)
+      .execute()
+    await testDatabase.db
+      .insertInto('sync.user_preference')
+      .values({ id: crypto.randomUUID(), user_id: jane.userId, digest: DigestFrequency.daily, updated_at: new Date() })
+      .execute()
+    await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id, content: 'One' })
+
+    await runJob(sendDigestsJob, {})
+
+    const emails = (await findJobs('send_email')).flatMap((job) => {
+      const payload = job.payload as { to: string; subject: string }
+      return payload.subject.includes('unread') ? [payload.to] : []
+    })
+    // Other tests' digests stay in the queue
+    expect(emails).toContain('janes-mum@example.com')
+  })
 })

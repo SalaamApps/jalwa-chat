@@ -14,6 +14,8 @@ import { z } from 'zod'
 import chooseOwnPassword from '../../domains/accounts/chooseOwnPassword.ts'
 import setSessionPasscode from '../../domains/accounts/setSessionPasscode.ts'
 import changeEmail from '../../domains/accounts/changeEmail.ts'
+import setDigestEmail from '../../domains/accounts/setDigestEmail.ts'
+import HasEmailError from '../../errors/HasEmailError.ts'
 import keepAccount from '../../domains/accounts/keepAccount.ts'
 import requestSignInCode from '../../domains/accounts/requestSignInCode.ts'
 import scheduleAccountDeletion from '../../domains/accounts/scheduleAccountDeletion.ts'
@@ -41,6 +43,7 @@ me.get('/', async (c) => {
     .select((eb) => [
       'id',
       'email',
+      'digest_email',
       'name',
       'preferred_name',
       'title',
@@ -204,6 +207,48 @@ me.put('/email', async (c) => {
     secretKey: c.var.config.SECRET_KEY,
   })
   return c.json({ user })
+})
+
+// Emails a code to the address a managed account would get the email of unread messages at
+me.post('/digest-email/code', async (c) => {
+  const { email } = await parseJson(c, EmailSchema)
+  const user = await c.var.db
+    .selectFrom('app.user')
+    .select('email')
+    .where('id', '=', c.var.session.userId)
+    .executeTakeFirst()
+  if (user?.email) throw new HasEmailError()
+
+  await consumeRateLimit(c.var.db, `digest_email:user:${c.var.session.userId}`, SIGN_IN_CODE_REQUESTS_PER_EMAIL)
+
+  await requestSignInCode(c.var.db, c.var.mailer, {
+    email,
+    secretKey: c.var.config.SECRET_KEY,
+    purpose: 'digest_email',
+  })
+  return c.body(null, 204)
+})
+
+me.put('/digest-email', async (c) => {
+  const { email, code } = await parseJson(c, ChangeEmailSchema)
+
+  const user = await setDigestEmail(c.var.db, {
+    userId: c.var.session.userId,
+    email,
+    code,
+    secretKey: c.var.config.SECRET_KEY,
+  })
+  return c.json({ user })
+})
+
+// Stops the email of unread messages going to that address. Nothing to prove: it only takes an address away
+me.delete('/digest-email', async (c) => {
+  await c.var.db
+    .updateTable('app.user')
+    .set({ digest_email: null, updated_at: new Date() })
+    .where('id', '=', c.var.session.userId)
+    .execute()
+  return c.body(null, 204)
 })
 
 // Emails a code to their own address, which they type in to delete their account
