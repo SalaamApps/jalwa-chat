@@ -167,9 +167,9 @@ Yes, as long as your phone was online at some point after you scheduled it. Jalw
 
 They're in its thread. Tap **2 replies** (or however many) under the message. See [Reply in a thread](messages/reply-in-a-thread.md).
 
-## Why can't I tap Hand in?
+## How do I hand in my work?
 
-Send your work in your task thread first, then tap **Hand in**. See [Answer a task or hand in work](tasks-and-reminders/answer-a-task.md).
+Tap **Hand in** on the task and send your work in the private thread that opens. Sending it hands it in. See [Answer a task or hand in work](tasks-and-reminders/answer-a-task.md).
 
 ## Who can see what I hand in?
 

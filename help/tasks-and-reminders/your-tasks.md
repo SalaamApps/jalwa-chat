@@ -13,7 +13,7 @@ The **Tasks** tab lists the tasks you've been asked to do in this workspace, and
 ![The Tasks tab](../images/tasks-tab.png)
 
 - **To do:** tasks to tick off. Swipe one right and tap **Done**. Swipe again for **Not done** if you change your mind.
-- **To hand in:** tasks that ask for work. Tap one to open your private thread, send your work there, then tap **Hand in**.
+- **To hand in:** tasks that ask for work. Tap one to open your private thread and send your work there, which hands it in.
 - **Done:** what you've done or handed in, and tasks that are closed.
 - **You sent:** tasks you set, with how many have answered.
 

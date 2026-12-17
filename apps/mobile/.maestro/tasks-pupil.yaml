@@ -1,4 +1,4 @@
-# A pupil answers: votes in a poll, marks a task done, and hands in work again after it was sent back
+# A pupil answers: votes in a poll, marks a task done, and hands in work again by sending it after it was sent back
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -53,7 +53,7 @@ appId: ${APP_ID}
       below: '.*Read chapter 3.*'
     timeout: 5000
 
-# The volcano diagram was sent back: Sam hands it in again from his thread
+# The volcano diagram was sent back: Sam hands it in again by sending his work in his thread
 - scrollUntilVisible:
     element: '.*volcano diagram.*'
     direction: DOWN
@@ -67,8 +67,12 @@ appId: ${APP_ID}
     visible: 'Task thread with Sam Patel'
     timeout: 10000
 - assertVisible: '.*I drew it but forgot the labels.*'
+- assertVisible: 'Send your work below to hand it in.'
 - tapOn:
-    id: task-bar-hand_in
+    id: composer-input
+- inputText: Now with the labels
+- tapOn:
+    id: composer-send
 - extendedWaitUntil:
     visible:
       id: task-bar-take_back

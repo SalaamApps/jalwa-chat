@@ -24,8 +24,8 @@ type SetTodoResponse = {
 /**
  * Marks a task done for someone it asks. They may, and so may their main account. Its id is keyed by the task and the
  * person, so two devices that mark it done offline write one row, and the later time wins. Only while the task is open.
- * A task that needs handing in is handed in only this way, never by a reply, and only once they, or their main account,
- * have sent something in their thread.
+ * A task that needs handing in is handed in only this way, and only once they, or their main account, have sent something
+ * in their thread. The apps write it with the message that sends the work, after it, so a hand-in is one Send.
  */
 const setTodoResponse = async (
   trx: Transaction<Database>,

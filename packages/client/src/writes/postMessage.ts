@@ -1,8 +1,12 @@
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import type { AttachmentKind } from '@jalwa/shared/messages'
-import type { Kysely } from 'kysely'
+import type { TodoReviewVerdict } from '@jalwa/shared/todos'
+import type { Kysely, Transaction } from 'kysely'
 import { v4 as uuidv4 } from 'uuid'
 
 import type { Database } from '../schema.ts'
+import { isAnswered, taskStateOf } from '../taskState.ts'
+import upsert from './_upsert.ts'
 
 type PostMessage = {
   roomId: string
@@ -48,11 +52,12 @@ type PostMessage = {
 
 /**
  * Writes a message on the device, with its files, poll, task or event in the same local transaction, so the upload applies
- * them together. Returns the message's id.
+ * them together. Work sent in a private thread of a task to hand in hands it in. Returns the message's id.
  */
 const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
   const messageId = uuidv4()
   const ids = { room_id: message.roomId, workspace_id: message.workspaceId }
+  const sentAt = new Date().toISOString()
 
   await db.transaction().execute(async (trx) => {
     await trx
@@ -65,9 +70,18 @@ const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
         reply_to_message_id: message.replyToMessageId ?? null,
         thread_id: message.threadId ?? null,
         thread_user_id: message.threadUserId ?? null,
-        client_created_at: new Date().toISOString(),
+        client_created_at: sentAt,
       })
       .execute()
+
+    if (message.threadId && message.threadUserId) {
+      await handInWith(trx, {
+        threadId: message.threadId,
+        threadUserId: message.threadUserId,
+        userId: message.userId,
+        sentAt,
+      })
+    }
 
     for (const [position, attachment] of (message.attachments ?? []).entries()) {
       await trx
@@ -150,3 +164,63 @@ const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
 }
 
 export default postMessage
+
+/**
+ * Hands in a task with the work just sent in its person's private thread, by them or the main account that looks after
+ * them, so Send is the hand-in. It is written after the message, so the backend sees the work it checks for
+ * (`not_handed_in`). An answer already handed in or approved stays as it is; one sent back is handed in again.
+ */
+const handInWith = async (
+  trx: Transaction<Database>,
+  {
+    threadId,
+    threadUserId,
+    userId,
+    sentAt,
+  }: { threadId: string; threadUserId: string; userId: string; sentAt: string },
+) => {
+  const todo = await trx
+    .selectFrom('todo')
+    .select(['id', 'room_id', 'workspace_id', 'sender_user_id'])
+    .where('message_id', '=', threadId)
+    .where('needs_hand_in', '=', 1)
+    .where('closed_at', 'is', null)
+    .executeTakeFirst()
+  if (!todo?.workspace_id) return
+
+  if (threadUserId !== userId) {
+    const isLookedAfter = await trx
+      .selectFrom('workspace_member')
+      .select('user_id')
+      .where('user_id', '=', threadUserId)
+      .where('linked_to_user_id', '=', userId)
+      .where('workspace_id', '=', todo.workspace_id)
+      .executeTakeFirst()
+    if (!isLookedAfter) return
+  }
+
+  const id = makeKeyedId('todo_response', todo.id, threadUserId)
+  const response = await trx
+    .selectFrom('todo_response')
+    .select('submitted_at')
+    .where('id', '=', id)
+    .$narrowType<{ submitted_at: string }>()
+    .executeTakeFirst()
+  const review = await trx
+    .selectFrom('todo_review')
+    .select(['verdict', 'reviewed_at'])
+    .where('id', '=', makeKeyedId('todo_review', todo.id, threadUserId))
+    .$narrowType<{ verdict: TodoReviewVerdict; reviewed_at: string }>()
+    .executeTakeFirst()
+  if (isAnswered(taskStateOf(response, review))) return
+
+  await upsert(trx, 'todo_response', id, {
+    todo_id: todo.id,
+    room_id: todo.room_id,
+    workspace_id: todo.workspace_id,
+    thread_user_id: threadUserId,
+    todo_sender_id: todo.sender_user_id,
+    responded_by_user_id: userId,
+    submitted_at: sentAt,
+  })
+}

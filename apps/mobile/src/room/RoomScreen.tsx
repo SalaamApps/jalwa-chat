@@ -1003,7 +1003,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
                 }
               />
             }
-            banner={(replies) => {
+            banner={(() => {
               const todo = thread.threadUserId ? extras.tasksByMessage.get(thread.rootId) : undefined
               return (
                 todo &&
@@ -1015,11 +1015,10 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
                     userId={userId}
                     canReview={todo.sender_user_id === userId || can(actor, 'todo.review_any', target)}
                     nameOf={nameOf}
-                    replies={replies}
                   />
                 )
               )
-            }}
+            })()}
           />
         ) : (
           <>

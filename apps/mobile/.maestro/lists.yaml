@@ -45,12 +45,11 @@ appId: ${APP_ID}
     notVisible: '(?i)to do'
     timeout: 5000
 
-# A hand-in opens its private thread, where Hand in waits for work
+# A hand-in opens its private thread, where sending work hands it in
 - tapOn:
     id: 'task-row-Hand in your volcano diagram as a photo'
 - extendedWaitUntil:
-    visible:
-      id: task-bar-hand_in
+    visible: 'Send your work below to hand it in.'
     timeout: 10000
 - tapOn:
     id: room-back

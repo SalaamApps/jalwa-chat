@@ -102,7 +102,7 @@ const ThreadPanel = ({ rootId, threadUserId, onOpenMedia, onPlayVoice, onShowPro
           })}
         </div>
       </div>
-      {todo && threadUserId && <TaskThreadBar todo={todo} personId={threadUserId} replies={replies} />}
+      {todo && threadUserId && <TaskThreadBar todo={todo} personId={threadUserId} />}
       <div className='bg-chat'>
         <Composer
           key={`${rootId}/${threadUserId ?? ''}`}

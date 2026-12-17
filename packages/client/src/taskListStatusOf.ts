@@ -17,7 +17,7 @@ const taskListStatusOf = (task: TaskRow, state: TaskState | null) => {
   }
   if (task.closed_at) return `Closed · ${taskStatusOf(needsHandIn, state)}`
   // A task still waiting says only what's unusual about it
-  if (state === 'not_done') return needsHandIn ? 'Send your work in your thread, then hand it in' : null
+  if (state === 'not_done') return needsHandIn ? 'Send your work in your thread to hand it in' : null
   return taskStatusOf(needsHandIn, state)
 }
 

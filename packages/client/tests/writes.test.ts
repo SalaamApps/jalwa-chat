@@ -64,6 +64,62 @@ describe('postMessage', () => {
       { message_id: messageId, chosen_user_ids: null, needs_hand_in: 1 },
     ])
   })
+
+  it('should hand in a task with work sent in its private thread, by the person or the account that looks after them', async () => {
+    const { db, insert } = createTestDatabase()
+    const thread = { ...ROOM, content: 'My work', threadId: 'task-message' }
+    insert('todo', {
+      id: 'task',
+      message_id: 'task-message',
+      ...{ room_id: 'science', workspace_id: 'north' },
+      sender_user_id: 'tara',
+      needs_hand_in: 1,
+    })
+    insert('workspace_member', { user_id: 'ali', workspace_id: 'north', linked_to_user_id: 'priya' })
+    const responses = () =>
+      db
+        .selectFrom('todo_response')
+        .select(['id', 'thread_user_id', 'responded_by_user_id'])
+        .orderBy('thread_user_id')
+        .execute()
+
+    // The teacher answering in Sam's thread, or someone not looking after Ali, hands in nothing
+    await postMessage(db, { ...thread, userId: 'tara', threadUserId: 'sam' })
+    await postMessage(db, { ...thread, userId: 'gina', threadUserId: 'ali' })
+    expect(await responses()).toEqual([])
+
+    await postMessage(db, { ...thread, userId: 'sam', threadUserId: 'sam' })
+    await postMessage(db, { ...thread, userId: 'priya', threadUserId: 'ali' })
+    expect(await responses()).toEqual([
+      { id: makeKeyedId('todo_response', 'task', 'ali'), thread_user_id: 'ali', responded_by_user_id: 'priya' },
+      { id: makeKeyedId('todo_response', 'task', 'sam'), thread_user_id: 'sam', responded_by_user_id: 'sam' },
+    ])
+  })
+
+  it('should leave a hand-in approved, hand in again one sent back, and hand in nothing once the task is closed', async () => {
+    const { db, insert } = createTestDatabase()
+    const todo = { id: 'task', room_id: 'science', workspace_id: 'north', sender_user_id: 'tara' }
+    insert('todo', { ...todo, message_id: 'task-message', needs_hand_in: 1 })
+    const sam = { ...ROOM, content: 'More work', threadId: 'task-message', userId: 'sam', threadUserId: 'sam' }
+    const submittedAt = async () =>
+      (await db.selectFrom('todo_response').select('submitted_at').executeTakeFirstOrThrow()).submitted_at
+
+    await postMessage(db, sam)
+    await reviewTask(db, { todo, personId: 'sam', userId: 'tara', verdict: TodoReviewVerdict.approved })
+    const approvedAt = await submittedAt()
+    await postMessage(db, sam)
+    expect(await submittedAt()).toBe(approvedAt)
+
+    await reviewTask(db, { todo, personId: 'sam', userId: 'tara', verdict: TodoReviewVerdict.returned })
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    await postMessage(db, sam)
+    expect(await submittedAt()).not.toBe(approvedAt)
+
+    await setTaskDone(db, { todo, personId: 'sam', userId: 'sam', isDone: false })
+    await closeTask(db, 'task')
+    await postMessage(db, sam)
+    expect(await db.selectFrom('todo_response').select('id').execute()).toEqual([])
+  })
 })
 
 describe('setReaction, castVote and saveMessage', () => {

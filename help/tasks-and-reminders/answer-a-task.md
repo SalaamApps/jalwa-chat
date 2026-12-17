@@ -1,6 +1,6 @@
 ---
 title: Answer a task or hand in work
-description: Mark a task done, or send your work and hand it in, from the room it was set in.
+description: Mark a task done, or hand in work by sending it, from the room it was set in.
 audience: [everyone]
 platforms: [ios, android, web]
 related: [tasks-and-reminders/set-a-task, messages/reply-in-a-thread]
@@ -19,12 +19,11 @@ Tap **Mark as done** once you've done it. The button fills in and says **Done**.
 Some tasks ask you to hand something in, such as a photo of your work.
 
 1. Tap **Hand in** on the task. Your own private thread opens. Only you, the person who set the task and the admins see it. If your account is linked to a parent's, they see it too.
-2. Send your work there, such as a message or a photo.
-3. Tap **Hand in** at the bottom.
+2. Send your work there, such as a message, a photo or a voice note. Sending it hands it in.
 
 ![Handing in work](../images/hand-in.png)
 
-You can **Take it back** until someone reviews it. If they send it back, change your work and hand it in again.
+You can **Take it back** until someone reviews it, for example if you only meant to ask a question. Anything you send after that hands it in again. If they send it back, send your changed work and it's handed in again.
 
 ## What the words mean
 

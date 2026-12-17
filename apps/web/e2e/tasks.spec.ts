@@ -52,6 +52,51 @@ test.describe('tasks', () => {
     await expect(tick).toHaveText('Mark as done')
   })
 
+  test('should hand in work by sending it in the private thread, and take it back', async ({
+    page,
+    openOtherPerson,
+  }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'hand-in')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Art' })
+    const pupilEmail = newEmail('artist')
+    await api('POST', `/workspaces/${workspaceId}/invites`, { email: pupilEmail, roomIds: [room.id] })
+    const pupil = await openOtherPerson()
+    await pupil.goto('/sign-in')
+    await signInWithCode(pupil, pupilEmail)
+    await pupil.getByRole('button', { name: 'Join workspace' }).click()
+    await expect(pupil).toHaveURL(/\/w\/[^/]+/)
+
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await page.getByRole('button', { name: 'Add' }).click()
+    await page.getByRole('menuitem', { name: 'Task' }).click()
+    await page.getByLabel('What to do').fill('Draw a bowl of fruit')
+    await page.getByRole('switch', { name: 'People hand something in' }).click()
+    await page.getByRole('button', { name: 'Send task' }).click()
+
+    await pupil.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await pupil
+      .getByTestId('message')
+      .filter({ hasText: 'Draw a bowl of fruit' })
+      .getByRole('button', { name: 'Hand in' })
+      .click()
+    const thread = pupil.getByRole('complementary', { name: 'Thread' })
+    await expect(thread.getByText('Send your work below to hand it in.')).toBeVisible()
+    await thread.getByLabel('Reply in the thread').fill('Here are my apples')
+    await thread.getByLabel('Reply in the thread').press('Enter')
+    await expect(thread.getByRole('button', { name: 'Take it back' })).toBeVisible()
+    await expect(page.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })).toContainText(
+      '1 of 1 handed in',
+    )
+
+    await thread.getByRole('button', { name: 'Take it back' }).click()
+    await expect(thread.getByText('Send your work below to hand it in.')).toBeVisible()
+    await expect(page.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })).toContainText(
+      '0 of 1 handed in',
+    )
+  })
+
   test("should make a task from someone's message, quoting it and naming who it's for", async ({
     page,
     openOtherPerson,

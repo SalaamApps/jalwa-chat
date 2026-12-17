@@ -14,13 +14,6 @@ type Props = {
   todo: RoomTaskRow
   // Whose private thread this is
   personId: string
-  // The thread's replies, to tell whether there's work to hand in
-  replies: { author_user_id: string; deleted_at: string | null }[]
-}
-
-const ACTION_LABELS = {
-  hand_in: 'Hand in',
-  take_back: 'Take it back',
 }
 
 const logFailure = (what: string) => (error: unknown) => {
@@ -29,10 +22,10 @@ const logFailure = (what: string) => (error: unknown) => {
 
 /**
  * Above a private task thread's composer, as on the phone: where its person is with the task, and the button that
- * moves it on. They send their work in the thread, then hand it in here, and can take it back until it's reviewed.
- * Whoever sent the task approves or sends it back here.
+ * moves it on. What they send in the thread hands it in, and they can take it back here until it's reviewed. Whoever
+ * sent the task approves or sends it back here.
  */
-const TaskThreadBar = ({ todo, personId, replies }: Props) => {
+const TaskThreadBar = ({ todo, personId }: Props) => {
   const db = useClientDatabase()
   const { userId, nameOf, extras, canInRoom } = useRoom()
   const needsHandIn = Boolean(todo.needs_hand_in)
@@ -44,13 +37,6 @@ const TaskThreadBar = ({ todo, personId, replies }: Props) => {
   )
   const isAnswerer = personId === userId || extras.linkedUserIds.includes(personId)
   const action = isAnswerer && !isClosed ? answerActionOf(needsHandIn, state) : null
-  // The server takes a hand-in only once the person, or the main account answering for them, sent work in the thread
-  const hasSentWork = replies.some(
-    (reply) =>
-      !reply.deleted_at &&
-      (reply.author_user_id === personId || (personId !== userId && reply.author_user_id === userId)),
-  )
-  const canAct = action !== 'hand_in' || hasSentWork
   const canReview = todo.sender_user_id === userId || canInRoom('todo.review_any')
   const hasAnswered = responses.some((response) => response.thread_user_id === personId)
 
@@ -65,9 +51,7 @@ const TaskThreadBar = ({ todo, personId, replies }: Props) => {
           {isAnswerer && personId === userId ? '' : `${nameOf(personId)}: `}
           {taskStatusOf(needsHandIn, state)}
         </p>
-        {action === 'hand_in' && !hasSentWork && (
-          <p className='text-xs text-muted-foreground'>Send your work here first, then hand it in.</p>
-        )}
+        {action === 'hand_in' && <p className='text-xs text-muted-foreground'>Send your work below to hand it in.</p>}
       </div>
       {(action === 'mark_done' || action === 'mark_not_done') && (
         <DoneButton
@@ -78,16 +62,15 @@ const TaskThreadBar = ({ todo, personId, replies }: Props) => {
           }}
         />
       )}
-      {(action === 'hand_in' || action === 'take_back') && (
+      {action === 'take_back' && (
         <Button
           size='sm'
-          variant={action === 'hand_in' ? 'default' : 'outline'}
-          disabled={!canAct}
+          variant='outline'
           onClick={() => {
-            setTaskDone(db, { todo, personId, userId, isDone: action === 'hand_in' }).catch(logFailure('answer it'))
+            setTaskDone(db, { todo, personId, userId, isDone: false }).catch(logFailure('take it back'))
           }}
         >
-          {ACTION_LABELS[action]}
+          Take it back
         </Button>
       )}
       {canReview && !isAnswerer && hasAnswered && !isClosed && (
