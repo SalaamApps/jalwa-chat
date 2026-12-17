@@ -249,6 +249,8 @@ test.describe('a room', () => {
     page,
     openOtherPerson,
   }) => {
+    // Two people's browsers, each change going up from one and down to the other
+    test.slow()
     const { apiUrl } = await signUpWithWorkspace(page, 'teacher')
     const api = await apiOf(page, apiUrl)
     const workspaceId = workspaceIdOf(page)
