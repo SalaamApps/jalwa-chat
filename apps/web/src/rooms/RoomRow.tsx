@@ -3,10 +3,11 @@ import messagePreviewOf from '@jalwa/client/messagePreviewOf'
 import { isMutedAt } from '@jalwa/client/mutes'
 import type { RoomListRow } from '@jalwa/client/queries/selectRoomList'
 import { hasUnread } from '@jalwa/client/roomListItemsOf'
+import isTaskDueSoon from '@jalwa/client/taskDueSoon'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { BellOff, EllipsisVertical, Megaphone, Pin, Timer } from 'lucide-react'
+import { BellOff, EllipsisVertical, Flag, Megaphone, Pin, Timer } from 'lucide-react'
 import { memo } from 'react'
 
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
@@ -61,7 +62,8 @@ const previewOf = ({ room, userId, nameOf }: Pick<Props, 'room' | 'userId' | 'na
 
 /**
  * A room in the sidebar, as the phone's list shows it: its avatar, name and marks, when the last message came, who
- * wrote it and what it says, and what is unread. Its menu marks it read, pins, mutes or hides it.
+ * wrote it and what it says, a flag while a task waits on the person, red once one is due within two hours, and what
+ * is unread. Its menu marks it read, pins, mutes or hides it.
  */
 const RoomRow = ({ room, workspaceId, userId, nameOf, color, now, typing, actions }: Props) => {
   const isMuted = isMutedAt(room, now)
@@ -103,6 +105,12 @@ const RoomRow = ({ room, workspaceId, userId, nameOf, color, now, typing, action
             {Boolean(room.pinned) && !isUnread && (
               <Pin aria-label='Pinned' className='size-3 shrink-0 text-muted-foreground' />
             )}
+            {room.waiting_tasks > 0 &&
+              (isTaskDueSoon(room.waiting_task_due_at, now) ? (
+                <Flag aria-label='Task due soon' className='size-3.5 shrink-0 text-destructive' />
+              ) : (
+                <Flag aria-label='Task to do' className='size-3.5 shrink-0 text-muted-foreground' />
+              ))}
             <UnreadBadges
               unread={room.unread}
               isMentioned={Boolean(room.mentioned)}

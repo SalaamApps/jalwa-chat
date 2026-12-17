@@ -26,11 +26,15 @@ test.describe('tasks', () => {
     await page.getByRole('button', { name: 'Send task' }).click()
     await expect(page.getByTestId('message').filter({ hasText: 'Read chapter 3' })).toBeVisible()
 
+    // A flag on the room says a task waits there, until it's done
+    const pupilRoom = pupil.getByRole('link', { name: /Year 8/ })
+    await expect(pupilRoom.getByLabel('Task to do')).toBeVisible()
     await pupil.getByRole('link', { name: 'Tasks' }).click()
     await expect(pupil.getByText('To do', { exact: true })).toBeVisible()
     await pupil.getByRole('checkbox', { name: 'Done: Read chapter 3' }).click()
     await expect(pupil.getByRole('listitem').filter({ hasText: /^Done$/ })).toBeVisible()
     await expect(pupil.getByRole('checkbox', { name: 'Done: Read chapter 3' })).toBeChecked()
+    await expect(pupilRoom.getByLabel('Task to do')).toHaveCount(0)
 
     await page.getByRole('link', { name: 'Tasks' }).click()
     await expect(page.getByText('You sent', { exact: true })).toBeVisible()

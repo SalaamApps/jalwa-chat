@@ -141,6 +141,56 @@ describe('selectRoomList', () => {
     expect(all(selectRoomList(db, { userId: ME, workspaceId: WORKSPACE }))[0]?.new_thread_replies).toBe(2)
   })
 
+  it('should count the open tasks waiting on the person, and the soonest due', () => {
+    const { db, all, room, post, insert } = setUp()
+    for (const name of ['Asked', 'Answered', 'Sent back', 'Closed', 'To review', 'Reviewed']) room(name)
+    const task = (roomId: string, extra: Record<string, unknown> = {}) => {
+      const todo = insert('todo', {
+        room_id: roomId,
+        message_id: post(roomId, SAM, 'Do it'),
+        sender_user_id: SAM,
+        ...extra,
+      })
+      if (extra.sender_user_id !== ME) insert('todo_recipient', { room_id: roomId, todo_id: todo, user_id: ME })
+      return todo
+    }
+    const answer = (roomId: string, todo: string, userId: string, submittedAt = '2026-11-20T09:00:00Z') =>
+      insert('todo_response', { room_id: roomId, todo_id: todo, thread_user_id: userId, submitted_at: submittedAt })
+    const review = (roomId: string, todo: string, userId: string, verdict: string) =>
+      insert('todo_review', {
+        room_id: roomId,
+        todo_id: todo,
+        thread_user_id: userId,
+        verdict,
+        reviewed_at: '2026-11-20T10:00:00Z',
+      })
+
+    task('Asked', { due_at: '2026-11-22T09:00:00Z' })
+    task('Asked', { due_at: '2026-11-21T09:00:00Z' })
+    task('Asked')
+    answer('Answered', task('Answered'), ME)
+    const sentBack = task('Sent back')
+    answer('Sent back', sentBack, ME)
+    review('Sent back', sentBack, ME, 'returned')
+    task('Closed', { closed_at: '2026-11-20T10:00:00Z' })
+    // Hand-ins the person sent: one waits for their review, the other was approved
+    answer('To review', task('To review', { sender_user_id: ME, needs_hand_in: 1 }), SAM)
+    const reviewed = task('Reviewed', { sender_user_id: ME, needs_hand_in: 1 })
+    answer('Reviewed', reviewed, SAM)
+    review('Reviewed', reviewed, SAM, 'approved')
+
+    const rooms = all(selectRoomList(db, { userId: ME, workspaceId: WORKSPACE }))
+
+    expect(Object.fromEntries(rooms.map((row) => [row.name, [row.waiting_tasks, row.waiting_task_due_at]]))).toEqual({
+      Asked: [3, '2026-11-21T09:00:00Z'],
+      Answered: [0, null],
+      'Sent back': [1, null],
+      Closed: [0, null],
+      'To review': [1, null],
+      Reviewed: [0, null],
+    })
+  })
+
   it('should put pinned rooms first, then the most recent, then rooms with no messages', () => {
     const { db, all, room, post, insert } = setUp()
     room('Quiet')

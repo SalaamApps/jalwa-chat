@@ -37,7 +37,9 @@ Writes go to the phone's database first and sync when they can, so every action 
 - Up to two label chips and "+1", and "Deletes on 12 Dec" for a room that will be deleted.
 - The unread count, grey while muted, with an @ beside it while an unread message mentions the person, everyone or is important. A room marked unread by hand shows a dot. A pinned room with nothing unread shows a pin.
 
-A mute that runs out turns its count back from grey without waiting for the rows to change: the list works out when the soonest mute ends and `useCallAt` from `@jalwa/hooks` wakes it then.
+- A flag while a task in the room waits on the person, one icon however many (`waiting_tasks` in `selectRoomList`): an open task asking them that they haven't answered or that was sent back since, or a hand-in they sent that waits for their review. It is grey, and red from two hours before the soonest is due (`isTaskDueSoon`). Tasks asking a linked account the person looks after don't count, as in the Tasks tab's number.
+
+A mute that runs out turns its count back from grey, and a flag turns red, without waiting for the rows to change: `nextRoomListChangeOf` works out when the next of those comes and `useCallAt` from `@jalwa/hooks` wakes the list then. The web app's sidebar does the same.
 
 ## Sections and filters
 

@@ -9,6 +9,7 @@ import { isMutedAt } from '@jalwa/client/mutes'
 import { hasUnread } from '@jalwa/client/roomListItemsOf'
 import UnreadBadges from './UnreadBadges.tsx'
 import Avatar from '../components/Avatar.tsx'
+import isTaskDueSoon from '@jalwa/client/taskDueSoon'
 import Icon from '../components/Icon.tsx'
 import { draftPreviewOf } from '../room/composerDraft.ts'
 import useTheme from '../theme/useTheme.ts'
@@ -54,7 +55,8 @@ const previewOf = ({ room, userId, nameOf }: Pick<Props, 'room' | 'userId' | 'na
 
 /**
  * A room as the list shows it, as in WhatsApp: its avatar, name and marks, when the last message came, who wrote it
- * and what it says, the room's labels, and what is unread.
+ * and what it says, the room's labels, a flag while a task waits on the person, red once one is due within two hours,
+ * and what is unread.
  */
 // The row's preview as one line, for screen readers, which hear the row as one label
 export const previewTextOf = (props: Pick<Props, 'room' | 'userId' | 'nameOf' | 'typing' | 'isNotSent'>) => {
@@ -134,6 +136,13 @@ const RoomRow = ({ room, userId, nameOf, labels, now, typing, isNotSent }: Props
           </View>
           <View style={styles.badges}>
             {Boolean(room.pinned) && !isUnread && <Icon name='pin' size={14} color={theme.textMuted} />}
+            {room.waiting_tasks > 0 && (
+              <Icon
+                name='flag-outline'
+                size={15}
+                color={isTaskDueSoon(room.waiting_task_due_at, now) ? theme.danger : theme.textMuted}
+              />
+            )}
             <UnreadBadges
               unread={room.unread}
               isMentioned={Boolean(room.mentioned)}

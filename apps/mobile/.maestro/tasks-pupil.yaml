@@ -13,6 +13,8 @@ appId: ${APP_ID}
     notVisible:
       id: rooms-banner-syncing
     timeout: 30000
+# A flag on the room says a task waits there, red as chapter 3 is overdue
+- assertVisible: '7B Science.*task due soon.*'
 - tapOn:
     id: room-7B Science
 - extendedWaitUntil:

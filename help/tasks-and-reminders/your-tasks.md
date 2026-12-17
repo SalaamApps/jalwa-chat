@@ -19,6 +19,8 @@ The **Tasks** tab lists the tasks you've been asked to do in this workspace, and
 
 A due time turns red once it has passed. Tap any task to go to it in its room.
 
+In the list of rooms, a flag marks a room with a task waiting on you: one to do, one sent back to you, or work handed in for you to approve. The flag turns red when one is due within two hours, or is overdue.
+
 If you look after a child's account, their tasks show here too, marked **For** and their name. You can tick them off for them.
 
 ## On a computer

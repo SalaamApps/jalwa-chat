@@ -1,4 +1,4 @@
-import { isMutedAt } from '@jalwa/client/mutes'
+import nextRoomListChangeOf from '@jalwa/client/nextRoomListChangeOf'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import roomListItemsOf from '@jalwa/client/roomListItemsOf'
 import useCallAt from '@jalwa/hooks/useCallAt'
@@ -50,14 +50,12 @@ const ChatNav = () => {
   const [showHidden, setShowHidden] = useState(false)
   const [creatingRoom, setCreatingRoom] = useState(false)
 
-  // Grey counts turn back to the accent when a mute runs out, without waiting for the rows to change
+  // Grey counts turn back to the accent when a mute runs out, and a task's flag turns red two hours before it's due,
+  // without waiting for the rows to change
   const [now, setNow] = useState(() => new Date())
-  const nextMuteEnd = useMemo(() => {
-    const ends = rooms.data.flatMap((room) => (isMutedAt(room, now) ? [new Date(room.muted_until ?? '')] : []))
-    return ends.length > 0 ? new Date(Math.min(...ends.map((end) => end.getTime()))) : null
-  }, [rooms.data, now])
+  const nextChange = useMemo(() => nextRoomListChangeOf(rooms.data, now), [rooms.data, now])
   useCallAt(
-    nextMuteEnd,
+    nextChange,
     useCallback(() => {
       setNow(new Date())
     }, []),

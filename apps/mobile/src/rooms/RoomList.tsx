@@ -20,6 +20,8 @@ import RoomActionsSheet from './RoomActionsSheet.tsx'
 import RoomBanners from './RoomBanners.tsx'
 import RoomFilters from './RoomFilters.tsx'
 import { isMutedAt } from '@jalwa/client/mutes'
+import nextRoomListChangeOf from '@jalwa/client/nextRoomListChangeOf'
+import isTaskDueSoon from '@jalwa/client/taskDueSoon'
 import RoomRow, { previewTextOf } from './RoomRow.tsx'
 import roomListItemsOf, { hasUnread, type RoomFilter } from '@jalwa/client/roomListItemsOf'
 import SupportRow from './SupportRow.tsx'
@@ -111,10 +113,13 @@ const SwipeableRoom = memo(
 
     let unreadText = isUnread ? ', unread' : ''
     if (room.unread > 0) unreadText = `, ${room.unread} unread${room.mentioned ? ', mentions you' : ''}`
+    const isTaskDue = isTaskDueSoon(room.waiting_task_due_at, now)
+    let taskText = ''
+    if (room.waiting_tasks > 0) taskText = isTaskDue ? ', task due soon' : ', task to do'
     return (
       <SwipeRow
         testID={`room-${room.name}`}
-        accessibilityLabel={`${room.name}${unreadText}${isMuted ? ', muted' : ''}. ${previewTextOf({ room, userId, nameOf, typing, isNotSent })}`}
+        accessibilityLabel={`${room.name}${unreadText}${taskText}${isMuted ? ', muted' : ''}. ${previewTextOf({ room, userId, nameOf, typing, isNotSent })}`}
         background={isSelected ? `${theme.accent}1f` : theme.background}
         leftActions={leftActions}
         rightActions={rightActions}
@@ -174,14 +179,12 @@ const RoomListContent = () => {
   const [showHidden, setShowHidden] = useState(false)
   const [actionsFor, setActionsFor] = useState<RoomListRow | null>(null)
 
-  // Grey counts turn back to the accent when a mute runs out, without waiting for the rows to change
+  // Grey counts turn back to the accent when a mute runs out, and a task's flag turns red two hours before it's due,
+  // without waiting for the rows to change
   const [now, setNow] = useState(() => new Date())
-  const nextMuteEnd = useMemo(() => {
-    const ends = rooms.data.flatMap((room) => (isMutedAt(room, now) ? [new Date(room.muted_until ?? '')] : []))
-    return ends.length > 0 ? new Date(Math.min(...ends.map((end) => end.getTime()))) : null
-  }, [rooms.data, now])
+  const nextChange = useMemo(() => nextRoomListChangeOf(rooms.data, now), [rooms.data, now])
   useCallAt(
-    nextMuteEnd,
+    nextChange,
     useCallback(() => {
       setNow(new Date())
     }, []),
