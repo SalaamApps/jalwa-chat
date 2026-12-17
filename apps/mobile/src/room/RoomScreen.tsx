@@ -58,6 +58,7 @@ import MessageInfoSheet from './MessageInfoSheet.tsx'
 import EventCard from './EventCard.tsx'
 import PollCard from './PollCard.tsx'
 import notSentOf, { editsNotSavedOf } from '@jalwa/client/notSentOf'
+import PersonSheet, { type Person } from './PersonSheet.tsx'
 import PhoneSheet, { type PhoneNumber } from './PhoneSheet.tsx'
 import PollVotesSheet from './PollVotesSheet.tsx'
 import ReactionsSheet from './ReactionsSheet.tsx'
@@ -153,6 +154,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const [mentionIndex, setMentionIndex] = useState(0)
   const [reactionsOf, setReactionsOf] = useState<string | null>(null)
   const [phoneNumber, setPhoneNumber] = useState<PhoneNumber | null>(null)
+  const [person, setPerson] = useState<Person | null>(null)
   // The poll, by its message, whose votes show
   const [votesOf, setVotesOf] = useState<string | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
@@ -698,19 +700,20 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
     // A message still on its way is grey, so what's in it takes the colours of anyone else's
     const isAccent = isMine && tick !== 'pending'
     const event = extras.eventsByMessage.get(message.id)
+    const author = {
+      name: nameOf(authorId),
+      color: colorOfPerson(authorId),
+      labels: parseJsonColumn<string[]>(member?.label_ids ?? null, []).flatMap(
+        (labelId) => labelsById.get(labelId) ?? [],
+      ),
+    }
 
     return {
       message,
       isMine,
       isFirstInRun,
       isLastInRun,
-      author: {
-        name: nameOf(authorId),
-        color: colorOfPerson(authorId),
-        labels: parseJsonColumn<string[]>(member?.label_ids ?? null, []).flatMap(
-          (labelId) => labelsById.get(labelId) ?? [],
-        ),
-      },
+      author,
       repliedTo: repliedTo
         ? {
             authorName: nameOf(repliedTo.author_user_id),
@@ -739,6 +742,11 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         onSearch({ words: `#${tag}`, roomId })
       },
       onPhone: setPhoneNumber,
+      onOpenAuthor: isMine
+        ? undefined
+        : () => {
+            setPerson({ userId: authorId, ...author, member })
+          },
       onPressQuote: () => {
         if (repliedTo) jumpTo(repliedTo.id)
       },
@@ -1497,6 +1505,18 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         nameOf={nameOf}
         onClose={() => {
           setVotesOf(null)
+        }}
+      />
+      <PersonSheet
+        person={person}
+        workspaceId={workspace.id}
+        canSeeStatus={can(actor, 'member.list', {
+          type: 'workspace',
+          organisationId: room.organisation_id,
+          workspaceId: room.workspace_id,
+        })}
+        onClose={() => {
+          setPerson(null)
         }}
       />
       <PhoneSheet

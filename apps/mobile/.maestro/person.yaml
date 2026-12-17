@@ -1,0 +1,78 @@
+# Adam taps Tara's avatar in Staff room: her details, and a way to her status page
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: admin@jalwa.test
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: room-Staff room
+    direction: DOWN
+- tapOn:
+    id: room-Staff room
+- extendedWaitUntil:
+    visible: '.*The staff meeting has moved.*'
+    timeout: 10000
+- tapOn: 'About Tara Thompson'
+- extendedWaitUntil:
+    visible:
+      id: person-sheet
+    timeout: 5000
+- assertVisible: 'Tara Thompson'
+- assertVisible: 'In the room since.*'
+# Seeded people have never signed in, so the sheet says that instead of when they last opened Jalwa
+- assertVisible: 'Never signed in'
+- takeScreenshot: help/images/person-sheet
+- tapOn:
+    id: person-status
+- extendedWaitUntil:
+    visible: '.*Has the app.*'
+    timeout: 10000
+
+# Mo, a member, sees Tara's details but not when she last opened Jalwa, nor a way to her status
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: room-Football club
+    direction: DOWN
+- tapOn:
+    id: room-Football club
+- extendedWaitUntil:
+    visible: '.*4pm on the top field.*'
+    timeout: 10000
+
+# Holding the avatar opens the message's actions, as holding the message does, not her details
+- longPressOn: 'About Tara Thompson'
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: focus-action-link
+    timeout: 5000
+- assertNotVisible:
+    id: person-sheet
+- tapOn:
+    id: focus-action-link
+- waitForAnimationToEnd
+
+- tapOn: 'About Tara Thompson'
+- extendedWaitUntil:
+    visible:
+      id: person-sheet
+    timeout: 5000
+- assertVisible: 'Room admin'
+- assertNotVisible:
+    id: person-status
+- assertNotVisible:
+    id: person-last-seen

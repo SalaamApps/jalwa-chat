@@ -5,6 +5,8 @@ import { MENTION_IMPORTANT } from '@jalwa/shared/mentions'
 import { AttachmentKind } from '@jalwa/shared/messages'
 import { type ReactNode, useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
+import { scheduleOnRN } from 'react-native-worklets'
 
 import MessageText from './MessageText.tsx'
 import type { PhoneNumber } from './PhoneSheet.tsx'
@@ -46,6 +48,8 @@ export type BubbleProps = {
   onPressQuote: () => void
   onReact: (emoji: string) => void
   onShowReactions: () => void
+  // The author's details, from their name or avatar; none for my own messages
+  onOpenAuthor?: () => void
   // The focus view, for screen readers, which can't hold a message
   onOpenActions?: () => void
   // Opens the thread from its reply count; none inside a thread
@@ -199,7 +203,18 @@ const MessageBubble = (props: BubbleProps) => {
     <View style={[styles.row, isMine ? styles.end : styles.start, isFirstInRun && styles.runStart]}>
       {!isMine && (
         <View style={styles.avatarColumn}>
-          {isLastInRun && <Avatar name={author.name} color={author.color} size={30} />}
+          {isLastInRun && (
+            <AuthorTap onPress={props.onOpenAuthor}>
+              <View
+                accessible
+                accessibilityRole='button'
+                accessibilityLabel={`About ${author.name}`}
+                onAccessibilityTap={props.onOpenAuthor}
+              >
+                <Avatar name={author.name} color={author.color} size={30} />
+              </View>
+            </AuthorTap>
+          )}
         </View>
       )}
       <View style={[styles.column, isMine ? styles.end : styles.start]}>
@@ -224,6 +239,7 @@ const MessageBubble = (props: BubbleProps) => {
             }${attachments.length > 0 ? `, ${attachments.map((attachment) => attachmentLine(attachment).text).join(', ')}` : ''}${kindText}, ${time}${props.tick ? `, ${TICK_WORDS[props.tick]}` : ''}`}
             accessibilityActions={[
               ...(props.onOpenActions ? [{ name: 'longpress', label: 'More' }] : []),
+              ...(props.onOpenAuthor ? [{ name: 'author', label: `About ${author.name}` }] : []),
               ...(repliedTo ? [{ name: 'quoted', label: `Go to ${repliedTo.authorName}'s message` }] : []),
               ...(link ? [{ name: 'link', label: 'Open the link' }] : []),
               ...(props.mediaActions ?? []).map(({ name, label }) => ({ name, label })),
@@ -235,6 +251,7 @@ const MessageBubble = (props: BubbleProps) => {
             ]}
             onAccessibilityAction={({ nativeEvent }) => {
               if (nativeEvent.actionName === 'longpress') props.onOpenActions?.()
+              if (nativeEvent.actionName === 'author') props.onOpenAuthor?.()
               if (nativeEvent.actionName === 'quoted') props.onPressQuote()
               props.mediaActions?.find((action) => action.name === nativeEvent.actionName)?.run()
               const tag = hashtags.find((each) => nativeEvent.actionName === `hashtag-${each}`)
@@ -250,9 +267,11 @@ const MessageBubble = (props: BubbleProps) => {
           >
             {!isMine && isFirstInRun && (
               <View style={styles.author}>
-                <Text style={[styles.authorName, { color: author.color }]} numberOfLines={1}>
-                  {author.name}
-                </Text>
+                <AuthorTap onPress={props.onOpenAuthor}>
+                  <Text style={[styles.authorName, { color: author.color }]} numberOfLines={1}>
+                    {author.name}
+                  </Text>
+                </AuthorTap>
                 <LabelChips labels={author.labels} />
               </View>
             )}
@@ -325,6 +344,19 @@ const MessageBubble = (props: BubbleProps) => {
 }
 
 export default MessageBubble
+
+// A tap on the author's name or avatar. A gesture, not a Pressable, so a hold still reaches the bubble's long press
+const AuthorTap = ({ onPress, children }: { onPress: (() => void) | undefined; children: ReactNode }) => {
+  const tap = useTapGesture({
+    enabled: Boolean(onPress),
+    onActivate: () => {
+      'worklet'
+      if (onPress) scheduleOnRN(onPress)
+    },
+  })
+
+  return <GestureDetector gesture={tap}>{children}</GestureDetector>
+}
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', paddingHorizontal: 10, marginTop: 2, gap: 6 },
