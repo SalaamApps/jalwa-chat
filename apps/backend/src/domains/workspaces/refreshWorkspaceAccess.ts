@@ -8,6 +8,7 @@ import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectTaskAccess from '../projections/projectTaskAccess.ts'
 import projectThreadReaders from '../projections/projectThreadReaders.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
+import projectPollRecipients from '../polls/projectPollRecipients.ts'
 import projectTodoRecipients from '../todos/projectTodoRecipients.ts'
 
 type RefreshWorkspaceAccess = {
@@ -47,6 +48,7 @@ const refreshWorkspaceAccess = async (trx: Transaction<Database>, { workspaceId,
   await projectRoomReaders(trx, { workspaceId, userIds })
   await projectTaskAccess(trx, { workspaceId, userIds })
   await projectTodoRecipients(trx, { workspaceId, userIds })
+  await projectPollRecipients(trx, { workspaceId, userIds })
   await projectThreadReaders(trx, { workspaceId, userIds })
 
   const workspace = await trx

@@ -145,6 +145,54 @@ describe('poll and vote uploads', () => {
     expect(await readVote()).toBeUndefined()
   })
 
+  it('should take a poll that asks chosen people to vote from someone who may set a task, and no one else', async () => {
+    const { janeDevice, ownerDevice, sam, room, messageId } = await setUp()
+    const asking = (pollMessageId: string) =>
+      put('poll', crypto.randomUUID(), {
+        message_id: pollMessageId,
+        question: 'Which?',
+        options: OPTIONS,
+        asks_votes: true,
+        chosen_user_ids: [sam.userId],
+      })
+
+    await janeDevice.send([asking(messageId)])
+    expect((await janeDevice.readRejections()).map((rejection) => rejection.reason_code)).toEqual(['forbidden'])
+
+    const ownerMessageId = crypto.randomUUID()
+    const poll = asking(ownerMessageId)
+    await ownerDevice.send([
+      put('message', ownerMessageId, { room_id: room.id, content: '', client_created_at: new Date().toISOString() }),
+      poll,
+    ])
+    const recipients = await testDatabase.db
+      .selectFrom('sync.poll_recipient')
+      .select('user_id')
+      .where('poll_id', '=', poll.id)
+      .execute()
+    expect(recipients).toEqual([{ user_id: sam.userId }])
+  })
+
+  it('should take a poll from an older app, with neither field, as one that asks nobody', async () => {
+    const { janeDevice, messageId } = await setUp()
+    const pollId = crypto.randomUUID()
+
+    await janeDevice.send([put('poll', pollId, { message_id: messageId, question: 'Which?', options: OPTIONS })])
+
+    const poll = await testDatabase.db
+      .selectFrom('sync.poll')
+      .select(['asks_votes', 'chosen_user_ids'])
+      .where('id', '=', pollId)
+      .executeTakeFirstOrThrow()
+    expect(poll).toEqual({ asks_votes: false, chosen_user_ids: null })
+    const job = await testDatabase.db
+      .selectFrom('app.job')
+      .select('id')
+      .where('key', '=', `remind_poll_vote:${pollId}`)
+      .executeTakeFirst()
+    expect(job).toBeUndefined()
+  })
+
   it('should close a poll with a PATCH of closed_at, and reject votes after', async () => {
     const { sam, janeDevice, samDevice, messageId } = await setUp()
     const pollId = crypto.randomUUID()

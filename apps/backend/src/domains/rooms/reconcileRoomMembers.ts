@@ -12,6 +12,7 @@ import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectTaskAccess from '../projections/projectTaskAccess.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
 import { makeReadCursorId } from '../reading/setReadCursor.ts'
+import projectPollRecipients from '../polls/projectPollRecipients.ts'
 import projectTodoRecipients from '../todos/projectTodoRecipients.ts'
 import findShownLabelIds from '../labels/findShownLabelIds.ts'
 import decideRoomMembers from './decideRoomMembers.ts'
@@ -252,6 +253,7 @@ const reconcileRoomMembers = async (
   await projectRoomReaders(trx, { roomId: room.id, userIds: peopleIds })
   await projectTaskAccess(trx, { roomId: room.id, userIds: peopleIds })
   await projectTodoRecipients(trx, { roomId: room.id, userIds: peopleIds })
+  await projectPollRecipients(trx, { roomId: room.id, userIds: peopleIds })
   await projectUserRooms(trx, { roomId: room.id, userIds: peopleIds })
 
   return changes

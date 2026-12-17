@@ -8,6 +8,8 @@ export enum PushKind {
   due = 'due',
   overdue = 'overdue',
   event = 'event',
+  // A poll that asks the person to vote, before it closes
+  vote = 'vote',
 }
 
 // What a phone shows when it can't fetch a push's text, or its account is locked. A string, as an app may be older than

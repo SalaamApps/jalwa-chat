@@ -855,6 +855,9 @@ export type PollTable = {
   question: string
   options: ColumnType<PollOption[], string, string>
   allows_multiple: Generated<boolean>
+  // Whether it asks people to vote, as a task asks them to do something, and whom: chosen people, or null for everyone
+  asks_votes: Generated<boolean>
+  chosen_user_ids: ColumnType<string[] | null, string | null, string | null>
   // When the poll is set to close by itself
   closes_at: Date | null
   // When someone closed it
@@ -862,6 +865,18 @@ export type PollTable = {
   closed_by_user_id: string | null
 
   created_at: CreatedAt
+}
+
+// Who an open poll asks to vote: only people who can read its message. Written by projectPollRecipients.
+export type PollRecipientTable = {
+  id: Generated<string>
+  poll_id: string
+  room_id: string
+  workspace_id: string
+  room_period_id: string | null
+
+  week: string
+  user_id: string
 }
 
 export type PollVoteTable = {
@@ -1149,6 +1164,7 @@ export type Database = {
   'sync.task_sender_room': TaskSenderRoomTable
   'sync.admin_room': AdminRoomTable
   'sync.poll_vote': PollVoteTable
+  'sync.poll_recipient': PollRecipientTable
   'sync.message_pin': MessagePinTable
   'sync.message_acknowledgement': MessageAcknowledgementTable
   'sync.read_cursor': ReadCursorTable

@@ -19,6 +19,8 @@ const pollHandler: TableHandler = {
         options: data.options,
         allowsMultiple: data.allows_multiple,
         closesAt: data.closes_at ?? null,
+        asksVotes: data.asks_votes,
+        chosenUserIds: data.chosen_user_ids ?? null,
       },
       { via: 'upload' },
     )

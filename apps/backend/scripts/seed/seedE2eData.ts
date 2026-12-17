@@ -225,7 +225,7 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
   const science7b = await room('7B Science', [tara, ali, maya, sam, mo], [year7Label.id])
   const football = await room('Football club', [tara, mo, sam, gina, sid], [clubsLabel.id], { autoDeleteHours: 7 * 24 })
   const trip8 = await room('Year 8 trip', [tara, mo], [year8Label.id], { deleteAt: new Date(Date.now() + 14 * DAY_MS) })
-  for (const roomId of [parents7b.id, science7b.id, football.id]) {
+  for (const roomId of [parents7b.id, science7b.id, football.id, trip8.id]) {
     await asAdmin((trx, actor) => setRoomAdmin(trx, actor, { roomId, userId: tara, admin: true }))
   }
   // Families in 7B Parents don't see each other, only its admins
@@ -497,6 +497,22 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
       endsAt: new Date(briefingStartsAt.getTime() + 60 * 60 * 1000),
       reminderMinutes: [1440, 60],
       remindsEveryone: true,
+    }),
+  )
+  // A poll that asks everyone in the room to vote, reminding those who haven't
+  const tripPollMessage = await post(tara, trip8.id, '')
+  await run(async (trx) =>
+    createPoll(trx, await as(trx, tara), {
+      id: crypto.randomUUID(),
+      messageId: tripPollMessage.id,
+      question: 'Can you come on the trip?',
+      options: [
+        { id: 'yes', text: 'Yes' },
+        { id: 'no', text: 'No' },
+      ],
+      allowsMultiple: false,
+      closesAt: new Date(Date.now() + 5 * DAY_MS),
+      asksVotes: true,
     }),
   )
   await post(tara, trip8.id, 'Trip details are coming soon.')

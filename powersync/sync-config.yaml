@@ -119,6 +119,7 @@ streams:
       - SELECT * FROM "sync"."room_member" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."todo" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."todo_recipient" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."poll_recipient" WHERE room_id IN my_rooms
       # From when they joined: one bucket per period
       - SELECT * FROM "sync"."message" WHERE room_period_id IN my_periods AND thread_user_id IS NULL
       - SELECT * FROM "sync"."room_event" WHERE room_period_id IN my_periods
@@ -133,6 +134,7 @@ streams:
       - SELECT * FROM "sync"."room_member" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."todo" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."todo_recipient" WHERE room_period_id IN my_periods
+      - SELECT * FROM "sync"."poll_recipient" WHERE room_period_id IN my_periods
 
   # A room that hides its members, for its plain members: the same as room_content, without the rows that name the
   # others. Only the admins' member rows, no join or leave lines, and only their own reactions, votes,
@@ -169,6 +171,7 @@ streams:
       - SELECT * FROM "sync"."poll_vote" WHERE room_id IN my_hidden_rooms AND user_id = auth.user_id()
       - SELECT * FROM "sync"."message_acknowledgement" WHERE room_id IN my_hidden_rooms AND user_id = auth.user_id()
       - SELECT * FROM "sync"."todo_recipient" WHERE room_id IN my_hidden_rooms AND user_id = auth.user_id()
+      - SELECT * FROM "sync"."poll_recipient" WHERE room_id IN my_hidden_rooms AND user_id = auth.user_id()
 
   # Every room of each workspace the person runs, in one bucket per workspace, so nothing has to be opened first. Task
   # threads included.
@@ -188,6 +191,7 @@ streams:
       - SELECT * FROM "sync"."room_member" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."todo" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."todo_recipient" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."poll_recipient" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."todo_response" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."todo_review" WHERE workspace_id IN admin_workspaces
 

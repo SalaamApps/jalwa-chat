@@ -85,6 +85,9 @@ export const PollPutSchema = z.object({
     .max(POLL_OPTIONS_MAX),
   allows_multiple: z.boolean().default(false),
   closes_at: Time.nullable().optional(),
+  // Asks people to vote, as a task asks them to do something: the people named, or everyone in the room when left out
+  asks_votes: z.boolean().default(false),
+  chosen_user_ids: z.array(Id).min(1).max(TODO_CHOSEN_PEOPLE_MAX).nullable().optional(),
 })
 
 export const PollPatchSchema = z.object({

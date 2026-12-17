@@ -13,6 +13,7 @@ import pushMessageJob from './kinds/pushMessageJob.ts'
 import remindImportantJob from './kinds/remindImportantJob.ts'
 import remindCalendarEventJob from './kinds/remindCalendarEventJob.ts'
 import remindSavedMessageJob from './kinds/remindSavedMessageJob.ts'
+import remindPollVoteJob from './kinds/remindPollVoteJob.ts'
 import remindTodoDueJob from './kinds/remindTodoDueJob.ts'
 import refreshLabelCopiesJob from './kinds/refreshLabelCopiesJob.ts'
 import repairJob from './kinds/repairJob.ts'
@@ -43,6 +44,7 @@ const JOB_KINDS = new Map<string, JobKind>(
     remindTodoDueJob,
     remindSavedMessageJob,
     remindCalendarEventJob,
+    remindPollVoteJob,
     sendDigestsJob,
     importMembersJob,
     bulkChangeJob,
