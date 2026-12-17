@@ -19,6 +19,7 @@
   --color-sidebar: var(--sidebar);
   --color-chat: var(--chat);
   --color-bubble: var(--bubble);
+  --color-success: var(--success);
   --color-warning: var(--warning);
   --color-warning-background: var(--warning-background);
   --color-ring: var(--ring);
@@ -64,6 +65,7 @@
   --accent: #ececf1;
   --accent-foreground: #17171c;
   --destructive: #d92d20;
+  --success: #067647;
   --warning: #b54708;
   --warning-background: #fef6e7;
   --border: #e4e4ea;
@@ -99,6 +101,7 @@
     --accent: #25252e;
     --accent-foreground: #ececf1;
     --destructive: #ff6b5e;
+    --success: #47cd89;
     --warning: #f5b54a;
     --warning-background: #2a2112;
     --border: #2b2b35;

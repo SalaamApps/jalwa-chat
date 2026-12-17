@@ -23,6 +23,20 @@ A red note beside someone means they may miss messages:
 - **Notifications off**: they've turned notifications off for Jalwa.
 - **Not seen lately**: they haven't opened Jalwa for a while.
 
+## See why someone may miss messages
+
+Tap the person. **Status** at the top of their page goes down what they need to get messages, the most serious problem first: red when they'll miss messages, orange when it's worth a look, and green when it's fine.
+
+- **Has the app**: they've signed in to the app on a phone.
+- **Notifications on**: at least one of their phones lets Jalwa send notifications.
+- **Seen lately**: green if they opened Jalwa in the last 10 hours, orange within 36 hours, red after that.
+- **App up to date**: each of their phones runs the newest version anyone in the workspace has. If not, ask them to update the app.
+- **Email added**: they have an email address, so they can get a daily email of unread messages as well as notifications.
+
+Under it, **Phones** lists each phone they're signed in on, its version, whether notifications are on, and when they last opened Jalwa.
+
+You can also get there from a room: in the room details, tap someone in the members list, then **See their status**.
+
 ## Change someone's labels
 
 1. Tap the person.

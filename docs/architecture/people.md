@@ -149,13 +149,14 @@ A suspended person keeps their messages and their sources, but every projected r
 
 Admin screens read over HTTP when they open. They are rarely needed offline. Since they are not synced, giving a role one of these permissions changes no stream.
 
-| Route                                    | Who may call it                                         | What it returns                                                                                                                                                                                                                          |
-| ---------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /workspaces/:id/members`            | Roles with `member.list`: workspace admins              | Everyone in the workspace: name, email, role, guest end date, linked account, managed, username, status, and which of the organisation's workspaces they are in, out of those the caller runs.                                           |
-| `GET /workspaces/:id/invites`            | Roles with `member.invite`: workspace admins            | Pending invites.                                                                                                                                                                                                                         |
-| `GET /rooms/:id/member-sources`          | Roles with `room.add_member`: workspace and room admins | Why each person is in the room: every source, who added it and when.                                                                                                                                                                     |
-| `GET /workspaces/:id/rooms`              | Roles with `room.list`: workspace admins                | Every room of the workspace, joined or not, with how many people are in it, its labels, the labels that bring people in, and when it last had a message. Support conversations are left out.                                             |
-| `GET /workspaces/:id/activity?beforeId=` | Roles with `activity.read`: workspace admins            | The activity log: 100 audit events at a time, newest first, made in the workspace or done across the organisation to someone in it, such as a suspension. Each carries the names of who did it and what it was done to, as they are now. |
+| Route                                         | Who may call it                                         | What it returns                                                                                                                                                                                                                                                           |
+| --------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /workspaces/:id/members`                 | Roles with `member.list`: workspace admins              | Everyone in the workspace: name, email, role, guest end date, linked account, managed, username, status, and which of the organisation's workspaces they are in, out of those the caller runs.                                                                            |
+| `GET /workspaces/:id/members/:userId/devices` | Roles with `member.list`: workspace admins              | Each phone the person is signed in on, newest seen first: platform, app version, whether notifications are allowed and it has a push token, when it signed in and was last seen. With `newestVersions`, the newest version anyone in the workspace runs on each platform. |
+| `GET /workspaces/:id/invites`                 | Roles with `member.invite`: workspace admins            | Pending invites.                                                                                                                                                                                                                                                          |
+| `GET /rooms/:id/member-sources`               | Roles with `room.add_member`: workspace and room admins | Why each person is in the room: every source, who added it and when.                                                                                                                                                                                                      |
+| `GET /workspaces/:id/rooms`                   | Roles with `room.list`: workspace admins                | Every room of the workspace, joined or not, with how many people are in it, its labels, the labels that bring people in, and when it last had a message. Support conversations are left out.                                                                              |
+| `GET /workspaces/:id/activity?beforeId=`      | Roles with `activity.read`: workspace admins            | The activity log: 100 audit events at a time, newest first, made in the workspace or done across the organisation to someone in it, such as a suspension. Each carries the names of who did it and what it was done to, as they are now.                                  |
 
 ## Member health
 
@@ -169,6 +170,18 @@ The People screen shows whether each person will actually get messages, as `heal
 | `ok`                | At least one device can be pushed to and was used lately     |
 
 It also carries `lastSeenAt` and the `appVersions` their devices run, so an admin can spot someone on an old version, and the largest `firstSyncMs` and `databaseBytes` their devices reported.
+
+A person's page goes further, as a checklist an admin can go down, from `GET /workspaces/:id/members/:userId/devices` and `statusChecklistOf` in `@jalwa/client/memberDevices`, red checks first, then orange:
+
+| Check            | Green                                         | Orange                                                                | Red                              |
+| ---------------- | --------------------------------------------- | --------------------------------------------------------------------- | -------------------------------- |
+| Has the app      | Signed in on a phone                          |                                                                       | No phone; no phone checks follow |
+| Notifications on | A phone can be pushed to                      |                                                                       | None can                         |
+| Seen lately      | A phone opened Jalwa within 10 hours          | Within 36 hours                                                       | Longer ago                       |
+| App up to date   | Each phone runs its platform's newest version | A phone is behind (`compareAppVersions`, `@jalwa/shared/appVersions`) |                                  |
+| Email added      | They have an email address, for the digest    | They have none                                                        |                                  |
+
+The timings are the pilot's, tighter than the 14 days of `inactive` above, which marks someone in the people list. The newest version is the newest any member of the workspace runs, so it needs no list of releases. Each phone is listed with its version, marked older when behind. Room details open the page from a member's menu, See their status, for those with `member.list`.
 
 Delivery receipts come from the same devices: the notification service extension on iPhone, and the app woken by a data message on Android, move the room's received cursor. See [Reading](./messages.md#reading).
 

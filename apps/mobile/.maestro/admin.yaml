@@ -48,12 +48,16 @@ appId: ${APP_ID}
     visible:
       id: person-name
     timeout: 10000
+# The checklist of what they need to get messages loads after the page, and moves the labels down
+- extendedWaitUntil:
+    visible: 'Has the app'
+    timeout: 10000
 - takeScreenshot: help/images/admin-person
 - runFlow:
     file: subflows/tapSwitch.yaml
     env:
       LABEL: 'Needs follow-up'
-      POINT: '84%,46%'
+      POINT: '84%,62%'
 - extendedWaitUntil:
     visible: 'Give Mo Rahman Needs follow-up\?'
     timeout: 10000
@@ -78,7 +82,7 @@ appId: ${APP_ID}
     file: subflows/tapSwitch.yaml
     env:
       LABEL: 'Needs follow-up'
-      POINT: '84%,46%'
+      POINT: '84%,62%'
 - extendedWaitUntil:
     visible: 'Give Mo Rahman Needs follow-up\?'
     timeout: 10000

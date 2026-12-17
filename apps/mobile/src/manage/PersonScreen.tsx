@@ -1,5 +1,7 @@
+import { isBehind, type StatusCheck, statusChecklistOf } from '@jalwa/client/memberDevices'
 import useActor from '@jalwa/hooks/useActor'
 import useLabels from '@jalwa/hooks/useLabels'
+import { DevicePlatform } from '@jalwa/shared/devices'
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import can from '@jalwa/shared/permissions/can'
 import { WorkspaceRole } from '@jalwa/shared/roles'
@@ -10,6 +12,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native'
 import AddToWorkspaceSheet from './AddToWorkspaceSheet.tsx'
 import RenameSheet from './RenameSheet.tsx'
 import SlipSheet, { type Slip } from './SlipSheet.tsx'
+import usePersonStatus from './usePersonStatus.ts'
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
 import {
   canBeRemoved,
@@ -49,6 +52,17 @@ const confirm = (title: string, message: string, verb: string, onConfirm: () => 
   ])
 }
 
+const PLATFORM_NAMES = { [DevicePlatform.ios]: 'iPhone', [DevicePlatform.android]: 'Android' } satisfies Record<
+  DevicePlatform,
+  string
+>
+
+const TONE_ICONS = {
+  good: 'checkmark-circle',
+  warning: 'alert-circle',
+  bad: 'close-circle',
+} as const satisfies Record<StatusCheck['tone'], string>
+
 type Props = { member: WorkspaceMember; members: WorkspaceMember[]; reload: () => Promise<void> }
 
 const Person = ({ member, members, reload }: Props) => {
@@ -71,6 +85,11 @@ const Person = ({ member, members, reload }: Props) => {
   const isMe = member.id === session?.userId
   const name = member.preferred_name ?? member.name ?? 'them'
   const health = healthWordsOf(member)
+  const status = usePersonStatus(workspace.id, member.id)
+  const toneColors = { good: theme.success, warning: theme.warning, bad: theme.danger } satisfies Record<
+    StatusCheck['tone'],
+    string
+  >
   const main = members.find(({ id }) => id === member.linked_to_user_id)
 
   // The organisation's other workspaces the admin runs, split by whether the person is in them
@@ -363,6 +382,40 @@ const Person = ({ member, members, reload }: Props) => {
   ]
 
   const sections: SettingSection[] = [
+    ...(status
+      ? [
+          {
+            key: 'status',
+            title: 'Status',
+            rows: statusChecklistOf(status, { hasEmail: member.email !== null }).map((check): SettingRow => ({
+              type: 'link',
+              key: `check-${check.label}`,
+              icon: TONE_ICONS[check.tone],
+              iconColor: toneColors[check.tone],
+              label: check.label,
+              detail: check.detail,
+            })),
+          },
+        ]
+      : []),
+    ...(status && status.devices.length > 0
+      ? [
+          {
+            key: 'phones',
+            title: 'Phones',
+            rows: status.devices.map((device): SettingRow => ({
+              type: 'link',
+              key: `device-${device.id}`,
+              icon: 'phone-portrait-outline',
+              label: `${PLATFORM_NAMES[device.platform]} · ${device.app_version}${isBehind(device, status.newestVersions) ? ' (older)' : ''}`,
+              detail: [
+                device.notifications_allowed && device.has_push_token ? 'Notifications on' : 'Notifications off',
+                `opened ${formatShortWhen(new Date(device.last_seen_at), new Date())}`,
+              ].join(' · '),
+            })),
+          },
+        ]
+      : []),
     ...(can(actor, 'label.manage', workspaceTarget) && peopleLabels.length > 0
       ? [
           {

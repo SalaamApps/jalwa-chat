@@ -16,6 +16,8 @@ const LIGHT = {
   pressed: '#ececf1',
   bubbleIn: '#f0f0f4',
   danger: '#d92d20',
+  success: '#067647',
+  warning: '#b54708',
   chatBackground: '#f7f6f3',
   scrim: 'rgba(10, 10, 20, 0.35)',
 }
@@ -30,6 +32,8 @@ const DARK: typeof LIGHT = {
   pressed: '#25252e',
   bubbleIn: '#22222b',
   danger: '#ff6b5e',
+  success: '#47cd89',
+  warning: '#f5b54a',
   chatBackground: '#0b0b0f',
   scrim: 'rgba(0, 0, 0, 0.55)',
 }

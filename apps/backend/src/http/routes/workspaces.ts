@@ -7,6 +7,7 @@ import { z } from 'zod'
 
 import listWorkspaceInvites from '../../domains/admin/listWorkspaceInvites.ts'
 import listWorkspaceActivity from '../../domains/admin/listWorkspaceActivity.ts'
+import listMemberDevices from '../../domains/admin/listMemberDevices.ts'
 import listWorkspaceMembers from '../../domains/admin/listWorkspaceMembers.ts'
 import listWorkspaceRooms from '../../domains/admin/listWorkspaceRooms.ts'
 import addManagedAccountToWorkspace from '../../domains/members/addManagedAccountToWorkspace.ts'
@@ -245,6 +246,12 @@ const workspaces = new Hono<ActorEnv>()
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
 
     return c.json({ members: await listWorkspaceMembers(c.var.db, c.var.actor, { workspaceId }) })
+  })
+  .get('/:workspaceId/members/:userId/devices', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const userId = parseIdParam(c, 'userId', 'member')
+
+    return c.json(await listMemberDevices(c.var.db, c.var.actor, { workspaceId, userId }))
   })
   .get('/:workspaceId/rooms', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

@@ -148,6 +148,47 @@ describe('admin screens over HTTP', () => {
     expect(members.filter((member) => member.health.status === 'no_app')).toHaveLength(1)
   })
 
+  it('should list the phones someone is signed in on, with the newest version of each platform, to admins only', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('devices-owner@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token: ownerToken,
+        body: { name: 'School', handle: 'devices-school', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const add = () =>
+      addTestMemberOverHttp({
+        signIn,
+        testDatabase,
+        organisationId: created.organisation.id,
+        workspaceId: created.workspace.id,
+      })
+    const jane = await add()
+    const sam = await add()
+    const device = { platform: 'ios', timeZone: 'UTC', notificationsAllowed: true, pushToken: null }
+    await request('PUT', `/devices/${crypto.randomUUID()}`, {
+      token: jane.token,
+      body: { ...device, installId: crypto.randomUUID(), appVersion: '1.9.0' },
+    })
+    await request('PUT', `/devices/${crypto.randomUUID()}`, {
+      token: sam.token,
+      body: { ...device, installId: crypto.randomUUID(), appVersion: '1.10.0' },
+    })
+    const devicesPath = `/workspaces/${created.workspace.id}/members/${jane.userId}/devices`
+
+    const response = await request('GET', devicesPath, { token: ownerToken })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      devices: [{ platform: 'ios', app_version: '1.9.0', notifications_allowed: true, has_push_token: false }],
+      newestVersions: { ios: '1.10.0' },
+    })
+    expect((await request('GET', devicesPath, { token: sam.token })).status).toBe(403)
+    const strangerPath = `/workspaces/${created.workspace.id}/members/${crypto.randomUUID()}/devices`
+    expect((await request('GET', strangerPath, { token: ownerToken })).status).toBe(404)
+  })
+
   it('should read the workspace settings, its rooms with their members, and the activity log, to admins only', async () => {
     const { request, signIn } = createTestApp(testDatabase)
     const ownerToken = await signIn('rooms-owner@example.com')

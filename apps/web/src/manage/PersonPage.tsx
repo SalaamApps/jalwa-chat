@@ -22,6 +22,7 @@ import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import ManagePage from './ManagePage.tsx'
 import messageOf from '../components/messageOf.ts'
 import PersonLabels from './PersonLabels.tsx'
+import PersonStatus from './PersonStatus.tsx'
 import RenameDialog from './RenameDialog.tsx'
 import SlipsDialog, { type NamedSlip } from './SlipsDialog.tsx'
 import usePersonActions from './usePersonActions.ts'
@@ -143,6 +144,11 @@ const Person = ({ member, members, reload }: PersonProps) => {
     >
       <div className='flex flex-wrap items-start gap-6'>
         <div className='flex min-w-0 flex-[999_1_420px] flex-col gap-8'>
+          <section className='flex flex-col gap-3'>
+            <h2 className='font-semibold'>Status</h2>
+            <PersonStatus workspaceId={workspace.id} userId={member.id} hasEmail={member.email !== null} />
+          </section>
+
           {can(actor, 'label.manage', target) && (
             <section className='flex flex-col gap-3'>
               <h2 className='font-semibold'>Labels</h2>

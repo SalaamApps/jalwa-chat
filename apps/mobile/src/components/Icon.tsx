@@ -23,6 +23,7 @@ export const MATERIAL_SYMBOL_FONTS = { [OUTLINED.name]: OUTLINED.font, [FILLED.n
 export const NATIVE_ICONS = {
   add: { sf: 'plus', md: 'add' },
   'add-circle-outline': { sf: 'plus.circle', md: 'add_circle' },
+  'alert-circle': { sf: 'exclamationmark.circle.fill', md: 'error' },
   'archive-outline': { sf: 'archivebox', md: 'inventory_2' },
   'camera-outline': { sf: 'camera', md: 'photo_camera' },
   'image-outline': { sf: 'photo', md: 'image' },

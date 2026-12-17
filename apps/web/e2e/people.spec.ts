@@ -70,6 +70,30 @@ test.describe('people', () => {
     await expect(pupil).toHaveURL(/\/w\/[^/]+/)
   })
 
+  test('should open someone’s status from a room they are in, with what may stop them getting messages', async ({
+    page,
+  }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'status')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Year 4' })
+    await api('POST', `/workspaces/${workspaceId}/managed-accounts`, {
+      name: 'Omar Siddiqui',
+      username: `omar${unique()}`,
+      roomIds: [room.id],
+    })
+
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await page.getByRole('button', { name: 'Room details' }).click()
+    await page.getByRole('button', { name: 'Change Omar Siddiqui' }).click()
+    await page.getByRole('menuitem', { name: 'See their status' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Omar Siddiqui' })).toBeVisible()
+    const checks = page.getByRole('list', { name: 'Checks' })
+    await expect(checks).toContainText('Has the app')
+    await expect(checks).toContainText('Hasn’t signed in to the app on a phone')
+  })
+
   test('should give a label to several people at once, filter by it, and reset their passwords', async ({ page }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'bulk')
     const api = await apiOf(page, apiUrl)
