@@ -4,7 +4,7 @@ import deletedLineOf from '@jalwa/client/deletedLineOf'
 import messageActionsOf, { type MessageActionId } from '@jalwa/client/messageActionsOf'
 import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
-import tickOf, { type Tick } from '@jalwa/client/tickOf'
+import tickOf, { NO_RECEIPTS, type Tick } from '@jalwa/client/tickOf'
 import { timeOf } from '@jalwa/client/timelineOf'
 import setReaction from '@jalwa/client/writes/setReaction'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
@@ -69,6 +69,7 @@ const timeLabelOf = (message: MessageRow) => formatClock(timeOf(message))
 const TICK_LABELS: Record<Tick, string> = {
   pending: 'Sending',
   sent: 'Sent',
+  delivered: 'Delivered to everyone',
   seen: 'Read by some',
   read: 'Read by everyone',
 }
@@ -77,7 +78,13 @@ const TickIcon = ({ tick }: { tick: Tick }) => {
   const label = TICK_LABELS[tick]
   if (tick === 'pending') return <Clock aria-label={label} className='size-3.5' />
   if (tick === 'sent') return <Check aria-label={label} className='size-3.5' />
-  return <CheckCheck aria-label={label} className={cn('size-3.5', tick === 'read' && 'text-sky-200')} />
+  // Faint until someone reads it
+  return (
+    <CheckCheck
+      aria-label={label}
+      className={cn('size-3.5', tick === 'delivered' && 'opacity-50', tick === 'read' && 'text-sky-200')}
+    />
+  )
 }
 
 /**
@@ -102,7 +109,7 @@ const MessageBubble = ({
     userId,
     nameOf,
     extras,
-    readSeqs,
+    receiptSeqs,
     canInRoom,
     canPost,
     canDeleteOwn,
@@ -133,7 +140,7 @@ const MessageBubble = ({
     .filter((row) => row.thread_user_id === null)
     .reduce((total, row) => total + row.replies, 0)
   // Receipts say how far people read the room, not a thread, so a reply in one only shows it went
-  const tick = isMine ? tickOf(message.seq, message.thread_id ? [] : readSeqs) : null
+  const tick = isMine ? tickOf(message.seq, message.thread_id ? NO_RECEIPTS : receiptSeqs) : null
   // One's own message is the accent colour once the server has it. Until then it's grey with a dashed edge, so it's
   // never taken for sent, and its text stays as readable as any other
   const isAccent = isMine && tick !== 'pending'

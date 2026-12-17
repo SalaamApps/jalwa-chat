@@ -6,6 +6,7 @@ import PendingStepGate from '../../start/PendingStepGate.tsx'
 import StartGate from '../../start/StartGate.tsx'
 import LockGate from '../../lock/LockGate.tsx'
 import DatabaseProvider from '../../sync/DatabaseProvider.tsx'
+import MarkReceived from '../../sync/MarkReceived.tsx'
 import { TypingProvider } from '../../typing/TypingContext.tsx'
 import { AppUpdateProvider } from '../../updates/AppUpdateContext.tsx'
 import { VoicePlayerProvider } from '../../voice/VoicePlayerContext.tsx'
@@ -23,6 +24,7 @@ const SignedInLayout = () => {
         {/* A new one for each account, so no screen ever sees one account with the other's database */}
         <DatabaseProvider key={session.userId}>
           <FileUploads />
+          <MarkReceived userId={session.userId} />
           <StartGate userId={session.userId}>
             <WorkspaceProvider userId={session.userId}>
               <TypingProvider token={session.token}>

@@ -13,12 +13,13 @@ type Props = {
   onClose: () => void
 }
 
-// Who has read the person's message, and who hasn't yet, from how far each member has read the room, as on the phone.
-// People who have never signed in are greyed out on their own, since they can't have read it.
+// Who has read the person's message, who has it on their device but hasn't read it, and who doesn't have it yet, from
+// how far each member has read and received the room, as on the phone. People who have never signed in are greyed out
+// on their own, since they can't have read it.
 const MessageInfoDialog = ({ seq, acknowledgedUserIds, onClose }: Props) => {
   const { members, userId, receipts } = useRoom()
   const others = members.filter((member) => member.user_id !== userId)
-  const { acknowledged, readers, waiting, neverSignedIn } = readListOf({
+  const { acknowledged, readers, delivered, waiting, neverSignedIn } = readListOf({
     others,
     receipts,
     seq,
@@ -64,7 +65,8 @@ const MessageInfoDialog = ({ seq, acknowledgedUserIds, onClose }: Props) => {
               readers,
               'info-read',
             )}
-            {section('Not read yet', waiting, 'info-waiting')}
+            {section('Delivered, not read yet', delivered, 'info-delivered')}
+            {section('Not delivered yet', waiting, 'info-waiting')}
             {section('Never signed in', neverSignedIn, 'info-never-signed-in', true)}
           </div>
         )}

@@ -1,4 +1,5 @@
 import useActor from '@jalwa/hooks/useActor'
+import useMarkReceived from '@jalwa/hooks/useMarkReceived'
 import useMembershipKey from '@jalwa/hooks/useMembershipKey'
 import { Navigate, Outlet, useMatchRoute, useParams, useRouterState } from '@tanstack/react-router'
 import { cn } from 'cn'
@@ -23,6 +24,7 @@ const WorkspaceLayout = () => {
   const matchRoute = useMatchRoute()
   const workspace = me.workspaces.find(($workspace) => $workspace.id === workspaceId)
   useUnreadTitle(me.user.id)
+  useMarkReceived(me.user.id)
 
   // Names of organisations and workspaces never sync, so read them again whenever the memberships change
   const membershipKey = useMembershipKey(me.user.id)

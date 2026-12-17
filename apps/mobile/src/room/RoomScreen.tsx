@@ -65,7 +65,7 @@ import ReportSheet from './ReportSheet.tsx'
 import RoomHeader from './RoomHeader.tsx'
 import SelectionBar from './SelectionBar.tsx'
 import ThreadView from './ThreadView.tsx'
-import tickOf, { readSeqsOf } from '@jalwa/client/tickOf'
+import tickOf, { NO_RECEIPTS, receiptSeqsOf } from '@jalwa/client/tickOf'
 import timelineOf from '@jalwa/client/timelineOf'
 import AttachmentSheet from '../attachments/AttachmentSheet.tsx'
 import CameraScreen from '../attachments/CameraScreen.tsx'
@@ -294,7 +294,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const { nameOf } = usePeopleNames(workspace.id)
   const { peopleLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const { receipts } = useReadReceipts(roomId)
-  const readSeqs = useMemo(() => readSeqsOf(receipts, userId), [receipts, userId])
+  const receiptSeqs = useMemo(() => receiptSeqsOf(receipts, userId), [receipts, userId])
   // What comes while a search or another room is over this one isn't read yet
   const isFocused = useIsFocused()
   useMarkRead({ userId, roomId, threadId: null, newestSeq: isFocused ? newestSeqOf(messages) : 0 })
@@ -694,7 +694,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
     }
     const isMine = authorId === userId
     // Receipts say how far people read the room, not a thread, so a reply in one only shows it went
-    const tick = isMine ? tickOf(message.seq, message.thread_id ? [] : readSeqs) : null
+    const tick = isMine ? tickOf(message.seq, message.thread_id ? NO_RECEIPTS : receiptSeqs) : null
     // A message still on its way is grey, so what's in it takes the colours of anyone else's
     const isAccent = isMine && tick !== 'pending'
     const event = extras.eventsByMessage.get(message.id)

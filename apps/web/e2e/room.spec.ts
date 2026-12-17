@@ -281,6 +281,17 @@ test.describe('a room', () => {
     await signInWithCode(colleague, pupilEmail)
     await colleague.getByRole('button', { name: 'Join workspace' }).click()
     await expect(colleague).toHaveURL(/\/w\/[^/]+/)
+
+    // A message that reaches the colleague's browser, unread, is delivered to everyone who has signed in
+    await expect(colleague.getByRole('link', { name: /Staff room/ })).toBeVisible()
+    await page.getByLabel('Message Staff room').fill('Bring your laptops')
+    await page.getByLabel('Message Staff room').press('Enter')
+    await expect(colleague.getByRole('link', { name: /Bring your laptops/ })).toBeVisible()
+    await chooseAction(page, 'Bring your laptops', 'Message info')
+    await expect(page.getByTestId('info-delivered').getByRole('listitem')).toHaveCount(1, { timeout: 15_000 })
+    await expect(page.getByTestId('info-waiting')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
     await colleague.goto(`/w/${workspaceId}/rooms/${room.id}`)
     await expect(bubble(colleague, 'Meeting at four')).toBeVisible()
 

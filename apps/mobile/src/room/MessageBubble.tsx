@@ -73,17 +73,26 @@ const attachmentLine = (attachment: Attachment): { icon: IconName; text: string 
 const TickIcon = ({ tick, color, readColor }: { tick: Tick; color: string; readColor: string }) => {
   if (tick === 'pending') return <Icon name='time-outline' size={13} color={color} />
   if (tick === 'sent') return <Icon name='checkmark' size={14} color={color} />
-  // iPhone has no double tick, so read fills the circle; Android's done_all takes the colour
+  // iPhone has no double tick, so read fills the circle; Android's done_all takes the colour. Delivered is faint until
+  // someone reads it
   return (
-    <Icon
-      name={tick === 'read' ? 'checkmark-done-filled' : 'checkmark-done'}
-      size={15}
-      color={tick === 'read' ? readColor : color}
-    />
+    <View style={tick === 'delivered' && styles.faintTick}>
+      <Icon
+        name={tick === 'read' ? 'checkmark-done-filled' : 'checkmark-done'}
+        size={15}
+        color={tick === 'read' ? readColor : color}
+      />
+    </View>
   )
 }
 
-const TICK_WORDS = { pending: 'Sending', sent: 'Sent', seen: 'Seen', read: 'Read by everyone' }
+const TICK_WORDS: Record<Tick, string> = {
+  pending: 'Sending',
+  sent: 'Sent',
+  delivered: 'Delivered to everyone',
+  seen: 'Seen',
+  read: 'Read by everyone',
+}
 
 /**
  * One message as a bubble: the author's name and labels over the first of their run, their avatar beside the last,
@@ -324,6 +333,7 @@ const styles = StyleSheet.create({
   end: { justifyContent: 'flex-end', alignItems: 'flex-end' },
   avatarColumn: { width: 30, alignSelf: 'flex-end' },
   column: { maxWidth: '80%' },
+  faintTick: { opacity: 0.5 },
   pending: { borderWidth: 1, borderStyle: 'dashed' },
   bubble: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   author: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },

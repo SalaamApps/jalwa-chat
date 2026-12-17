@@ -32,12 +32,15 @@ On a computer, click a phone number for Call, WhatsApp or Copy. Call opens the a
 
 ## Ticks on your messages
 
-| You see                      | It means                         |
-| ---------------------------- | -------------------------------- |
-| A clock, grey dashed message | Still sending, such as offline   |
-| One tick                     | Sent                             |
-| Two ticks                    | Someone in the room has read it  |
-| Two ticks, filled in colour  | Everyone in the room has read it |
+| You see                      | It means                                         |
+| ---------------------------- | ------------------------------------------------ |
+| A clock, grey dashed message | Still sending, such as offline                   |
+| One tick                     | Sent                                             |
+| Two faint ticks              | On everyone's phone or computer, nobody read yet |
+| Two ticks                    | Someone in the room has read it                  |
+| Two ticks, filled in colour  | Everyone in the room has read it                 |
+
+To see who has your message and who doesn't, open **Message info**. Someone under **Not delivered yet** may have their phone off, or the app not working: if it matters, contact them another way.
 
 ## Reactions
 

@@ -20,7 +20,7 @@ import useMarkRead from '@jalwa/hooks/useMarkRead'
 import useMessage from '@jalwa/hooks/useMessage'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import useReadSeqAtOpen from '@jalwa/hooks/useReadSeqAtOpen'
-import { readSeqsOf } from '@jalwa/client/tickOf'
+import { receiptSeqsOf } from '@jalwa/client/tickOf'
 import useReadReceipts from '@jalwa/hooks/useReadReceipts'
 import useRoomAndMembers from '@jalwa/hooks/useRoomAndMembers'
 import useRoomExtras from '@jalwa/hooks/useRoomExtras'
@@ -119,7 +119,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
   const { nameOf } = usePeopleNames(workspace.id)
   const extras = useRoomExtras({ roomId, workspaceId: workspace.id, userId })
   const { receipts } = useReadReceipts(roomId)
-  const readSeqs = useMemo(() => readSeqsOf(receipts, userId), [receipts, userId])
+  const receiptSeqs = useMemo(() => receiptSeqsOf(receipts, userId), [receipts, userId])
   const { rejections } = useWriteRejections()
   const {
     room: roomRow,
@@ -417,7 +417,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
         nameOf,
         extras,
         receipts,
-        readSeqs,
+        receiptSeqs,
         canInRoom,
         canPost,
         canSendFiles,
@@ -441,7 +441,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
       nameOf,
       extras,
       receipts,
-      readSeqs,
+      receiptSeqs,
       canInRoom,
       canPost,
       canSendFiles,

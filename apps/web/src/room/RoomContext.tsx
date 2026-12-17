@@ -1,6 +1,7 @@
 import type { MessageActionId } from '@jalwa/client/messageActionsOf'
 import type { RoomRow } from '@jalwa/client/queries/selectRoom'
 import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
+import type { ReceiptSeqs } from '@jalwa/client/tickOf'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import type { RoomExtras } from '@jalwa/hooks/useRoomExtras'
 import type { Action } from '@jalwa/shared/permissions/actions'
@@ -15,7 +16,7 @@ export type Panel = { kind: 'thread'; rootId: string; threadUserId: string | nul
 // A message being edited, in the composer of the room or of the thread it is in
 export type Editing = { messageId: string; content: string; editBaseAt: string | null; threadId: string | null }
 
-type Receipt = { user_id: string; read_seq: number | null }
+type Receipt = { user_id: string; read_seq: number | null; received_seq: number | null }
 
 type RoomContextValue = {
   room: RoomRow
@@ -28,7 +29,7 @@ type RoomContextValue = {
   extras: RoomExtras
   receipts: Receipt[]
   // How far everyone else has read, lowest first, for each of the person's own messages' ticks
-  readSeqs: number[]
+  receiptSeqs: ReceiptSeqs
   canInRoom: (action: Action) => boolean
   canPost: boolean
   // May delete their own messages, which a read-only organisation takes away

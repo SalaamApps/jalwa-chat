@@ -10,19 +10,20 @@ type Props = {
   message: { id: string; seq: number | null } | null
   userId: string
   members: { user_id: string; name: string | null; has_signed_in: number | null }[]
-  receipts: { user_id: string; read_seq: number | null }[]
+  receipts: { user_id: string; read_seq: number | null; received_seq: number | null }[]
   // For an @important message, who has acknowledged it; null for any other
   acknowledgedUserIds: string[] | null
   onClose: () => void
 }
 
-// Who has read the person's message, and who hasn't yet, from how far each member has read the room. People who have
-// never signed in are greyed out on their own, since they can't have read it.
+// Who has read the person's message, who has it on their phone but hasn't read it, and who doesn't have it yet, from how
+// far each member has read and received the room. People who have never signed in are greyed out on their own, since
+// they can't have read it.
 const MessageInfoSheet = ({ message, userId, members, receipts, acknowledgedUserIds, onClose }: Props) => {
   const theme = useTheme()
   const others = members.filter((member) => member.user_id !== userId)
   const seq = message?.seq ?? null
-  const { acknowledged, readers, waiting, neverSignedIn } = readListOf({
+  const { acknowledged, readers, delivered, waiting, neverSignedIn } = readListOf({
     others,
     receipts,
     seq,
@@ -59,7 +60,8 @@ const MessageInfoSheet = ({ message, userId, members, receipts, acknowledgedUser
             readers,
             'info-read',
           )}
-          {section('Not read yet', waiting, 'info-waiting')}
+          {section('Delivered, not read yet', delivered, 'info-delivered')}
+          {section('Not delivered yet', waiting, 'info-waiting')}
           {section('Never signed in', neverSignedIn, 'info-never-signed-in', true)}
         </>
       )}

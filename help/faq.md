@@ -133,7 +133,7 @@ Open it and tap the magnifying glass at the top right. See [Search Jalwa](messag
 
 ## What do the ticks on my messages mean?
 
-A clock means it's still sending. One tick means it's sent, two ticks that someone has read it, and two filled ticks that everyone in the room has. See [Read messages in a room](messages/read-messages.md).
+A clock means it's still sending. One tick means it's sent, two faint ticks that it's on everyone's phone or computer, two ticks that someone has read it, and two filled ticks that everyone in the room has. **Message info** shows who has it and who hasn't. See [Read messages in a room](messages/read-messages.md).
 
 ## Why does a room open in the middle and not at the bottom?
 
