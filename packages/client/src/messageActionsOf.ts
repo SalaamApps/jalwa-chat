@@ -77,7 +77,10 @@ const messageActionsOf = (context: Context): MessageAction[] => {
   })
   add(true, { id: 'remind', label: context.hasReminder ? 'Change reminder' : 'Remind me' })
   // A new task in the room that quotes this message, so a voice note or photo can be set as work openly
-  add(context.canMakeTask && !context.isInThread && !context.isPollOrTask, { id: 'task', label: 'Make a task' })
+  add(context.canPost && context.canMakeTask && !context.isInThread && !context.isPollOrTask, {
+    id: 'task',
+    label: 'Make a task',
+  })
   add(context.allowsForwarding && !context.isPollOrTask, {
     id: 'forward',
     label: 'Forward',

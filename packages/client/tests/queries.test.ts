@@ -174,7 +174,12 @@ describe('selectRoomList', () => {
     review('Sent back', sentBack, ME, 'returned')
     task('Closed', { closed_at: '2026-11-20T10:00:00Z' })
     // Hand-ins the person sent: one waits for their review, the other was approved
-    answer('To review', task('To review', { sender_user_id: ME, needs_hand_in: 1 }), SAM)
+    // Due already, but waiting on the person's review, which is never late on their side
+    answer(
+      'To review',
+      task('To review', { sender_user_id: ME, needs_hand_in: 1, due_at: '2026-11-20T09:00:00Z' }),
+      SAM,
+    )
     const reviewed = task('Reviewed', { sender_user_id: ME, needs_hand_in: 1 })
     answer('Reviewed', reviewed, SAM)
     review('Reviewed', reviewed, SAM, 'approved')

@@ -38,10 +38,12 @@ describe('messageActionsOf', () => {
     ])
   })
 
-  it('should offer someone who sends tasks to make one from a message, but not from a poll, a task or a thread', () => {
+  it('should offer someone who sends tasks to make one from a message, but not from a poll, a task, a thread or where they may not post', () => {
     expect(idsOf({ canMakeTask: true })).toContain('task')
     expect(idsOf({ canMakeTask: true, isPollOrTask: true })).not.toContain('task')
     expect(idsOf({ canMakeTask: true, isInThread: true })).not.toContain('task')
+    // The task is a new message, so it needs a room the person may post in
+    expect(idsOf({ canMakeTask: true, canPost: false })).not.toContain('task')
   })
 
   it('should offer a message with a reminder no Save, as it is in Reminders rather than Saved', () => {

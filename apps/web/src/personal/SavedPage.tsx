@@ -188,6 +188,7 @@ const SavedPage = () => {
                       userId,
                       remindAt: row.remind_at,
                       savedAt: row.saved_at,
+                      completedAt: row.completed_at,
                     }).catch(logFailure('save it again'))
                   })
                 }}

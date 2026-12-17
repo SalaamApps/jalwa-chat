@@ -7,27 +7,27 @@ import { countUnread, hasUnreadMention, visibleMessagesIn } from './unread.ts'
 
 type SelectRoomList = { userId: string; workspaceId: string }
 
-/**
- * A room's open tasks that wait on the person: ones asking them that they haven't answered, or that were sent back
- * since, and hand-ins they sent that wait for their review. Keep in step with taskStateOf.
- */
-const waitingTasksIn = (roomId: RawBuilder<unknown>, userId: string) => sql`todo.room_id = ${roomId}
+// A room's open tasks asking the person that they haven't answered, or that were sent back since. Keep in step with
+// taskStateOf
+const askedOf = (roomId: RawBuilder<unknown>, userId: string) => sql`todo.room_id = ${roomId}
   AND todo.closed_at IS NULL
-  AND (
-    (EXISTS (SELECT 1 FROM todo_recipient
-        WHERE todo_recipient.todo_id = todo.id AND todo_recipient.user_id = ${userId})
-      AND NOT EXISTS (SELECT 1 FROM todo_response AS response
-        WHERE response.todo_id = todo.id AND response.thread_user_id = ${userId}
-        AND NOT EXISTS (SELECT 1 FROM todo_review AS review
-          WHERE review.todo_id = todo.id AND review.thread_user_id = ${userId}
-          AND review.verdict = 'returned' AND review.reviewed_at >= response.submitted_at)))
-    OR (todo.sender_user_id = ${userId} AND todo.needs_hand_in = 1
-      AND EXISTS (SELECT 1 FROM todo_response AS response
-        WHERE response.todo_id = todo.id
-        AND NOT EXISTS (SELECT 1 FROM todo_review AS review
-          WHERE review.todo_id = todo.id AND review.thread_user_id = response.thread_user_id
-          AND review.reviewed_at >= response.submitted_at)))
-  )`
+  AND EXISTS (SELECT 1 FROM todo_recipient WHERE todo_recipient.todo_id = todo.id AND todo_recipient.user_id = ${userId})
+  AND NOT EXISTS (SELECT 1 FROM todo_response AS response
+    WHERE response.todo_id = todo.id AND response.thread_user_id = ${userId}
+    AND NOT EXISTS (SELECT 1 FROM todo_review AS review
+      WHERE review.todo_id = todo.id AND review.thread_user_id = ${userId}
+      AND review.verdict = 'returned' AND review.reviewed_at >= response.submitted_at))`
+
+// A room's open hand-ins the person sent with work waiting for their review
+const toReviewBy = (roomId: RawBuilder<unknown>, userId: string) => sql`todo.room_id = ${roomId}
+  AND todo.closed_at IS NULL
+  AND todo.sender_user_id = ${userId}
+  AND todo.needs_hand_in = 1
+  AND EXISTS (SELECT 1 FROM todo_response AS response
+    WHERE response.todo_id = todo.id
+    AND NOT EXISTS (SELECT 1 FROM todo_review AS review
+      WHERE review.todo_id = todo.id AND review.thread_user_id = response.thread_user_id
+      AND review.reviewed_at >= response.submitted_at))`
 
 /**
  * The person's rooms in a workspace for the room list: the person's own settings for each, what they have not read,
@@ -88,8 +88,10 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
               AND read_cursor.thread_user_id IS NULL), 0))`.as('new_thread_replies'),
         hasUnreadMention(roomId, userId).as('mentioned'),
         // For the flag on a room with something to do, red once one is due soon
-        sql<number>`(SELECT count(*) FROM todo WHERE ${waitingTasksIn(roomId, userId)})`.as('waiting_tasks'),
-        sql<string | null>`(SELECT min(todo.due_at) FROM todo WHERE ${waitingTasksIn(roomId, userId)})`.as(
+        sql<number>`(SELECT count(*) FROM todo
+          WHERE (${askedOf(roomId, userId)}) OR (${toReviewBy(roomId, userId)}))`.as('waiting_tasks'),
+        // Only what the person was asked to do is due; work to review is never late on their side
+        sql<string | null>`(SELECT min(todo.due_at) FROM todo WHERE ${askedOf(roomId, userId)})`.as(
           'waiting_task_due_at',
         ),
         'last.id as last_message_id',
