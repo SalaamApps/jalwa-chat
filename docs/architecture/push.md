@@ -70,7 +70,7 @@ POST /push/receipts
 { "userId": "...", "installId": "...", "messageId": "...", "kind": "message", "receipt": "..." }
 ```
 
-`receivePush` answers with the `title` and `body` to show: the room's name, after "Reminder: ", "Due tomorrow: " or "Overdue: " for those kinds, and "Sender: text" as it is now, with mentions shown as names, cut short at 180 characters. It answers `204` for a message deleted since, or one the person can no longer read. Someone removed from the room is refused.
+`receivePush` answers with the `title` and `body` to show: the room's name, after "Reminder: ", "Due tomorrow: " or "Overdue: " for those kinds, and "Sender: text" as it is now, with mentions shown as names, cut short at 1,000 characters, so a long announcement shows in full when the notification is opened out. Android shows it with its big text style (expo-notifications sets it on every notification), and iPhone when the notification is pressed. It answers `204` for a message deleted since, or one the person can no longer read. Someone removed from the room is refused.
 
 For a message in a room, rather than a thread, it also moves the person's received cursor to the message while the phone is still asleep. The app's ticks count only reads (`tickOf`), so the received cursor alone doesn't change them. Received means everything up to that message, so ones a mute or quiet hours held back count as received too, as they're on the phone once it next syncs.
 

@@ -22,6 +22,10 @@ Admins can see when someone's notifications are off, as they may miss what's sen
 
 In **Settings**, under **Notifications**, choose every message, only mentions or nothing, and set quiet hours. To change it for one room, mute it or change its notifications from the room's details. See [Change your settings and profile](../account/settings.md).
 
+## Reading a long message
+
+A notification shows the start of the message. To read all of it, press and hold the notification on iPhone, or pull it down on Android. A very long message is cut short after about 1,000 characters.
+
 ## Tapping a notification
 
 It opens the message, in the right account if more than one is on the phone. A locked account asks for Face ID, a fingerprint or its passcode first, and its notifications say only "New message".

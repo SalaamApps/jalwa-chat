@@ -244,6 +244,24 @@ describe('push receipts', () => {
     expect(body).not.toContain('<@')
     expect((await textOf(PushKind.reminder)).title).toBe(`Reminder: ${room.name}`)
     expect((await textOf(PushKind.due)).title).toBe(`Due tomorrow: ${room.name}`)
+    expect((await textOf(PushKind.overdue)).title).toBe(`Overdue: ${room.name}`)
+  })
+
+  it('should answer a long message in full, and cut a very long one short without breaking an emoji', async () => {
+    const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const bodyOf = async (content: string) => {
+      const message = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id, content })
+      const response = await postReceipt({ userId: jane.userId, messageId: message.id })
+      return ((await response.json()) as { body: string }).body
+    }
+
+    const announcement = 'Trip letters are due back on Friday. '.repeat(15).trim()
+    expect(await bodyOf(announcement)).toMatch(new RegExp(`: ${announcement}$`))
+
+    const cut = [...(await bodyOf('🎉'.repeat(1200)))]
+    expect(cut).toHaveLength(1000)
+    expect(cut.at(-1)).toBe('…')
+    expect(cut.at(-2)).toBe('🎉')
   })
 
   it('should answer an admin with a support message’s text, without their joining it', async () => {
