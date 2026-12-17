@@ -156,6 +156,12 @@ const RoomDetails = () => {
     organisationId: room.organisation_id,
     workspaceId: workspace.id,
   })
+  // Those who manage the workspace's people open a member's page, with whether they get messages
+  const canSeeStatus = can(actor, 'member.list', {
+    type: 'workspace',
+    organisationId: room.organisation_id,
+    workspaceId: workspace.id,
+  })
   const [invites, setInvites] = useState<RoomInvite[]>([])
   useEffect(() => {
     if (!canInvite || room.kind === RoomKind.support) return
@@ -588,7 +594,7 @@ const RoomDetails = () => {
                     </span>
                   </>
                 )
-                if (isMe || !(canSetAdmin || canRemoveMember)) {
+                if (isMe || !(canSeeStatus || canSetAdmin || canRemoveMember)) {
                   return (
                     <div key={member.user_id} className='flex min-h-11 items-center gap-3 px-3 py-1.5'>
                       {row}
@@ -605,6 +611,18 @@ const RoomDetails = () => {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align='end' className='min-w-52'>
                       <DropdownMenuLabel>{member.name}</DropdownMenuLabel>
+                      {canSeeStatus && (
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            void navigate({
+                              to: '/w/$workspaceId/manage/people/$userId',
+                              params: { workspaceId: workspace.id, userId: member.user_id },
+                            })
+                          }}
+                        >
+                          See their status
+                        </DropdownMenuItem>
+                      )}
                       {canSetAdmin && (
                         <DropdownMenuItem
                           onSelect={() => {

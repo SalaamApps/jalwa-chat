@@ -1489,6 +1489,11 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
               organisationId: room.organisation_id,
               workspaceId: room.workspace_id,
             })}
+            canSeeStatus={can(actor, 'member.list', {
+              type: 'workspace',
+              organisationId: room.organisation_id,
+              workspaceId: room.workspace_id,
+            })}
             onBack={closeDetails}
             // Gone from the person's rooms, so back to the list, or the empty pane beside it
             onLeft={() => {

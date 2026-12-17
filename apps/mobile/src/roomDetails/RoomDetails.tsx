@@ -13,6 +13,7 @@ import type { Action } from '@jalwa/shared/permissions/actions'
 import { NotificationLevel } from '@jalwa/shared/preferences'
 import { RoomRole } from '@jalwa/shared/roles'
 import { RoomHistory, RoomKind, RoomPostPermission } from '@jalwa/shared/rooms'
+import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -46,6 +47,8 @@ type Props = {
   canManageLabels: boolean
   // Those who send invites see the ones that will bring someone into the room
   canInvite: boolean
+  // Those who manage the workspace's people open a member's page, with whether they get messages
+  canSeeStatus: boolean
   extras: RoomExtras
   nameOf: (userId: string) => string
   // Who sent the message a file is on
@@ -96,6 +99,7 @@ const RoomDetails = ({
   canInRoom,
   canManageLabels,
   canInvite,
+  canSeeStatus,
   extras,
   nameOf,
   onBack,
@@ -103,6 +107,7 @@ const RoomDetails = ({
   onJumpTo,
 }: Props) => {
   const theme = useTheme()
+  const router = useRouter()
   const insets = useSafeAreaInsets()
   const { request } = useSession()
   const { workspace } = useWorkspace()
@@ -492,7 +497,7 @@ const RoomDetails = ({
               .filter(Boolean)
               .join(' · ') || undefined,
           onPress:
-            (canInRoom('room.set_admin') || canInRoom('room.remove_member')) && each.user_id !== userId
+            (canSeeStatus || canInRoom('room.set_admin') || canInRoom('room.remove_member')) && each.user_id !== userId
               ? () => {
                   setMember(each)
                   setStep({ kind: 'member', member: each })
@@ -731,6 +736,19 @@ const RoomDetails = ({
         }}
       >
         <Text style={[styles.sheetTitle, { color: theme.text }]}>{shown?.name ?? ''}</Text>
+        {shown && canSeeStatus && (
+          <SheetAction
+            testID='details-member-status'
+            icon='id-card-outline'
+            label='See their status'
+            onPress={() => {
+              setStep(null)
+              afterSheetCloses(() => {
+                router.push({ pathname: '/manage/person/[userId]', params: { userId: shown.user_id } })
+              })
+            }}
+          />
+        )}
         {shown && canInRoom('room.set_admin') && (
           <SheetAction
             testID='details-member-admin'
