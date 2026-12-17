@@ -27,6 +27,8 @@ appId: ${APP_ID}
     visible: 'Your settings'
     timeout: 10000
 - assertVisible: 'Notify me about'
+# As a room admin, when it was made and by whom
+- assertVisible: 'Made on .* by Adam Adeyemi'
 - takeScreenshot: help/images/room-details
 
 # Its photos, files and voice notes

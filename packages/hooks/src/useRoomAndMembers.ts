@@ -45,6 +45,8 @@ const useRoomAndMembers = ({ roomId, organisationId }: UseRoomAndMembers) => {
       delete_at: null,
       joined: 1,
       label_ids: null,
+      created_at: null,
+      created_by_user_id: null,
     }
   }, [userRoom, support, organisationId])
   const members = useMemo(

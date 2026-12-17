@@ -349,6 +349,7 @@ test.describe('a room', () => {
     await chooseAction(page, 'Trip on Friday', 'Pin')
     await page.getByRole('button', { name: 'Room details' }).click()
     const details = page.getByRole('complementary', { name: 'Room details' })
+    await expect(details.getByTestId('details-made')).toHaveText(/^Made on \d+ \w+ \d{4} by /)
 
     await details.getByRole('button', { name: /Name and description/ }).click()
     await page.getByRole('textbox', { name: 'Name' }).fill('Year 9 Science')

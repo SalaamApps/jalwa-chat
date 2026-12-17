@@ -85,12 +85,12 @@ A support conversation can have neither, since reports are copied into it. Both 
 
 Each reconcile also brings these tables in step for the people it touched:
 
-| Table                | One row per                                                    | Used for                                                                    |
-| -------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `sync.room_member`   | Person in a room, including people who left                    | The member list, names beside messages.                                     |
-| `sync.room_reader`   | Member who reads a room in full and does not run its workspace | What a member's device downloads for a room, and whether they see receipts. |
-| `sync.member_period` | History period a member added from when they joined can read   | The same, for someone who reads the room by period.                         |
-| `sync.user_room`     | Room on a person's list, with its name and settings copied on  | The room list.                                                              |
+| Table                | One row per                                                                                  | Used for                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `sync.room_member`   | Person in a room, including people who left                                                  | The member list, names beside messages.                                     |
+| `sync.room_reader`   | Member who reads a room in full and does not run its workspace                               | What a member's device downloads for a room, and whether they see receipts. |
+| `sync.member_period` | History period a member added from when they joined can read                                 | The same, for someone who reads the room by period.                         |
+| `sync.user_room`     | Room on a person's list, with its name, settings, and when and by whom it was made copied on | The room list.                                                              |
 
 A person who runs the workspace has no `room_reader` rows. Their device gets every room of the workspace through one bucket for the workspace, so a reader row would send each room twice. Their room list has every room in the workspace, with `joined` set where they are a member. Support conversations they are not in stay off it.
 

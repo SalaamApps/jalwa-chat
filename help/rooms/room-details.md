@@ -38,14 +38,14 @@ Scroll down and tap **Leave room**. You can't leave a room you're in because of 
 
 ## For room admins
 
-Room admins and workspace admins can also:
+Room admins and workspace admins see when the room was made, and who made it, under its name. They can also:
 
 - Change the room's name and description.
 - Choose who can post: everyone in it, or only room admins.
 - Turn forwarding on or off.
 - Have messages deleted after a day, a week, 30 or 90 days. This turns forwarding off.
 - Delete the whole room on a day you choose (workspace admins).
-- Change the room's labels, which sort everyone's room list. Workspace admins [make the labels](../admin/make-labels.md).
+- Change the room's labels, which sort everyone's room list. From a group that takes one label, such as the year, turning on another turns off the one it had. Workspace admins [make the labels](../admin/make-labels.md).
 - **Add people**, and choose whether they see messages from before they joined. Workspace admins can also **Bring in everyone with a label**, such as every Coach.
 - Tap someone to make them a room admin, or to remove them. Each person's row says why they're in the room, such as **Came with the Coach label**. People who came with a label, or are there because the whole workspace is, can't be removed one by one. To remove people who came with a label, take the label off the room.
 

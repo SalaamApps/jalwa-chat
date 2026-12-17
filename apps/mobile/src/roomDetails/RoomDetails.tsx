@@ -24,6 +24,7 @@ import Avatar from '../components/Avatar.tsx'
 import Button from '../components/Button.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import { formatWhen } from '@jalwa/client/dateTime'
+import roomMadeWordsOf from '@jalwa/client/roomMadeWordsOf'
 import Icon from '../components/Icon.tsx'
 import SettingsView, { type SettingRow, type SettingSection } from '../components/SettingsView.tsx'
 import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
@@ -122,6 +123,13 @@ const RoomDetails = ({
   const [description, setDescription] = useState(room.description ?? '')
   const now = new Date()
   const canManage = canInRoom('room.add_member')
+  // For the people who run the room
+  const madeWords = canManage
+    ? roomMadeWordsOf(
+        room.created_at,
+        room.created_by_user_id ? (namesById.get(room.created_by_user_id) ?? null) : null,
+      )
+    : null
   const roomLabelIds = labelIds ?? parseJsonColumn<string[]>(room.label_ids, [])
   const isSupport = room.kind === RoomKind.support
   const labelsById = new Map([...roomLabels, ...peopleLabels].map((label) => [label.id, label]))
@@ -552,6 +560,11 @@ const RoomDetails = ({
               <Text style={{ color: theme.textMuted, textAlign: 'center' }}>{room.description}</Text>
             ) : null}
             <LabelChips labels={roomLabelIds.flatMap((labelId) => labelsById.get(labelId) ?? [])} max={4} />
+            {madeWords && (
+              <Text testID='details-made' style={{ color: theme.textMuted, fontSize: 13 }}>
+                {madeWords}
+              </Text>
+            )}
           </View>
         }
       />

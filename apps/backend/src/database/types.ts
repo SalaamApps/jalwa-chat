@@ -294,6 +294,10 @@ export type UserRoomTable = {
   joined: boolean
   // The room's labels this person may see: labels for everyone, and for admins those for admins only too
   label_ids: ColumnType<string[], string | undefined, string>
+
+  // The room's, copied once, as they never change
+  created_at: Date
+  created_by_user_id: string | null
 }
 
 export type InviteTable = {

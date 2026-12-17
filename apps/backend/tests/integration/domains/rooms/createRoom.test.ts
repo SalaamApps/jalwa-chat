@@ -25,6 +25,12 @@ describe('createRoom', () => {
 
     const state = await readRoomState(testDatabase.db, room.id)
     expect(state.members).toEqual([expect.objectContaining({ user_id: owner.id, role: RoomRole.admin })])
+    const listed = await testDatabase.db
+      .selectFrom('sync.user_room')
+      .select(['created_at', 'created_by_user_id'])
+      .where('room_id', '=', room.id)
+      .executeTakeFirstOrThrow()
+    expect(listed).toEqual({ created_at: room.created_at, created_by_user_id: owner.id })
   })
 
   it('should add the chosen members', async () => {

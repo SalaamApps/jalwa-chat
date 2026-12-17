@@ -20,6 +20,9 @@ type DesiredUserRoom = {
   delete_at: Date | null
   joined: boolean
   label_ids: string[]
+  // Never change, so only an insert writes them
+  created_at: Date
+  created_by_user_id: string | null
 }
 
 const COPIED_COLUMNS = [
@@ -60,6 +63,8 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       'app.room.auto_delete_hours',
       'app.room.delete_at',
       'app.room.support_user_id',
+      'app.room.created_at',
+      'app.room.created_by_user_id',
     ])
     .where('app.room.deleted_at', 'is', null)
   const rooms = await (
@@ -153,6 +158,8 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       label_ids: (labelsByRoomId.get(room.id) ?? [])
         .filter((label) => label.audience === LabelAudience.everyone || adminKeys.has(`${userId}:${room.workspace_id}`))
         .map((label) => label.id),
+      created_at: room.created_at,
+      created_by_user_id: room.created_by_user_id,
     })
   }
 

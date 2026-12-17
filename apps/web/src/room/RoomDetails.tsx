@@ -1,4 +1,5 @@
 import { formatWhen } from '@jalwa/client/dateTime'
+import roomMadeWordsOf from '@jalwa/client/roomMadeWordsOf'
 import { toEditableText } from '@jalwa/client/mentionText'
 import { isMutedAt, MUTE_CHOICES, mutedText, NOTIFY_CHOICES } from '@jalwa/client/mutes'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
@@ -109,6 +110,13 @@ const RoomDetails = () => {
   const sourcesLoad = useRef(0)
   const roomId = room.room_id
   const canManage = canInRoom('room.add_member')
+  // For the people who run the room
+  const madeWords = canManage
+    ? roomMadeWordsOf(
+        room.created_at,
+        room.created_by_user_id ? (namesById.get(room.created_by_user_id) ?? null) : null,
+      )
+    : null
   // Bringing in everyone with a label is a workspace admin's, as it changes who the label reaches
   const canManageLabels = can(actor, 'label.manage', {
     type: 'workspace',
@@ -264,6 +272,11 @@ const RoomDetails = () => {
                 {room.name}
               </p>
               {room.description && <p className='text-sm text-muted-foreground'>{room.description}</p>}
+              {madeWords && (
+                <p className='text-xs text-muted-foreground' data-testid='details-made'>
+                  {madeWords}
+                </p>
+              )}
               {roomLabelIds.length > 0 && (
                 <ul className='flex flex-wrap justify-center gap-1' aria-label='Labels'>
                   {roomLabelIds.flatMap((labelId) => {

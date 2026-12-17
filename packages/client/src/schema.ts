@@ -49,6 +49,8 @@ const schema = new Schema({
     delete_at: text,
     joined: integer,
     label_ids: text,
+    created_at: text,
+    created_by_user_id: text,
   }),
   user_profile: new Table({ user_id: text, name: text, preferred_name: text, title: text, email: text }),
   pending_invite: new Table({

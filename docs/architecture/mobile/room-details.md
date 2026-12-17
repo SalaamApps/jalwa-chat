@@ -11,7 +11,7 @@ It is a settings-like screen, so it uses the platform's own controls through `Se
 
 ## Sections
 
-- **The room:** its picture, name, description and labels.
+- **The room:** its picture, name, description and labels, and for those who can add people (`room.add_member`), when it was made and by whom (`roomMadeWordsOf`, from `user_room.created_at` and `created_by_user_id`, which the projection copies once from `app.room`). Room labels change through `nextLabelIdsOf`, so turning on another from a group that takes one replaces the first, which the backend would refuse to keep both of.
 - **Your settings**, for members: what to be told about, mute, pin and hide. They write to `room_preference` on the phone, as the room list's swipes and long-press do (`useRoomActions`, with the same choices from `mutes.ts`).
 - **In this room:** photos, files and voice notes, and pinned messages. A pinned message closes the details and goes to it in the room.
 - **Room**, for those with `room.edit`: name and description, who can post, forwarding, how long messages last, and, with `room.delete`, a day the whole room is deleted on. Each change is a `PATCH /rooms/:id`. Messages lasting a set time turns forwarding off. A support room has neither of the last two, as the backend refuses them.

@@ -80,6 +80,10 @@ export const formatShortWhen = (time: Date, now: Date) => {
   return `${day} ${formatClock(time)}`
 }
 
+/** "3 March 2026", for a day long past or ahead. */
+export const formatDay = (time: Date) =>
+  time.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
 /** "today at 17:00", "tomorrow at 09:00", or "on Friday 27 November at 09:00" for a later day. */
 export const formatWhen = (time: Date, now: Date) => {
   const days = daysFrom(now, time)
