@@ -21,13 +21,25 @@ type Props = {
   textColor: string
   mutedColor: string
   accent: string
+  onShowVotes: () => void
 }
 
 /**
  * A poll's options in its message, under the question the bubble shows: each option with its votes as a bar, the person's own ticked. Tapping votes, tapping their
  * choice again takes it back, and in a poll of one choice another moves it. A closed poll keeps its results.
  */
-const PollCard = ({ poll, roomId, workspaceId, userId, canClose, canVote, textColor, mutedColor, accent }: Props) => {
+const PollCard = ({
+  poll,
+  roomId,
+  workspaceId,
+  userId,
+  canClose,
+  canVote,
+  textColor,
+  mutedColor,
+  accent,
+  onShowVotes,
+}: Props) => {
   const db = useClientDatabase()
   // A poll closing on time shows it without waiting for the rows to change
   const [now, setNow] = useState(() => new Date())
@@ -92,6 +104,11 @@ const PollCard = ({ poll, roomId, workspaceId, userId, canClose, canVote, textCo
         <Text style={[styles.hint, { color: mutedColor }]}>
           {ending}. {total === 1 ? '1 vote' : `${total} votes`}
         </Text>
+        {total > 0 && (
+          <Pressable testID='poll-votes' accessibilityRole='button' hitSlop={8} onPress={onShowVotes}>
+            <Text style={[styles.hint, styles.action, { color: accent }]}>See votes</Text>
+          </Pressable>
+        )}
         {canClose && !isClosed && (
           <Pressable
             testID='poll-close'

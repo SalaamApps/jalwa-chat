@@ -12,6 +12,8 @@ related: [messages/write-a-message, tasks-and-reminders/set-a-task]
 
 Tap an answer. Tap it again to take your vote back, or tap another to change it. Some polls let you pick more than one. The bars show how many voted for each answer.
 
+To see who voted for what, tap **See votes** under the poll. Everyone in the room can see who voted for each answer. On a computer, click **See votes**.
+
 ![A poll](../images/poll.png)
 
 ## Send a poll

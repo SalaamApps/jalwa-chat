@@ -135,7 +135,7 @@ test.describe('a room', () => {
     await expect(bubble(page, 'Ring').getByRole('button', { name: /2026/ })).toHaveCount(0)
   })
 
-  test('should send files and a poll, and open a photo in the viewer', async ({ page }) => {
+  test('should send files and a poll, see who voted, and open a photo in the viewer', async ({ page }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'files')
     const api = await apiOf(page, apiUrl)
     const workspaceId = workspaceIdOf(page)
@@ -182,6 +182,9 @@ test.describe('a room', () => {
     await page.getByRole('button', { name: 'Send poll' }).click()
     await bubble(page, 'Which colour?').getByRole('button', { name: /Green/ }).click()
     await expect(bubble(page, 'Which colour?')).toContainText('1 vote')
+    await bubble(page, 'Which colour?').getByRole('button', { name: 'See votes' }).click()
+    await expect(page.getByRole('region', { name: 'Green' }).getByRole('listitem')).toHaveText(['You'])
+    await expect(page.getByRole('region', { name: 'Blue' })).toContainText('Blue · 0 votes')
   })
 
   test('should show another person’s replies in a thread, and tick a message once they read it', async ({

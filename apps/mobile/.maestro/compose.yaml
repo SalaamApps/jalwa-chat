@@ -1,5 +1,5 @@
 # Writing in a room: an @ offers people, Send posts, a swipe right quotes a message, lists carry on, the smiley adds
-# an emoji, and an unsent draft stays
+# an emoji, an unsent draft stays, and a poll shows who voted
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -102,3 +102,16 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Half written'
     timeout: 10000
+
+# A poll's votes line shows who chose each option
+- scrollUntilVisible:
+    element:
+      id: poll-votes
+    direction: UP
+- tapOn:
+    id: poll-votes
+- extendedWaitUntil:
+    visible: 'Passing · 1 vote'
+    timeout: 5000
+- assertVisible: 'Defending · 0 votes'
+- assertVisible: 'Mo Rahman'

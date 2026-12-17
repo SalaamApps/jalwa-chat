@@ -51,6 +51,7 @@ import MessageInfoSheet from './MessageInfoSheet.tsx'
 import PollCard from './PollCard.tsx'
 import notSentOf, { editsNotSavedOf } from '@jalwa/client/notSentOf'
 import PhoneSheet, { type PhoneNumber } from './PhoneSheet.tsx'
+import PollVotesSheet from './PollVotesSheet.tsx'
 import ReactionsSheet from './ReactionsSheet.tsx'
 import ReportSheet from './ReportSheet.tsx'
 import RoomHeader from './RoomHeader.tsx'
@@ -142,6 +143,8 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const [mentionIndex, setMentionIndex] = useState(0)
   const [reactionsOf, setReactionsOf] = useState<string | null>(null)
   const [phoneNumber, setPhoneNumber] = useState<PhoneNumber | null>(null)
+  // The poll, by its message, whose votes show
+  const [votesOf, setVotesOf] = useState<string | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
   // The quote kept in the room's draft comes back once, when the draft is first read, and each change is kept
   const roomDraft = useDraft(roomId)
@@ -588,6 +591,9 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
           canVote={canReact}
           canClose={message.author_user_id === userId || can(actor, 'poll.close_any', target)}
           {...colours}
+          onShowVotes={() => {
+            setVotesOf(message.id)
+          }}
         />
       )
     }
@@ -1311,6 +1317,13 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         receipts={receipts}
         onClose={() => {
           setSheet(null)
+        }}
+      />
+      <PollVotesSheet
+        poll={votesOf ? (extras.pollsByMessage.get(votesOf) ?? null) : null}
+        nameOf={nameOf}
+        onClose={() => {
+          setVotesOf(null)
         }}
       />
       <PhoneSheet

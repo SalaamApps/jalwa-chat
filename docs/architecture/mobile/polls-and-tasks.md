@@ -16,7 +16,7 @@ The composer's paperclip opens the attachment sheet, which has Poll, and Task fo
 
 ## A poll in a message
 
-The bubble shows "Poll" and the question in its readable part; `PollCard` (`src/room/PollCard.tsx`) shows the options under it, each with its votes as a bar and the person's own ticked. Voting needs `message.react`, so members of a broadcast room vote too. Tapping votes with `castVote`, using `pickPollOption`: tapping a choice again takes it back, and in a poll of one choice another moves it. Its author, or someone with `poll.close_any`, can close it. A closed poll keeps its results, and one reaching its closing time shows closed then (`useCallAt`).
+The bubble shows "Poll" and the question in its readable part; `PollCard` (`src/room/PollCard.tsx`) shows the options under it, each with its votes as a bar and the person's own ticked. Voting needs `message.react`, so members of a broadcast room vote too. Tapping votes with `castVote`, using `pickPollOption`: tapping a choice again takes it back, and in a poll of one choice another moves it. Once there are votes, See votes opens `PollVotesSheet`, which the room hosts: each option with the names of who chose it, from `voterIds` in `pollResultsOf`. Votes and who cast them already reach everyone in the room, so this shows nothing new; the web's poll card has the same in a popover. Its author, or someone with `poll.close_any`, can close it. A closed poll keeps its results, and one reaching its closing time shows closed then (`useCallAt`).
 
 ## A task in a message
 
@@ -37,4 +37,4 @@ A poll's options and a task's buttons are elements of their own, outside the mes
 
 ## Testing it
 
-`.maestro/tasks-pupil.yaml` signs in as Sam, a pupil: he votes, marks a task done, and hands in work that was sent back. `.maestro/tasks-teacher.yaml` signs in as Tara: she sends a poll and a task for chosen pupils, and approves Sam's work from the progress.
+`.maestro/compose.yaml` opens the seeded poll's votes and finds Mo. `.maestro/tasks-pupil.yaml` signs in as Sam, a pupil: he votes, marks a task done, and hands in work that was sent back. `.maestro/tasks-teacher.yaml` signs in as Tara: she sends a poll and a task for chosen pupils, and approves Sam's work from the progress.

@@ -385,6 +385,7 @@ describe('pollResultsOf, isPollClosed and pickPollOption', () => {
 
     const results = pollResultsOf(row, ME)
     expect(results.options.map((option) => option.votes)).toEqual([2, 1])
+    expect(results.options.map((option) => option.voterIds.toSorted())).toEqual([[ME, SAM].toSorted(), [ME]])
     expect(results.myOptionIds).toEqual(['a', 'b'])
     expect(isPollClosed(row, new Date('2026-11-21T08:00:00.000Z'))).toBe(false)
     expect(isPollClosed(row, new Date('2026-11-21T09:00:00.000Z'))).toBe(true)

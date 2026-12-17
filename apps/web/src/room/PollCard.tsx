@@ -5,6 +5,7 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { cn } from 'cn'
 import { Check } from 'lucide-react'
 
+import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover.tsx'
 import formatTime from '../data/formatTime.ts'
 import { useRoom } from './RoomContext.tsx'
 
@@ -18,10 +19,13 @@ const logFailure = (what: string) => (error: unknown) => {
   console.error(`[POLL] Could not ${what}`, error)
 }
 
-/** A poll as bars, each option filled by its share of the votes, the person's own ticked. Clicking one votes. */
+/**
+ * A poll as bars, each option filled by its share of the votes, the person's own ticked. Clicking one votes, and See
+ * votes shows who chose each, as everyone in the room can.
+ */
 const PollCard = ({ poll, authorUserId, isMine }: Props) => {
   const db = useClientDatabase()
-  const { room, userId, canInRoom } = useRoom()
+  const { room, userId, canInRoom, nameOf } = useRoom()
   const { options, myOptionIds } = poll
   const isClosed = isPollClosed(poll)
   const totalVotes = options.reduce((total, option) => total + option.votes, 0)
@@ -85,6 +89,28 @@ const PollCard = ({ poll, authorUserId, isMine }: Props) => {
           {isClosed && ' · Closed'}
           {!isClosed && poll.closes_at && ` · Closes ${formatTime(poll.closes_at)}`}
         </span>
+        {totalVotes > 0 && (
+          <Popover>
+            <PopoverTrigger className='font-medium underline-offset-2 hover:underline'>See votes</PopoverTrigger>
+            <PopoverContent className='max-h-96 w-64 overflow-y-auto' align='start'>
+              {options.map((option) => (
+                <section key={option.id} aria-label={option.text} className='py-1'>
+                  <h3 className='text-xs font-medium text-muted-foreground'>
+                    {option.text} · {option.votes === 1 ? '1 vote' : `${String(option.votes)} votes`}
+                  </h3>
+                  <ul className='text-sm'>
+                    {option.voterIds
+                      .map((voterId) => (voterId === userId ? 'You' : nameOf(voterId)))
+                      .toSorted((first, second) => first.localeCompare(second))
+                      .map((name, index) => (
+                        <li key={`${name}-${String(index)}`}>{name}</li>
+                      ))}
+                  </ul>
+                </section>
+              ))}
+            </PopoverContent>
+          </Popover>
+        )}
         {canClose && (
           <button
             type='button'
