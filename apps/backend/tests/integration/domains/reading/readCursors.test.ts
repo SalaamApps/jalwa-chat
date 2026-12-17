@@ -149,9 +149,18 @@ describe('setReadCursor', () => {
       workspaceId: workspace.id,
     })
 
+    await testDatabase.db.deleteFrom('app.job').execute()
+
     await run((trx) => addRoomMembers(trx, ownerActor, { roomId: room.id, userIds: [newcomer.userId] }))
 
     expect(await readCursor(newcomer.userId)).toEqual({ read_seq: lastSeq, received_seq: lastSeq })
+    // The sender's ticks count them as read, with no cursor from them to bring the receipts up to date
+    const job = await testDatabase.db
+      .selectFrom('app.job')
+      .select('payload')
+      .where('key', '=', `project_room_receipts:${room.id}`)
+      .executeTakeFirst()
+    expect(job?.payload).toEqual({ roomId: room.id })
   })
 })
 

@@ -5,6 +5,8 @@ import { RoomMemberSource } from '@jalwa/shared/rooms'
 import { sql, type Transaction } from 'kysely'
 
 import type { Database, Room } from '../../database/types.ts'
+import enqueue from '../../jobs/enqueue.ts'
+import projectRoomReceiptsJob, { RECEIPTS_DELAY_MS } from '../../jobs/kinds/projectRoomReceiptsJob.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectTaskAccess from '../projections/projectTaskAccess.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
@@ -226,6 +228,16 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
       return []
     }),
   )
+
+  // Who joins or leaves changes the room's receipts, and a newcomer starts with everything read, sending no cursor
+  if (changes.some((change) => change.type !== 'update' || change.rejoined)) {
+    await enqueue(
+      trx,
+      projectRoomReceiptsJob,
+      { roomId: room.id },
+      { key: `project_room_receipts:${room.id}`, dueAt: new Date(Date.now() + RECEIPTS_DELAY_MS) },
+    )
+  }
 
   await projectRoomReaders(trx, { roomId: room.id, userIds: peopleIds })
   await projectTaskAccess(trx, { roomId: room.id, userIds: peopleIds })
