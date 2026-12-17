@@ -14,12 +14,13 @@ import Icon, { type IconName } from '../components/Icon.tsx'
 import Sheet, { afterSheetCloses } from '../components/Sheet.tsx'
 import useTheme from '../theme/useTheme.ts'
 
-export type AttachChoice = 'camera' | 'poll' | 'task'
+export type AttachChoice = 'camera' | 'poll' | 'task' | 'event'
 
 type Props = {
   visible: boolean
-  // A thread takes photos and files, but its polls and tasks would go to the room
+  // A thread takes photos and files, but its polls, tasks and events would go to the room
   canSendPolls: boolean
+  canSendEvents: boolean
   canSendTasks: boolean
   // Photos and files, for those who may upload them
   canSendFiles: boolean
@@ -113,10 +114,19 @@ const RoundChoice = ({
 }
 
 /**
- * The attachment sheet, as in WhatsApp: Gallery, File, Poll and Task along the top, then a camera tile and the newest
+ * The attachment sheet, as in WhatsApp: Gallery, File, Poll, Task and Event along the top, then a camera tile and the newest
  * photos and videos. Tapping photos picks up to ten, numbered in the order picked; Add takes them to the send screen.
  */
-const AttachmentSheet = ({ visible, canSendPolls, canSendTasks, canSendFiles, onClose, onPick, onChoose }: Props) => {
+const AttachmentSheet = ({
+  visible,
+  canSendPolls,
+  canSendTasks,
+  canSendEvents,
+  canSendFiles,
+  onClose,
+  onPick,
+  onChoose,
+}: Props) => {
   const theme = useTheme()
   const { width, height } = useWindowDimensions()
   const recent = useRecentMedia(visible && canSendFiles)
@@ -220,6 +230,22 @@ const AttachmentSheet = ({ visible, canSendPolls, canSendTasks, canSendFiles, on
               close()
               afterSheetCloses(() => {
                 onChoose('task')
+              })
+            },
+          },
+        ]
+      : []),
+    ...(canSendEvents
+      ? [
+          {
+            key: 'event',
+            label: 'Event',
+            icon: 'calendar' as const,
+            color: '#e64980',
+            onPress: () => {
+              close()
+              afterSheetCloses(() => {
+                onChoose('event')
               })
             },
           },

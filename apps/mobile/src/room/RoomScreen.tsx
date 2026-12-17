@@ -1,3 +1,4 @@
+import { type CalendarEvent, eventWhenOf } from '@jalwa/client/calendarEvents'
 import deletedLineOf from '@jalwa/client/deletedLineOf'
 import durationOf from '@jalwa/client/durationOf'
 import { toEditableText } from '@jalwa/client/mentionText'
@@ -54,6 +55,7 @@ import MessageBubble, { type BubbleProps } from './MessageBubble.tsx'
 import MessageGestures, { type BubbleRect } from './MessageGestures.tsx'
 import AcknowledgeCard from './AcknowledgeCard.tsx'
 import MessageInfoSheet from './MessageInfoSheet.tsx'
+import EventCard from './EventCard.tsx'
 import PollCard from './PollCard.tsx'
 import notSentOf, { editsNotSavedOf } from '@jalwa/client/notSentOf'
 import PhoneSheet, { type PhoneNumber } from './PhoneSheet.tsx'
@@ -81,7 +83,7 @@ import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import useBackButton from '../components/useBackButton.ts'
 import { afterSheetCloses } from '../components/Sheet.tsx'
-import { PollSheet, TaskSheet } from '../tasks/ComposeSheets.tsx'
+import { EventSheet, PollSheet, TaskSheet } from '../tasks/ComposeSheets.tsx'
 import TaskCard from '../tasks/TaskCard.tsx'
 import TaskProgressSheet from '../tasks/TaskProgressSheet.tsx'
 import TaskThreadBar from '../tasks/TaskThreadBar.tsx'
@@ -183,7 +185,9 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   }, [])
   // The message whose task's progress is open
   const [progressOf, setProgressOf] = useState<string | null>(null)
-  const [attaching, setAttaching] = useState<'menu' | 'camera' | 'poll' | 'task' | null>(null)
+  const [attaching, setAttaching] = useState<'menu' | 'camera' | 'poll' | 'task' | 'event' | null>(null)
+  // The event its author is changing
+  const [changingEvent, setChangingEvent] = useState<CalendarEvent | null>(null)
   // Which composer the photos and files go from: the room's, or the open thread's
   const [attachTo, setAttachTo] = useState<{ threadId: string | null; threadUserId: string | null }>({
     threadId: null,
@@ -616,6 +620,20 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         />
       )
     }
+    const event = extras.eventsByMessage.get(message.id)
+    if (event) {
+      return (
+        <EventCard
+          event={event}
+          roomName={name}
+          isAuthor={event.authorUserId === userId}
+          {...colours}
+          onChange={() => {
+            setChangingEvent(event)
+          }}
+        />
+      )
+    }
     const todo = extras.tasksByMessage.get(message.id)
     if (!todo) {
       if (message.thread_id || !findMentions(message.content).important) return undefined
@@ -679,6 +697,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
     const tick = isMine ? tickOf(message.seq, message.thread_id ? [] : readSeqs) : null
     // A message still on its way is grey, so what's in it takes the colours of anyone else's
     const isAccent = isMine && tick !== 'pending'
+    const event = extras.eventsByMessage.get(message.id)
 
     return {
       message,
@@ -704,6 +723,9 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       attachments: extras.attachmentsByMessage.get(message.id) ?? [],
       pollQuestion: extras.pollsByMessage.get(message.id)?.question ?? null,
       hasTask: extras.tasksByMessage.has(message.id),
+      eventLine: event
+        ? `${event.title}, ${eventWhenOf(event, new Date())}${event.isCancelled ? ', cancelled' : ''}`
+        : null,
       reactions: [...byEmoji.values()],
       threadReplies: (extras.threadCountsByRoot.get(message.id) ?? [])
         .filter((row) => row.thread_user_id === null)
@@ -823,7 +845,10 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
     return messageActionsOf({
       isMine: message.author_user_id === userId,
       hasText: message.content !== '',
-      isPollOrTask: extras.pollsByMessage.has(message.id) || extras.tasksByMessage.has(message.id),
+      isPollTaskOrEvent:
+        extras.pollsByMessage.has(message.id) ||
+        extras.tasksByMessage.has(message.id) ||
+        extras.eventsByMessage.has(message.id),
       isForward: extras.forwardsByMessage.has(message.id),
       isPinned: extras.pinnedIds.has(message.id),
       isSaved: extras.savedByMessage.get(message.id)?.remind_at === null,
@@ -1313,6 +1338,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         visible={attaching === 'menu'}
         canSendTasks={!attachTo.threadId && can(actor, 'todo.create', target)}
         canSendPolls={!attachTo.threadId}
+        canSendEvents={!attachTo.threadId}
         canSendFiles={canSendFiles}
         onClose={() => {
           setAttaching(null)
@@ -1369,6 +1395,16 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         visible={attaching === 'poll'}
         onClose={() => {
           setAttaching(null)
+        }}
+      />
+      <EventSheet
+        key={changingEvent?.id ?? 'new'}
+        room={{ roomId, workspaceId: workspace.id, userId }}
+        event={changingEvent}
+        visible={attaching === 'event' || changingEvent !== null}
+        onClose={() => {
+          setAttaching(null)
+          setChangingEvent(null)
         }}
       />
       <TaskSheet

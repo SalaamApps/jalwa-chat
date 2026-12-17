@@ -1,0 +1,86 @@
+# A teacher sees an event in the room, adds it to the phone's calendar, changes it, cancels it and puts it back on,
+# then sends another from the attach menu
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: teacher@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-Year 8 trip
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-Year 8 trip
+- extendedWaitUntil:
+    visible: 'Trip briefing for parents'
+    timeout: 10000
+- assertVisible: 'School hall'
+- assertVisible: 'Reminds everyone 1 day before and 1 hour before'
+- takeScreenshot: help/images/events-card
+
+# Add to calendar opens the phone's own new event, filled in
+- tapOn:
+    id: event-calendar
+- extendedWaitUntil:
+    visible: 'Cancel'
+    timeout: 10000
+- takeScreenshot: help/images/events-add-to-calendar
+- tapOn: 'Cancel'
+- waitForAnimationToEnd
+
+# Its author changes where it is
+- tapOn:
+    id: event-change
+- extendedWaitUntil:
+    visible: 'Change the event'
+    timeout: 5000
+- tapOn:
+    id: event-location
+- eraseText: 20
+- inputText: 'Room 12'
+- hideKeyboard
+- tapOn:
+    id: event-send
+- extendedWaitUntil:
+    visible: 'Room 12'
+    timeout: 10000
+
+# Cancelled, it says so and offers to put it back on
+- tapOn:
+    id: event-cancel
+- extendedWaitUntil:
+    visible: 'Cancel the event?'
+    timeout: 5000
+- tapOn: 'Cancel it'
+- extendedWaitUntil:
+    visible: 'Event, cancelled'
+    timeout: 10000
+- tapOn:
+    id: event-restore
+- extendedWaitUntil:
+    notVisible: 'Event, cancelled'
+    timeout: 10000
+
+# Another from the attach menu
+- runFlow: subflows/openAttachmentSheet.yaml
+- tapOn:
+    id: attach-event
+- extendedWaitUntil:
+    visible:
+      id: event-title
+    timeout: 5000
+- tapOn:
+    id: event-title
+- inputText: 'Packing check'
+- hideKeyboard
+- takeScreenshot: help/images/events-new
+- tapOn:
+    id: event-send
+- extendedWaitUntil:
+    visible: 'Packing check'
+    timeout: 10000

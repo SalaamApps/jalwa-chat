@@ -34,7 +34,11 @@
         "backgroundColor": "#FFFFFF"
       },
       "predictiveBackGestureEnabled": false,
-      "blockedPermissions": ["com.google.android.gms.permission.AD_ID"]
+      "blockedPermissions": [
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -49,6 +53,15 @@
       ],
       "expo-font",
       "expo-secure-store",
+      [
+        "expo-calendar",
+        {
+          "writeOnlyAccess": true,
+          "calendarPermission": "Jalwa adds events from your rooms to your calendar when you ask it to.",
+          "writeOnlyCalendarPermission": "Jalwa adds events from your rooms to your calendar when you ask it to.",
+          "remindersPermission": "Jalwa adds events to your calendar when you ask it to, and never reads your reminders."
+        }
+      ],
       [
         "expo-camera",
         {

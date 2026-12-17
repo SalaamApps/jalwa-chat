@@ -31,6 +31,8 @@ export type BubbleProps = {
   attachments: Attachment[]
   pollQuestion: string | null
   hasTask: boolean
+  // Such as "Parents’ evening, Thu 7 Jan, 18:00", which its card shows
+  eventLine: string | null
   reactions: { emoji: string; count: number; isMine: boolean }[]
   threadReplies: number
   tick: Tick | null
@@ -109,6 +111,7 @@ const MessageBubble = (props: BubbleProps) => {
   const phones = props.onPhone ? pieces.flatMap(({ text, phone }) => (phone ? [{ text, phone }] : [])) : []
   let kindText = props.hasTask ? ', Task' : ''
   if (props.pollQuestion !== null) kindText = `, Poll: ${props.pollQuestion}`
+  if (props.eventLine !== null) kindText = `, Event: ${props.eventLine}`
   const time = timeOf(message).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
   if (props.isAuthorHidden && !isRevealed) {

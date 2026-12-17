@@ -1,15 +1,24 @@
+import { type CalendarEvent, endTimesAfter, eventProblemOf } from '@jalwa/client/calendarEvents'
 import { toMessageContent } from '@jalwa/client/mentionText'
 import type { RoomMemberRow } from '@jalwa/client/queries/selectRoomMembers'
 import postMessage from '@jalwa/client/writes/postMessage'
+import updateCalendarEvent from '@jalwa/client/writes/updateCalendarEvent'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
-import { POLL_OPTIONS_MAX, TODO_CHOSEN_PEOPLE_MAX } from '@jalwa/shared/limits'
+import { DEFAULT_EVENT_REMINDERS, EVENT_REMINDER_MINUTES, EVENT_REMINDER_WORDS } from '@jalwa/shared/calendarEvents'
+import {
+  EVENT_LOCATION_MAX_LENGTH,
+  EVENT_REMINDERS_MAX,
+  EVENT_TITLE_MAX_LENGTH,
+  POLL_OPTIONS_MAX,
+  TODO_CHOSEN_PEOPLE_MAX,
+} from '@jalwa/shared/limits'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 
 import pollProblemOf from '@jalwa/client/pollProblemOf'
 import Button from '../components/Button.tsx'
 import { DateTimePicker } from '../components/DateTimeSheet.tsx'
-import { formatWhen, tomorrowMorning } from '@jalwa/client/dateTime'
+import { formatWhen, suggestedTimes, tomorrowMorning } from '@jalwa/client/dateTime'
 import ErrorText from '../components/ErrorText.tsx'
 import Icon from '../components/Icon.tsx'
 import Sheet from '../components/Sheet.tsx'
@@ -186,6 +195,162 @@ export const PollSheet = ({ room, visible, onClose }: { room: Room; visible: boo
   )
 }
 
+type EventSheetProps = {
+  room: Room
+  // The event to change, or none for a new one
+  event: CalendarEvent | null
+  visible: boolean
+  onClose: () => void
+}
+
+const HOUR_MS = 60 * 60 * 1000
+
+/**
+ * An event's sheet, as on the web: its title, when it starts and maybe ends, where, and the reminders it sends, to
+ * everyone in the room or to those its messages notify. A new one posts as a message with its event; its author changes
+ * one here too. Give it a key per event, as its fields start from the event it opens with.
+ */
+export const EventSheet = ({ room, event, visible, onClose }: EventSheetProps) => {
+  const theme = useTheme()
+  const db = useClientDatabase()
+  const [title, setTitle] = useState(event?.title ?? '')
+  const [startsAt, setStartsAt] = useState(() => event?.startsAt ?? tomorrowMorning(new Date()))
+  const [endsAt, setEndsAt] = useState<Date | null>(event?.endsAt ?? null)
+  const [location, setLocation] = useState(event?.location ?? '')
+  const [reminderMinutes, setReminderMinutes] = useState<number[]>(event?.reminderMinutes ?? DEFAULT_EVENT_REMINDERS)
+  const [remindsEveryone, setRemindsEveryone] = useState(event?.remindsEveryone ?? true)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const handleClose = () => {
+    setTitle(event?.title ?? '')
+    setStartsAt(event?.startsAt ?? tomorrowMorning(new Date()))
+    setEndsAt(event?.endsAt ?? null)
+    setLocation(event?.location ?? '')
+    setReminderMinutes(event?.reminderMinutes ?? DEFAULT_EVENT_REMINDERS)
+    setRemindsEveryone(event?.remindsEveryone ?? true)
+    setProblem(null)
+    onClose()
+  }
+
+  const handleSend = () => {
+    const found = eventProblemOf({ title, startsAt, endsAt }, new Date())
+    if (found) {
+      setProblem(found)
+      return
+    }
+    const fields = {
+      title: title.trim(),
+      location: location.trim() || null,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt?.toISOString() ?? null,
+      reminderMinutes,
+      remindsEveryone,
+    }
+    const writing = event
+      ? updateCalendarEvent(db, event.id, fields)
+      : postMessage(db, { ...room, content: '', event: fields })
+    writing.catch((error: unknown) => {
+      console.error('[EVENT] Could not write it', error)
+    })
+    handleClose()
+  }
+
+  return (
+    <Sheet visible={visible} onClose={handleClose}>
+      <ScrollView style={styles.eventForm} keyboardShouldPersistTaps='handled'>
+        <Text style={[styles.title, { color: theme.text }]}>{event ? 'Change the event' : 'New event'}</Text>
+        <TextField
+          testID='event-title'
+          label='What'
+          placeholder='Such as Parents’ evening'
+          maxLength={EVENT_TITLE_MAX_LENGTH}
+          value={title}
+          onChangeText={setTitle}
+        />
+        <TextField
+          testID='event-location'
+          label='Where (optional)'
+          maxLength={EVENT_LOCATION_MAX_LENGTH}
+          value={location}
+          onChangeText={setLocation}
+        />
+        <View style={styles.section}>
+          <Text style={[styles.label, { color: theme.textMuted }]}>Starts {formatWhen(startsAt, new Date())}</Text>
+          <DateTimePicker
+            value={startsAt}
+            suggestions={suggestedTimes}
+            onChange={(change) => {
+              setStartsAt(change(startsAt))
+            }}
+          />
+        </View>
+        <View style={styles.section}>
+          <SwitchRow
+            testID='event-ends'
+            label={endsAt ? `Ends ${formatWhen(endsAt, new Date())}` : 'Ends'}
+            value={endsAt !== null}
+            onChange={(isOn) => {
+              setEndsAt(isOn ? new Date(startsAt.getTime() + HOUR_MS) : null)
+            }}
+          />
+          {endsAt && (
+            <DateTimePicker
+              value={endsAt}
+              suggestions={() => endTimesAfter(startsAt)}
+              onChange={(change) => {
+                setEndsAt(change(endsAt))
+              }}
+            />
+          )}
+        </View>
+        <Text style={[styles.label, { color: theme.textMuted }]}>Reminders, up to {EVENT_REMINDERS_MAX}</Text>
+        {EVENT_REMINDER_MINUTES.map((minutes) => {
+          const isOn = reminderMinutes.includes(minutes)
+          const isFull = !isOn && reminderMinutes.length >= EVENT_REMINDERS_MAX
+          return (
+            <Pressable
+              key={minutes}
+              testID={`event-reminder-${minutes}`}
+              accessibilityRole='checkbox'
+              accessibilityState={{ checked: isOn, disabled: isFull }}
+              disabled={isFull}
+              style={[styles.person, isFull && styles.disabled]}
+              onPress={() => {
+                setReminderMinutes((current) =>
+                  isOn ? current.filter((each) => each !== minutes) : [...current, minutes].sort((a, b) => b - a),
+                )
+              }}
+            >
+              <Icon
+                name={isOn ? 'checkmark-circle' : 'ellipse-outline'}
+                size={22}
+                color={isOn ? theme.accent : theme.textMuted}
+              />
+              <Text style={[styles.personName, { color: theme.text }]}>{EVENT_REMINDER_WORDS[minutes]}</Text>
+            </Pressable>
+          )
+        })}
+        <SwitchRow
+          testID='event-everyone'
+          label='Remind everyone'
+          value={remindsEveryone}
+          onChange={setRemindsEveryone}
+        />
+        <Text style={{ color: theme.textMuted, fontSize: 13 }}>
+          {remindsEveryone
+            ? 'Reminders reach everyone in the room, even those who muted it.'
+            : 'Reminders follow each person’s notifications.'}
+        </Text>
+      </ScrollView>
+      {/* Outside the scroll, as the time wheels take the swipes that would scroll down to it */}
+      <View style={styles.footer}>
+        <ErrorText message={problem} />
+        <Button testID='event-send' label={event ? 'Save changes' : 'Send event'} onPress={handleSend} />
+      </View>
+    </Sheet>
+  )
+}
+
 type TaskSheetProps = {
   room: Room
   // The room's people, to ask some by name
@@ -306,6 +471,8 @@ const styles = StyleSheet.create({
   quote: { borderLeftWidth: 3, paddingLeft: 10, marginBottom: 12, gap: 2 },
   quoteName: { fontWeight: '600' },
   form: { maxHeight: 560 },
+  eventForm: { maxHeight: 480 },
+  footer: { gap: 6, paddingTop: 8 },
   title: { fontSize: 18, fontWeight: '700', paddingVertical: 6 },
   label: { fontSize: 13, fontWeight: '600', marginTop: 8 },
   section: { gap: 6 },
@@ -316,4 +483,5 @@ const styles = StyleSheet.create({
   switchLabel: { flex: 1, fontSize: 16 },
   person: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   personName: { fontSize: 16 },
+  disabled: { opacity: 0.4 },
 })
