@@ -51,6 +51,7 @@ export const NATIVE_ICONS = {
   bookmark: { sf: 'bookmark.fill', md: 'bookmark' },
   'bookmark-outline': { sf: 'bookmark', md: 'bookmark' },
   'business-outline': { sf: 'building.2', md: 'domain' },
+  'call-outline': { sf: 'phone', md: 'call' },
   camera: { sf: 'camera', md: 'photo_camera' },
   'camera-reverse': { sf: 'arrow.triangle.2.circlepath.camera', md: 'flip_camera_ios' },
   'chatbubble-outline': { sf: 'bubble.left', md: 'chat_bubble' },

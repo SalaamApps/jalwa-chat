@@ -85,6 +85,7 @@ Formatting is written into the text, WhatsApp style, so it stays with the messag
 
 - A marker counts only around text that starts and ends with something other than a space, with no letter or digit just outside it. So `snake_case` and `2*3*4` stay as written.
 - Bare links are shown as links.
+- A phone number is one starting with `+` or `0`, running through digits, spaces, hyphens and brackets to a digit, with 9 to 15 digits, so dates, times and amounts don't count. `formattedPiecesOf` gives its digits to dial, with its `+`. Tapping one on the phone offers Call, a text message, WhatsApp (only with a `+`, as WhatsApp needs the country code) and Copy (`PhoneSheet`); on the web, a menu has Call, WhatsApp and Copy (`PhoneLink`).
 - A tag is `#` then letters, digits, `_`, or `-` between them, with at least one letter, matched ignoring case. It doesn't count straight after a letter, digit, `&` or `/`. So `#year-7` is a tag, and `#1`, `C#` and the `#` in a link are not. Tapping a tag searches the room for messages with it, on the device, so the backend stores nothing for tags. See [Search](mobile/search.md#hashtags).
 - A list item's dash shows as a bullet, `•`, after any indent, but not inside code. `formattedPiecesOf` swaps it, and the text keeps the dash. A number stays as written. Writing one in the composer starts the next on a new line.
 - Places that show plain text, such as a push, take the markers out with `stripFormatting` from `@jalwa/shared/formatting`. It leaves links, the inside of code and list dashes as written.

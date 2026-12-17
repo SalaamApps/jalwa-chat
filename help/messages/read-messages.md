@@ -21,6 +21,12 @@ Tap a room in **Rooms** to open it. It opens at the first message you haven't re
 - **edited** means the writer changed it. **This message was deleted** means it was removed.
 - **Hidden person · Show** is a message from someone you hid. Tap **Show** to read it.
 
+## Links and phone numbers
+
+Web links and phone numbers are underlined. Tap a link to open it. Tap a phone number to call it, send it a text message, open it in WhatsApp or copy it. WhatsApp is offered when the number starts with **+** and the country code, such as **+44**.
+
+On a computer, click a phone number for Call, WhatsApp or Copy. Call opens the app your computer uses for calls.
+
 ## Ticks on your messages
 
 | You see                     | It means                         |

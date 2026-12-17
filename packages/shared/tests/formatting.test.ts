@@ -87,6 +87,24 @@ describe('formattedPiecesOf', () => {
     expect(formattedPiecesOf('2 - 1 = 1')).toEqual([{ text: '2 - 1 = 1' }])
   })
 
+  it('should find phone numbers, leaving dates, times, amounts and short numbers as text', () => {
+    expect(formattedPiecesOf('Call +44 7700 900123 or 07700-900-456.')).toEqual([
+      { text: 'Call ' },
+      { text: '+44 7700 900123', phone: '+447700900123' },
+      { text: ' or ' },
+      { text: '07700-900-456', phone: '07700900456' },
+      { text: '.' },
+    ])
+    expect(formattedPiecesOf('*Office (020) 7946 0958*')).toEqual([
+      { text: 'Office (', bold: true },
+      { text: '020) 7946 0958', bold: true, phone: '02079460958' },
+    ])
+    for (const text of ['On 2026-12-16 at 09:30', 'Costs 1500000', 'Room 0123', 'id=0123456789', 'v1.07700900123']) {
+      expect(formattedPiecesOf(text).some((piece) => piece.phone)).toBe(false)
+    }
+    expect(stripFormatting('Ring 07700 900123')).toBe('Ring 07700 900123')
+  })
+
   it('should split a long message of unclosed markers quickly', () => {
     const startedAt = Date.now()
     formattedPiecesOf('*a '.repeat(3300))

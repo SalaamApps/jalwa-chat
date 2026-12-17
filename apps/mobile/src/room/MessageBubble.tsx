@@ -7,6 +7,7 @@ import { type ReactNode, useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import MessageText from './MessageText.tsx'
+import type { PhoneNumber } from './PhoneSheet.tsx'
 import type { Tick } from '@jalwa/client/tickOf'
 import { timeOf } from '@jalwa/client/timelineOf'
 import { formatDuration } from '@jalwa/client/fileSizes'
@@ -37,6 +38,7 @@ export type BubbleProps = {
   nameOf: (userId: string) => string
   // Searches the room for a tag tapped in the message, such as #volcano
   onHashtag?: (tag: string) => void
+  onPhone?: (number: PhoneNumber) => void
   onPressQuote: () => void
   onReact: (emoji: string) => void
   onShowReactions: () => void
@@ -99,6 +101,7 @@ const MessageBubble = (props: BubbleProps) => {
   const hashtags = props.onHashtag
     ? [...new Set(pieces.flatMap((piece) => (piece.hashtag ? [piece.hashtag] : [])))]
     : []
+  const phones = props.onPhone ? pieces.flatMap(({ text, phone }) => (phone ? [{ text, phone }] : [])) : []
   let kindText = props.hasTask ? ', Task' : ''
   if (props.pollQuestion !== null) kindText = `, Poll: ${props.pollQuestion}`
   const time = timeOf(message).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -169,6 +172,7 @@ const MessageBubble = (props: BubbleProps) => {
           mentionColor={isMine ? theme.onAccent : theme.accent}
           nameOf={props.nameOf}
           onHashtag={props.onHashtag}
+          onPhone={props.onPhone}
         />
       )}
     </View>
@@ -206,6 +210,10 @@ const MessageBubble = (props: BubbleProps) => {
               ...(link ? [{ name: 'link', label: 'Open the link' }] : []),
               ...(props.mediaActions ?? []).map(({ name, label }) => ({ name, label })),
               ...hashtags.map((tag) => ({ name: `hashtag-${tag}`, label: `Search #${tag} in this room` })),
+              ...phones.map((number, index) => ({
+                name: `phone-${String(index)}`,
+                label: `Call or message ${number.text}`,
+              })),
             ]}
             onAccessibilityAction={({ nativeEvent }) => {
               if (nativeEvent.actionName === 'longpress') props.onOpenActions?.()
@@ -213,6 +221,8 @@ const MessageBubble = (props: BubbleProps) => {
               props.mediaActions?.find((action) => action.name === nativeEvent.actionName)?.run()
               const tag = hashtags.find((each) => nativeEvent.actionName === `hashtag-${each}`)
               if (tag) props.onHashtag?.(tag)
+              const number = phones.find((_, index) => nativeEvent.actionName === `phone-${String(index)}`)
+              if (number) props.onPhone?.(number)
               if (nativeEvent.actionName === 'link' && link) {
                 Linking.openURL(link).catch((error: unknown) => {
                   console.warn('[ROOM] Could not open the link', error)

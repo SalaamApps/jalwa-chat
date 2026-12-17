@@ -111,6 +111,30 @@ test.describe('a room', () => {
     await expect(bubble(page, 'Well done👍!')).toBeVisible()
   })
 
+  test('should offer to call, WhatsApp or copy a phone number in a message', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'phone')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Office' })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const composer = page.getByLabel('Message Office')
+
+    await composer.fill('Ring +44 7700 900123 or 07700 900456 by 2026-12-20')
+    await composer.press('Enter')
+    await bubble(page, 'Ring').getByRole('button', { name: '+44 7700 900123' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Call' })).toHaveAttribute('href', 'tel:+447700900123')
+    await expect(page.getByRole('menuitem', { name: 'Open in WhatsApp' })).toHaveAttribute(
+      'href',
+      'https://wa.me/447700900123',
+    )
+    await page.keyboard.press('Escape')
+    await bubble(page, 'Ring').getByRole('button', { name: '07700 900456' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Call' })).toHaveAttribute('href', 'tel:07700900456')
+    await expect(page.getByRole('menuitem', { name: 'Open in WhatsApp' })).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(bubble(page, 'Ring').getByRole('button', { name: /2026/ })).toHaveCount(0)
+  })
+
   test('should send files and a poll, and open a photo in the viewer', async ({ page }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'files')
     const api = await apiOf(page, apiUrl)

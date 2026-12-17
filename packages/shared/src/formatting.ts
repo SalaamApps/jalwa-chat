@@ -5,9 +5,12 @@
 // just outside it, so snake_case and 2*3*4 stay as they are. Links and code are matched first, so their insides stay.
 // A hashtag is # then letters, digits, underscores and hyphens between them, with at least one letter, not straight
 // after a letter, digit, & or /, so #volcano and #year-7 count but #1, C# and the # in a link or &#39; don't.
+// A phone number starts with + or 0, so dates, times and amounts don't count, and runs on through digits, spaces,
+// hyphens and brackets to a digit. One with too few or too many digits stays as text (phoneOf).
 const FORMATTED = new RegExp(
   [
     /https?:\/\/\S+/,
+    /(?<![\p{L}\p{N}+/=_.])(?:\+\d|0)[\d ()-]{7,18}\d(?![\p{L}\p{N}])/u,
     /```[\s\S]+?```/,
     /`[^`\n]+`/,
     /(?<![\p{L}\p{N}_&#/])#(?=(?:[\p{N}_]|-(?=[\p{L}\p{N}_]))*\p{L})[\p{L}\p{N}_]+(?:-[\p{L}\p{N}_]+)*/u,
@@ -23,13 +26,26 @@ const QUOTE = /^> ?/gm
 // A list item's dash, at a line's start after any indent
 const LIST_DASH = /(^|\n)([ \t]*)- /g
 
+// Phone numbers have 9 to 15 digits, the longest a number can be anywhere
+const PHONE_DIGITS_MIN = 9
+const PHONE_DIGITS_MAX = 15
+
+/** A phone number as found, such as "+44 7700 900123", as digits to dial, with its + if it has one; or null. */
+const phoneOf = (found: string) => {
+  const digits = found.replace(/\D/g, '')
+  if (digits.length < PHONE_DIGITS_MIN || digits.length > PHONE_DIGITS_MAX) return null
+  return found.startsWith('+') ? `+${digits}` : digits
+}
+
+const isPhoneMatch = (found: string) => found.startsWith('+') || found.startsWith('0')
+
 // Markers can sit inside one another, as in *_~all~_*. Only three levels are followed, which is all the three kinds
 // need, so a message of thousands of markers cannot run out of stack.
 const NESTING_MAX = 3
 
 const strip = (text: string, depth: number): string =>
   text.replace(FORMATTED, (match) => {
-    if (match.startsWith('http') || match.startsWith('#')) return match
+    if (match.startsWith('http') || match.startsWith('#') || isPhoneMatch(match)) return match
     if (match.startsWith('```')) return match.slice(3, -3).replace(/^\s*\n|\n\s*$/g, '')
     if (match.startsWith('`')) return match.slice(1, -1)
     const inside = match.slice(1, -1)
@@ -51,6 +67,8 @@ export type FormattedPiece = {
   link?: boolean
   // A hashtag's tag, without its #, as in #volcano
   hashtag?: string
+  // A phone number's digits to dial, with its + if it has one, as in +447700900123
+  phone?: string
 }
 
 type Style = Omit<FormattedPiece, 'text'>
@@ -64,7 +82,10 @@ const piecesOf = (text: string, style: Style, depth: number): FormattedPiece[] =
     last = match.index + found.length
 
     if (found.startsWith('http')) pieces.push({ ...style, text: found, link: true })
-    else if (found.startsWith('#')) pieces.push({ ...style, text: found, hashtag: found.slice(1) })
+    else if (isPhoneMatch(found)) {
+      const phone = phoneOf(found)
+      pieces.push(phone ? { ...style, text: found, phone } : { ...style, text: found })
+    } else if (found.startsWith('#')) pieces.push({ ...style, text: found, hashtag: found.slice(1) })
     else if (found.startsWith('```')) {
       pieces.push({ ...style, text: found.slice(3, -3).replace(/^\s*\n|\n\s*$/g, ''), code: 'block' })
     } else if (found.startsWith('`')) pieces.push({ ...style, text: found.slice(1, -1), code: 'inline' })

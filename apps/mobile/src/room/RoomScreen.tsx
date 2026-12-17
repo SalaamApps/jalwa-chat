@@ -50,6 +50,7 @@ import MessageGestures, { type BubbleRect } from './MessageGestures.tsx'
 import MessageInfoSheet from './MessageInfoSheet.tsx'
 import PollCard from './PollCard.tsx'
 import notSentOf, { editsNotSavedOf } from '@jalwa/client/notSentOf'
+import PhoneSheet, { type PhoneNumber } from './PhoneSheet.tsx'
 import ReactionsSheet from './ReactionsSheet.tsx'
 import ReportSheet from './ReportSheet.tsx'
 import RoomHeader from './RoomHeader.tsx'
@@ -140,6 +141,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const [pinIndex, setPinIndex] = useState(0)
   const [mentionIndex, setMentionIndex] = useState(0)
   const [reactionsOf, setReactionsOf] = useState<string | null>(null)
+  const [phoneNumber, setPhoneNumber] = useState<PhoneNumber | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
   // The quote kept in the room's draft comes back once, when the draft is first read, and each change is kept
   const roomDraft = useDraft(roomId)
@@ -662,6 +664,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       onHashtag: (tag) => {
         onSearch({ words: `#${tag}`, roomId })
       },
+      onPhone: setPhoneNumber,
       onPressQuote: () => {
         if (repliedTo) jumpTo(repliedTo.id)
       },
@@ -1308,6 +1311,12 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         receipts={receipts}
         onClose={() => {
           setSheet(null)
+        }}
+      />
+      <PhoneSheet
+        number={phoneNumber}
+        onClose={() => {
+          setPhoneNumber(null)
         }}
       />
       <ReactionsSheet

@@ -2,6 +2,8 @@ import { formattedPiecesOf } from '@jalwa/shared/formatting'
 import { MENTION_ALL, MENTION_IMPORTANT } from '@jalwa/shared/mentions'
 import { cn } from 'cn'
 
+import PhoneLink from './PhoneLink.tsx'
+
 type Props = {
   className?: string
   content: string
@@ -15,7 +17,7 @@ const PERSON = /^<@([0-9a-f-]{36})>$/i
 
 // shortcut: quote lines ("> ") show their marker as written, as on the phone; style them once asked
 /**
- * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links, hashtags and list bullets), with
+ * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links, phone numbers, hashtags and list bullets), with
  * mention tokens shown as names, as the phone's MessageText does. A hashtag searches for it when clicked.
  */
 const MessageText = ({ className, content, nameOf, onHashtag }: Props) => (
@@ -40,6 +42,16 @@ const MessageText = ({ className, content, nameOf, onHashtag }: Props) => (
           >
             {piece.text}
           </button>
+        )
+      }
+      if (piece.phone) {
+        return (
+          <PhoneLink
+            key={pieceIndex}
+            className={cn(style, 'underline underline-offset-2')}
+            text={piece.text}
+            phone={piece.phone}
+          />
         )
       }
       if (piece.link) {

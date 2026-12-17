@@ -2,6 +2,8 @@ import { formattedPiecesOf } from '@jalwa/shared/formatting'
 import { MENTION_ALL, MENTION_IMPORTANT } from '@jalwa/shared/mentions'
 import { Linking, Platform, StyleSheet, Text, type TextStyle } from 'react-native'
 
+import type { PhoneNumber } from './PhoneSheet.tsx'
+
 type Props = {
   content: string
   color: string
@@ -9,6 +11,8 @@ type Props = {
   nameOf: (userId: string) => string
   // A tapped hashtag's tag, without its #; with none, tags show as plain text
   onHashtag?: (tag: string) => void
+  // A tapped phone number, as written and as digits to dial; with none, a tap calls it
+  onPhone?: (number: PhoneNumber) => void
   // Where no long-press opens a menu, as in a timeline it would start selecting text under the menu
   isSelectable?: boolean
 }
@@ -19,10 +23,10 @@ const MONOSPACE = Platform.select({ ios: 'Menlo', default: 'monospace' })
 
 // shortcut: quote lines ("> ") show their marker as written; style them once someone asks
 /**
- * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links, hashtags and list bullets), with
+ * A message's text, formatted WhatsApp style by the shared rules (bold, italic, strike, code, links, phone numbers, hashtags and list bullets), with
  * mention tokens shown as names. A hashtag looks like a link and searches the room for it when tapped.
  */
-const MessageText = ({ content, color, mentionColor, nameOf, onHashtag, isSelectable = false }: Props) => (
+const MessageText = ({ content, color, mentionColor, nameOf, onHashtag, onPhone, isSelectable = false }: Props) => (
   <Text selectable={isSelectable} style={[styles.text, { color }]}>
     {formattedPiecesOf(content).map((piece, pieceIndex) => {
       const style: TextStyle = {
@@ -30,7 +34,10 @@ const MessageText = ({ content, color, mentionColor, nameOf, onHashtag, isSelect
         ...(piece.italic && styles.italic),
         ...(piece.strike && styles.strike),
         ...(piece.code && styles.code),
-        ...((piece.link || (piece.hashtag && onHashtag)) && { color: mentionColor, textDecorationLine: 'underline' }),
+        ...((piece.link || piece.phone || (piece.hashtag && onHashtag)) && {
+          color: mentionColor,
+          textDecorationLine: 'underline',
+        }),
       }
       const { hashtag } = piece
       if (hashtag && onHashtag) {
@@ -41,6 +48,27 @@ const MessageText = ({ content, color, mentionColor, nameOf, onHashtag, isSelect
             accessibilityRole='link'
             onPress={() => {
               onHashtag(hashtag)
+            }}
+          >
+            {piece.text}
+          </Text>
+        )
+      }
+      const { phone } = piece
+      if (phone) {
+        return (
+          <Text
+            key={pieceIndex}
+            style={style}
+            accessibilityRole='link'
+            onPress={() => {
+              if (onPhone) {
+                onPhone({ text: piece.text, phone })
+                return
+              }
+              Linking.openURL(`tel:${phone}`).catch((error: unknown) => {
+                console.warn('[ROOM] Could not call the number', error)
+              })
             }}
           >
             {piece.text}
