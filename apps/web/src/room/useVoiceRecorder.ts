@@ -9,6 +9,8 @@ const TYPES = ['audio/mp4', 'audio/webm']
 const PEAK_SAMPLES = 512
 // How long a note records hearing nothing before the composer says so
 const SILENCE_WARNING_MS = 2000
+// A little under the analyser's 2048 samples at 48 kHz, so no stretch of the recording goes unheard
+const METER_INTERVAL_MS = 40
 // The microphone last chosen on this computer, so a headset stays the one recorded from
 const MICROPHONE_KEY = 'jalwa:microphone'
 
@@ -39,16 +41,46 @@ const peaksOf = async (blob: Blob) => {
 // The microphone chosen on this computer, or the system's when none is, or the one chosen is gone, such as a headset
 // since unplugged. Exact, as Chrome takes an ideal one as only a hint
 const openMicrophone = async () => {
-  const chosenId = localStorage.getItem(MICROPHONE_KEY)
+  const chosenId = readChosenMicrophone()
   if (chosenId) {
     try {
       return await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: chosenId } } })
     } catch (error) {
       if (!(error instanceof Error) || error.name !== 'OverconstrainedError') throw error
-      localStorage.removeItem(MICROPHONE_KEY)
+      writeChosenMicrophone(null)
     }
   }
   return navigator.mediaDevices.getUserMedia({ audio: true })
+}
+
+// Storage the browser blocks only loses the choice, never the recording
+const readChosenMicrophone = () => {
+  try {
+    return localStorage.getItem(MICROPHONE_KEY)
+  } catch {
+    return null
+  }
+}
+
+const writeChosenMicrophone = (deviceId: string | null) => {
+  try {
+    if (deviceId) localStorage.setItem(MICROPHONE_KEY, deviceId)
+    else localStorage.removeItem(MICROPHONE_KEY)
+  } catch {
+    // Not kept for next time
+  }
+}
+
+/** The computer's microphones, and the one the stream records from, found by its hardware group if it's the system's. */
+const microphonesOf = async (stream: MediaStream) => {
+  const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'audioinput')
+  // Chrome lists the system's choice again as "default" and, on Windows, "communications"
+  const named = inputs.filter((device) => !['default', 'communications'].includes(device.deviceId))
+  const trackId = stream.getAudioTracks()[0]?.getSettings().deviceId
+  const current =
+    named.find((device) => device.deviceId === trackId) ??
+    named.find((device) => device.groupId === inputs.find(({ deviceId }) => deviceId === trackId)?.groupId)
+  return { microphones: named, currentId: current?.deviceId ?? null }
 }
 
 /** Records a voice note from the microphone: start, then stop to keep it or cancel to throw it away. */
@@ -70,15 +102,40 @@ const useVoiceRecorder = () => {
 
   useEffect(() => {
     if (!isRecording) return
-    const samples = new Float32Array(meter.current?.analyser.fftSize ?? 0)
     const timer = setInterval(() => {
       setElapsedMs(Date.now() - startedAt.current)
-      meter.current?.analyser.getFloatTimeDomainData(samples)
-      if (samples.some((sample) => Math.abs(sample) >= SILENT_PEAK)) setHasSound(true)
     }, 250)
     return () => {
       clearInterval(timer)
     }
+  }, [isRecording])
+
+  // Listens until the microphone hears something
+  useEffect(() => {
+    const analyser = meter.current?.analyser
+    if (!isRecording || hasSound || !analyser) return
+    const samples = new Float32Array(analyser.fftSize)
+    const timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples)
+      if (samples.some((sample) => Math.abs(sample) >= SILENT_PEAK)) setHasSound(true)
+    }, METER_INTERVAL_MS)
+    return () => {
+      clearInterval(timer)
+    }
+  }, [isRecording, hasSound])
+
+  // The browser names its microphones only once it lets Jalwa use one
+  useEffect(() => {
+    const stream = recorder.current?.stream
+    if (!isRecording || !stream) return
+    const list = async () => {
+      const { microphones: found, currentId } = await microphonesOf(stream)
+      setMicrophones(found)
+      setMicrophoneId(currentId)
+    }
+    list().catch((error: unknown) => {
+      console.warn('[VOICE] Could not list the microphones', error)
+    })
   }, [isRecording])
 
   const release = () => {
@@ -106,13 +163,20 @@ const useVoiceRecorder = () => {
     if (recorder.current || isStarting.current) return
     isStarting.current = true
     setError(null)
+    let stream: MediaStream | null = null
+    let context: AudioContext | null = null
     try {
-      const stream = await openMicrophone()
+      stream = await openMicrophone()
       // The room was left while the browser asked
       if (!isMounted.current) {
         for (const track of stream.getTracks()) track.stop()
         return
       }
+      context = new AudioContext()
+      // Safari leaves a context made after an await suspended, which would hear only silence
+      void context.resume()
+      const analyser = context.createAnalyser()
+      context.createMediaStreamSource(stream).connect(analyser)
       const mimeType = TYPES.find((type) => MediaRecorder.isTypeSupported(type))
       const media = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
       chunks.current = []
@@ -120,24 +184,14 @@ const useVoiceRecorder = () => {
         chunks.current.push(event.data)
       })
       media.start()
-      const context = new AudioContext()
-      const analyser = context.createAnalyser()
-      context.createMediaStreamSource(stream).connect(analyser)
       meter.current = { context, analyser }
       recorder.current = media
       startedAt.current = Date.now()
       setRecording(true)
-      const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'audioinput')
-      // Chrome lists the system's choice again as "default" and, on Windows, "communications"
-      const named = inputs.filter((device) => !['default', 'communications'].includes(device.deviceId))
-      const trackId = stream.getAudioTracks()[0]?.getSettings().deviceId
-      // The system's choice is found by its hardware group
-      const current =
-        named.find((device) => device.deviceId === trackId) ??
-        named.find((device) => device.groupId === inputs.find(({ deviceId }) => deviceId === trackId)?.groupId)
-      setMicrophones(named)
-      setMicrophoneId(current?.deviceId ?? null)
     } catch {
+      // Nothing is left holding the microphone
+      for (const track of stream?.getTracks() ?? []) track.stop()
+      void context?.close()
       setError('Jalwa can’t use the microphone. Allow it in the browser’s address bar, then try again.')
     } finally {
       isStarting.current = false
@@ -152,7 +206,7 @@ const useVoiceRecorder = () => {
   // Records from another microphone, starting again, as one recording can't change its microphone part way
   const chooseMicrophone = useCallback(
     async (deviceId: string) => {
-      localStorage.setItem(MICROPHONE_KEY, deviceId)
+      writeChosenMicrophone(deviceId)
       cancel()
       await start()
     },

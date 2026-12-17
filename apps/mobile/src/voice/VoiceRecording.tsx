@@ -194,7 +194,7 @@ export const RecordingStrip = ({ voice }: { voice: VoiceRecording }) => {
       </Text>
       {isSilent && (
         <Text testID='voice-silent' style={[styles.hint, { color: theme.danger }]} accessibilityLiveRegion='polite'>
-          No sound. Check the microphone
+          {voice.isLocked ? 'No sound. Check the microphone' : 'No sound'}
         </Text>
       )}
       {!isSilent && voice.isLocked && (
@@ -204,7 +204,7 @@ export const RecordingStrip = ({ voice }: { voice: VoiceRecording }) => {
           ))}
         </View>
       )}
-      {!isSilent && !voice.isLocked && (
+      {!voice.isLocked && (
         <Animated.Text style={[styles.hint, { color: theme.textMuted }, hintStyle]}>‹ Slide to cancel</Animated.Text>
       )}
       {voice.isLocked && <MicrophoneButton />}

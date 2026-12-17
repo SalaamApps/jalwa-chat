@@ -22,6 +22,10 @@ describe('continueListOf', () => {
     expect(continueListOf('- A\nafter', '- A\n\nafter', 3)).toEqual({ text: '- A\n- \nafter', cursor: 6 })
   })
 
+  it("should leave a new line between an item's marker and its words", () => {
+    expect(continueListOf('- Eggs', '- \nEggs', 2)).toBeNull()
+  })
+
   it('should leave a new line on the empty line after a list, which gives the same text', () => {
     expect(continueListOf('- A\n', '- A\n\n', 4)).toBeNull()
   })

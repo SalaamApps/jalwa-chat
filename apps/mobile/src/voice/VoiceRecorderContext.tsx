@@ -7,14 +7,12 @@ import { Alert, Linking } from 'react-native'
 import { AudioManager } from 'react-native-audio-api'
 
 import useVoiceRecorder, { deleteRecording, MAX_NOTE_MS, type Recording } from './useVoiceRecorder.ts'
+import voiceNoteFateOf, { MIN_NOTE_MS } from './voiceNoteFateOf.ts'
 import { useVoicePlayerActions } from './VoicePlayerContext.tsx'
 import { voiceDraftDirectoryOf } from '../attachments/files.ts'
 import { FileProblemError } from '../attachments/sendFiles.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import { type VoiceDraft, voiceDraftOf } from '../room/composerDraft.ts'
-
-// A note shorter than this was a slip, not a message
-const MIN_NOTE_MS = 700
 
 // The composer a note records for, and its room, so the note can be found again from anywhere in the app
 export type RecordingTarget = { draftKey: string; roomId: string; workspaceId: string }
@@ -157,12 +155,12 @@ export const VoiceRecorderProvider = ({ children }: { children: ReactNode }) => 
   const finish = useCallback(
     (draftKey: string, onSend: (note: Recording) => Promise<void>) =>
       settle(async (current, note) => {
-        if (!note || note.durationMs < MIN_NOTE_MS) {
+        const fate = voiceNoteFateOf(note)
+        if (!note || fate === 'slip') {
           await keepNote(current, note)
           return
         }
-        // Silent notes went out unnoticed in the pilot, so one waits in the room to send anyway or delete
-        if (note.isSilent) {
+        if (fate === 'silent') {
           await keepNote(current, note)
           Alert.alert(
             'No sound was recorded',

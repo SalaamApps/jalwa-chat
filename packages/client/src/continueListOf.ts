@@ -19,7 +19,12 @@ const continueListOf = (previous: string, next: string, at: number): { text: str
   if (!item) return null
   const [, indent = '', dash, number, said = ''] = item
 
-  if (!said.trim()) return { text: previous.slice(0, lineStart) + previous.slice(at), cursor: lineStart }
+  if (!said.trim()) {
+    // A new line before an item's words leaves its marker where it is
+    const lineEnd = previous.indexOf('\n', at)
+    if (previous.slice(at, lineEnd === -1 ? undefined : lineEnd).trim()) return null
+    return { text: previous.slice(0, lineStart) + previous.slice(at), cursor: lineStart }
+  }
   const marker = `${indent}${dash ? '- ' : `${String(Number(number) + 1)}. `}`
   return { text: `${next.slice(0, at + 1)}${marker}${next.slice(at + 1)}`, cursor: at + 1 + marker.length }
 }

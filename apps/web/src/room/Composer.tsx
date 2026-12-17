@@ -45,6 +45,7 @@ import {
 
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import messageOf from '../components/messageOf.ts'
+import { useConfirm } from '../components/ConfirmContext.tsx'
 import EmojiPicker from '../components/EmojiPicker.tsx'
 import { Button } from '../components/ui/button.tsx'
 import {
@@ -83,6 +84,8 @@ type Staged = { id: string; file: File; previewUrl: string | null }
 // Saving the draft waits for a pause in typing
 const DRAFT_SAVE_MS = 400
 const SUGGESTIONS_MAX = 6
+// Past this, a recording has enough in it to ask before another microphone starts it again
+const MICROPHONE_CONFIRM_MS = 3000
 // How tall the field grows before it scrolls
 const FIELD_MAX_PX = 200
 
@@ -187,6 +190,21 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
   })
 
   const [isPickingEmoji, setPickingEmoji] = useState(false)
+  const confirm = useConfirm()
+
+  // Another microphone starts the note again, so one with sound in it is thrown away only when asked
+  const handleChooseMicrophone = async (deviceId: string) => {
+    if (!voice.isSilent && voice.elapsedMs > MICROPHONE_CONFIRM_MS) {
+      const isConfirmed = await confirm({
+        title: 'Start again with this microphone?',
+        description: 'What’s recorded so far is thrown away.',
+        confirmLabel: 'Start again',
+        isDestructive: true,
+      })
+      if (!isConfirmed) return
+    }
+    await voice.chooseMicrophone(deviceId)
+  }
 
   // An emoji goes in where the cursor is, and writing carries on after it
   const handlePickEmoji = (emoji: string) => {
@@ -659,7 +677,7 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
                   <DropdownMenuLabel>Record from</DropdownMenuLabel>
                   <DropdownMenuRadioGroup
                     value={voice.microphoneId ?? ''}
-                    onValueChange={(deviceId) => void voice.chooseMicrophone(deviceId)}
+                    onValueChange={(deviceId) => void handleChooseMicrophone(deviceId)}
                   >
                     {voice.microphones.map((microphone, index) => (
                       <DropdownMenuRadioItem key={microphone.deviceId} value={microphone.deviceId}>
@@ -762,7 +780,14 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
                   <Smile />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className='w-auto' align='end'>
+              <PopoverContent
+                className='w-auto'
+                align='end'
+                // The field keeps the focus, to carry on writing after the emoji
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault()
+                }}
+              >
                 <EmojiPicker onPick={handlePickEmoji} />
               </PopoverContent>
             </Popover>

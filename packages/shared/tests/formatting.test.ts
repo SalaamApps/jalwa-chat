@@ -82,6 +82,7 @@ describe('formattedPiecesOf', () => {
       { text: 'Hats', bold: true },
     ])
     expect(formattedPiecesOf('*Bold*- not a list')).toEqual([{ text: 'Bold', bold: true }, { text: '- not a list' }])
+    expect(formattedPiecesOf('*Trip*\n- Coats')).toEqual([{ text: 'Trip', bold: true }, { text: '\n• Coats' }])
     expect(formattedPiecesOf('```\n- code\n```')).toEqual([{ text: '- code', code: 'block' }])
     expect(formattedPiecesOf('2 - 1 = 1')).toEqual([{ text: '2 - 1 = 1' }])
   })

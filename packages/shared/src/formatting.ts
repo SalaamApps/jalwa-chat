@@ -21,7 +21,7 @@ const FORMATTED = new RegExp(
 )
 const QUOTE = /^> ?/gm
 // A list item's dash, at a line's start after any indent
-const LIST_DASH = /(^|\n)(\s*)- /g
+const LIST_DASH = /(^|\n)([ \t]*)- /g
 
 // Markers can sit inside one another, as in *_~all~_*. Only three levels are followed, which is all the three kinds
 // need, so a message of thousands of markers cannot run out of stack.
@@ -94,7 +94,7 @@ export const formattedPiecesOf = (text: string): FormattedPiece[] => {
     const shown = piece.code
       ? piece.text
       : piece.text.replace(LIST_DASH, (dash, before: string, indent: string, offset: number) =>
-          offset === 0 && !isLineStart ? dash : `${before}${indent}• `,
+          offset === 0 && !before && !isLineStart ? dash : `${before}${indent}• `,
         )
     isLineStart = piece.text.endsWith('\n')
     return shown === piece.text ? piece : { ...piece, text: shown }
