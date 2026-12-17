@@ -10,7 +10,7 @@ related: [tasks-and-reminders/answer-a-task, tasks-and-reminders/set-a-task]
 
 The **Tasks** tab lists the tasks set for you in this workspace. The soonest due come first, or the newest if you change **Sort tasks** in [Settings](../account/settings.md). The number on the tab is how many wait on you.
 
-At the top, choose **Tasks** for things to tick off, or **Assignments** for work to hand in.
+At the top, choose **Tasks** for things to tick off, or **Assignments** for work to hand in. Each shows how many wait on you, such as **Assignments 2**.
 
 ![The Tasks tab](../images/tasks-tab.png)
 

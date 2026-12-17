@@ -54,4 +54,11 @@ const taskListItemsOf = (
   ])
 }
 
+/** How many tasks and assignments set for the person wait on them, so a tab can say where the waiting work is. */
+export const waitingCountsOf = (asked: TaskAskedRow[]): Record<TaskKind, number> => {
+  const waiting = asked.filter((task) => !task.closed_at && !isAnswered(stateOfAsked(task)))
+  const assignments = waiting.filter((task) => Boolean(task.needs_hand_in)).length
+  return { tasks: waiting.length - assignments, assignments }
+}
+
 export default taskListItemsOf

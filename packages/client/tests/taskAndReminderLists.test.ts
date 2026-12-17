@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { formatShortWhen } from '../src/dateTime.ts'
 import reminderItemsOf, { dayTitleOf } from '../src/reminderItemsOf.ts'
-import taskListItemsOf from '../src/taskListItemsOf.ts'
+import taskListItemsOf, { waitingCountsOf } from '../src/taskListItemsOf.ts'
 import taskSummaryOf from '../src/taskSummaryOf.ts'
 
 const SENT: TaskRow = {
@@ -75,6 +75,10 @@ describe('taskListItemsOf', () => {
       'header:Done',
       '  handed in:me',
     ])
+  })
+
+  it('should count what waits on the person of each kind', () => {
+    expect(waitingCountsOf(asked)).toEqual({ tasks: 3, assignments: 1 })
   })
 
   it('should list what the person set of each kind, open ones first, then closed', () => {

@@ -1,5 +1,10 @@
 import { formatShortWhen } from '@jalwa/client/dateTime'
-import taskListItemsOf, { type TaskKind, type TaskListItem, type TaskSide } from '@jalwa/client/taskListItemsOf'
+import taskListItemsOf, {
+  type TaskKind,
+  type TaskListItem,
+  type TaskSide,
+  waitingCountsOf,
+} from '@jalwa/client/taskListItemsOf'
 import taskListStatusOf, { taskTextOf } from '@jalwa/client/taskListStatusOf'
 import { answerActionOf, isAnswered } from '@jalwa/client/taskState'
 import setTaskDone from '@jalwa/client/writes/setTaskDone'
@@ -57,6 +62,8 @@ const TasksPage = () => {
   const hasSet = sent.length > 0
   const side = hasSet ? chosenSide : 'for_you'
   const items = useMemo(() => taskListItemsOf(asked, sent, { kind, side }), [asked, sent, kind, side])
+  // Each tab says how many wait on the person, so work waiting on the other one isn't missed
+  const waiting = useMemo(() => waitingCountsOf(asked), [asked])
   // A due time turns red as it passes, without waiting for the rows to change
   const now = useClock(useMemo(() => [...asked, ...sent].map((task) => task.due_at), [asked, sent]))
 
@@ -179,8 +186,10 @@ const TasksPage = () => {
         }}
       >
         <TabsList>
-          <TabsTrigger value='tasks'>Tasks</TabsTrigger>
-          <TabsTrigger value='assignments'>Assignments</TabsTrigger>
+          <TabsTrigger value='tasks'>Tasks{waiting.tasks > 0 && ` ${waiting.tasks}`}</TabsTrigger>
+          <TabsTrigger value='assignments'>
+            Assignments{waiting.assignments > 0 && ` ${waiting.assignments}`}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value='tasks'>{sideTabs}</TabsContent>
         <TabsContent value='assignments'>{sideTabs}</TabsContent>

@@ -67,7 +67,7 @@ const RoomMedia = ({ attachments, nameOf, onBack }: Props) => {
           Photos, files and voice notes
         </Text>
       </View>
-      <View style={styles.tabs} accessibilityRole='tablist'>
+      <View style={styles.tabs}>
         {tabs.map((each) => (
           <Chip
             key={each.tab}

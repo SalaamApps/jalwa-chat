@@ -7,7 +7,12 @@ import useTasks from '@jalwa/hooks/useTasks'
 import { memo, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import taskListItemsOf, { type TaskKind, type TaskListItem, type TaskSide } from '@jalwa/client/taskListItemsOf'
+import taskListItemsOf, {
+  type TaskKind,
+  type TaskListItem,
+  type TaskSide,
+  waitingCountsOf,
+} from '@jalwa/client/taskListItemsOf'
 import taskListStatusOf, { taskTextOf } from '@jalwa/client/taskListStatusOf'
 import { useSession } from '../auth/SessionContext.tsx'
 import { formatShortWhen } from '@jalwa/client/dateTime'
@@ -124,6 +129,8 @@ const TasksList = () => {
   const hasSet = sent.length > 0
   const side = hasSet ? chosenSide : 'for_you'
   const items = useMemo(() => taskListItemsOf(asked, sent, { kind, side }), [asked, sent, kind, side])
+  // Each chip says how many wait on the person, so work waiting on the other one isn't missed
+  const waiting = useMemo(() => waitingCountsOf(asked), [asked])
   // A due time turns red as it passes, without waiting for the rows to change
   const now = useClock(useMemo(() => [...asked, ...sent].map((task) => task.due_at), [asked, sent]))
   const extraData = useMemo(() => ({ nameOf, now }), [nameOf, now])
@@ -131,12 +138,12 @@ const TasksList = () => {
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { borderBottomColor: theme.line }]}>
-        <View style={styles.chips} accessibilityRole='tablist'>
+        <View style={styles.chips}>
           {KIND_CHIPS.map((chip) => (
             <Chip
               key={chip.value}
               testID={`tasks-kind-${chip.value}`}
-              label={chip.label}
+              label={waiting[chip.value] > 0 ? `${chip.label} ${waiting[chip.value]}` : chip.label}
               isSelected={kind === chip.value}
               onPress={() => {
                 setKind(chip.value)
@@ -145,7 +152,7 @@ const TasksList = () => {
           ))}
         </View>
         {hasSet && (
-          <View style={styles.chips} accessibilityRole='tablist'>
+          <View style={styles.chips}>
             {SIDE_CHIPS.map((chip) => (
               <Chip
                 key={chip.value}
