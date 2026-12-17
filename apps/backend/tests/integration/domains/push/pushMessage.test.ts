@@ -258,10 +258,10 @@ describe('push receipts', () => {
     const announcement = 'Trip letters are due back on Friday. '.repeat(15).trim()
     expect(await bodyOf(announcement)).toMatch(new RegExp(`: ${announcement}$`))
 
-    const cut = [...(await bodyOf('🎉'.repeat(1200)))]
-    expect(cut).toHaveLength(1000)
-    expect(cut.at(-1)).toBe('…')
-    expect(cut.at(-2)).toBe('🎉')
+    // A family is one emoji made of several, which must stay whole
+    const cut = await bodyOf('👨‍👩‍👧'.repeat(1200))
+    expect(cut).toMatch(/👨‍👩‍👧…$/)
+    expect([...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(cut)]).toHaveLength(1000)
   })
 
   it('should answer an admin with a support message’s text, without their joining it', async () => {

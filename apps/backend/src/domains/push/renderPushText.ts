@@ -4,9 +4,10 @@ import type { Kysely } from 'kysely'
 
 import type { Database, Message } from '../../database/types.ts'
 
-// Enough for a long announcement in full, which a notification shows when it is opened out. In characters, so an
-// emoji isn't cut in half
+// Enough for a long announcement in full, which a notification shows when it is opened out. In characters as people
+// see them, so an emoji isn't cut in half
 const BODY_MAX_LENGTH = 1000
+const GRAPHEMES = new Intl.Segmenter('en', { granularity: 'grapheme' })
 
 /**
  * The title and body a message's push shows: the room's name, then the sender's name and the text, without its
@@ -28,7 +29,7 @@ const renderPushText = async (db: Kysely<Database>, message: Message, roomName: 
     stripFormatting(message.content).replace(PERSON_PATTERN, (_, userId: string) => `@${nameOf(userId.toLowerCase())}`),
   ).trim()
   const shown = text || 'Sent an attachment'
-  const body = [...`${nameOf(message.author_user_id)}: ${shown}`]
+  const body = [...GRAPHEMES.segment(`${nameOf(message.author_user_id)}: ${shown}`)].map(({ segment }) => segment)
 
   return {
     title: roomName,
