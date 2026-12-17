@@ -40,6 +40,7 @@ streams:
       - SELECT * FROM "sync"."saved_message" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."scheduled_message" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."hidden_person" WHERE user_id = auth.user_id()
+      - SELECT * FROM "sync"."unheard_voice_note" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."write_rejection" WHERE user_id = auth.user_id()
       # Their own membership of rooms that hide members from each other
       - SELECT * FROM "sync"."room_member" WHERE user_id = auth.user_id() AND hidden_from_members = true

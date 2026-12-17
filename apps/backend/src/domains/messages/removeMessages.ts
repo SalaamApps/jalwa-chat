@@ -47,6 +47,7 @@ const removeMessages = async (
 
   await deleteMessageParts(trx, messageIds)
   await trx.deleteFrom('sync.saved_message').where('message_id', 'in', messageIds).execute()
+  await trx.deleteFrom('sync.unheard_voice_note').where('message_id', 'in', messageIds).execute()
   await trx.deleteFrom('sync.message_forward').where('message_id', 'in', messageIds).execute()
   await trx.deleteFrom('sync.message').where('id', 'in', messageIds).execute()
   // Only a room whose summary named a removed message needs it worked out again

@@ -1005,6 +1005,16 @@ export type HiddenPersonTable = {
   created_at: CreatedAt
 }
 
+// A voice note replying to someone, until they play it
+export type UnheardVoiceNoteTable = {
+  id: string
+  user_id: string
+  message_id: string
+  room_id: string
+
+  created_at: CreatedAt
+}
+
 export type MessageForwardTable = {
   id: string
   // The forwarded copy
@@ -1173,6 +1183,7 @@ export type Database = {
   'sync.user_preference': UserPreferenceTable
   'sync.saved_message': SavedMessageTable
   'sync.hidden_person': HiddenPersonTable
+  'sync.unheard_voice_note': UnheardVoiceNoteTable
   'sync.message_forward': MessageForwardTable
   'app.job': JobTable
   'sync.write_rejection': WriteRejectionTable

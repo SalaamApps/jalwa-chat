@@ -1,5 +1,5 @@
 import { ATTACHMENTS_PER_MESSAGE_MAX, FILE_MAX_BYTES } from '@jalwa/shared/limits'
-import type { AttachmentKind } from '@jalwa/shared/messages'
+import { AttachmentKind } from '@jalwa/shared/messages'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
@@ -18,6 +18,7 @@ import assertCanPost from '../messages/assertCanPost.ts'
 import findReactableMessageOrFail from '../messages/findReactableMessageOrFail.ts'
 import assertCanReplyInThread from '../todos/assertCanReplyInThread.ts'
 import { FILE_REQUEST_WAIT_MS, FILE_UPLOAD_WAIT_MS } from '../../limits.ts'
+import addUnheardVoiceNote from './addUnheardVoiceNote.ts'
 import getStorageKey from './getStorageKey.ts'
 
 export type AddAttachment = {
@@ -142,7 +143,7 @@ const addAttachment = async (
       .executeTakeFirstOrThrow()
   }
 
-  return trx
+  const attachment = await trx
     .insertInto('sync.attachment')
     .values({
       id,
@@ -167,6 +168,11 @@ const addAttachment = async (
     })
     .returningAll()
     .executeTakeFirstOrThrow()
+
+  if (kind === AttachmentKind.audio) {
+    await addUnheardVoiceNote(trx, { messageId, attachmentId: id, authorUserId: actor.userId })
+  }
+  return attachment
 }
 
 export default addAttachment

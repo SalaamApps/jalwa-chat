@@ -16,6 +16,7 @@ import scheduledMessageHandler from './scheduledMessageHandler.ts'
 import todoHandler from './todoHandler.ts'
 import todoResponseHandler from './todoResponseHandler.ts'
 import todoReviewHandler from './todoReviewHandler.ts'
+import unheardVoiceNoteHandler from './unheardVoiceNoteHandler.ts'
 import userPreferenceHandler from './userPreferenceHandler.ts'
 import writeRejectionHandler from './writeRejectionHandler.ts'
 
@@ -39,6 +40,7 @@ const TABLE_HANDLERS = new Map<string, TableHandler>([
   ['saved_message', savedMessageHandler],
   ['scheduled_message', scheduledMessageHandler],
   ['hidden_person', hiddenPersonHandler],
+  ['unheard_voice_note', unheardVoiceNoteHandler],
   ['write_rejection', writeRejectionHandler],
 ])
 

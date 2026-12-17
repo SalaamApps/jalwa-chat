@@ -38,6 +38,7 @@ const UPLOAD_SCHEMAS: Record<string, { shape: Record<string, unknown> }[]> = {
   hidden_person: [tableSchemas.HiddenPersonPutSchema],
   // A device only deletes these
   write_rejection: [],
+  unheard_voice_note: [],
 }
 
 // SQLite has no booleans or arrays, so a device holds booleans and whole numbers as integers and the rest as text
