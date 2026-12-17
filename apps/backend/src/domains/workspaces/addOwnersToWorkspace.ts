@@ -40,6 +40,7 @@ const addOwnersToWorkspace = async (
           role: WorkspaceRole.admin,
           via_ownership: true,
           default_grouping: sql<string>`(SELECT default_grouping FROM app.workspace WHERE id = ${workspaceId})`,
+          support_enabled: sql<boolean>`(SELECT support_enabled FROM app.workspace WHERE id = ${workspaceId})`,
         })),
       )
       .onConflict((conflict) =>

@@ -63,6 +63,7 @@ const joinWorkspace = async (
       role,
       expires_at: expiresAt,
       default_grouping: sql<string>`(SELECT default_grouping FROM app.workspace WHERE id = ${workspaceId})`,
+      support_enabled: sql<boolean>`(SELECT support_enabled FROM app.workspace WHERE id = ${workspaceId})`,
     })
     .onConflict((conflict) => conflict.columns(['workspace_id', 'user_id']).doNothing())
     .executeTakeFirst()

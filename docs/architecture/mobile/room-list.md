@@ -49,7 +49,7 @@ A mute that runs out turns its count back from grey, and a flag turns red, witho
 - **The chips** are All, Unread, @ Mentions, then the room labels the person keeps as chips. Tapping the chosen chip again goes back to All. A chip gives one flat list, and its number is how many rooms that list holds, muted ones included.
 - **Hidden rooms** are left out, with "Show 3 hidden" at the bottom. [Search](search.md) finds them too.
 - **With no rooms at all**, the list says so, with a **New room** button for whoever may make rooms (`room.create`), as a new workspace's admin starts there.
-- **Message the admins** at the bottom opens the person's support conversation, making it the first time (`POST /workspaces/:id/support`).
+- **Message the admins** at the bottom opens the person's support conversation, making it the first time (`POST /workspaces/:id/support`). It shows only while they have none and the workspace has it on (`support.open`).
 
 Above the list, a banner says when the phone is offline or still getting messages, and another when invites are waiting. Tapping the invites banner opens a sheet of `InviteCard`s, the same as the start screen's.
 

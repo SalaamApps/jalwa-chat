@@ -23,6 +23,7 @@ describe('loadActor', () => {
       organisationId: organisation.id,
       role: WorkspaceRole.admin,
       expiresAt: null,
+      supportEnabled: true,
     })
   })
 

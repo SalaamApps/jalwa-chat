@@ -4,6 +4,7 @@ import { signUpWithWorkspace } from './signUp.ts'
 test.describe('workspace settings', () => {
   test('should rename the workspace, change its time zone, and start with quiet hours at night', async ({ page }) => {
     await signUpWithWorkspace(page, 'settings')
+    await expect(page.getByRole('button', { name: 'Message the admins' })).toBeVisible()
     await page.getByRole('link', { name: 'Manage' }).click()
     await page.getByRole('link', { name: 'Workspace settings', exact: true }).click()
 
@@ -25,6 +26,16 @@ test.describe('workspace settings', () => {
     await expect(page.getByLabel('From')).toHaveValue('21:00')
     await page.getByRole('button', { name: 'Turn off' }).click()
     await expect(page.getByText(/^Off\. Set them/)).toBeVisible()
+
+    // Turned off, nobody can start a conversation with the admins, the admins included
+    const messageAdmins = page.getByLabel('People can message the admins')
+    await expect(messageAdmins).toBeChecked()
+    await messageAdmins.click()
+    await expect(messageAdmins).not.toBeChecked()
+    await page.getByRole('link', { name: 'Chat', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Message the admins' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Manage' }).click()
+    await page.getByRole('link', { name: 'Workspace settings', exact: true }).click()
 
     await expect(page.getByLabel('Admins’ devices hold every room')).toBeChecked()
     await expect(page.getByRole('heading', { name: 'Delete the workspace' })).toBeVisible()

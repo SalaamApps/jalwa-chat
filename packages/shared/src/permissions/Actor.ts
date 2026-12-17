@@ -10,6 +10,8 @@ export type ActorWorkspace = {
   organisationId: string
   role: WorkspaceRole
   expiresAt: Date | null
+  // Off, nobody in the workspace starts a conversation with its admins
+  supportEnabled: boolean
 }
 
 export type ActorRoom = {

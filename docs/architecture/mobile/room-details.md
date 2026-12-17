@@ -27,4 +27,4 @@ A refused change, such as removing someone who came with a label, shows the back
 
 ## Flows
 
-`.maestro/room-details.yaml` opens the details as Tara, a room admin, with when the room was made, its media pages and a pinned message, and makes someone a room admin. `.maestro/hidden-members.yaml` opens 7B Parents as Priya, a parent: the seed hides its members, so its header has no count and its details list only the admins.
+`.maestro/room-details.yaml` opens the details as Tara, a room admin, with when the room was made, its media pages and a pinned message, makes someone a room admin, then back on the list finds Message the admins, as Tara has never used it. `.maestro/hidden-members.yaml` opens 7B Parents as Priya, a parent: the seed hides its members, so its header has no count and its details list only the admins.

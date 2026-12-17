@@ -39,6 +39,8 @@ const useActor = (userId: string): Actor => {
             organisationId: row.organisation_id,
             role: row.role,
             expiresAt: row.expires_at ? new Date(row.expires_at) : null,
+            // Null on a row synced before the column came, which counts as on
+            supportEnabled: row.support_enabled !== 0,
           },
         ]),
       ),

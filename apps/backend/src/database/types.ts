@@ -127,6 +127,8 @@ export type WorkspaceTable = {
   quiet_hours_end: string | null
   // Off when admins' devices hold only the rooms they joined and opened, with a summary of the rest
   admins_hold_all: Generated<boolean>
+  // Whether members can start a conversation with the admins
+  support_enabled: Generated<boolean>
 
   created_at: CreatedAt
   updated_at: UpdatedAt
@@ -147,6 +149,8 @@ export type WorkspaceMemberTable = {
   expires_at: Date | null
   // The workspace's default grouping, copied on so it reaches the person
   default_grouping: ColumnType<string[], string | undefined, string>
+  // The workspace's, copied on, so the apps know whether Message the admins is on
+  support_enabled: Generated<boolean>
 
   created_at: CreatedAt
   updated_at: UpdatedAt

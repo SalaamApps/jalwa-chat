@@ -35,7 +35,18 @@ const buildActor = ({ organisation = {}, workspace = {}, room = null }: ActorOve
   ),
   workspaces: new Map(
     workspace
-      ? [[WORKSPACE_ID, { organisationId: ORGANISATION_ID, role: WorkspaceRole.member, expiresAt: null, ...workspace }]]
+      ? [
+          [
+            WORKSPACE_ID,
+            {
+              organisationId: ORGANISATION_ID,
+              role: WorkspaceRole.member,
+              expiresAt: null,
+              supportEnabled: true,
+              ...workspace,
+            },
+          ],
+        ]
       : [],
   ),
   rooms: new Map(
@@ -172,6 +183,13 @@ describe('can', () => {
 
     expect(can(actor, 'organisation.edit', ORGANISATION, { now: NOW })).toBe(false)
     expect(can(actor, 'room.edit', ROOM, { now: NOW })).toBe(false)
+  })
+
+  it('should refuse messaging the admins in a workspace that turned it off', () => {
+    expect(can(buildActor({ workspace: {} }), 'support.open', WORKSPACE, { now: NOW })).toBe(true)
+    expect(can(buildActor({ workspace: { supportEnabled: false } }), 'support.open', WORKSPACE, { now: NOW })).toBe(
+      false,
+    )
   })
 
   it('should refuse a guest after their end date', () => {

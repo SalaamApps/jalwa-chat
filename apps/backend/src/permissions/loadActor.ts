@@ -29,6 +29,7 @@ const loadActor = async (db: Kysely<Database> | Transaction<Database>, userId: s
         'sync.workspace_member.organisation_id',
         'sync.workspace_member.role',
         'sync.workspace_member.expires_at',
+        'sync.workspace_member.support_enabled',
       ])
       .where('sync.workspace_member.user_id', '=', userId)
       .where('app.workspace.deleted_at', 'is', null)
@@ -53,7 +54,12 @@ const loadActor = async (db: Kysely<Database> | Transaction<Database>, userId: s
   const workspaces = new Map<string, ActorWorkspace>(
     workspaceRows.map((row) => [
       row.workspace_id,
-      { organisationId: row.organisation_id, role: row.role, expiresAt: row.expires_at },
+      {
+        organisationId: row.organisation_id,
+        role: row.role,
+        expiresAt: row.expires_at,
+        supportEnabled: row.support_enabled,
+      },
     ]),
   )
   const periodsByRoomId = Map.groupBy(periodRows, (row) => row.room_id)

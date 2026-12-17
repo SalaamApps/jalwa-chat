@@ -28,6 +28,7 @@ type WorkspaceSettings = {
   quiet_hours_start: string | null
   quiet_hours_end: string | null
   admins_hold_all: boolean
+  support_enabled: boolean
 }
 
 const BYTES_PER_MB = 1000 * 1000
@@ -211,9 +212,43 @@ const AdminDevices = ({ settings, onSaved }: { settings: WorkspaceSettings; onSa
   )
 }
 
+const MessageTheAdmins = ({ settings, onSaved }: { settings: WorkspaceSettings; onSaved: () => void }) => {
+  const { workspace } = useWorkspace()
+  const [saving, setSaving] = useState(false)
+
+  const handleChange = async (enabled: boolean) => {
+    setSaving(true)
+    try {
+      await request(`/workspaces/${workspace.id}/support-enabled`, { method: 'PUT', body: { enabled } })
+      onSaved()
+    } catch (error) {
+      toast.error(messageOf(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <SettingsSection
+      title='Message the admins'
+      description='On, anyone in the workspace can start a private conversation with its admins. Off, nobody starts a new one, and those already started stay so you can answer them.'
+    >
+      <Field orientation='horizontal'>
+        <Switch
+          id='support-enabled'
+          checked={settings.support_enabled}
+          disabled={saving}
+          onCheckedChange={(checked) => void handleChange(checked)}
+        />
+        <FieldLabel htmlFor='support-enabled'>People can message the admins</FieldLabel>
+      </Field>
+    </SettingsSection>
+  )
+}
+
 /**
  * The workspace's own settings, each part shown to whoever may change it: its name and time zone for owners, quiet
- * hours for admins and what admins' devices hold for owners. Deleting it goes through support for now.
+ * hours and Message the admins for admins, and what admins' devices hold for owners. Deleting it goes through support for now.
  */
 const SettingsPage = () => {
   const { actor, workspace } = useWorkspace()
@@ -232,6 +267,7 @@ const SettingsPage = () => {
         <>
           {canManage && <NameAndTimeZone settings={settings} onSaved={reload} />}
           {canEdit && <QuietHours settings={settings} onSaved={reload} />}
+          {canEdit && <MessageTheAdmins settings={settings} onSaved={reload} />}
           {canEditOrganisation && <AdminDevices settings={settings} onSaved={reload} />}
           {canManage && (
             <SettingsSection

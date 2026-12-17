@@ -8,6 +8,7 @@ import addRoomPersonLabel from '../../../../src/domains/labels/addRoomPersonLabe
 import createLabel from '../../../../src/domains/labels/createLabel.ts'
 import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
 import inviteMember from '../../../../src/domains/members/inviteMember.ts'
+import joinWorkspace from '../../../../src/domains/members/joinWorkspace.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
 import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import setBlockedWords from '../../../../src/domains/safety/setBlockedWords.ts'
@@ -17,8 +18,10 @@ import reportMessage from '../../../../src/domains/support/reportMessage.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import PrivateSupportConversationError from '../../../../src/errors/PrivateSupportConversationError.ts'
+import setWorkspaceSupport from '../../../../src/domains/workspaces/setWorkspaceSupport.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
+import createTestUser from '../../../harness/factories/createTestUser.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
 import setUpRoomWithMembers from '../../../harness/factories/setUpRoomWithMembers.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
@@ -61,6 +64,49 @@ describe('support conversations', () => {
     expect(await isOnList(room.id, jane.userId)).toBe(true)
     expect(await isOnList(room.id, ownerActor.userId)).toBe(false)
     expect(await readConversation(room.id)).toMatchObject({ user_id: jane.userId, waiting: false })
+  })
+
+  it('should refuse a new conversation once the workspace turns it off, for people who join later too', async () => {
+    const { organisation, workspace, ownerActor, room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
+    const started = await run((trx) => openSupportConversation(trx, jane, { workspaceId: workspace.id }))
+
+    await run((trx) => setWorkspaceSupport(trx, ownerActor, { workspaceId: workspace.id, enabled: false }))
+    const later = await createTestUser(testDatabase.db)
+    await run((trx) =>
+      joinWorkspace(trx, {
+        organisationId: organisation.id,
+        workspaceId: workspace.id,
+        userId: later.id,
+        role: WorkspaceRole.member,
+        expiresAt: null,
+        roomIds: [],
+        addedByUserId: ownerActor.userId,
+      }),
+    )
+    const laterActor = await loadActor(testDatabase.db, later.id)
+
+    expect(laterActor.workspaces.get(workspace.id)?.supportEnabled).toBe(false)
+    await expect(run((trx) => openSupportConversation(trx, laterActor, { workspaceId: workspace.id }))).rejects.toThrow(
+      ForbiddenError,
+    )
+    // One already started stays, so the admins can still answer it
+    expect(await isOnList(started.id, jane.userId)).toBe(true)
+    // And a report still reaches them, opening the reporter's conversation if need be
+    const message = await postTestMessage(testDatabase.db, jane, { roomId: room.id, content: 'Something unkind' })
+    await run((trx) => reportMessage(trx, sam, { messageId: message.id, note: null }))
+    const samConversation = await testDatabase.db
+      .selectFrom('app.room')
+      .select('id')
+      .where('workspace_id', '=', workspace.id)
+      .where('support_user_id', '=', sam.userId)
+      .executeTakeFirst()
+    expect(samConversation).toBeDefined()
+
+    await run((trx) => setWorkspaceSupport(trx, ownerActor, { workspaceId: workspace.id, enabled: true }))
+    const reloaded = await loadActor(testDatabase.db, later.id)
+    await expect(
+      run((trx) => openSupportConversation(trx, reloaded, { workspaceId: workspace.id })),
+    ).resolves.toBeDefined()
   })
 
   it('should mark the person waiting until an admin answers, and keep it off the admin list after', async () => {

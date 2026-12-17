@@ -47,7 +47,7 @@ Tap **Search** at the top and type part of the room's name. It finds rooms you'v
 
 ## Message the admins
 
-At the bottom of the list, **Message the admins** starts a private conversation with the workspace's admins. Once it exists, it's under **Support**.
+At the bottom of the list, **Message the admins** starts a private conversation with the workspace's admins. Once it exists, it's under **Support**. If you don't see it, your workspace has turned it off. Reporting a message still reaches the admins.
 
 ## On a tablet
 

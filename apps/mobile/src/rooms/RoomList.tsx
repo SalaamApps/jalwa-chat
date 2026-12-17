@@ -202,6 +202,12 @@ const RoomListContent = () => {
   })
   const isSectioned = shownFilter === 'all'
   const hasSupportRoom = rooms.data.some((room) => room.kind === RoomKind.support)
+  // Off when the workspace turned Message the admins off
+  const canMessageAdmins = can(actor, 'support.open', {
+    type: 'workspace',
+    organisationId: workspace.organisationId,
+    workspaceId: workspace.id,
+  })
   const items: Item[] = [
     ...roomItems,
     ...(isSectioned && inbox.data.length > 0
@@ -263,7 +269,7 @@ const RoomListContent = () => {
           </Text>
         </Pressable>
       )}
-      {!hasSupportRoom && (
+      {!hasSupportRoom && canMessageAdmins && (
         <Pressable
           testID='rooms-message-admins'
           accessibilityRole='button'

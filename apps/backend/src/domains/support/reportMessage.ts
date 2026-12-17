@@ -70,7 +70,10 @@ const reportMessage = async (
     return
   }
 
-  const supportRoom = await openSupportConversation(trx, actor, { workspaceId: message.workspace_id })
+  const supportRoom = await openSupportConversation(trx, actor, {
+    workspaceId: message.workspace_id,
+    isForReport: true,
+  })
   // Loaded again, since opening the conversation may just have made them a member of it
   const reporter = await loadActor(trx, actor.userId)
   const copy = await postMessage(trx, reporter, {

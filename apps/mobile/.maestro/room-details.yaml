@@ -91,3 +91,11 @@ appId: ${APP_ID}
       id: room-title
     timeout: 5000
 - assertNotVisible: 'Your settings'
+
+# Back on the list, Tara, who has never messaged the admins, can start to
+- tapOn:
+    id: room-back
+- scrollUntilVisible:
+    element:
+      id: rooms-message-admins
+    direction: DOWN

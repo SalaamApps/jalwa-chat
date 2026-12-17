@@ -17,7 +17,8 @@ import projectSupportConversation from './projectSupportConversation.ts'
 const openSupportConversation = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { workspaceId }: { workspaceId: string },
+  // A report reaches the admins even where Message the admins is off; reportMessage checks the reporter reads it
+  { workspaceId, isForReport = false }: { workspaceId: string; isForReport?: boolean },
 ) => {
   const workspace = await trx
     .selectFrom('app.workspace')
@@ -26,7 +27,9 @@ const openSupportConversation = async (
     .where('deleted_at', 'is', null)
     .executeTakeFirst()
   if (!workspace) throw new NotFoundError('workspace')
-  assertCan(actor, 'support.open', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+  if (!isForReport) {
+    assertCan(actor, 'support.open', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+  }
 
   const existing = await trx
     .selectFrom('app.room')

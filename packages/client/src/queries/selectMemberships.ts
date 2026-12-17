@@ -15,7 +15,7 @@ export const selectOrganisationMemberships = (db: Kysely<Database>, { userId }: 
 export const selectWorkspaceMemberships = (db: Kysely<Database>, { userId }: { userId: string }) =>
   db
     .selectFrom('workspace_member')
-    .select(['id', 'workspace_id', 'organisation_id', 'role', 'expires_at'])
+    .select(['id', 'workspace_id', 'organisation_id', 'role', 'expires_at', 'support_enabled'])
     .where('user_id', '=', userId)
     .$narrowType<{ workspace_id: NotNull; organisation_id: NotNull; role: WorkspaceRole }>()
 

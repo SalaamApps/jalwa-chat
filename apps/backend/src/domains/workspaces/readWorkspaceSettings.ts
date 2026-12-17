@@ -8,7 +8,16 @@ import assertCan from '../../permissions/assertCan.ts'
 const readWorkspaceSettings = async (db: DatabaseExecutor, actor: Actor, { workspaceId }: { workspaceId: string }) => {
   const workspace = await db
     .selectFrom('app.workspace')
-    .select(['id', 'organisation_id', 'name', 'time_zone', 'quiet_hours_start', 'quiet_hours_end', 'admins_hold_all'])
+    .select([
+      'id',
+      'organisation_id',
+      'name',
+      'time_zone',
+      'quiet_hours_start',
+      'quiet_hours_end',
+      'admins_hold_all',
+      'support_enabled',
+    ])
     .where('id', '=', workspaceId)
     .where('deleted_at', 'is', null)
     .executeTakeFirst()

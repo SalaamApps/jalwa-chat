@@ -30,6 +30,7 @@ const schema = new Schema({
     linked_to_user_id: text,
     expires_at: text,
     default_grouping: text,
+    support_enabled: integer,
     created_at: text,
     updated_at: text,
   }),

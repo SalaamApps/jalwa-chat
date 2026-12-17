@@ -14,6 +14,7 @@ A support conversation is a person's private conversation with their workspace's
 - The workspace's admins read and answer every one without joining it. An admin who answers is added with the source `posted`, so the member list shows the admins who have answered.
 - It is on the room list of the person and their main account, never on an admin's, even after they answer.
 - Nothing can be forwarded out of it.
+- A workspace's admins can turn Message the admins off (`PUT /workspaces/:id/support-enabled`, `workspace.edit`). `app.workspace.support_enabled` is copied onto every `sync.workspace_member` row, as `default_grouping` is, so the actor on both sides has `supportEnabled` and `can` refuses `support.open` while it's off. Nobody starts a new conversation then. Those already started stay, so the admins can answer them, and a report still opens the reporter's (`isForReport`), as reports are for safeguarding.
 
 The admins' inbox reads `sync.support_conversation`, one row per conversation, through the `admin_state` stream. `waiting` is true while the person, or their main account, spoke last.
 

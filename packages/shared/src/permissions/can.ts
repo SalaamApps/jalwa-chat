@@ -52,6 +52,7 @@ const can = (actor: Actor, action: Action, target: Target, options: CanOptions =
   if (workspace.expiresAt && workspace.expiresAt.getTime() <= resolvedOptions.now.getTime()) return false
 
   const workspaceActions = WORKSPACE_ROLE_ACTIONS[workspace.role]
+  if (action === 'support.open' && !workspace.supportEnabled) return false
   if (target.type === 'workspace') return roleAllows(workspaceActions, action)
 
   // A room action needs the actor to be able to read the room: as a member of it, or through a workspace role that

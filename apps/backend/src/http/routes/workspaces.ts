@@ -30,6 +30,7 @@ import setWorkspaceRole from '../../domains/members/setWorkspaceRole.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
 import setAdminsHoldAll from '../../domains/workspaces/setAdminsHoldAll.ts'
+import setWorkspaceSupport from '../../domains/workspaces/setWorkspaceSupport.ts'
 import setWorkspaceQuietHours from '../../domains/workspaces/setWorkspaceQuietHours.ts'
 import readWorkspaceSettings from '../../domains/workspaces/readWorkspaceSettings.ts'
 import updateWorkspace from '../../domains/workspaces/updateWorkspace.ts'
@@ -277,6 +278,14 @@ const workspaces = new Hono<ActorEnv>()
     const { holdAll } = await parseJson(c, z.object({ holdAll: z.boolean() }))
 
     await c.var.db.transaction().execute((trx) => setAdminsHoldAll(trx, c.var.actor, { workspaceId, holdAll }))
+
+    return c.body(null, 204)
+  })
+  .put('/:workspaceId/support-enabled', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const { enabled } = await parseJson(c, z.object({ enabled: z.boolean() }))
+
+    await c.var.db.transaction().execute((trx) => setWorkspaceSupport(trx, c.var.actor, { workspaceId, enabled }))
 
     return c.body(null, 204)
   })

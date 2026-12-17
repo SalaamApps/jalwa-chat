@@ -48,6 +48,7 @@ const WORDS_BY_ACTION = new Map<string, (subject: string) => string>([
   ['workspace.create', (subject) => `made the workspace ${subject}`],
   ['workspace.update', () => 'changed the workspace’s name or time zone'],
   ['workspace.set_quiet_hours', () => 'changed the quiet hours'],
+  ['workspace.set_support', () => 'turned Message the admins on or off'],
   ['workspace.set_default_grouping', () => 'changed how everyone’s rooms are grouped'],
   ['workspace.set_admins_hold_all', () => 'changed what admins’ devices hold'],
   ['message.delete_any', () => 'deleted someone else’s message'],
