@@ -14,8 +14,9 @@ import { z } from 'zod'
 import chooseOwnPassword from '../../domains/accounts/chooseOwnPassword.ts'
 import setSessionPasscode from '../../domains/accounts/setSessionPasscode.ts'
 import changeEmail from '../../domains/accounts/changeEmail.ts'
-import deleteAccount from '../../domains/accounts/deleteAccount.ts'
+import keepAccount from '../../domains/accounts/keepAccount.ts'
 import requestSignInCode from '../../domains/accounts/requestSignInCode.ts'
+import scheduleAccountDeletion from '../../domains/accounts/scheduleAccountDeletion.ts'
 import updateProfile from '../../domains/accounts/updateProfile.ts'
 import findPendingInvites from '../../domains/members/findPendingInvites.ts'
 import setUserPreference from '../../domains/preferences/setUserPreference.ts'
@@ -29,7 +30,8 @@ import requireSession, { type SessionEnv } from '../requireSession.ts'
 import { ProfileSchema } from '../validators.ts'
 
 const EmailSchema = z.object({ email: z.email().max(EMAIL_MAX_LENGTH) })
-const ChangeEmailSchema = EmailSchema.extend({ code: z.string().trim().min(1).max(20) })
+const CodeSchema = z.object({ code: z.string().trim().min(1).max(20) })
+const ChangeEmailSchema = EmailSchema.extend(CodeSchema.shape)
 
 const me = new Hono<SessionEnv>().use(requireSession)
 
@@ -42,6 +44,8 @@ me.get('/', async (c) => {
       'name',
       'preferred_name',
       'title',
+      // When an account they asked to delete goes, unless they keep it
+      'deletion_due_at as deletionDueAt',
       // Signed in with a sign-in slip's password, which they replace before anything else
       eb
         .exists(
@@ -199,8 +203,40 @@ me.put('/email', async (c) => {
   return c.json({ user })
 })
 
-me.delete('/', requireActor, async (c) => {
-  await c.var.db.transaction().execute((trx) => deleteAccount(trx, c.var.actor))
+// Emails a code to their own address, which they type in to delete their account
+me.post('/deletion/code', async (c) => {
+  const user = await c.var.db
+    .selectFrom('app.user')
+    .select('email')
+    .where('id', '=', c.var.session.userId)
+    .executeTakeFirst()
+  if (!user?.email) throw new ManagedAccountError()
+
+  await consumeRateLimit(c.var.db, `delete_account:user:${c.var.session.userId}`, SIGN_IN_CODE_REQUESTS_PER_EMAIL)
+
+  await requestSignInCode(c.var.db, c.var.mailer, {
+    email: user.email,
+    secretKey: c.var.config.SECRET_KEY,
+    purpose: 'delete_account',
+  })
+  return c.body(null, 204)
+})
+
+// Deletes their account in 30 days, signing them out everywhere now
+me.post('/deletion', async (c) => {
+  const { code } = await parseJson(c, CodeSchema)
+
+  const { deletionDueAt } = await scheduleAccountDeletion(c.var.db, {
+    userId: c.var.session.userId,
+    code,
+    secretKey: c.var.config.SECRET_KEY,
+  })
+  return c.json({ deletionDueAt })
+})
+
+// Keeps an account they asked to delete, signed in again before the day
+me.delete('/deletion', async (c) => {
+  await keepAccount(c.var.db, c.var.session.userId)
 
   return c.body(null, 204)
 })

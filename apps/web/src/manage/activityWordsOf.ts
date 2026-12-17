@@ -53,6 +53,8 @@ const WORDS_BY_ACTION = new Map<string, (subject: string) => string>([
   ['workspace.set_admins_hold_all', () => 'changed what admins’ devices hold'],
   ['message.delete_any', () => 'deleted someone else’s message'],
   ['account.delete', () => 'deleted their account'],
+  ['account.deletion_scheduled', () => 'asked to delete their account in 30 days'],
+  ['account.deletion_cancelled', () => 'kept their account, which they had asked to delete'],
 ])
 
 // What a subject is called once its name is gone, such as a deleted label

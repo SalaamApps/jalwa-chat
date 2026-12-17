@@ -1,0 +1,61 @@
+# Deleting your account: a code from your email first, then you're signed out, and signing in again within 30 days
+# offers to keep it
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-settings
+- scrollUntilVisible:
+    element: 'Delete your account'
+- tapOn: 'Delete your account'
+- runScript:
+    file: scripts/deleteEmails.js
+    env:
+      EMAIL: member@jalwa.test
+- tapOn:
+    id: delete-account-send-code
+- extendedWaitUntil:
+    visible:
+      id: delete-account-code
+    timeout: 10000
+- takeScreenshot: help/images/delete-account
+- retry:
+    maxRetries: 5
+    commands:
+      - runScript:
+          file: scripts/readSignInCode.js
+          env:
+            EMAIL: member@jalwa.test
+- inputText: ${output.signInCode}
+- tapOn:
+    id: delete-account-confirm
+- extendedWaitUntil:
+    visible:
+      id: sign-in-email
+    timeout: 15000
+
+# Signing in again within the 30 days
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: keep-account-title
+    timeout: 30000
+- takeScreenshot: help/images/keep-account
+- tapOn:
+    id: keep-account
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000

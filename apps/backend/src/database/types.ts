@@ -24,6 +24,8 @@ export type UserTable = {
   updated_at: UpdatedAt
   deleted_at: Date | null
   first_signed_in_at: Date | null
+  // Set when they ask to delete it, and cleared if they keep it; the account goes once it passes
+  deletion_due_at: Date | null
 }
 
 // One per install of the app. Never synced.

@@ -25,6 +25,8 @@ export type Me = {
     title: string | null
     // Signed in with a sign-in slip's password, which they replace first
     mustChangePassword: boolean
+    // When an account they asked to delete goes, unless they keep it
+    deletionDueAt: string | null
   }
   organisations: {
     id: string

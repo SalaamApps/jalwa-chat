@@ -2,6 +2,9 @@
 
 export const SIGN_IN_CODE_LENGTH = 6
 export const SIGN_IN_CODE_LIFETIME_MS = 10 * 60 * 1000 // 10 mins
+
+// How long someone has to change their mind after asking to delete their account, by signing in and keeping it
+export const ACCOUNT_DELETION_DELAY_DAYS = 30
 export const EMAIL_MAX_LENGTH = 254
 
 export const MESSAGE_CONTENT_MAX_LENGTH = 10_000

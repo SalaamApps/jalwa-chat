@@ -10,17 +10,17 @@ export const newEmail = (name: string) => `web-${name}-${Date.now()}-${Math.floo
 const CODE_WAIT_ATTEMPTS = 40
 
 // Only the code's email, as an invite to the same address can land after it
-const codeSentTo = async (email: string) => {
+export const codeSentTo = async (email: string, subject = 'sign-in code') => {
   for (let attempt = 0; attempt < CODE_WAIT_ATTEMPTS; attempt++) {
     const search = await fetch(
-      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email} subject:"sign-in code"`)}&limit=1`,
+      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email} subject:"${subject}"`)}&limit=1`,
     )
     const { messages } = (await search.json()) as { messages: { Snippet: string }[] }
     const code = /\b(\d{6})\b/.exec(messages[0]?.Snippet ?? '')?.[1]
     if (code) return code
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
-  throw new Error(`No sign-in code reached ${email}`)
+  throw new Error(`No ${subject} email reached ${email}`)
 }
 
 // Signs in on the page shown, with the code Mailpit caught

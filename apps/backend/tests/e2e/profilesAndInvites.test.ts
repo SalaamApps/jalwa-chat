@@ -69,19 +69,4 @@ describe('the person own profile and invites', () => {
     const profile = await readProfile('new@example.com')
     expect(await readPendingInvites(profile?.user_id ?? '')).toHaveLength(1)
   })
-
-  it('should remove the profile and invites with the account', async () => {
-    const { request, signIn } = createTestApp(testDatabase)
-    const token = await signIn('leaving@example.com')
-    const profile = await readProfile('leaving@example.com')
-
-    expect((await request('DELETE', '/me', { token })).status).toBe(204)
-
-    const rows = await testDatabase.db
-      .selectFrom('sync.user_profile')
-      .select('id')
-      .where('id', '=', profile?.id ?? '')
-      .execute()
-    expect(rows).toEqual([])
-  })
 })

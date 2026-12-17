@@ -1,63 +1,22 @@
-import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
-import LastOwnerError from '../../errors/LastOwnerError.ts'
-import ManagedAccountError from '../../errors/ManagedAccountError.ts'
 import removeFromWorkspace from '../members/removeFromWorkspace.ts'
+import assertCanDeleteAccount from './assertCanDeleteAccount.ts'
 import projectUserProfile from './projectUserProfile.ts'
 
-const OWNER_ROLES = getOrganisationRolesAllowing('organisation.manage_owners')
-
 /**
- * Deletes the actor's own email account. They leave every organisation and workspace, their linked accounts leave the
- * same rooms, every session ends and their personal data goes. Their name is removed everywhere it was copied, so old
- * messages show "Deleted user". The admin archive keeps what the organisation's retention requires.
+ * Deletes someone's own email account, once the 30 days after they asked are up (see scheduleAccountDeletion). They
+ * leave every organisation and workspace, their linked accounts leave the same rooms, every session ends and their
+ * personal data goes. Their name is removed everywhere it was copied, so old messages show "Deleted user". The admin
+ * archive keeps what the organisation's retention requires.
  *
  * Refused for a managed account, which belongs to its organisation, and for the last owner of an organisation.
  */
-const deleteAccount = async (trx: Transaction<Database>, actor: Actor) => {
-  const userId = actor.userId
-
-  // Held before reading the other owners, as two owners leaving at once could each count on the other. Not against new
-  // rows that name the organisation, so nobody else there waits
-  await trx
-    .selectFrom('app.organisation')
-    .select('id')
-    .where('id', 'in', (eb) =>
-      eb.selectFrom('sync.organisation_member').select('organisation_id').where('user_id', '=', userId),
-    )
-    .orderBy('id')
-    .forNoKeyUpdate()
-    .execute()
-
-  const memberships = await trx
-    .selectFrom('sync.organisation_member')
-    .select(['organisation_id', 'role', 'managed'])
-    .where('user_id', '=', userId)
-    .forUpdate()
-    .execute()
-
-  if (memberships.some((membership) => membership.managed)) throw new ManagedAccountError()
-
-  const ownedOrganisationIds = memberships
-    .filter((membership) => OWNER_ROLES.includes(membership.role))
-    .map((membership) => membership.organisation_id)
-  if (ownedOrganisationIds.length > 0) {
-    const otherOwners = await trx
-      .selectFrom('sync.organisation_member')
-      .select('organisation_id')
-      .where('organisation_id', 'in', ownedOrganisationIds)
-      .where('user_id', '!=', userId)
-      .where('role', 'in', OWNER_ROLES)
-      .execute()
-    const organisationsWithAnotherOwner = new Set(otherOwners.map((owner) => owner.organisation_id))
-    if (ownedOrganisationIds.some((organisationId) => !organisationsWithAnotherOwner.has(organisationId))) {
-      throw new LastOwnerError()
-    }
-  }
+const deleteAccount = async (trx: Transaction<Database>, { userId }: Pick<Actor, 'userId'>) => {
+  const memberships = await assertCanDeleteAccount(trx, userId)
 
   const workspaces = await trx
     .selectFrom('sync.workspace_member')
@@ -115,7 +74,15 @@ const deleteAccount = async (trx: Transaction<Database>, actor: Actor) => {
 
   await trx
     .updateTable('app.user')
-    .set({ email: null, name: null, preferred_name: null, title: null, deleted_at: new Date(), updated_at: new Date() })
+    .set({
+      email: null,
+      name: null,
+      preferred_name: null,
+      title: null,
+      deletion_due_at: null,
+      deleted_at: new Date(),
+      updated_at: new Date(),
+    })
     .where('id', '=', userId)
     .execute()
   await projectUserProfile(trx, userId)

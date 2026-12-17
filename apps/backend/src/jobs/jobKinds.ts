@@ -1,6 +1,7 @@
 import type { JobKind } from './JobKind.ts'
 import bulkChangeJob from './kinds/bulkChangeJob.ts'
 import cleanUpJob from './kinds/cleanUpJob.ts'
+import deleteDueAccountsJob from './kinds/deleteDueAccountsJob.ts'
 import deleteDueRoomsJob from './kinds/deleteDueRoomsJob.ts'
 import endGuestsJob from './kinds/endGuestsJob.ts'
 import expireArchiveJob from './kinds/expireArchiveJob.ts'
@@ -33,6 +34,7 @@ const JOB_KINDS = new Map<string, JobKind>(
     sendScheduledMessageJob,
     removeExpiredMessagesJob,
     deleteDueRoomsJob,
+    deleteDueAccountsJob,
     removeRoomContentJob,
     expireArchiveJob,
     pushMessageJob,

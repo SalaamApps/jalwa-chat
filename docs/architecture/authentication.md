@@ -77,7 +77,13 @@ A request body over 1 MB gets `413` with the code `request_too_large`, before th
 
 ## Deleting an account
 
-Both app stores expect people to be able to delete their account in the app. `DELETE /me` deletes the signed-in email account:
+Both app stores expect people to be able to delete their account in the app. The pilot asked for extra steps against accidents and sabotage, and for 30 days to change one's mind, so deleting takes three steps:
+
+1. `POST /me/deletion/code` emails a code to the account's own address, with the sign-in code's limits. Someone holding an unlocked phone or computer can't go further without the mailbox.
+2. `POST /me/deletion` with `{ "code" }` checks the code and the refusals below, then sets `app.user.deletion_due_at` 30 days ahead (`ACCOUNT_DELETION_DELAY_DAYS`), ends every session and emails the address the day it goes and how to keep it. It answers `{ deletionDueAt }`, and records `account.deletion_scheduled` in each organisation's activity log. Until the day the account stays as it is: in its rooms, with its name, but signed out everywhere and so sent no notifications.
+3. Signing in again within the 30 days is allowed. `GET /me` carries `user.deletionDueAt`, and both apps show only a screen offering Keep my account, which calls `DELETE /me/deletion` (`account.deletion_cancelled`), or signing out.
+
+The `delete_due_accounts` job runs every hour and deletes each account whose day has passed, one transaction each, taking the row again under a lock in case it was just kept. Deleting it:
 
 - It leaves every organisation and workspace, as if an admin had removed it. Its linked accounts leave the same rooms.
 - Every session ends.
@@ -85,10 +91,10 @@ Both app stores expect people to be able to delete their account in the app. `DE
 - Copies of its name are removed from member rows and forwarded copies, so old messages show "Deleted user". The messages stay, and the admin archive keeps what it holds.
 - Its personal settings, saved and scheduled messages, rejected writes, read cursors and hidden people go.
 
-Two cases are refused:
+Two cases are refused, when asked and again on the day:
 
 - A managed account belongs to its organisation. It gets `403` with the code `managed_account`: "Your organisation manages this account. Ask an admin to delete it."
-- The last owner of an organisation gets `409` with the code `last_owner`: "Make someone else an owner first." Owners are admins of every workspace, so this also keeps every workspace with an admin.
+- The last owner of an organisation gets `409` with the code `last_owner`: "Make someone else an owner first." Owners are admins of every workspace, so this also keeps every workspace with an admin. An owner whose co-owners all leave during the 30 days is refused on the day; the job logs it and tries again each hour.
 
 ## Changing a name
 

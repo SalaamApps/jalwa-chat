@@ -5,6 +5,7 @@ import useUserProfile from '@jalwa/hooks/useUserProfile'
 import * as SecureStore from 'expo-secure-store'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
+import KeepAccountScreen from './KeepAccountScreen.tsx'
 import NameScreen from './NameScreen.tsx'
 import PasswordScreen from './PasswordScreen.tsx'
 import SafetyScreen from './SafetyScreen.tsx'
@@ -61,7 +62,9 @@ const StartGate = ({ userId, children }: Props) => {
     setHasSeenSafety(true)
   }
 
-  if (me?.user.id === userId && me.user.mustChangePassword) return <PasswordScreen />
+  const ownMe = me?.user.id === userId ? me.user : null
+  if (ownMe?.deletionDueAt) return <KeepAccountScreen deletionDueAt={ownMe.deletionDueAt} />
+  if (ownMe?.mustChangePassword) return <PasswordScreen />
   if (step === 'loading') return null
   if (step === 'name') return <NameScreen />
   if (step === 'safety') return <SafetyScreen userId={userId} onDone={handleSafetyDone} />

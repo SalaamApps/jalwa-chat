@@ -13,8 +13,8 @@ import normaliseEmail from './normaliseEmail.ts'
 type RequestSignInCode = {
   email: string
   secretKey: string
-  // The same code proves someone has an address they are moving their account to
-  purpose?: 'sign_in' | 'change_email'
+  // The same code proves someone has an address they are moving their account to, or the one they would delete
+  purpose?: 'sign_in' | 'change_email' | 'delete_account'
 }
 
 /**
@@ -41,15 +41,19 @@ const requestSignInCode = async (
     })
     .execute()
 
-  await mailer.send(
-    purpose === 'sign_in'
-      ? { to: normalisedEmail, subject: 'Your Jalwa sign-in code', text: `Your code is ${code}` }
-      : {
-          to: normalisedEmail,
-          subject: 'Confirm your new Jalwa email address',
-          text: `Enter this code in Jalwa to move your account to this address: ${code}`,
-        },
-  )
+  await mailer.send({ to: normalisedEmail, ...EMAILS[purpose](code) })
 }
+
+const EMAILS = {
+  sign_in: (code: string) => ({ subject: 'Your Jalwa sign-in code', text: `Your code is ${code}` }),
+  change_email: (code: string) => ({
+    subject: 'Confirm your new Jalwa email address',
+    text: `Enter this code in Jalwa to move your account to this address: ${code}`,
+  }),
+  delete_account: (code: string) => ({
+    subject: 'Confirm deleting your Jalwa account',
+    text: `Enter this code in Jalwa to delete your account: ${code}\n\nIf you didn't ask to delete it, ignore this email: without the code nothing happens.`,
+  }),
+} satisfies Record<NonNullable<RequestSignInCode['purpose']>, (code: string) => { subject: string; text: string }>
 
 export default requestSignInCode

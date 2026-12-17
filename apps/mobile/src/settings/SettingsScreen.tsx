@@ -41,7 +41,7 @@ const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL
 const SettingsScreen = () => {
   const theme = useTheme()
   const router = useRouter()
-  const { session, request, signOut: forgetSession } = useSession()
+  const { session, request } = useSession()
   const { workspace } = useWorkspace()
   const userId = session?.userId ?? ''
   const { profile } = useUserProfile(userId)
@@ -322,18 +322,7 @@ const SettingsScreen = () => {
                 icon: 'trash-outline' as const,
                 label: 'Delete your account',
                 destructive: true,
-                onPress: () => {
-                  confirmed(
-                    'Delete your account?',
-                    'Your messages stay in your rooms under your name, but you can’t sign in again. This can’t be undone.',
-                    'Delete',
-                    async () => {
-                      await request('/me', { method: 'DELETE' })
-                      // Gone on the server with every session, so nothing left to upload can go: no need to ask
-                      await forgetSession()
-                    },
-                  )
-                },
+                onPress: page('delete-account'),
               },
             ]
           : []),

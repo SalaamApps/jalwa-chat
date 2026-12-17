@@ -45,7 +45,15 @@ These follow you to your other devices.
 ## Your account
 
 - **Sign out on other devices** keeps this phone signed in and signs you out everywhere else.
-- **Delete your account** can't be undone. Your messages stay in your rooms. If your organisation manages your account, ask an admin instead.
+- **Delete your account**: tap **Email me a code**, type in the code Jalwa emails you, then tap **Delete my account**. The code means nobody else holding your phone can do it. You're signed out everywhere at once, and your account is deleted 30 days later. Your messages stay in your rooms, shown as from "Deleted user". If your organisation manages your account, ask an admin instead.
+
+![Deleting your account](../images/delete-account.png)
+
+### Changed your mind?
+
+Sign in again within the 30 days and tap **Keep my account**. Everything is as you left it. If you didn't ask to delete your account, do this straight away, and tell your organisation's admin.
+
+![Keeping your account](../images/keep-account.png)
 
 Under these, you'll see which version of Jalwa you have. See [Update Jalwa](update-jalwa.md).
 

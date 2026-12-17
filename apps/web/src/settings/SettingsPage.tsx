@@ -34,7 +34,6 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import request from '../api/request.ts'
-import { useSession } from '../auth/SessionContext.tsx'
 import { useConfirm } from '../components/ConfirmContext.tsx'
 import { DetailsPicker, DetailsRow, DetailsSection } from '../components/DetailsRows.tsx'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
@@ -44,13 +43,14 @@ import useRoomActions from '../rooms/useRoomActions.ts'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import SignOutDialog from '../shell/SignOutDialog.tsx'
 import useSignOut from '../shell/useSignOut.ts'
+import DeleteAccountDialog from './DeleteAccountDialog.tsx'
 import EmailDialog from './EmailDialog.tsx'
 import ProfileDialog from './ProfileDialog.tsx'
 import QuickReactionsDialog from './QuickReactionsDialog.tsx'
 import hourChoicesOf from './hourChoicesOf.ts'
 import SettingsListDialog from './SettingsListDialog.tsx'
 
-type Dialog = 'profile' | 'email' | 'reactions' | 'muted' | 'hidden' | 'not-saved' | null
+type Dialog = 'profile' | 'email' | 'reactions' | 'muted' | 'hidden' | 'not-saved' | 'delete' | null
 
 const LEVEL_CHOICES = [
   { value: NotificationLevel.all, label: 'Every message' },
@@ -78,7 +78,6 @@ const SettingsPage = () => {
   const db = useClientDatabase()
   const navigate = useNavigate()
   const confirm = useConfirm()
-  const { signOut } = useSession()
   const { me, workspace } = useWorkspace()
   const userId = me.user.id
   const { preferences, quickReactions, groupingGroupIds } = usePreferences()
@@ -122,24 +121,6 @@ const SettingsPage = () => {
       toast.error('Couldn’t sign out everywhere else', { description: messageOf(error) })
     }
   }
-  const handleDelete = async () => {
-    const isConfirmed = await confirm({
-      title: 'Delete your account?',
-      description:
-        'You leave every workspace and can’t sign in again. Your messages stay in your rooms, shown as from “Deleted user”. This can’t be undone.',
-      confirmLabel: 'Delete my account',
-      isDestructive: true,
-    })
-    if (!isConfirmed) return
-    try {
-      await request('/me', { method: 'DELETE' })
-      // Gone on the server with every session, so nothing left to upload can go: no need to ask
-      await signOut()
-    } catch (error) {
-      toast.error('Couldn’t delete your account', { description: messageOf(error) })
-    }
-  }
-
   return (
     <PersonalPage title='Settings' description='Your profile, notifications and account.'>
       <div className='flex items-center gap-3'>
@@ -315,13 +296,21 @@ const SettingsPage = () => {
         <DetailsRow icon={LogOut} label='Sign out' onClick={() => void signOutHere.requestSignOut()} />
         <DetailsRow icon={MonitorOff} label='Sign out on other devices' onClick={() => void handleSignOutOthers()} />
         {isOwnAccount && (
-          <DetailsRow icon={Trash2} label='Delete your account' isDestructive onClick={() => void handleDelete()} />
+          <DetailsRow
+            icon={Trash2}
+            label='Delete your account'
+            isDestructive
+            onClick={() => {
+              setDialog('delete')
+            }}
+          />
         )}
       </DetailsSection>
 
       <SignOutDialog {...signOutHere} />
       {dialog === 'profile' && <ProfileDialog onClose={close} />}
       {dialog === 'email' && <EmailDialog onClose={close} />}
+      {dialog === 'delete' && <DeleteAccountDialog onClose={close} />}
       {dialog === 'reactions' && <QuickReactionsDialog userId={userId} onClose={close} />}
       {dialog === 'muted' && (
         <SettingsListDialog
