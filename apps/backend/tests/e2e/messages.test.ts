@@ -38,7 +38,7 @@ const setUp = async () => {
       })
     ).json()) as { room: { id: string } }
   ).room
-  return { request, ownerToken, jane, sam, room, addMember }
+  return { request, ownerToken, workspaceId: created.workspace.id, jane, sam, room, addMember }
 }
 
 describe('messages over HTTP', () => {
@@ -122,5 +122,50 @@ describe('messages over HTTP', () => {
 
     expect(first.messages.map((row) => row.content)).toEqual(['Message 4', 'Message 3'])
     expect(second.messages.map((row) => row.content)).toEqual(['Message 2', 'Message 1'])
+  })
+
+  it('should forward several messages in the order given, and one by its own route', async () => {
+    const { request, ownerToken, workspaceId, jane, room } = await setUp()
+    const post = async (content: string) =>
+      (
+        (await (
+          await request('POST', `/rooms/${room.id}/messages`, { token: jane.token, body: { content } })
+        ).json()) as {
+          message: MessageBody
+        }
+      ).message.id
+    const first = await post('First')
+    const second = await post('Second')
+    const other = (
+      (await (
+        await request('POST', `/workspaces/${workspaceId}/rooms`, {
+          token: ownerToken,
+          body: { name: 'Staff', memberUserIds: [jane.userId] },
+        })
+      ).json()) as { room: { id: string } }
+    ).room
+
+    const tooMany = await request('POST', '/messages/forward', {
+      token: jane.token,
+      body: { messageIds: Array.from({ length: 31 }, () => crypto.randomUUID()), roomIds: [other.id] },
+    })
+    const several = await request('POST', '/messages/forward', {
+      token: jane.token,
+      body: { messageIds: [second, first], roomIds: [other.id] },
+    })
+    const one = await request('POST', `/messages/${first}/forward`, {
+      token: jane.token,
+      body: { roomIds: [other.id] },
+    })
+
+    expect(tooMany.status).toBe(422)
+    expect(several.status).toBe(201)
+    expect(one.status).toBe(201)
+    const { messages } = (await (
+      await request('GET', `/rooms/${other.id}/messages`, { token: jane.token })
+    ).json()) as {
+      messages: MessageBody[]
+    }
+    expect(messages.map((row) => row.content)).toEqual(['First', 'First', 'Second'])
   })
 })
