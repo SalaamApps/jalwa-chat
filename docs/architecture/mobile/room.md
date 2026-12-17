@@ -5,7 +5,7 @@ sidebar_position: 26
 
 # Reading a room
 
-`RoomScreen` (`src/room/RoomScreen.tsx`) shows a room's messages for reading. On a phone it is the `room/[roomId]` route, pushed over the tabs; on a wide screen it fills the pane beside the list (see [Structure and navigation](navigation.md)). Writing, the message focus view, threads, polls and tasks, photos and files, and voice notes each have their own page: [Composer](composer.md), [Message actions](message-actions.md), [Threads](threads.md), [Polls and tasks](polls-and-tasks.md), [Photos and files](files.md) and [Voice notes](voice-notes.md). Tapping the room's name in the header opens its [details](room-details.md).
+`RoomScreen` (`src/room/RoomScreen.tsx`) shows a room's messages for reading. On a phone it is the `room/[roomId]` route, pushed over the tabs; on a wide screen it fills the pane beside the list (see [Structure and navigation](navigation.md)). Writing, the message focus view, threads, polls and tasks, photos and files, and voice notes each have their own page: [Composer](composer.md), [Message actions](message-actions.md), [Threads](threads.md), [Polls and tasks](polls-and-tasks.md), [Photos and files](files.md) and [Voice notes](voice-notes.md). Tapping the room's name in the header opens its [details](room-details.md). The name takes up to two lines, so a long one, such as a class and its year, isn't cut short; the web header keeps one line and shows the whole name on hover.
 
 ## Where the data comes from
 

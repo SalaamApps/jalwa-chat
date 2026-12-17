@@ -487,9 +487,11 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
             </Button>
             <InitialsAvatar name={room.name} className='size-9 text-xs' />
             <div className='min-w-0 flex-1'>
-              <h1 className='flex items-center gap-1.5 truncate font-semibold'>
-                {room.name}
-                {isBroadcast && <Megaphone aria-label='Only admins post' className='size-3.5 text-muted-foreground' />}
+              <h1 className='flex items-center gap-1.5 font-semibold' title={room.name}>
+                <span className='truncate'>{room.name}</span>
+                {isBroadcast && (
+                  <Megaphone aria-label='Only admins post' className='size-3.5 shrink-0 text-muted-foreground' />
+                )}
               </h1>
               <p className={cn('truncate text-xs', typing.length > 0 ? 'text-primary' : 'text-muted-foreground')}>
                 {typing.length > 0

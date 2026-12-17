@@ -54,7 +54,8 @@ const RoomHeader = ({
       >
         <Avatar name={avatarName} size={36} />
         <View style={styles.text}>
-          <Text testID='room-title' style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+          {/* Two lines, as a long name such as a class and its year is told apart by its end */}
+          <Text testID='room-title' style={[styles.title, { color: theme.text }]} numberOfLines={2}>
             {name}
           </Text>
           <Text style={[styles.subtitle, { color: isTyping ? theme.accent : theme.textMuted }]} numberOfLines={1}>
