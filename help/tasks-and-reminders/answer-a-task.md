@@ -12,7 +12,7 @@ A task is a message that asks you to do something, such as fill in a form. It sh
 
 ## A task you tick
 
-Tap **Mark done** once you've done it. If you change your mind, tap **Mark not done**.
+Tap **Mark as done** once you've done it. The button fills in and says **Done**. If you change your mind, tap it again to undo it.
 
 ## A task you hand in
 

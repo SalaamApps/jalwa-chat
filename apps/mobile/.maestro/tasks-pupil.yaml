@@ -43,11 +43,11 @@ appId: ${APP_ID}
     visibilityPercentage: 50
     timeout: 20000
 - tapOn:
-    text: 'Mark done'
+    id: 'task-mark_done-.*'
     below: '.*Read chapter 3.*'
 - extendedWaitUntil:
     visible:
-      text: 'Mark not done'
+      id: 'task-mark_not_done-.*'
       below: '.*Read chapter 3.*'
     timeout: 5000
 

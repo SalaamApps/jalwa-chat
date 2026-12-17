@@ -7,6 +7,7 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 
 import { Button } from '../components/ui/button.tsx'
+import DoneButton from './DoneButton.tsx'
 import { useRoom } from './RoomContext.tsx'
 
 type Props = {
@@ -18,8 +19,6 @@ type Props = {
 }
 
 const ACTION_LABELS = {
-  mark_done: 'Mark done',
-  mark_not_done: 'Mark not done',
   hand_in: 'Hand in',
   take_back: 'Take it back',
 }
@@ -70,18 +69,22 @@ const TaskThreadBar = ({ todo, personId, replies }: Props) => {
           <p className='text-xs text-muted-foreground'>Send your work here first, then hand it in.</p>
         )}
       </div>
-      {action && (
+      {(action === 'mark_done' || action === 'mark_not_done') && (
+        <DoneButton
+          who={personId === userId ? undefined : nameOf(personId)}
+          isDone={action === 'mark_not_done'}
+          onClick={() => {
+            setTaskDone(db, { todo, personId, userId, isDone: action === 'mark_done' }).catch(logFailure('answer it'))
+          }}
+        />
+      )}
+      {(action === 'hand_in' || action === 'take_back') && (
         <Button
           size='sm'
-          variant={action === 'mark_done' || action === 'hand_in' ? 'default' : 'outline'}
+          variant={action === 'hand_in' ? 'default' : 'outline'}
           disabled={!canAct}
           onClick={() => {
-            setTaskDone(db, {
-              todo,
-              personId,
-              userId,
-              isDone: action === 'mark_done' || action === 'hand_in',
-            }).catch(logFailure('answer it'))
+            setTaskDone(db, { todo, personId, userId, isDone: action === 'hand_in' }).catch(logFailure('answer it'))
           }}
         >
           {ACTION_LABELS[action]}

@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import taskStatusOf from '@jalwa/client/taskStatusOf'
 import { formatWhen } from '@jalwa/client/dateTime'
 import Icon from '../components/Icon.tsx'
+import DoneButton from './DoneButton.tsx'
 
 type Props = {
   todo: RoomTaskRow
@@ -27,7 +28,7 @@ type Props = {
 
 /**
  * A task in its message: what kind, when it's due, and how many have done it. Each person the reader answers for, them
- * and the accounts they look after, gets their status and their button: Mark done for a plain task, or their private
+ * and the accounts they look after, gets their status and their button: Mark as done for a plain task, or their private
  * thread for a hand-in, where Hand in waits. Whoever sent it, and the room's admins, see how many have answered and
  * tap it for everyone's; others' phones hold only their own answers, so nobody else sees a count.
  */
@@ -78,9 +79,9 @@ const TaskCard = (props: Props) => {
         const state = stateOf(personId)
         const action = isClosed ? null : answerActionOf(needsHandIn, state)
         const who = personId === userId ? 'You' : props.nameOf(personId).split(' ')[0]
-        const isFilled = action === 'mark_done' || action === 'hand_in'
+        const isFilled = action === 'hand_in'
         let threadLabel = personId === userId ? 'Your thread' : `${who}'s thread`
-        if (needsHandIn && isFilled) threadLabel = 'Hand in'
+        if (isFilled) threadLabel = 'Hand in'
         return (
           <View key={personId} style={styles.person}>
             <Text style={{ color: textColor }}>
@@ -89,11 +90,14 @@ const TaskCard = (props: Props) => {
             </Text>
             <View style={styles.buttons}>
               {action && !needsHandIn && (
-                <Pressable
+                <DoneButton
                   testID={`task-${action}-${personId}`}
-                  accessibilityLabel={`${personId === userId ? '' : `${who}: `}${action === 'mark_done' ? 'Mark done' : 'Mark not done'}`}
-                  style={[styles.button, { backgroundColor: isFilled ? accent : 'transparent', borderColor: accent }]}
-                  accessibilityRole='button'
+                  who={personId === userId ? undefined : who}
+                  isDone={action === 'mark_not_done'}
+                  textColor={textColor}
+                  mutedColor={mutedColor}
+                  accent={accent}
+                  fillTextColor={props.fillTextColor}
                   onPress={() => {
                     setTaskDone(db, { todo, personId, userId, isDone: action === 'mark_done' }).catch(
                       (error: unknown) => {
@@ -101,24 +105,17 @@ const TaskCard = (props: Props) => {
                       },
                     )
                   }}
-                >
-                  <Text style={[styles.buttonText, { color: isFilled ? props.fillTextColor : textColor }]}>
-                    {action === 'mark_done' ? 'Mark done' : 'Mark not done'}
-                  </Text>
-                </Pressable>
+                />
               )}
               <Pressable
                 testID={`task-thread-${personId}`}
-                style={[
-                  styles.button,
-                  { backgroundColor: needsHandIn && isFilled ? accent : 'transparent', borderColor: accent },
-                ]}
+                style={[styles.button, { backgroundColor: isFilled ? accent : 'transparent', borderColor: accent }]}
                 accessibilityRole='button'
                 onPress={() => {
                   props.onOpenThread(personId)
                 }}
               >
-                <Text style={[styles.buttonText, { color: needsHandIn && isFilled ? props.fillTextColor : textColor }]}>
+                <Text style={[styles.buttonText, { color: isFilled ? props.fillTextColor : textColor }]}>
                   {threadLabel}
                 </Text>
               </Pressable>
@@ -138,7 +135,7 @@ const styles = StyleSheet.create({
   kind: { fontWeight: '700' },
   progress: { fontWeight: '600' },
   person: { gap: 6 },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   button: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
   buttonText: { fontWeight: '600' },
 })

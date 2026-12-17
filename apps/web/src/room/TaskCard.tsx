@@ -7,6 +7,7 @@ import { cn } from 'cn'
 import { ChevronRight, FileUp, SquareCheck } from 'lucide-react'
 
 import formatTime from '../data/formatTime.ts'
+import DoneButton from './DoneButton.tsx'
 import { useRoom } from './RoomContext.tsx'
 
 type Props = {
@@ -17,7 +18,7 @@ type Props = {
 
 /**
  * A task in its message, as on the phone: what kind, when it's due, and for each person the reader answers for, them
- * and the accounts they look after, their status and their button. Mark done for a plain task, or their private thread
+ * and the accounts they look after, their status and their button. Mark as done for a plain task, or their private thread
  * for a hand-in, where Hand in waits. Whoever sent it, and the room's admins, see how many have answered and open it
  * for everyone's; others' devices hold only their own answers, so nobody else sees a count.
  */
@@ -70,9 +71,9 @@ const TaskCard = ({ todo, isMine, onShowProgress }: Props) => {
         const state = stateOf(personId)
         const action = isClosed ? null : answerActionOf(needsHandIn, state)
         const who = personId === userId ? 'You' : (nameOf(personId).split(' ')[0] ?? '')
-        const isFilled = action === 'mark_done' || action === 'hand_in'
+        const isFilled = action === 'hand_in'
         let threadLabel = personId === userId ? 'Your thread' : `${who}’s thread`
-        if (needsHandIn && isFilled) threadLabel = 'Hand in'
+        if (isFilled) threadLabel = 'Hand in'
         return (
           <div key={personId} className='flex flex-col gap-1.5'>
             <p>
@@ -81,9 +82,10 @@ const TaskCard = ({ todo, isMine, onShowProgress }: Props) => {
             </p>
             <div className='flex flex-wrap gap-2'>
               {action && !needsHandIn && (
-                <button
-                  type='button'
-                  className={action === 'mark_done' ? filledButton : button}
+                <DoneButton
+                  who={personId === userId ? undefined : who}
+                  isDone={action === 'mark_not_done'}
+                  isMine={isMine}
                   onClick={() => {
                     setTaskDone(db, { todo, personId, userId, isDone: action === 'mark_done' }).catch(
                       (error: unknown) => {
@@ -91,13 +93,11 @@ const TaskCard = ({ todo, isMine, onShowProgress }: Props) => {
                       },
                     )
                   }}
-                >
-                  {action === 'mark_done' ? 'Mark done' : 'Mark not done'}
-                </button>
+                />
               )}
               <button
                 type='button'
-                className={needsHandIn && isFilled ? filledButton : button}
+                className={isFilled ? filledButton : button}
                 onClick={() => {
                   setPanel({ kind: 'thread', rootId: todo.message_id, threadUserId: personId })
                 }}

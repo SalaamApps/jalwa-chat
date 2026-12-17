@@ -22,7 +22,7 @@ The bubble shows "Poll" and the question in its readable part; `PollCard` (`src/
 
 `TaskCard` (`src/tasks/TaskCard.tsx`) shows what kind it is, when it's due, and, for each person the reader answers for (themselves and the accounts they look after), their status (`@jalwa/client/taskStatusOf`, shared with the web app) and their button:
 
-- A plain task: Mark done, or Mark not done, with `setTaskDone`.
+- A plain task: `DoneButton`, a checkbox with `setTaskDone`. It reads Mark as done in grey with an outlined tick, then Done, filled, with "Tap again to undo". The thread bar uses it too. The web app's `DoneButton` matches it.
 - A hand-in task: their private thread. Work is sent there first, then handed in with the bar above that thread's composer (`TaskThreadBar`). The server takes a hand-in only once the person, or the main account answering for them, has sent something there, so Hand in waits for that too. The bar offers Take it back until the work is reviewed; the server itself doesn't check that.
 
 Only the sender and those with `todo.review_any` see "2 of 4 handed in": others' phones hold only their own answers, so a count would be wrong. Tapping it opens `TaskProgressSheet`: everyone asked, with their status, Approve and Send back once they've answered (`reviewTask`), and each one's private thread. The due date can change there, and the task can be closed.

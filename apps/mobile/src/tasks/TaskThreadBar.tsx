@@ -9,6 +9,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import taskStatusOf from '@jalwa/client/taskStatusOf'
 import useTheme from '../theme/useTheme.ts'
+import DoneButton from './DoneButton.tsx'
 
 type Props = {
   todo: RoomTaskRow
@@ -23,8 +24,6 @@ type Props = {
 }
 
 const ACTION_LABELS = {
-  mark_done: 'Mark done',
-  mark_not_done: 'Mark not done',
   hand_in: 'Hand in',
   take_back: 'Take it back',
 }
@@ -81,7 +80,19 @@ const TaskThreadBar = ({ todo, personId, extras, userId, canReview, nameOf, repl
           <Text style={[styles.hint, { color: theme.textMuted }]}>Send your work below, then hand it in.</Text>
         )}
       </View>
-      {action && (
+      {(action === 'mark_done' || action === 'mark_not_done') && (
+        <DoneButton
+          testID={`task-bar-${action}`}
+          who={personId === userId ? undefined : nameOf(personId)}
+          isDone={action === 'mark_not_done'}
+          textColor={theme.text}
+          mutedColor={theme.textMuted}
+          accent={theme.accent}
+          fillTextColor={theme.onAccent}
+          onPress={answer}
+        />
+      )}
+      {(action === 'hand_in' || action === 'take_back') && (
         <Pressable
           testID={`task-bar-${action}`}
           disabled={!canAct}

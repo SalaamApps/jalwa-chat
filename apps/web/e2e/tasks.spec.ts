@@ -37,5 +37,14 @@ test.describe('tasks', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'Read chapter 3' })).toContainText('1 of 1 done')
     await page.getByRole('button', { name: /Read chapter 3/ }).click()
     await expect(page).toHaveURL(new RegExp(`/rooms/${room.id}\\?message=`))
+
+    // In the room, the pupil's tick is filled and says a second click takes it back
+    await pupil.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const tick = pupil.getByTestId('message').getByRole('checkbox', { name: 'Mark as done' })
+    await expect(tick).toBeChecked()
+    await expect(tick).toContainText('Click again to undo')
+    await tick.click()
+    await expect(tick).not.toBeChecked()
+    await expect(tick).toHaveText('Mark as done')
   })
 })
