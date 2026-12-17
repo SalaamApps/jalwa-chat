@@ -103,6 +103,42 @@ describe('reminders', () => {
     expect(await runJob(remindTodoDueJob, { todoId })).toEqual([janeDevice.token])
   })
 
+  it('should remind people every 12 hours once a task is overdue, for a week', async () => {
+    const { ownerActor, room, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const janeDevice = await addTestDevice(testDatabase.db, jane.userId)
+    const message = await postTestMessage(testDatabase.db, ownerActor, { roomId: room.id, content: 'Bring a form' })
+    const todoId = crypto.randomUUID()
+    const dueAt = new Date(Date.now() + 2 * 60 * 60 * 1000)
+    await run((trx) => createTodo(trx, ownerActor, { id: todoId, messageId: message.id, dueAt }))
+    const setDueAt = (due: Date) =>
+      testDatabase.db.updateTable('sync.todo').set({ due_at: due }).where('id', '=', todoId).execute()
+    const nextDueAt = async () =>
+      (
+        await testDatabase.db
+          .selectFrom('app.job')
+          .select('due_at')
+          .where('key', '=', `remind_todo_due:${todoId}`)
+          .executeTakeFirst()
+      )?.due_at
+    // As the worker does, which takes the job before running it, so the run's next reminder is a row of its own
+    const takeJob = () => testDatabase.db.deleteFrom('app.job').where('key', '=', `remind_todo_due:${todoId}`).execute()
+
+    // Before it is due, the next reminder is 12 hours after it
+    await takeJob()
+    await runJob(remindTodoDueJob, { todoId })
+    expect((await nextDueAt())?.getTime()).toBe(dueAt.getTime() + 12 * 60 * 60 * 1000)
+
+    await setDueAt(new Date(Date.now() - 60 * 60 * 1000))
+    await takeJob()
+    expect(await runJobSending(remindTodoDueJob, { todoId })).toMatchObject([
+      { token: janeDevice.token, kind: PushKind.overdue },
+    ])
+    expect((await nextDueAt())?.getTime()).toBeGreaterThan(Date.now() + 11 * 60 * 60 * 1000)
+
+    await setDueAt(new Date(Date.now() - 8 * 24 * 60 * 60 * 1000))
+    expect(await runJob(remindTodoDueJob, { todoId })).toEqual([])
+  })
+
   it('should remind someone of a saved message at the time they chose, and wait for one moved later', async () => {
     const { room, jane, sam } = await setUpRoomWithMembers(testDatabase.db)
     const janeDevice = await addTestDevice(testDatabase.db, jane.userId)

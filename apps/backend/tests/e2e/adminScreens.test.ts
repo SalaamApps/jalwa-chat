@@ -172,7 +172,7 @@ describe('admin screens over HTTP', () => {
     const settings = (await (await request('GET', workspacePath, { token: ownerToken })).json()) as {
       workspace: { time_zone: string; quiet_hours_start: string | null; admins_hold_all: boolean }
     }
-    expect(settings.workspace).toMatchObject({ time_zone: 'UTC', quiet_hours_start: null, admins_hold_all: true })
+    expect(settings.workspace).toMatchObject({ time_zone: 'UTC', quiet_hours_start: '22:00', admins_hold_all: true })
 
     for (const path of [
       workspacePath,

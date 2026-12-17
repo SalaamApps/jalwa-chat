@@ -10,11 +10,15 @@ import defineJobKind from '../JobKind.ts'
 
 // How long before a task is due the people who have not answered are reminded
 const REMIND_BEFORE_DUE_MS = 24 * 60 * 60 * 1000 // 1 day
+// Once it is past due, how often they are reminded again, and for how long
+const OVERDUE_EVERY_MS = 12 * 60 * 60 * 1000 // 12 hours
+const OVERDUE_FOR_MS = 7 * 24 * 60 * 60 * 1000 // 1 week
 
 /**
- * Reminds the people a task asks, who have not answered yet, a day before it is due. Their quiet hours hold it back.
- * Added when a task gets a due date or a new one. A job that finds the date moved later adds itself again for the
- * new time, and one for a task closed or no longer due does nothing.
+ * Reminds the people a task asks, who have not answered yet, a day before it is due, then every 12 hours once it is
+ * overdue, for a week. Their quiet hours hold a reminder back, and the next one comes as usual. Added when a task
+ * gets a due date or a new one. A job that finds the date moved later adds itself again for the new time, and one
+ * for a task closed, answered by everyone, or with no date does nothing more.
  */
 const remindTodoDueJob = defineJobKind({
   name: 'remind_todo_due',
@@ -38,10 +42,11 @@ const remindTodoDueJob = defineJobKind({
       .where('sync.todo.id', '=', todoId)
       .where('app.room.deleted_at', 'is', null)
       .executeTakeFirst()
-    if (!todo?.due_at || todo.closed_at || todo.due_at.getTime() <= Date.now()) return
+    const now = Date.now()
+    const dueAt = todo?.due_at?.getTime()
+    if (!todo || !dueAt || todo.closed_at || now > dueAt + OVERDUE_FOR_MS) return
 
-    const remindAt = new Date(todo.due_at.getTime() - REMIND_BEFORE_DUE_MS)
-    if (remindAt.getTime() > Date.now() + 60 * 1000) {
+    if (dueAt - REMIND_BEFORE_DUE_MS > now + 60 * 1000) {
       await db.transaction().execute((trx) => enqueueTodoDueReminder(trx, { todoId, dueAt: todo.due_at }))
       return
     }
@@ -62,18 +67,28 @@ const remindTodoDueJob = defineJobKind({
         ),
       )
       .execute()
+    if (waiting.length === 0) return
 
+    const isOverdue = now >= dueAt
     const devices = await findPushDevices(db, {
       userIds: waiting.map((row) => row.user_id),
       workspaceId: todo.workspace_id,
       ignoreQuietHours: false,
     })
     await sendPushes(db, push, devices, {
-      kind: PushKind.due,
+      kind: isOverdue ? PushKind.overdue : PushKind.due,
       roomId: todo.room_id,
       messageId: todo.message_id,
       important: false,
     })
+
+    const nextAt = isOverdue ? now + OVERDUE_EVERY_MS : dueAt + OVERDUE_EVERY_MS
+    if (nextAt > dueAt + OVERDUE_FOR_MS) return
+    await db
+      .transaction()
+      .execute((trx) =>
+        enqueue(trx, remindTodoDueJob, { todoId }, { key: `remind_todo_due:${todoId}`, dueAt: new Date(nextAt) }),
+      )
   },
 })
 

@@ -2,7 +2,7 @@ import { expect, test } from './test.ts'
 import { signUpWithWorkspace } from './signUp.ts'
 
 test.describe('workspace settings', () => {
-  test('should rename the workspace, change its time zone and read quiet hours back', async ({ page }) => {
+  test('should rename the workspace, change its time zone, and start with quiet hours at night', async ({ page }) => {
     await signUpWithWorkspace(page, 'settings')
     await page.getByRole('link', { name: 'Manage' }).click()
     await page.getByRole('link', { name: 'Workspace settings', exact: true }).click()
@@ -14,6 +14,8 @@ test.describe('workspace settings', () => {
     await expect(page.getByText('Saved.')).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Manage' })).toContainText('North site')
 
+    // A new workspace is quiet at night
+    await expect(page.getByLabel('From')).toHaveValue('22:00')
     await page.getByLabel('From').fill('21:00')
     await page.getByLabel('Until').fill('07:00')
     await page.getByRole('button', { name: 'Save quiet hours' }).click()

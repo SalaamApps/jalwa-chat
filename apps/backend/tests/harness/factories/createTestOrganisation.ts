@@ -8,7 +8,8 @@ import loadActor from '../../../src/permissions/loadActor.ts'
 import createTestUser from './createTestUser.ts'
 
 /**
- * Makes an organisation the way sign-up does, with an owner and a first workspace, and returns the owner's actor.
+ * Makes an organisation the way sign-up does, with an owner and a first workspace, and returns the owner's actor. The
+ * workspace has no quiet hours, so whether a push goes out doesn't hang on the time the tests run.
  */
 const createTestOrganisation = async (db: Kysely<Database>, { ownerUserId }: { ownerUserId?: string } = {}) => {
   const owner = ownerUserId ? { id: ownerUserId } : await createTestUser(db, { name: 'Owner' })
@@ -18,7 +19,7 @@ const createTestOrganisation = async (db: Kysely<Database>, { ownerUserId }: { o
       ownerUserId: owner.id,
       name: 'Test School',
       handle: `test-${randomBytes(6).toString('hex')}`,
-      workspace: { name: 'Main', timeZone: 'Europe/London' },
+      workspace: { name: 'Main', timeZone: 'Europe/London', quietHours: null },
     }),
   )
 

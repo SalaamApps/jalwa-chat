@@ -25,7 +25,7 @@ A workspace is one part of your organisation, such as a site or a branch. Each h
 
 ![Making a workspace](../images/admin-new-workspace.png)
 
-The new workspace opens. Only the owners are in it, and they are its admins. To get it going, [make a room](make-a-room.md) and [invite people](invite-someone.md), including the people who should run it.
+The new workspace opens. Only the owners are in it, and they are its admins. It starts with quiet hours from 22:00 until 07:00, when only messages marked important notify anyone. Change them on the web, under **Manage**, then **Workspace settings**. To get it going, [make a room](make-a-room.md) and [invite people](invite-someone.md), including the people who should run it.
 
 To go back to another workspace, tap the square at the top left. See [Switch between workspaces](../rooms/switch-workspaces.md).
 

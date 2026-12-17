@@ -16,6 +16,7 @@ const TITLE_PREFIXES: Record<PushKind, string> = {
   [PushKind.reminder]: 'Reminder: ',
   [PushKind.important]: 'Reminder: ',
   [PushKind.due]: 'Due tomorrow: ',
+  [PushKind.overdue]: 'Overdue: ',
 }
 
 type ReceivePush = {

@@ -7,17 +7,14 @@ import type { Database } from '../../database/types.ts'
 import ExternalIdTakenError from '../../errors/ExternalIdTakenError.ts'
 import HandleTakenError from '../../errors/HandleTakenError.ts'
 import loadActor from '../../permissions/loadActor.ts'
-import createWorkspace from '../workspaces/createWorkspace.ts'
+import createWorkspace, { type CreateWorkspace } from '../workspaces/createWorkspace.ts'
 
 type CreateOrganisation = {
   ownerUserId: string
   name: string
   handle: string
   externalId?: string | null
-  workspace: {
-    name: string
-    timeZone: string
-  }
+  workspace: Omit<CreateWorkspace, 'organisationId'>
 }
 
 /**
