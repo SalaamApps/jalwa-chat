@@ -830,6 +830,20 @@ export type PollVoteTable = {
   voted_at: Date
 }
 
+// Someone who acknowledged an @important message
+export type MessageAcknowledgementTable = {
+  id: string
+  message_id: string
+  room_id: string
+  workspace_id: string
+  room_period_id: string | null
+  week: string
+
+  user_id: string
+
+  acknowledged_at: Date
+}
+
 export type MessagePinTable = {
   id: string
   message_id: string
@@ -1083,6 +1097,7 @@ export type Database = {
   'sync.admin_room': AdminRoomTable
   'sync.poll_vote': PollVoteTable
   'sync.message_pin': MessagePinTable
+  'sync.message_acknowledgement': MessageAcknowledgementTable
   'sync.read_cursor': ReadCursorTable
   'sync.room_receipt': RoomReceiptTable
   'sync.room_preference': RoomPreferenceTable

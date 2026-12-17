@@ -16,7 +16,10 @@ Tap a room in **Rooms** to open it. It opens at the first message you haven't re
 
 - Messages from other people are on the left, with their name and labels, such as **Coach** or **Parent**, over the first of several in a row.
 - Your own messages are on the right, in colour.
-- A message marked **Important** has an outline. Jalwa reminds anyone who hasn't read it.
+- A message marked **Important** has an outline. Jalwa reminds anyone who hasn't read it. Tap **Acknowledge** under it to let the sender know you've seen it. It then says **You acknowledged this**, and can't be undone.
+
+![Acknowledging an important message](../images/acknowledge.png)
+
 - A reply shows the message it answers above it. Tap that to go to the original.
 - **edited** means the writer changed it. **This message was deleted** means it was removed. When an admin removed someone else's message, it says who, such as **This message was deleted by Adam Adeyemi**.
 - **Hidden person · Show** is a message from someone you hid. Tap **Show** to read it.

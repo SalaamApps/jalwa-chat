@@ -1,0 +1,26 @@
+# Tara acknowledges Adam's @important message in Staff room, and the button turns into a tick that stays
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: teacher@jalwa.test
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: room-Staff room
+    direction: DOWN
+- tapOn:
+    id: room-Staff room
+- extendedWaitUntil:
+    visible: '.*Fire drill on Wednesday.*'
+    timeout: 10000
+- tapOn:
+    id: acknowledge
+- extendedWaitUntil:
+    visible: 'You acknowledged this'
+    timeout: 5000
+- takeScreenshot: help/images/acknowledge

@@ -69,6 +69,10 @@ A message's text names people with tokens the app shows as names:
 - An edit records the mentions again, so one taken out stops counting. Deleting or removing a message deletes its mentions.
 - A forwarded or reported copy mentions nobody: its group tokens become text and nothing is recorded.
 
+### Acknowledging an important message
+
+Anyone but its author can acknowledge an `<!important>` message outside a thread. It writes a row of `sync.message_acknowledgement`, keyed by the message and the person, from the device (`acknowledgeMessage` in `@jalwa/client/writes`), and the backend's `acknowledgeMessage` checks the message is important by its `app.mention` row. It is added once and never changed or removed, except with its message. It syncs in the same buckets as pins. The bubble shows an Acknowledge button, then "You acknowledged this"; the author's shows "3 of 12 acknowledged" out of the room's other members, which opens Message info with an Acknowledged section above "Read, not acknowledged" (`readListOf` in `@jalwa/client`). Reminders still go to whoever hasn't read it.
+
 ## Formatting
 
 Formatting is written into the text, WhatsApp style, so it stays with the message and every device shows it the same way:

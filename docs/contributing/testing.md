@@ -81,7 +81,7 @@ Email accounts sign in with a code. Mailpit catches it, and a Maestro flow reads
 
 - **Labels:** people labels in a Role group (Teacher, Parent, Pupil), an admins-only Needs follow-up label, and room labels in a Year group, which groups North's room list, and a Kind group.
 - **Whole school:** everyone in North, with an `@all` message.
-- **Staff room:** a reply, and a message forwarded from 7B Parents.
+- **Staff room:** a reply, a message forwarded from 7B Parents, and an @important message from Adam for staff to acknowledge.
 - **7B Parents:** a broadcast room, with an `@important` message and a pinned message.
 - **7B Science:** formatting and `#tags`, reactions, a thread whose replies Sam has not read, a quoted reply, a poll with votes, a photo, a voice note with its waveform, a pinned PDF, an edited and a deleted message, and a mention of Mo. Its tasks: one closed, one due soon that Mo did and Priya marked done for Ali, one overdue that asks only the pupils, and one people hand in after sending their work in their thread.
 - **Football club:** messages delete after 7 days, and a closed poll takes several answers. Mo muted it, marked it unread, hid Gina, and reported Sam's message.

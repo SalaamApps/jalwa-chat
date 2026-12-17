@@ -8,6 +8,7 @@ import { TodoReviewVerdict } from '@jalwa/shared/todos'
 
 import castVote from '../src/writes/castVote.ts'
 import closeTask from '../src/writes/closeTask.ts'
+import acknowledgeMessage from '../src/writes/acknowledgeMessage.ts'
 import markRead from '../src/writes/markRead.ts'
 import reviewTask from '../src/writes/reviewTask.ts'
 import postMessage from '../src/writes/postMessage.ts'
@@ -114,6 +115,19 @@ describe('markRead', () => {
     expect(await db.selectFrom('read_cursor').select(['read_seq', 'received_seq']).execute()).toEqual([
       { read_seq: 5, received_seq: 5 },
     ])
+  })
+})
+
+describe('acknowledgeMessage', () => {
+  it('should acknowledge a message once, keeping the first time', async () => {
+    const { db } = createTestDatabase()
+    const acknowledgement = { messageId: 'trip', roomId: 'science', workspaceId: 'school', userId: 'sam' }
+
+    await acknowledgeMessage(db, acknowledgement)
+    const [first] = await db.selectFrom('message_acknowledgement').select('acknowledged_at').execute()
+    await acknowledgeMessage(db, acknowledgement)
+
+    expect(await db.selectFrom('message_acknowledgement').select('acknowledged_at').execute()).toEqual([first])
   })
 })
 

@@ -68,6 +68,11 @@ export const MessageReactionPutSchema = z.object({
   reacted_at: Time,
 })
 
+export const MessageAcknowledgementPutSchema = z.object({
+  message_id: Id,
+  acknowledged_at: Time,
+})
+
 export const PollPutSchema = z.object({
   message_id: Id,
   question: z.string().trim().min(1).max(POLL_QUESTION_MAX_LENGTH),

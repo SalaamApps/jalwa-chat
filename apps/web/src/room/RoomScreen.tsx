@@ -918,6 +918,11 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
       {sheet?.kind === 'info' && (
         <MessageInfoDialog
           seq={messagesById.get(sheet.message.id)?.seq ?? sheet.message.seq}
+          acknowledgedUserIds={
+            findMentions(sheet.message.content).important
+              ? (extras.acknowledgedByMessage.get(sheet.message.id) ?? []).map((row) => row.user_id)
+              : null
+          }
           onClose={() => {
             setSheet(null)
           }}

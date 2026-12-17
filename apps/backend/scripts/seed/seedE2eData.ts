@@ -333,6 +333,8 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
       clientCreatedAt: tick(),
     }),
   )
+  // An @important message for staff to acknowledge
+  await post(adam, staffRoom.id, `${MENTION_IMPORTANT} Fire drill on Wednesday at 10am. Please read the new plan.`)
 
   // 7B Science: everything a busy class room has
   const welcome = await post(tara, science7b.id, 'Welcome to *7B Science*! Homework comes here as tasks. #welcome')

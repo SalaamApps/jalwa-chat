@@ -229,6 +229,10 @@ const schema = new Schema({
     { ...ids, ...threadIds, message_id: text, user_id: text, emoji: text, reacted_at: text },
     { indexes: { room: ['room_id'] } },
   ),
+  message_acknowledgement: new Table(
+    { ...ids, message_id: text, user_id: text, acknowledged_at: text },
+    { indexes: { room: ['room_id'] } },
+  ),
   poll: new Table(
     {
       ...ids,

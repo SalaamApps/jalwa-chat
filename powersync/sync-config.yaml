@@ -111,6 +111,7 @@ streams:
       - SELECT * FROM "sync"."poll" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."poll_vote" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."message_pin" WHERE room_id IN my_rooms
+      - SELECT * FROM "sync"."message_acknowledgement" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."message_forward" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."room_member" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."todo" WHERE room_id IN my_rooms
@@ -123,6 +124,7 @@ streams:
       - SELECT * FROM "sync"."poll" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."poll_vote" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."message_pin" WHERE room_period_id IN my_periods
+      - SELECT * FROM "sync"."message_acknowledgement" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."message_forward" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."room_member" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."todo" WHERE room_period_id IN my_periods
@@ -140,6 +142,7 @@ streams:
       - SELECT * FROM "sync"."poll" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."poll_vote" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."message_pin" WHERE workspace_id IN admin_workspaces
+      - SELECT * FROM "sync"."message_acknowledgement" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."message_forward" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."room_member" WHERE workspace_id IN admin_workspaces
       - SELECT * FROM "sync"."todo" WHERE workspace_id IN admin_workspaces

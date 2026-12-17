@@ -1,3 +1,4 @@
+import readListOf from '@jalwa/client/readListOf'
 import { StyleSheet, Text, View } from 'react-native'
 
 import Avatar from '../components/Avatar.tsx'
@@ -10,20 +11,23 @@ type Props = {
   userId: string
   members: { user_id: string; name: string | null; has_signed_in: number | null }[]
   receipts: { user_id: string; read_seq: number | null }[]
+  // For an @important message, who has acknowledged it; null for any other
+  acknowledgedUserIds: string[] | null
   onClose: () => void
 }
 
 // Who has read the person's message, and who hasn't yet, from how far each member has read the room. People who have
 // never signed in are greyed out on their own, since they can't have read it.
-const MessageInfoSheet = ({ message, userId, members, receipts, onClose }: Props) => {
+const MessageInfoSheet = ({ message, userId, members, receipts, acknowledgedUserIds, onClose }: Props) => {
   const theme = useTheme()
   const others = members.filter((member) => member.user_id !== userId)
-  const readSeqOf = new Map(receipts.map((receipt) => [receipt.user_id, receipt.read_seq ?? 0]))
   const seq = message?.seq ?? null
-  const readers = seq === null ? [] : others.filter((member) => (readSeqOf.get(member.user_id) ?? 0) >= seq)
-  const unread = others.filter((member) => !readers.includes(member))
-  const waiting = unread.filter((member) => member.has_signed_in)
-  const neverSignedIn = unread.filter((member) => !member.has_signed_in)
+  const { acknowledged, readers, waiting, neverSignedIn } = readListOf({
+    others,
+    receipts,
+    seq,
+    acknowledgedUserIds,
+  })
 
   const section = (title: string, people: typeof others, testID: string, isGreyed = false) =>
     people.length > 0 && (
@@ -49,7 +53,12 @@ const MessageInfoSheet = ({ message, userId, members, receipts, onClose }: Props
         <Text style={[styles.note, { color: theme.textMuted }]}>Still sending. Nobody has it yet.</Text>
       ) : (
         <>
-          {section(`Read by ${readers.length}`, readers, 'info-read')}
+          {acknowledgedUserIds && section(`Acknowledged by ${acknowledged.length}`, acknowledged, 'info-acknowledged')}
+          {section(
+            acknowledgedUserIds ? `Read, not acknowledged, ${readers.length}` : `Read by ${readers.length}`,
+            readers,
+            'info-read',
+          )}
           {section('Not read yet', waiting, 'info-waiting')}
           {section('Never signed in', neverSignedIn, 'info-never-signed-in', true)}
         </>

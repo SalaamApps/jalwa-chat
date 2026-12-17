@@ -1,6 +1,7 @@
 import type { TableHandler } from '../UploadContext.ts'
 import attachmentHandler from './attachmentHandler.ts'
 import hiddenPersonHandler from './hiddenPersonHandler.ts'
+import messageAcknowledgementHandler from './messageAcknowledgementHandler.ts'
 import messageForwardHandler from './messageForwardHandler.ts'
 import messageHandler from './messageHandler.ts'
 import messagePinHandler from './messagePinHandler.ts'
@@ -22,6 +23,7 @@ const TABLE_HANDLERS = new Map<string, TableHandler>([
   ['message', messageHandler],
   ['attachment', attachmentHandler],
   ['message_reaction', messageReactionHandler],
+  ['message_acknowledgement', messageAcknowledgementHandler],
   ['poll', pollHandler],
   ['poll_vote', pollVoteHandler],
   ['message_pin', messagePinHandler],

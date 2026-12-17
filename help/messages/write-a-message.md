@@ -22,7 +22,7 @@ In some rooms, such as one for announcements, only admins post. There you'll see
 
 Type **@** and the start of their name, then tap them in the list. They get a notification, unless they muted the room.
 
-Admins can also mention **@all** to tell everyone in the room, or **@important** for something everyone must read: Jalwa reminds anyone who hasn't read it.
+Admins can also mention **@all** to tell everyone in the room, or **@important** for something everyone must read: Jalwa reminds anyone who hasn't read it, and asks each person to acknowledge it. Under your message you see how many have, such as **3 of 12 acknowledged**. Tap it to see who has acknowledged it, who has only read it, and who hasn't read it yet.
 
 ## Quote a message in your reply
 

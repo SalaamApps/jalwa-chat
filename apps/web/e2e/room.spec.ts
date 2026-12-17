@@ -245,7 +245,7 @@ test.describe('a room', () => {
     await expect(page.getByRole('region', { name: 'Blue' })).toContainText('Blue · 0 votes')
   })
 
-  test('should grey out who never signed in, tick a message once read, mark it unread, show replies in a thread, and say who deleted it', async ({
+  test('should grey out who never signed in, tick a message once read, mark it unread, show replies in a thread, say who deleted it, and acknowledge an important one', async ({
     page,
     openOtherPerson,
   }) => {
@@ -314,6 +314,16 @@ test.describe('a room', () => {
     await expect(messages(colleague).getByText(/This message was deleted by (?!you)\S/)).toBeVisible({
       timeout: 15_000,
     })
+
+    // An important message asks to be acknowledged, and its sender sees who has
+    await api('POST', `/rooms/${room.id}/messages`, { content: '<!important> Coats on for the walk' })
+    await bubble(colleague, 'Coats on for the walk').getByRole('button', { name: 'Acknowledge' }).click()
+    await expect(bubble(colleague, 'Coats on for the walk')).toContainText('You acknowledged this')
+    await bubble(page, 'Coats on for the walk').getByRole('button', { name: '1 of 2 acknowledged' }).click({
+      timeout: 15_000,
+    })
+    await expect(page.getByTestId('info-acknowledged')).toContainText('Acknowledged by 1')
+    await expect(page.getByTestId('info-never-signed-in')).toContainText('Nadia Noor')
   })
 
   test('should change a room and who is in it from its details, then leave it', async ({ page, openOtherPerson }) => {

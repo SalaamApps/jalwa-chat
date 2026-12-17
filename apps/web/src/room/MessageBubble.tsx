@@ -8,6 +8,7 @@ import tickOf, { type Tick } from '@jalwa/client/tickOf'
 import { timeOf } from '@jalwa/client/timelineOf'
 import setReaction from '@jalwa/client/writes/setReaction'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
+import { findMentions } from '@jalwa/shared/mentions'
 import { RoomRole } from '@jalwa/shared/roles'
 import { cn } from 'cn'
 import {
@@ -42,6 +43,7 @@ import formatTime from '../data/formatTime.ts'
 import lineOf from './lineOf.ts'
 import MessageAttachments from './MessageAttachments.tsx'
 import MessageText from './MessageText.tsx'
+import AcknowledgeCard from './AcknowledgeCard.tsx'
 import PollCard from './PollCard.tsx'
 import { useRoom } from './RoomContext.tsx'
 import TaskCard from './TaskCard.tsx'
@@ -115,6 +117,7 @@ const MessageBubble = ({
   const authorId = message.author_user_id
   const isMine = authorId === userId
   const isDeleted = Boolean(message.deleted_at)
+  const isImportant = findMentions(message.content).important
   const attachments = extras.attachmentsByMessage.get(message.id) ?? []
   const poll = extras.pollsByMessage.get(message.id)
   const todo = extras.tasksByMessage.get(message.id)
@@ -302,6 +305,7 @@ const MessageBubble = ({
                   onHashtag={onHashtag}
                 />
               )}
+              {isImportant && !todo && !message.thread_id && <AcknowledgeCard message={message} />}
             </>
           )}
 
