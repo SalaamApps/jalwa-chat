@@ -24,6 +24,14 @@ Tap a room in **Rooms** to open it. It opens at the first message you haven't re
 - **edited** means the writer changed it. **This message was deleted** means it was removed. When an admin removed someone else's message, it says who, such as **This message was deleted by Adam Adeyemi**.
 - **Hidden person · Show** is a message from someone you hid. Tap **Show** to read it.
 
+## See who wrote a message
+
+Tap someone's name or avatar to see who they are: their title, their labels, whether they're a room admin or run the workspace, and when they joined the room. **Never signed in** means they haven't opened Jalwa yet, so they aren't getting messages.
+
+Workspace admins also see when that person last opened Jalwa on a phone, in green within 10 hours, orange within 36 hours and red after that, and can tap **See their status** for the [full checklist](../admin/manage-people.md). Other people don't see when someone was last online.
+
+![Someone's details](../images/person-sheet.png)
+
 ## Links and phone numbers
 
 Web links and phone numbers are underlined. Tap a link to open it. Tap a phone number to call it, send it a text message, open it in WhatsApp or copy it. WhatsApp is offered when the number starts with **+** and the country code, such as **+44**.

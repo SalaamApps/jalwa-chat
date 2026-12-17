@@ -35,7 +35,7 @@ Tap the person. **Status** at the top of their page goes down what they need to 
 
 Under it, **Phones** lists each phone they're signed in on, its version, whether notifications are on, and when they last opened Jalwa.
 
-You can also get there from a room: in the room details, tap someone in the members list, then **See their status**.
+You can also get there from a room: tap someone's name or avatar on one of their messages, or tap them in the room details' members list, then **See their status**.
 
 ## Change someone's labels
 

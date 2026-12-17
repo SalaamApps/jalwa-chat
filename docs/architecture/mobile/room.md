@@ -27,7 +27,7 @@ An admin whose devices don't hold every room asks the server for this one when t
 
 - A line for each new day: Today, Yesterday, the weekday within a week, then the date.
 - A **New messages** line before the first message from someone else after the read cursor the room opened with. The room opens there, or at the newest message when nothing is new. The cursor is kept from the opening, so the line stays put while reading moves the cursor on.
-- Each message marked as the first or last of a run: the same author, a minute or less apart, with nothing between. The first shows the author's name and up to two people labels; the last shows their avatar.
+- Each message marked as the first or last of a run: the same author, a minute or less apart, with nothing between. The first shows the author's name and up to two people labels; the last shows their avatar. Tapping either, or the bubble's "About" screen reader action, opens `PersonSheet`: their title, labels, role and when they joined (`joined_at`). Those with `member.list` also get when a phone of theirs last opened Jalwa (`seenCheckOf`, from the same devices request as their status page) and **See their status**; members don't see each other's, for privacy.
 - Messages still on their way have no seq and come last.
 
 Opening a room marks it read up to its newest message, as WhatsApp does, so the room list's count goes and the senders' ticks move on. It only does so, and only holds back the room's pushes and takes Android's back button (`useBackButton`), while its screen is the one showing. A room under another screen stays mounted, and what arrives there isn't read yet. The New messages line still shows where the person had got to.
@@ -58,3 +58,5 @@ A jumped-to message is outlined for a moment. One older than the pages shown bri
 ## Testing it
 
 `.maestro/room.yaml` opens 7B Science as Mo, checks the room opens at the new messages, uses the mentions chip and the pinned bar, adds a reaction and takes it back, and checks the room is read afterwards.
+
+`.maestro/person.yaml` signs in as Adam, opens Tara's details from her avatar in Staff room, and follows **See their status** to her page.
