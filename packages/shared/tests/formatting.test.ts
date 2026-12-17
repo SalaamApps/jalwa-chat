@@ -96,8 +96,13 @@ describe('formattedPiecesOf', () => {
       { text: '.' },
     ])
     expect(formattedPiecesOf('*Office (020) 7946 0958*')).toEqual([
-      { text: 'Office (', bold: true },
-      { text: '020) 7946 0958', bold: true, phone: '02079460958' },
+      { text: 'Office ', bold: true },
+      { text: '(020) 7946 0958', bold: true, phone: '02079460958' },
+    ])
+    expect(formattedPiecesOf('Call (07700 900123)')).toEqual([
+      { text: 'Call (' },
+      { text: '07700 900123', phone: '07700900123' },
+      { text: ')' },
     ])
     for (const text of ['On 2026-12-16 at 09:30', 'Costs 1500000', 'Room 0123', 'id=0123456789', 'v1.07700900123']) {
       expect(formattedPiecesOf(text).some((piece) => piece.phone)).toBe(false)

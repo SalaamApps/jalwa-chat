@@ -5,12 +5,12 @@
 // just outside it, so snake_case and 2*3*4 stay as they are. Links and code are matched first, so their insides stay.
 // A hashtag is # then letters, digits, underscores and hyphens between them, with at least one letter, not straight
 // after a letter, digit, & or /, so #volcano and #year-7 count but #1, C# and the # in a link or &#39; don't.
-// A phone number starts with + or 0, so dates, times and amounts don't count, and runs on through digits, spaces,
-// hyphens and brackets to a digit. One with too few or too many digits stays as text (phoneOf).
+// A phone number starts with + or 0, or a bracketed area code such as (020), so dates, times and amounts don't count,
+// and runs on through digits, spaces, hyphens and brackets to a digit. One with too few or too many digits stays as text (phoneOf).
 const FORMATTED = new RegExp(
   [
     /https?:\/\/\S+/,
-    /(?<![\p{L}\p{N}+/=_.])(?:\+\d|0)[\d ()-]{7,18}\d(?![\p{L}\p{N}])/u,
+    /(?<![\p{L}\p{N}+/=_.])(?:\+\d|\(0\d{1,5}\)|0)[\d ()-]{7,18}\d(?![\p{L}\p{N}])/u,
     /```[\s\S]+?```/,
     /`[^`\n]+`/,
     /(?<![\p{L}\p{N}_&#/])#(?=(?:[\p{N}_]|-(?=[\p{L}\p{N}_]))*\p{L})[\p{L}\p{N}_]+(?:-[\p{L}\p{N}_]+)*/u,
@@ -37,7 +37,7 @@ const phoneOf = (found: string) => {
   return found.startsWith('+') ? `+${digits}` : digits
 }
 
-const isPhoneMatch = (found: string) => found.startsWith('+') || found.startsWith('0')
+const isPhoneMatch = (found: string) => /^[+0(]/.test(found)
 
 // Markers can sit inside one another, as in *_~all~_*. Only three levels are followed, which is all the three kinds
 // need, so a message of thousands of markers cannot run out of stack.
