@@ -117,6 +117,24 @@ export const download = async (
   throw new Error('The stream ended before a checkpoint')
 }
 
+/**
+ * Downloads as someone until their device holds what the check asks for, or ten seconds pass, and returns the last
+ * download for the test to check. Each person's streams catch up on their own, so a row reaching one person's device
+ * says nothing about another's.
+ */
+export const downloadUntil = async (
+  sessionToken: string,
+  isDone: (device: Awaited<ReturnType<typeof download>>) => boolean,
+  options: Parameters<typeof download>[1] = {},
+) => {
+  let device = await download(sessionToken, options)
+  for (let attempt = 0; attempt < 40 && !isDone(device); attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    device = await download(sessionToken, options)
+  }
+  return device
+}
+
 // Writes rows as the app does, through the upload route, one transaction per list of entries
 export const upload = async (
   token: string,
@@ -139,11 +157,8 @@ export const upload = async (
  * it. A check that something is not sent means nothing before the writes have arrived.
  */
 export const waitForRow = async (sessionToken: string, table: string, id: string) => {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    if ((await download(sessionToken)).has(table, id)) return
-    await new Promise((resolve) => setTimeout(resolve, 250))
-  }
-  throw new Error(`${table} ${id} did not reach PowerSync`)
+  const device = await downloadUntil(sessionToken, ($device) => $device.has(table, id))
+  if (!device.has(table, id)) throw new Error(`${table} ${id} did not reach PowerSync`)
 }
 
 export const waitForRowGone = async (sessionToken: string, table: string, id: string) => {

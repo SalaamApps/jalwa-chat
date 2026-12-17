@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import createDatabase from '../../src/database/createDatabase.ts'
 import loadActor from '../../src/permissions/loadActor.ts'
-import { api, download, signIn, unique, upload, waitForRow, waitForRowGone } from './stack.ts'
+import { api, download, downloadUntil, signIn, unique, upload, waitForRow, waitForRowGone } from './stack.ts'
 
 const db = createDatabase(process.env.STACK_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/jalwa')
 
@@ -85,20 +85,27 @@ describe('the streams against PowerSync', () => {
 
     for (const person of [owner, jane, sam, olly, ada]) {
       const actor = await loadActor(db, person.userId)
-      const device = await download(person.token)
+      const readableIds = new Set(
+        messages
+          .filter((message) => {
+            const target = {
+              type: 'room' as const,
+              organisationId: message.organisation_id,
+              workspaceId: message.workspace_id,
+              roomId: message.room_id,
+            }
+            return can(actor, 'room.read', target) && canReadPeriod(actor, message.room_id, message.room_period_id)
+          })
+          .map((message) => message.id),
+      )
+      const device = await downloadUntil(person.token, ($device) =>
+        [...readableIds].every((id) => $device.has('message', id)),
+      )
       for (const message of messages) {
-        const target = {
-          type: 'room' as const,
-          organisationId: message.organisation_id,
-          workspaceId: message.workspace_id,
-          roomId: message.room_id,
-        }
-        const readable =
-          can(actor, 'room.read', target) && canReadPeriod(actor, message.room_id, message.room_period_id)
         expect({ person: person.email, message: message.id, sent: device.has('message', message.id) }).toEqual({
           person: person.email,
           message: message.id,
-          sent: readable,
+          sent: readableIds.has(message.id),
         })
       }
     }
@@ -282,16 +289,14 @@ describe('the streams against PowerSync', () => {
     await api('PUT', `/rooms/${roomId}/read-cursor`, jane.token, { readSeq: 1 })
     await api('PUT', `/rooms/${news}/read-cursor`, jane.token, { readSeq: 1 })
 
+    // The receipts job runs a few seconds after a cursor moves, so each waits for some to arrive
     const receiptsOf = async (person: Person, room: string) =>
       (
-        await download(person.token, { subscriptions: [{ stream: 'room_receipts', parameters: { room_id: room } }] })
+        await downloadUntil(person.token, (device) => (device.rows.get('room_receipt')?.size ?? 0) > 0, {
+          subscriptions: [{ stream: 'room_receipts', parameters: { room_id: room } }],
+        })
       ).rows.get('room_receipt') ?? new Set<string>()
-    // The receipts job runs a few seconds after a cursor moves
-    let janeReceipts = new Set<string>()
-    for (let attempt = 0; attempt < 40 && janeReceipts.size === 0; attempt++) {
-      await new Promise((resolve) => setTimeout(resolve, 250))
-      janeReceipts = await receiptsOf(jane, roomId)
-    }
+    const janeReceipts = await receiptsOf(jane, roomId)
     const adaReader = await db
       .selectFrom('sync.room_reader')
       .select('sees_receipts')
@@ -300,7 +305,10 @@ describe('the streams against PowerSync', () => {
       .executeTakeFirstOrThrow()
 
     expect(janeReceipts.size).toBeGreaterThan(0)
-    expect((await receiptsOf(sam, roomId)).size).toBe(0)
+    const samDevice = await download(sam.token, {
+      subscriptions: [{ stream: 'room_receipts', parameters: { room_id: roomId } }],
+    })
+    expect(samDevice.rows.get('room_receipt')?.size ?? 0).toBe(0)
     // Ada joined the broadcast as a member, so only running the workspace lets her see its receipts
     expect(adaReader.sees_receipts).toBe(false)
     expect((await receiptsOf(ada, news)).size).toBeGreaterThan(0)
