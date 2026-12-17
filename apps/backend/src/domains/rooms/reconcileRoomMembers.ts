@@ -21,6 +21,8 @@ import syncLinkedSources from './syncLinkedSources.ts'
 type ReconcileRoomMembers = {
   // Only these people. Leave out to reconcile everyone with a source or a member row.
   userIds?: string[]
+  // Writes no "left" line for anyone who leaves
+  isQuiet?: boolean
 }
 
 /**
@@ -30,7 +32,11 @@ type ReconcileRoomMembers = {
  *
  * The caller holds the room's lock, from lockRoom.
  */
-const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { userIds }: ReconcileRoomMembers = {}) => {
+const reconcileRoomMembers = async (
+  trx: Transaction<Database>,
+  room: Room,
+  { userIds, isQuiet = false }: ReconcileRoomMembers = {},
+) => {
   if (userIds?.length === 0) return []
 
   // With no list, everyone with a source or a row in the room
@@ -227,7 +233,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
       if (change.type === 'update' && change.rejoined && !isOnlyPosted(userId)) {
         return [{ type: RoomEventType.memberJoined, userId }]
       }
-      if (change.type === 'leave') return [{ type: RoomEventType.memberLeft, userId }]
+      if (change.type === 'leave' && !isQuiet) return [{ type: RoomEventType.memberLeft, userId }]
       return []
     }),
   )

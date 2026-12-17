@@ -204,15 +204,19 @@ const RoomDetails = () => {
     await navigate({ to: '/w/$workspaceId', params: { workspaceId: workspace.id } })
   }
 
-  const handleRemove = async (member: RoomMemberRow) => {
+  // Quietly, the room shows no line saying they left
+  const handleRemove = async (member: RoomMemberRow, { isQuiet = false }: { isQuiet?: boolean } = {}) => {
     const isConfirmed = await confirm({
-      title: `Remove ${member.name ?? 'them'}?`,
-      description: 'They won’t see the room any more.',
+      title: isQuiet ? `Remove ${member.name ?? 'them'} quietly?` : `Remove ${member.name ?? 'them'}?`,
+      description: isQuiet
+        ? 'They won’t see the room any more, and the room isn’t told they left.'
+        : 'They won’t see the room any more.',
       confirmLabel: 'Remove',
       isDestructive: true,
     })
     if (!isConfirmed) return
-    await changeMembers('remove them', `/rooms/${roomId}/members/${member.user_id}`, { method: 'DELETE' })
+    const path = `/rooms/${roomId}/members/${member.user_id}${isQuiet ? '?quiet=true' : ''}`
+    await changeMembers('remove them', path, { method: 'DELETE' })
   }
 
   const now = new Date()
@@ -620,6 +624,16 @@ const RoomDetails = () => {
                           }}
                         >
                           Remove from the room
+                        </DropdownMenuItem>
+                      )}
+                      {canRemoveMember && (
+                        <DropdownMenuItem
+                          variant='destructive'
+                          onSelect={() => {
+                            void handleRemove(member, { isQuiet: true })
+                          }}
+                        >
+                          Remove quietly
                         </DropdownMenuItem>
                       )}
                     </DropdownMenuContent>

@@ -388,10 +388,18 @@ test.describe('a room', () => {
     await page.getByRole('menuitem', { name: 'Make room admin' }).click()
     await expect(member).toContainText('Room admin')
 
+    // Taken out quietly, the room isn't told they left
     await member.click()
-    await page.getByRole('menuitem', { name: 'Remove from the room' }).click()
+    await page.getByRole('menuitem', { name: 'Remove quietly' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
     await expect(details.getByRole('heading', { name: '1 member' })).toBeVisible()
+    await expect(
+      page
+        .getByTestId('room-messages')
+        .getByText(/ joined$/)
+        .first(),
+    ).toBeVisible()
+    await expect(page.getByTestId('room-messages').getByText(/ left$/)).toHaveCount(0)
 
     await details.getByRole('button', { name: 'Leave room' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Leave' }).click()

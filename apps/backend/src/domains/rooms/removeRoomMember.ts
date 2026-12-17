@@ -12,9 +12,19 @@ import revokeRoomAccess from './revokeRoomAccess.ts'
 type RemoveRoomMember = {
   roomId: string
   userId: string
+  // Leaves no "left" line in the room, so nobody there is told
+  isQuiet?: boolean
 }
 
-const removeRoomMember = async (trx: Transaction<Database>, actor: Actor, { roomId, userId }: RemoveRoomMember) => {
+/**
+ * Takes someone added to a room out of it. Quietly, the room shows no line saying they left; the activity log still
+ * records it for the admins.
+ */
+const removeRoomMember = async (
+  trx: Transaction<Database>,
+  actor: Actor,
+  { roomId, userId, isQuiet = false }: RemoveRoomMember,
+) => {
   const { room, target } = await findRoomTargetOrFail(trx, roomId)
   assertCan(actor, 'room.remove_member', target)
 
@@ -30,7 +40,7 @@ const removeRoomMember = async (trx: Transaction<Database>, actor: Actor, { room
   await assertRemovableAlone(trx, { roomId, userId })
 
   for (const source of PERSONAL_SOURCES) {
-    await revokeRoomAccess(trx, { roomId, userIds: [userId], source })
+    await revokeRoomAccess(trx, { roomId, userIds: [userId], source, isQuiet })
   }
 
   await recordAuditEvent(trx, {
@@ -40,7 +50,7 @@ const removeRoomMember = async (trx: Transaction<Database>, actor: Actor, { room
     action: 'room.remove_member',
     subjectType: 'user',
     subjectId: userId,
-    details: { roomId },
+    details: { roomId, isQuiet },
   })
 }
 

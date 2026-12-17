@@ -1,4 +1,5 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
+import { RoomEventType } from '@jalwa/shared/messages'
 import { RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
@@ -240,6 +241,32 @@ describe('removeRoomMember', () => {
     await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: member.userId }))
 
     expect((await readRoomState(testDatabase.db, room.id)).leftMemberIds).toContain(member.userId)
+  })
+
+  it('should write a line when someone is taken out, and none when it is done quietly', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const [loud, quiet] = await Promise.all([addMember(), addMember()])
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [loud.userId, quiet.userId],
+    })
+    const leftLinesOf = async (userId: string) =>
+      (
+        await testDatabase.db
+          .selectFrom('sync.room_event')
+          .select('id')
+          .where('room_id', '=', room.id)
+          .where('user_id', '=', userId)
+          .where('type', '=', RoomEventType.memberLeft)
+          .execute()
+      ).length
+
+    await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: loud.userId }))
+    await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: quiet.userId, isQuiet: true }))
+
+    expect(await leftLinesOf(loud.userId)).toBe(1)
+    expect(await leftLinesOf(quiet.userId)).toBe(0)
+    expect((await readRoomState(testDatabase.db, room.id)).leftMemberIds).toContain(quiet.userId)
   })
 
   it('should refuse to take someone out of a workspace room on their own', async () => {

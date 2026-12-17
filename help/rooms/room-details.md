@@ -49,7 +49,7 @@ Room admins and workspace admins see when the room was made, and who made it, un
 - Change the room's labels, which sort everyone's room list. From a group that takes one label, such as the year, turning on another turns off the one it had. Workspace admins [make the labels](../admin/make-labels.md).
 - **Add people**, and choose whether they see messages from before they joined. Workspace admins can also **Bring in everyone with a label**, such as every Coach.
 - See who is invited but hasn't joined yet (workspace admins), under **Invited, not joined yet**. That lists invites to the room itself, invites with a label that brings people into it, and in a room for everyone in the workspace, every invite. They join once they accept. Withdraw an invite from **People**.
-- Tap someone to make them a room admin, or to remove them. Each person's row says why they're in the room, such as **Came with the Coach label**. People who came with a label, or are there because the whole workspace is, can't be removed one by one. To remove people who came with a label, take the label off the room.
+- Tap someone to make them a room admin, or to remove them. **Remove quietly** takes them out without a line in the room saying they left. The admins' activity log still records it. Each person's row says why they're in the room, such as **Came with the Coach label**. People who came with a label, or are there because the whole workspace is, can't be removed one by one. To remove people who came with a label, take the label off the room.
 
 ## On a computer
 

@@ -121,6 +121,8 @@ Every projection works out what the rows should be and writes only the differenc
 
 `history` is `full` by default.
 
+`DELETE /rooms/:id/members/:userId?quiet=true` removes someone without a "left" line in the room (`isQuiet`, passed through `revokeRoomAccess` to `reconcileRoomMembers`). The audit event records that it was quiet.
+
 `GET /rooms/:id/invites` lists the workspace's pending invites that will bring someone into the room when accepted: those naming it, those giving a label for people the room brings in, and for a workspace room all of them. It is for the people who send invites, as it shows email addresses.
 
 Whoever makes a room is its admin. A room admin who does not run the workspace can only add people they already share a room with. Otherwise anyone could add a person they found by guessing an id. Workspace admins can add anyone in the workspace.

@@ -11,13 +11,18 @@ type RevokeRoomAccess = {
   source: RoomMemberSource
   // For a label source, the label whose source goes
   labelId?: string
+  // Writes no "left" line
+  isQuiet?: boolean
 }
 
 /**
  * The one way out of a room. Removes one reason each person is in it, then reconciles. A person with another source
  * stays a member. Callers check permission first.
  */
-const revokeRoomAccess = async (trx: Transaction<Database>, { roomId, userIds, source, labelId }: RevokeRoomAccess) => {
+const revokeRoomAccess = async (
+  trx: Transaction<Database>,
+  { roomId, userIds, source, labelId, isQuiet = false }: RevokeRoomAccess,
+) => {
   const room = await lockRoom(trx, roomId)
   if (userIds.length === 0) return room
 
@@ -29,7 +34,7 @@ const revokeRoomAccess = async (trx: Transaction<Database>, { roomId, userIds, s
     .$if(labelId !== undefined, (query) => query.where('label_id', '=', labelId ?? ''))
     .execute()
 
-  await reconcileRoomMembers(trx, room, { userIds })
+  await reconcileRoomMembers(trx, room, { userIds, isQuiet })
   return room
 }
 

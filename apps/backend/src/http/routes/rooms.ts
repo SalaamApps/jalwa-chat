@@ -118,8 +118,9 @@ const rooms = new Hono<ActorEnv>()
   .delete('/:roomId/members/:userId', async (c) => {
     const roomId = parseIdParam(c, 'roomId', 'room')
     const userId = parseIdParam(c, 'userId', 'member')
+    const isQuiet = c.req.query('quiet') === 'true'
 
-    await c.var.db.transaction().execute((trx) => removeRoomMember(trx, c.var.actor, { roomId, userId }))
+    await c.var.db.transaction().execute((trx) => removeRoomMember(trx, c.var.actor, { roomId, userId, isQuiet }))
 
     return c.body(null, 204)
   })

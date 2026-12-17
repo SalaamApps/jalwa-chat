@@ -753,18 +753,34 @@ const RoomDetails = ({
             onPress={() => {
               setStep(null)
               afterSheetCloses(() => {
-                Alert.alert(`Remove ${shown.name ?? 'them'}?`, 'They won’t see the room any more.', [
-                  { text: 'Keep them', style: 'cancel' },
-                  {
-                    text: 'Remove',
-                    style: 'destructive',
-                    onPress: () => {
-                      changeMembers('remove them', `/rooms/${room.room_id}/members/${shown.user_id}`, {
-                        method: 'DELETE',
-                      })
+                const remove = (isQuiet: boolean) => {
+                  changeMembers(
+                    'remove them',
+                    `/rooms/${room.room_id}/members/${shown.user_id}${isQuiet ? '?quiet=true' : ''}`,
+                    { method: 'DELETE' },
+                  )
+                }
+                Alert.alert(
+                  `Remove ${shown.name ?? 'them'}?`,
+                  'They won’t see the room any more. Quietly, the room isn’t told they left.',
+                  [
+                    { text: 'Keep them', style: 'cancel' },
+                    {
+                      text: 'Remove quietly',
+                      style: 'destructive',
+                      onPress: () => {
+                        remove(true)
+                      },
                     },
-                  },
-                ])
+                    {
+                      text: 'Remove',
+                      style: 'destructive',
+                      onPress: () => {
+                        remove(false)
+                      },
+                    },
+                  ],
+                )
               })
             }}
           />
