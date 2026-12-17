@@ -30,7 +30,7 @@ Tap **Pinned messages**, then one, to go to it in the room.
 
 ## Who is in the room
 
-The members list shows everyone in the room, with the room's admins first. Someone who has never signed in, so can't have seen anything yet, says **Never signed in**.
+The members list shows everyone in the room, with the room's admins first. In a room that hides its members, you see only its admins. Someone who has never signed in, so can't have seen anything yet, says **Never signed in**.
 
 ## Leave the room
 
@@ -42,6 +42,7 @@ Room admins and workspace admins see when the room was made, and who made it, un
 
 - Change the room's name and description.
 - Choose who can post: everyone in it, or only room admins.
+- In a room where only admins post, turn on **Hide members from each other**, such as for a room of families. Members then see only the room's admins, their phones never get the rest of the list, and nobody is told who joins or leaves. Letting everyone post turns it off again.
 - Turn forwarding on or off.
 - Have messages deleted after a day, a week, 30 or 90 days. This turns forwarding off.
 - Delete the whole room on a day you choose (workspace admins).

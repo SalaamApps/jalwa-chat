@@ -38,6 +38,7 @@ import setReaction from '../../src/domains/reactions/setReaction.ts'
 import setReadCursor, { makeReadCursorId } from '../../src/domains/reading/setReadCursor.ts'
 import createRoom from '../../src/domains/rooms/createRoom.ts'
 import setRoomAdmin from '../../src/domains/rooms/setRoomAdmin.ts'
+import updateRoom from '../../src/domains/rooms/updateRoom.ts'
 import hidePerson from '../../src/domains/safety/hidePerson.ts'
 import scheduleMessage from '../../src/domains/scheduling/scheduleMessage.ts'
 import openSupportConversation from '../../src/domains/support/openSupportConversation.ts'
@@ -225,6 +226,8 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
   for (const roomId of [parents7b.id, science7b.id, football.id]) {
     await asAdmin((trx, actor) => setRoomAdmin(trx, actor, { roomId, userId: tara, admin: true }))
   }
+  // Families in 7B Parents don't see each other, only its admins
+  await asAdmin((trx, actor) => updateRoom(trx, actor, { roomId: parents7b.id, membersHidden: true }))
   const southStaff = await run(async (trx) =>
     createRoom(trx, await as(trx, olivia), {
       workspaceId: south.id,

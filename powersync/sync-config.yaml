@@ -41,6 +41,8 @@ streams:
       - SELECT * FROM "sync"."scheduled_message" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."hidden_person" WHERE user_id = auth.user_id()
       - SELECT * FROM "sync"."write_rejection" WHERE user_id = auth.user_id()
+      # Their own membership of rooms that hide members from each other
+      - SELECT * FROM "sync"."room_member" WHERE user_id = auth.user_id() AND hidden_from_members = true
       - SELECT * FROM "sync"."view" WHERE owner_user_id = auth.user_id() AND shared_with = 'nobody'
 
   # Label groups and labels for everyone, and views shared with everyone, of each workspace the person is in: one
@@ -113,7 +115,8 @@ streams:
       - SELECT * FROM "sync"."message_pin" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."message_acknowledgement" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."message_forward" WHERE room_id IN my_rooms
-      - SELECT * FROM "sync"."room_member" WHERE room_id IN my_rooms
+      # In a room that hides its members, only its admins' rows: the rest come through my_state and task_threads_run
+      - SELECT * FROM "sync"."room_member" WHERE room_id IN my_rooms AND hidden_from_members = false
       - SELECT * FROM "sync"."todo" WHERE room_id IN my_rooms
       - SELECT * FROM "sync"."todo_recipient" WHERE room_id IN my_rooms
       # From when they joined: one bucket per period
@@ -126,7 +129,7 @@ streams:
       - SELECT * FROM "sync"."message_pin" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."message_acknowledgement" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."message_forward" WHERE room_period_id IN my_periods
-      - SELECT * FROM "sync"."room_member" WHERE room_period_id IN my_periods
+      - SELECT * FROM "sync"."room_member" WHERE room_period_id IN my_periods AND hidden_from_members = false
       - SELECT * FROM "sync"."todo" WHERE room_period_id IN my_periods
       - SELECT * FROM "sync"."todo_recipient" WHERE room_period_id IN my_periods
 
@@ -192,7 +195,8 @@ streams:
       - SELECT * FROM "sync"."todo_response" WHERE todo_sender_id = auth.user_id() AND room_id IN sent_rooms
       - SELECT * FROM "sync"."todo_review" WHERE todo_sender_id = auth.user_id() AND room_id IN sent_rooms
 
-  # Every thread of each room the person is a room admin of: one bucket per room
+  # Every thread of each room the person is a room admin of, and the members a room that hides them shows only its
+  # admins: one bucket per room
   task_threads_run:
     auto_subscribe: true
     with:
@@ -203,6 +207,7 @@ streams:
       - SELECT * FROM "sync"."message_reaction" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
       - SELECT * FROM "sync"."todo_response" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
       - SELECT * FROM "sync"."todo_review" WHERE room_id IN run_rooms AND thread_user_id IS NOT NULL
+      - SELECT * FROM "sync"."room_member" WHERE room_id IN run_rooms AND hidden_from_members = true
 
   # One row per room with its newest message, for an admin's room list once a workspace limits what admins hold. Empty
   # in workspaces that do not.

@@ -16,6 +16,7 @@ type DesiredUserRoom = {
   post_permission: Database['app.room']['post_permission']
   audience: Database['app.room']['audience']
   allow_forwarding: boolean
+  members_hidden: boolean
   auto_delete_hours: number | null
   delete_at: Date | null
   joined: boolean
@@ -32,6 +33,7 @@ const COPIED_COLUMNS = [
   'post_permission',
   'audience',
   'allow_forwarding',
+  'members_hidden',
   'auto_delete_hours',
   'joined',
 ] as const
@@ -60,6 +62,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       'app.room.post_permission',
       'app.room.audience',
       'app.room.allow_forwarding',
+      'app.room.members_hidden',
       'app.room.auto_delete_hours',
       'app.room.delete_at',
       'app.room.support_user_id',
@@ -152,6 +155,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
       post_permission: room.post_permission,
       audience: room.audience,
       allow_forwarding: room.allow_forwarding,
+      members_hidden: room.members_hidden,
       auto_delete_hours: room.auto_delete_hours,
       delete_at: room.delete_at,
       joined,
@@ -216,6 +220,7 @@ const projectUserRooms = async (trx: Transaction<Database>, scope: ProjectionSco
           post_permission: row.post_permission,
           audience: row.audience,
           allow_forwarding: row.allow_forwarding,
+          members_hidden: row.members_hidden,
           auto_delete_hours: row.auto_delete_hours,
           delete_at: row.delete_at,
           joined: row.joined,

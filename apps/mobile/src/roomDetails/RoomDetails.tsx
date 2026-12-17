@@ -129,6 +129,13 @@ const RoomDetails = ({
   const [description, setDescription] = useState(room.description ?? '')
   const now = new Date()
   const canManage = canInRoom('room.add_member')
+  // A room that hides its members sends a member only its admins and themselves
+  const isHiddenFromMe = Boolean(room.members_hidden) && !canManage
+  let membersTitle = members.length === 1 ? '1 member' : `${members.length} members`
+  if (isHiddenFromMe) membersTitle = 'Admins'
+  let membersFooter: string | undefined
+  if (canManage) membersFooter = 'People who came with a label leave only when the label is taken off the room.'
+  if (isHiddenFromMe) membersFooter = 'Only the room’s admins see who else is in it.'
   // For the people who run the room
   const madeWords = canManage
     ? roomMadeWordsOf(
@@ -350,6 +357,20 @@ const RoomDetails = ({
                   patchRoom({ postPermission: value })
                 },
               },
+              ...(room.post_permission === RoomPostPermission.admins
+                ? [
+                    {
+                      type: 'toggle' as const,
+                      key: 'hide-members',
+                      icon: 'eye-off-outline' as const,
+                      label: 'Hide members from each other',
+                      value: Boolean(room.members_hidden),
+                      onChange: (value: boolean) => {
+                        patchRoom({ membersHidden: value })
+                      },
+                    },
+                  ]
+                : []),
               {
                 type: 'toggle',
                 key: 'forward',
@@ -428,8 +449,8 @@ const RoomDetails = ({
       : []),
     {
       key: 'members',
-      title: members.length === 1 ? '1 member' : `${members.length} members`,
-      footer: canManage ? 'People who came with a label leave only when the label is taken off the room.' : undefined,
+      title: membersTitle,
+      footer: membersFooter,
       rows: [
         ...(canManage
           ? [

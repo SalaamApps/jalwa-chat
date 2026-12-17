@@ -487,6 +487,8 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
   const typing = typingUserIds(roomId).filter((typingId) => typingId !== userId)
   let subtitle = members.length === 1 ? '1 member' : `${members.length} members`
   if (isBroadcast) subtitle = `Only admins post · ${subtitle}`
+  // A room that hides its members sends a member only its admins and themselves, so a count would mislead
+  if (room.members_hidden && !canInRoom('room.add_member')) subtitle = 'Only admins post'
   const notes = [
     room.auto_delete_hours !== null && `Messages here delete themselves after ${durationOf(room.auto_delete_hours)}.`,
     room.delete_at &&

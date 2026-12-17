@@ -7,6 +7,7 @@ import { sql, type Transaction } from 'kysely'
 import type { Database, Room } from '../../database/types.ts'
 import enqueue from '../../jobs/enqueue.ts'
 import projectRoomReceiptsJob, { RECEIPTS_DELAY_MS } from '../../jobs/kinds/projectRoomReceiptsJob.ts'
+import projectMemberVisibility from '../projections/projectMemberVisibility.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectTaskAccess from '../projections/projectTaskAccess.ts'
 import projectUserRooms from '../projections/projectUserRooms.ts'
@@ -215,7 +216,9 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
   await recordRoomEvents(
     trx,
     room,
+    // A room that hides its members says nothing of who comes and goes
     changes.flatMap((change): { type: RoomEventType; userId: string }[] => {
+      if (room.members_hidden) return []
       if (change.type === 'insert' && !isOnlyPosted(change.userId)) {
         return [{ type: RoomEventType.memberJoined, userId: change.userId }]
       }
@@ -239,6 +242,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
     )
   }
 
+  await projectMemberVisibility(trx, { roomId: room.id })
   await projectRoomReaders(trx, { roomId: room.id, userIds: peopleIds })
   await projectTaskAccess(trx, { roomId: room.id, userIds: peopleIds })
   await projectTodoRecipients(trx, { roomId: room.id, userIds: peopleIds })

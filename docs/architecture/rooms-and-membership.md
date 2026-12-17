@@ -17,6 +17,8 @@ A room belongs to one workspace. Nobody joins a room by themselves. There are no
 
 A new room (`createRoom`) can start with people (`memberUserIds`), labels for people that bring in everyone who has them (`personLabelIds`, through `addRoomPersonLabel`) and room labels (`labelIds`, through `setRoomLabels`), all in one transaction. Only workspace admins make rooms, and they may do all three, so the actor needs no reload once the room exists.
 
+A room where only admins post can hide its members from each other (`membersHidden` on `PATCH /rooms/:id`, refused for any other room). Their member rows then reach only the room's admins and each person their own (see [Sync](./sync.md#the-streams)), and nobody's joining or leaving writes a line in the room. Letting everyone post turns it off, as people who post see each other's names anyway. Lines written before it was turned on stay.
+
 ## Why each person is in a room
 
 Membership is worked out, never written by hand. `app.room_member_source` records each reason a person is in a room:

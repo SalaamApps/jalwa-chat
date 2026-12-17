@@ -41,6 +41,8 @@ People who run a workspace have no `room_reader` rows, so their rooms come throu
 
 Someone added to a room from when they joined has no `room_reader` row for it. They get one bucket per history period they can read, keyed by `room_period_id`, so nothing from before they joined reaches them. The room's member rows always sit in its current period, so they still get the whole member list. See [History from when someone joins](./rooms-and-membership.md#history-from-when-someone-joins).
 
+A broadcast room can hide its members from each other (`app.room.members_hidden`). `projectMemberVisibility` then marks every member row but those of the room's admins and the people who run the workspace `hidden_from_members`. `room_content` leaves those rows out, `my_state` sends each person their own, and `task_threads_run` sends them all to the room's admins, through their `admin_room` rows. A row whose mark changes moves to the room's current period, as every member row write does.
+
 `room_receipts` is the only stream the app subscribes to itself:
 
 ```ts

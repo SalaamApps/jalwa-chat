@@ -478,6 +478,8 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const isBroadcast = room.post_permission === RoomPostPermission.admins
   let subtitle = members.length === 1 ? '1 member' : `${members.length} members`
   if (isBroadcast) subtitle = `Only admins post · ${subtitle}`
+  // A room that hides its members sends a member only its admins and themselves, so a count would mislead
+  if (room.members_hidden && !can(actor, 'room.add_member', target)) subtitle = 'Only admins post'
   if (typing.length > 0) {
     subtitle = `${typing.map((typingId) => nameOf(typingId).split(' ')[0]).join(', ')} ${typing.length === 1 ? 'is' : 'are'} typing…`
   }

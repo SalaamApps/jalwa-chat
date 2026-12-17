@@ -192,6 +192,44 @@ describe('the streams against PowerSync', () => {
     console.log(`[BUCKETS] member of 3 rooms: ${String(withThree.buckets)}, owner: ${String(ownerDevice.buckets)}`)
   })
 
+  it('should send the members of a room that hides them only to its admins, and each member their own', async () => {
+    const { owner, workspace, join } = await setUpWorkspace()
+    const [jane, sam, ada] = await Promise.all([join('jane'), join('sam'), join('ada')])
+    const roomId = (
+      await api<{ room: { id: string } }>('POST', `/workspaces/${workspace.id}/rooms`, owner.token, {
+        name: 'News',
+        postPermission: 'admins',
+        memberUserIds: [jane.userId, sam.userId, ada.userId],
+      })
+    ).room.id
+    await api('PUT', `/rooms/${roomId}/admins/${ada.userId}`, owner.token)
+    await api('PATCH', `/rooms/${roomId}`, owner.token, { membersHidden: true })
+    const memberRowId = async (userId: string) =>
+      (
+        await db
+          .selectFrom('sync.room_member')
+          .select('id')
+          .where('room_id', '=', roomId)
+          .where('user_id', '=', userId)
+          .executeTakeFirstOrThrow()
+      ).id
+    const [janeRow, samRow, ownerRow] = await Promise.all([
+      memberRowId(jane.userId),
+      memberRowId(sam.userId),
+      memberRowId(owner.userId),
+    ])
+
+    await waitForRowGone(jane.token, 'room_member', samRow)
+    await waitForRow(ada.token, 'room_member', samRow)
+    const janeDevice = await download(jane.token)
+
+    expect(janeDevice.has('room_member', janeRow)).toBe(true)
+    expect(janeDevice.has('room_member', ownerRow)).toBe(true)
+
+    await api('PATCH', `/rooms/${roomId}`, owner.token, { postPermission: 'everyone' })
+    await waitForRow(jane.token, 'room_member', samRow)
+  })
+
   it("should send a room's receipts to its readers and to admins whose devices do not hold every room", async () => {
     const { owner, workspace, join, createRoom, post } = await setUpWorkspace()
     const [jane, sam, ada] = await Promise.all([join('jane'), join('sam'), join('ada', 'admin')])

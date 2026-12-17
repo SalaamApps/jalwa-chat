@@ -364,6 +364,15 @@ test.describe('a room', () => {
     await page.getByRole('option', { name: 'For 1 hour' }).click()
     await expect(details.getByRole('combobox', { name: 'Mute' })).toContainText('Muted until')
 
+    await details.getByRole('combobox', { name: 'Who can post' }).click()
+    await page.getByRole('option', { name: 'Room admins only' }).click()
+    const hideMembers = details.getByRole('switch', { name: 'Hide members from each other' })
+    await hideMembers.click()
+    await expect(hideMembers).toBeChecked()
+    await details.getByRole('combobox', { name: 'Who can post' }).click()
+    await page.getByRole('option', { name: 'Everyone in it' }).click()
+    await expect(hideMembers).toHaveCount(0)
+
     await details.getByRole('button', { name: /Pinned messages/ }).click()
     await expect(details.getByRole('button', { name: 'Trip on Friday' })).toBeVisible()
     await details.getByRole('button', { name: 'Back to the room details' }).click()

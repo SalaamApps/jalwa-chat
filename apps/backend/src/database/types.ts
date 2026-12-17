@@ -188,6 +188,8 @@ export type RoomTable = {
   post_permission: RoomPostPermission
   audience: RoomAudience
   allow_forwarding: Generated<boolean>
+  // Only for a room where only admins post: members' rows then reach only the room's admins
+  members_hidden: Generated<boolean>
   // The seq of the newest message or room event. Posting takes the next one under a lock on this row.
   last_seq: Generated<number>
   // The history period new messages go in. Empty until someone is first added from when they join.
@@ -241,6 +243,8 @@ export type RoomMemberTable = {
   label_ids: ColumnType<string[], string | undefined, string>
   // Whether they have ever signed in, so a read list can grey out who never has
   has_signed_in: Generated<boolean>
+  // In a room that hides its members, everyone but its admins: the row then reaches only the room's admins and its own person
+  hidden_from_members: Generated<boolean>
 
   joined_at: Generated<Date>
   left_at: Date | null
@@ -289,6 +293,7 @@ export type UserRoomTable = {
   post_permission: RoomPostPermission
   audience: RoomAudience
   allow_forwarding: Generated<boolean>
+  members_hidden: Generated<boolean>
   auto_delete_hours: number | null
   delete_at: Date | null
   joined: boolean

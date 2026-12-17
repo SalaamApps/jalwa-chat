@@ -1,0 +1,28 @@
+# Priya, a parent in 7B Parents, which hides its members: the header gives no count, and the details list only admins
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: parent@jalwa.test
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: room-7B Parents
+    direction: DOWN
+- tapOn:
+    id: room-7B Parents
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+- assertVisible: '.*Only admins post'
+- tapOn:
+    id: room-details
+- scrollUntilVisible:
+    element: 'Only the room’s admins see who else is in it.'
+    direction: DOWN
+- assertVisible: 'Tara Thompson'

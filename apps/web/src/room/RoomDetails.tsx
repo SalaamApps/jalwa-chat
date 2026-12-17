@@ -23,6 +23,7 @@ import {
   EyeOff,
   Forward,
   Images,
+  UsersRound,
   LogOut,
   Megaphone,
   Pencil,
@@ -112,6 +113,13 @@ const RoomDetails = () => {
   const sourcesLoad = useRef(0)
   const roomId = room.room_id
   const canManage = canInRoom('room.add_member')
+  // A room that hides its members sends a member only its admins and themselves
+  const isHiddenFromMe = Boolean(room.members_hidden) && !canManage
+  let membersTitle = members.length === 1 ? '1 member' : `${members.length} members`
+  if (isHiddenFromMe) membersTitle = 'Admins'
+  let membersFooter: string | undefined
+  if (canManage) membersFooter = 'People who came with a label leave only when the label is taken off the room.'
+  if (isHiddenFromMe) membersFooter = 'Only the room’s admins see who else is in it.'
   // For the people who run the room
   const madeWords = canManage
     ? roomMadeWordsOf(
@@ -442,6 +450,22 @@ const RoomDetails = () => {
                     />
                   }
                 />
+                {room.post_permission === RoomPostPermission.admins && (
+                  <DetailsRow
+                    icon={UsersRound}
+                    label='Hide members from each other'
+                    detail='Only the room’s admins see who is in it'
+                    control={
+                      <Switch
+                        aria-label='Hide members from each other'
+                        checked={Boolean(room.members_hidden)}
+                        onCheckedChange={(isChecked) => {
+                          patchRoom({ membersHidden: isChecked })
+                        }}
+                      />
+                    }
+                  />
+                )}
                 <DetailsRow
                   icon={Forward}
                   label='Allow forwarding'
@@ -518,12 +542,7 @@ const RoomDetails = () => {
               </DetailsSection>
             )}
 
-            <DetailsSection
-              title={members.length === 1 ? '1 member' : `${members.length} members`}
-              footer={
-                canManage ? 'People who came with a label leave only when the label is taken off the room.' : undefined
-              }
-            >
+            <DetailsSection title={membersTitle} footer={membersFooter}>
               {canManage && (
                 <DetailsRow
                   icon={UserPlus}

@@ -35,6 +35,7 @@ const UpdateRoomSchema = z.object({
   description: z.string().trim().max(1000).nullable().optional(),
   postPermission: z.enum(RoomPostPermission).optional(),
   allowForwarding: z.boolean().optional(),
+  membersHidden: z.boolean().optional(),
   autoDeleteHours: z.int().min(1).max(ROOM_AUTO_DELETE_HOURS_MAX).nullable().optional(),
   deleteAt: z.coerce.date().nullable().optional(),
 })

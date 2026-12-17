@@ -13,6 +13,7 @@ import updateRoom from '../../../../src/domains/rooms/updateRoom.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import NotInWorkspaceError from '../../../../src/errors/NotInWorkspaceError.ts'
+import ValidationError from '../../../../src/errors/ValidationError.ts'
 import RoomMembershipLockedError from '../../../../src/errors/RoomMembershipLockedError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -101,6 +102,56 @@ describe('updateRoom', () => {
     await expect(
       run(async (trx) => updateRoom(trx, await reload(member.actor), { roomId: room.id, name: 'Mine now' })),
     ).rejects.toThrow(ForbiddenError)
+  })
+
+  it('should hide the members of a broadcast room from each other, new ones too, and show them once everyone posts', async () => {
+    const { workspace, owner, ownerActor, addMember } = await setUp()
+    const [jane, sam] = await Promise.all([addMember(), addMember()])
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [jane.userId],
+      postPermission: RoomPostPermission.admins,
+    })
+    const hiddenOf = async () =>
+      Object.fromEntries(
+        (
+          await testDatabase.db
+            .selectFrom('sync.room_member')
+            .select(['user_id', 'hidden_from_members'])
+            .where('room_id', '=', room.id)
+            .execute()
+        ).map((row) => [row.user_id, row.hidden_from_members]),
+      )
+    const eventCount = async () =>
+      (await testDatabase.db.selectFrom('sync.room_event').select('id').where('room_id', '=', room.id).execute()).length
+
+    await run((trx) => updateRoom(trx, ownerActor, { roomId: room.id, membersHidden: true }))
+    const eventsBefore = await eventCount()
+    await run((trx) => addRoomMembers(trx, ownerActor, { roomId: room.id, userIds: [sam.userId] }))
+
+    expect(await hiddenOf()).toEqual({ [owner.id]: false, [jane.userId]: true, [sam.userId]: true })
+    // Nobody is told Sam joined
+    expect(await eventCount()).toBe(eventsBefore)
+
+    await run((trx) => updateRoom(trx, ownerActor, { roomId: room.id, postPermission: RoomPostPermission.everyone }))
+
+    expect(await hiddenOf()).toEqual({ [owner.id]: false, [jane.userId]: false, [sam.userId]: false })
+    const listed = await testDatabase.db
+      .selectFrom('sync.user_room')
+      .select('members_hidden')
+      .where('room_id', '=', room.id)
+      .where('user_id', '=', jane.userId)
+      .executeTakeFirstOrThrow()
+    expect(listed.members_hidden).toBe(false)
+  })
+
+  it('should refuse to hide the members of a room where everyone posts', async () => {
+    const { workspace, ownerActor } = await setUp()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+
+    await expect(run((trx) => updateRoom(trx, ownerActor, { roomId: room.id, membersHidden: true }))).rejects.toThrow(
+      ValidationError,
+    )
   })
 
   it('should answer NotFoundError for a room that does not exist', async () => {

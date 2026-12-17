@@ -41,6 +41,7 @@ const useRoomAndMembers = ({ roomId, organisationId }: UseRoomAndMembers) => {
       post_permission: RoomPostPermission.everyone,
       audience: RoomAudience.selected,
       allow_forwarding: 0,
+      members_hidden: 0,
       auto_delete_hours: null,
       delete_at: null,
       joined: 1,
