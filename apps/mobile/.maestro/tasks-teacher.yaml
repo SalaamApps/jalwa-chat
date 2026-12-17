@@ -138,3 +138,28 @@ appId: ${APP_ID}
     visible: '.*Write up how you solved it.*'
     timeout: 10000
 - assertVisible: 'for Sam Patel'
+
+# The Tasks tab: what Tara set, apart from what is set for her, the assignments on their own tab
+- tapOn:
+    id: room-back
+- tapOn: 'Tasks'
+- extendedWaitUntil:
+    visible:
+      id: tasks-side-by_you
+    timeout: 10000
+- tapOn:
+    id: tasks-side-by_you
+- extendedWaitUntil:
+    visible:
+      id: 'task-row-Write up how you solved it'
+    timeout: 5000
+- assertVisible: '(?i)closed'
+- tapOn:
+    id: tasks-kind-assignments
+- extendedWaitUntil:
+    visible:
+      id: 'task-row-Hand in your volcano diagram as a photo'
+    timeout: 5000
+- assertNotVisible:
+    id: 'task-row-Write up how you solved it'
+- takeScreenshot: help/images/tasks-set-by-you

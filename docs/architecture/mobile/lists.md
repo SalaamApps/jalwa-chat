@@ -11,12 +11,12 @@ Tapping a row opens its room at the message (`useOpenRoom` with a `RoomPlace`), 
 
 ## Tasks
 
-`TasksList` (`src/tasks/TasksList.tsx`) shows the open workspace's tasks, from `useTasks`:
+`TasksList` (`src/tasks/TasksList.tsx`) shows the open workspace's tasks, from `useTasks`. Chips at the top choose **Tasks** or **Assignments** (tasks that need handing in), and **Set for you** or **Set by you**; the second pair shows only to someone who has set tasks, so pupils and parents see one row of chips. The web's Tasks page has the same as tabs.
 
-- **To do**, **To hand in** and **Done**: what is asked of the person and the accounts they look after (`selectTasksAsked`). A linked account's rows say "For Ali". Each row carries that person's answer and its review, so `taskStateOf` tells where they are; a task waits until it's answered, or again once it's sent back. A closed task is done.
-- **You sent**: what the person sent (`selectTasksSent`), with how many have answered.
+- **Set for you**: **To do** (or **To hand in** for assignments) and **Done**, what is asked of the person and the accounts they look after (`selectTasksAsked`). A linked account's rows say "For Ali". Each row carries that person's answer and its review, so `taskStateOf` tells where they are; a task waits until it's answered, or again once it's sent back. A closed task is done.
+- **Set by you**: **Open** and **Closed**, what the person sent (`selectTasksSent`), with how many have answered.
 
-`taskListItemsOf` (in `@jalwa/client`, with `taskSummaryOf` and `reminderItemsOf`, as the web app lists them too) builds the sections, keeping the query's order: open first, then the soonest due, so overdue ones lead. Swiping a plain task right ticks it or unticks it (`setTaskDone`, as Mark done does). A hand-in has no swipe: tapping it opens the person's private thread, where the work is sent and Hand in waits. Due times turn red as they pass (`useClock`).
+`taskListItemsOf` (in `@jalwa/client`, with `taskSummaryOf` and `reminderItemsOf`, as the web app lists them too) builds one chip's sections, keeping the query's order: open first, then the soonest due, so overdue ones lead. Swiping a plain task right ticks it or unticks it (`setTaskDone`, as Mark done does). An assignment has no swipe: tapping it opens the person's private thread, where sending work hands it in. Due times turn red as they pass (`useClock`).
 
 ## Reminders
 

@@ -37,7 +37,9 @@ test.describe('tasks', () => {
     await expect(pupilRoom.getByLabel('Task to do')).toHaveCount(0)
 
     await page.getByRole('link', { name: 'Tasks' }).click()
-    await expect(page.getByText('You sent', { exact: true })).toBeVisible()
+    // What the teacher set is on its own tab, apart from what is set for them
+    await page.getByRole('tab', { name: 'Set by you' }).click()
+    await expect(page.getByText('Open', { exact: true })).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: 'Read chapter 3' })).toContainText('1 of 1 done')
     await page.getByRole('button', { name: /Read chapter 3/ }).click()
     await expect(page).toHaveURL(new RegExp(`/rooms/${room.id}\\?message=`))
@@ -98,6 +100,13 @@ test.describe('tasks', () => {
       { timeout: 15_000 },
     )
 
+    // Assignments have their own tab, apart from tasks that are ticked
+    await pupil.getByRole('link', { name: 'Tasks' }).click()
+    await expect(pupil.getByText('No tasks', { exact: true })).toBeVisible()
+    await pupil.getByRole('tab', { name: 'Assignments' }).click()
+    await expect(pupil.getByText('To hand in', { exact: true })).toBeVisible()
+    await expect(pupil.getByRole('listitem').filter({ hasText: 'Draw a bowl of fruit' })).toBeVisible()
+
     // The room lists the task as open until whoever set it withdraws it by deleting it
     await page.getByRole('button', { name: 'Room details' }).click()
     const details = page.getByRole('complementary', { name: 'Room details' })
@@ -111,9 +120,11 @@ test.describe('tasks', () => {
     await expect(page.getByRole('alertdialog')).toContainText('Withdraw this task?')
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByText('No tasks are open.')).toBeVisible()
-    await expect(pupil.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })).toHaveCount(0, {
+    // Withdrawn, it leaves the pupil's assignments
+    await expect(pupil.getByRole('listitem').filter({ hasText: 'Draw a bowl of fruit' })).toHaveCount(0, {
       timeout: 15_000,
     })
+    await expect(pupil.getByText('No assignments', { exact: true })).toBeVisible()
   })
 
   test("should make a task from someone's message, quoting it and naming who it's for", async ({

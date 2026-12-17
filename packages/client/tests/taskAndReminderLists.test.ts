@@ -39,31 +39,54 @@ const titlesAndKeys = (items: { type: string; key: string }[]) =>
   items.map((item) => (item.type === 'header' ? item.key : `  ${item.key}`))
 
 describe('taskListItemsOf', () => {
-  it('should put waiting tasks under To do or To hand in, answered and closed ones under Done, then those sent', () => {
-    const answered = { submitted_at: '2026-11-20T10:00:00.000Z' }
-    const asked = [
-      task('tick'),
-      task('homework', { needs_hand_in: 1 }),
-      task('ticked', answered),
-      // Sent back after it was answered, so it waits again
-      task('redo', { ...answered, verdict: TodoReviewVerdict.returned, reviewed_at: '2026-11-20T11:00:00.000Z' }),
-      task('shut', { closed_at: '2026-11-20T12:00:00.000Z' }),
-      task('for ali', { for_user_id: 'ali' }),
-    ]
-    const sent: TaskRow[] = [task('mine')]
+  const answered = { submitted_at: '2026-11-20T10:00:00.000Z' }
+  const asked = [
+    task('tick'),
+    task('homework', { needs_hand_in: 1 }),
+    task('handed in', { needs_hand_in: 1, ...answered }),
+    task('ticked', answered),
+    // Sent back after it was answered, so it waits again
+    task('redo', { ...answered, verdict: TodoReviewVerdict.returned, reviewed_at: '2026-11-20T11:00:00.000Z' }),
+    task('shut', { closed_at: '2026-11-20T12:00:00.000Z' }),
+    task('for ali', { for_user_id: 'ali' }),
+  ]
+  const sent: TaskRow[] = [
+    task('mine'),
+    task('my closed', { closed_at: '2026-11-20T12:00:00.000Z' }),
+    task('my homework', { needs_hand_in: 1 }),
+  ]
 
-    expect(titlesAndKeys(taskListItemsOf(asked, sent))).toEqual([
+  it('should put waiting tasks set for the person under To do, and answered and closed ones under Done', () => {
+    expect(titlesAndKeys(taskListItemsOf(asked, sent, { kind: 'tasks', side: 'for_you' }))).toEqual([
       'header:To do',
       '  tick:me',
       '  redo:me',
       '  for ali:ali',
-      'header:To hand in',
-      '  homework:me',
       'header:Done',
       '  ticked:me',
       '  shut:me',
-      'header:You sent',
+    ])
+  })
+
+  it('should keep assignments apart, under To hand in and Done', () => {
+    expect(titlesAndKeys(taskListItemsOf(asked, sent, { kind: 'assignments', side: 'for_you' }))).toEqual([
+      'header:To hand in',
+      '  homework:me',
+      'header:Done',
+      '  handed in:me',
+    ])
+  })
+
+  it('should list what the person set of each kind, open ones first, then closed', () => {
+    expect(titlesAndKeys(taskListItemsOf(asked, sent, { kind: 'tasks', side: 'by_you' }))).toEqual([
+      'header:Open',
       '  sent:mine',
+      'header:Closed',
+      '  sent:my closed',
+    ])
+    expect(titlesAndKeys(taskListItemsOf(asked, sent, { kind: 'assignments', side: 'by_you' }))).toEqual([
+      'header:Open',
+      '  sent:my homework',
     ])
   })
 })

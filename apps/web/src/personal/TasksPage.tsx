@@ -1,5 +1,5 @@
 import { formatShortWhen } from '@jalwa/client/dateTime'
-import taskListItemsOf, { type TaskListItem } from '@jalwa/client/taskListItemsOf'
+import taskListItemsOf, { type TaskKind, type TaskListItem, type TaskSide } from '@jalwa/client/taskListItemsOf'
 import taskListStatusOf, { taskTextOf } from '@jalwa/client/taskListStatusOf'
 import { answerActionOf, isAnswered } from '@jalwa/client/taskState'
 import setTaskDone from '@jalwa/client/writes/setTaskDone'
@@ -10,9 +10,10 @@ import useTasks from '@jalwa/hooks/useTasks'
 import { useNavigate } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { Check, ListTodo } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../components/ui/empty.tsx'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs.tsx'
 import useClock from '../components/useClock.ts'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import ListRow, { toneOf } from './ListRow.tsx'
@@ -20,10 +21,28 @@ import PersonalPage from './PersonalPage.tsx'
 
 type Row = Exclude<TaskListItem, { type: 'header' }>
 
+const EMPTY_TEXTS: Record<TaskKind, Record<TaskSide, { title: string; description: string }>> = {
+  tasks: {
+    for_you: { title: 'No tasks', description: 'Tasks set for you, or the accounts you look after, show here.' },
+    by_you: { title: 'No tasks set', description: 'Tasks you send from a room’s + menu show here.' },
+  },
+  assignments: {
+    for_you: {
+      title: 'No assignments',
+      description: 'Work to hand in, set for you or the accounts you look after, shows here.',
+    },
+    by_you: {
+      title: 'No assignments set',
+      description: 'Tasks you send asking people to hand something in show here.',
+    },
+  },
+}
+
 /**
- * Tasks, as the phone's tab has them: what is asked of the person and the accounts they look after, under To do, To
- * hand in and Done, then what they sent, with how many have answered. A plain task is ticked from here; a click opens
- * one in its room, or a hand-in in its private thread, where the work and Hand in are.
+ * Tasks, as the phone's tab has them: tasks and assignments on their own tabs, each set for the person and the
+ * accounts they look after, or set by them with how many have answered. Set by you shows only to those who have set
+ * some. A plain task is ticked from here; a click opens one in its room, or an assignment in its private thread, where
+ * the work is sent.
  */
 const TasksPage = () => {
   const db = useClientDatabase()
@@ -33,7 +52,11 @@ const TasksPage = () => {
   const { nameOf } = usePeopleNames(workspace.id)
   const { taskSort } = usePreferences()
   const { asked, sent, isLoading, error } = useTasks({ userId, workspaceId: workspace.id, sort: taskSort })
-  const items = useMemo(() => taskListItemsOf(asked, sent), [asked, sent])
+  const [kind, setKind] = useState<TaskKind>('tasks')
+  const [chosenSide, setChosenSide] = useState<TaskSide>('for_you')
+  const hasSet = sent.length > 0
+  const side = hasSet ? chosenSide : 'for_you'
+  const items = useMemo(() => taskListItemsOf(asked, sent, { kind, side }), [asked, sent, kind, side])
   // A due time turns red as it passes, without waiting for the rows to change
   const now = useClock(useMemo(() => [...asked, ...sent].map((task) => task.due_at), [asked, sent]))
 
@@ -97,32 +120,71 @@ const TasksPage = () => {
     )
   }
 
+  const empty = EMPTY_TEXTS[kind][side]
+  const list =
+    !isLoading && !error && items.length === 0 ? (
+      <Empty className='border'>
+        <EmptyHeader>
+          <EmptyMedia variant='icon'>
+            <ListTodo />
+          </EmptyMedia>
+          <EmptyTitle>{empty.title}</EmptyTitle>
+          <EmptyDescription>{empty.description}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    ) : (
+      <ul className='overflow-hidden rounded-lg border'>
+        {items.map((item) =>
+          item.type === 'header' ? (
+            <li key={item.key} className='border-b bg-muted/50 px-3 py-1.5 text-xs font-semibold'>
+              {item.title}
+            </li>
+          ) : (
+            renderRow(item)
+          ),
+        )}
+      </ul>
+    )
+  // Radix shows only the chosen tab's content, so each tab holds the one list
+  const sideTabs = hasSet ? (
+    <Tabs
+      value={side}
+      className='gap-3'
+      onValueChange={(value) => {
+        setChosenSide(value as TaskSide)
+      }}
+    >
+      <TabsList>
+        <TabsTrigger value='for_you'>Set for you</TabsTrigger>
+        <TabsTrigger value='by_you'>Set by you</TabsTrigger>
+      </TabsList>
+      <TabsContent value='for_you'>{list}</TabsContent>
+      <TabsContent value='by_you'>{list}</TabsContent>
+    </Tabs>
+  ) : (
+    list
+  )
+
   return (
-    <PersonalPage title='Tasks' description='What is asked of you and the accounts you look after, and what you sent.'>
+    <PersonalPage
+      title='Tasks'
+      description='Tasks and assignments set for you and the accounts you look after, and those you set.'
+    >
       {error && <p className='text-sm text-destructive'>The tasks couldn’t be read.</p>}
-      {!isLoading && !error && items.length === 0 ? (
-        <Empty className='border'>
-          <EmptyHeader>
-            <EmptyMedia variant='icon'>
-              <ListTodo />
-            </EmptyMedia>
-            <EmptyTitle>No tasks</EmptyTitle>
-            <EmptyDescription>Tasks asked of you, and those you send from a room’s + menu, show here.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <ul className='overflow-hidden rounded-lg border'>
-          {items.map((item) =>
-            item.type === 'header' ? (
-              <li key={item.key} className='border-b bg-muted/50 px-3 py-1.5 text-xs font-semibold'>
-                {item.title}
-              </li>
-            ) : (
-              renderRow(item)
-            ),
-          )}
-        </ul>
-      )}
+      <Tabs
+        value={kind}
+        className='gap-4'
+        onValueChange={(value) => {
+          setKind(value as TaskKind)
+        }}
+      >
+        <TabsList>
+          <TabsTrigger value='tasks'>Tasks</TabsTrigger>
+          <TabsTrigger value='assignments'>Assignments</TabsTrigger>
+        </TabsList>
+        <TabsContent value='tasks'>{sideTabs}</TabsContent>
+        <TabsContent value='assignments'>{sideTabs}</TabsContent>
+      </Tabs>
     </PersonalPage>
   )
 }

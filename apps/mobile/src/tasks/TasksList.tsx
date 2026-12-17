@@ -4,9 +4,10 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import usePreferences from '@jalwa/hooks/usePreferences'
 import useTasks from '@jalwa/hooks/useTasks'
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 
-import taskListItemsOf, { type TaskListItem } from '@jalwa/client/taskListItemsOf'
+import taskListItemsOf, { type TaskKind, type TaskListItem, type TaskSide } from '@jalwa/client/taskListItemsOf'
 import taskListStatusOf, { taskTextOf } from '@jalwa/client/taskListStatusOf'
 import { useSession } from '../auth/SessionContext.tsx'
 import { formatShortWhen } from '@jalwa/client/dateTime'
@@ -14,12 +15,33 @@ import ListItem, { toneOf } from '../components/ListItem.tsx'
 import SectionedSwipeList from '../components/SectionedSwipeList.tsx'
 import SwipeRow, { type SwipeAction } from '../components/SwipeRow.tsx'
 import useClock from '../components/useClock.ts'
+import { Chip } from '../rooms/RoomFilters.tsx'
 import { EmptyTab } from '../shell/TabScreen.tsx'
 import { useOpenRoom } from '../shell/SplitView.tsx'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 type Row = Exclude<TaskListItem, { type: 'header' }>
+
+const EMPTY_TEXTS: Record<TaskKind, Record<TaskSide, string>> = {
+  tasks: {
+    for_you: 'Tasks set for you, or the accounts you look after, will show here.',
+    by_you: 'Tasks you send from a room will show here.',
+  },
+  assignments: {
+    for_you: 'Work to hand in, set for you or the accounts you look after, will show here.',
+    by_you: 'Tasks you send asking people to hand something in will show here.',
+  },
+}
+
+const KIND_CHIPS: { value: TaskKind; label: string }[] = [
+  { value: 'tasks', label: 'Tasks' },
+  { value: 'assignments', label: 'Assignments' },
+]
+const SIDE_CHIPS: { value: TaskSide; label: string }[] = [
+  { value: 'for_you', label: 'Set for you' },
+  { value: 'by_you', label: 'Set by you' },
+]
 
 // Memoised, so locking the scroll during a swipe, which re-renders the list, leaves the rows alone
 const TaskListRow = memo(
@@ -67,7 +89,7 @@ const TaskListRow = memo(
         background={theme.background}
         leftActions={leftActions}
         onPress={() => {
-          // A hand-in asked of someone opens their private thread, where the work and Hand in are
+          // An assignment set for someone opens their private thread, where the work is sent
           const isHandIn = row.type === 'asked' && Boolean(task.needs_hand_in)
           openRoom(task.room_id, {
             place: {
@@ -85,32 +107,76 @@ const TaskListRow = memo(
 TaskListRow.displayName = 'TaskListRow'
 
 /**
- * The Tasks tab: what is asked of the person and the accounts they look after, under To do, To hand in and Done, then
- * what they sent, with how many have answered. Swipe a plain task to tick it; tap one to go to it in its room, or a
- * hand-in to its private thread.
+ * The Tasks tab: tasks and assignments apart, each set for the person and the accounts they look after, or set by them
+ * with how many have answered. Set by you shows only to those who have set some. Swipe a plain task to tick it; tap
+ * one to go to it in its room, or an assignment to its private thread.
  */
 const TasksList = () => {
+  const theme = useTheme()
   const { session } = useSession()
   const { workspace } = useWorkspace()
   const userId = session?.userId ?? ''
   const { nameOf } = usePeopleNames(workspace.id)
   const { taskSort } = usePreferences()
   const { asked, sent, isLoading } = useTasks({ userId, workspaceId: workspace.id, sort: taskSort })
-  const items = useMemo(() => taskListItemsOf(asked, sent), [asked, sent])
+  const [kind, setKind] = useState<TaskKind>('tasks')
+  const [chosenSide, setChosenSide] = useState<TaskSide>('for_you')
+  const hasSet = sent.length > 0
+  const side = hasSet ? chosenSide : 'for_you'
+  const items = useMemo(() => taskListItemsOf(asked, sent, { kind, side }), [asked, sent, kind, side])
   // A due time turns red as it passes, without waiting for the rows to change
   const now = useClock(useMemo(() => [...asked, ...sent].map((task) => task.due_at), [asked, sent]))
   const extraData = useMemo(() => ({ nameOf, now }), [nameOf, now])
 
-  if (!isLoading && items.length === 0) {
-    return <EmptyTab icon='checkbox-outline' text='Tasks asked of you, and those you sent, will show here.' />
-  }
   return (
-    <SectionedSwipeList
-      items={items}
-      extraData={extraData}
-      renderRow={(row) => <TaskListRow row={row} userId={userId} nameOf={nameOf} now={now} />}
-    />
+    <View style={styles.screen}>
+      <View style={[styles.header, { borderBottomColor: theme.line }]}>
+        <View style={styles.chips} accessibilityRole='tablist'>
+          {KIND_CHIPS.map((chip) => (
+            <Chip
+              key={chip.value}
+              testID={`tasks-kind-${chip.value}`}
+              label={chip.label}
+              isSelected={kind === chip.value}
+              onPress={() => {
+                setKind(chip.value)
+              }}
+            />
+          ))}
+        </View>
+        {hasSet && (
+          <View style={styles.chips} accessibilityRole='tablist'>
+            {SIDE_CHIPS.map((chip) => (
+              <Chip
+                key={chip.value}
+                testID={`tasks-side-${chip.value}`}
+                label={chip.label}
+                isSelected={side === chip.value}
+                onPress={() => {
+                  setChosenSide(chip.value)
+                }}
+              />
+            ))}
+          </View>
+        )}
+      </View>
+      {!isLoading && items.length === 0 ? (
+        <EmptyTab icon='checkbox-outline' text={EMPTY_TEXTS[kind][side]} />
+      ) : (
+        <SectionedSwipeList
+          items={items}
+          extraData={extraData}
+          renderRow={(row) => <TaskListRow row={row} userId={userId} nameOf={nameOf} now={now} />}
+        />
+      )}
+    </View>
   )
 }
 
 export default TasksList
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+})

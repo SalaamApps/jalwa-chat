@@ -15,15 +15,16 @@ appId: ${APP_ID}
       id: rooms-banner-syncing
     timeout: 30000
 
-# Tasks: the volcano diagram waits to be handed in; the goggles are done
+# Tasks: the goggles are done. Mo has set none, so there is no Set by you
 - tapOn: 'Tasks'
 - extendedWaitUntil:
     visible:
-      id: 'task-row-Hand in your volcano diagram as a photo'
+      id: 'task-row-Bring your goggles on Friday'
     timeout: 10000
-- assertVisible: '(?i)to hand in'
-- assertVisible:
-    id: 'task-row-Bring your goggles on Friday'
+- assertNotVisible:
+    id: 'task-row-Hand in your volcano diagram as a photo'
+- assertNotVisible:
+    id: tasks-side-by_you
 # Swiping a done task right marks it not done, which puts it back under To do
 - swipe:
     from:
@@ -45,7 +46,17 @@ appId: ${APP_ID}
     notVisible: '(?i)to do'
     timeout: 5000
 
-# A hand-in opens its private thread, where sending work hands it in
+# Assignments are apart: the volcano diagram waits to be handed in, and opens its private thread, where sending work
+# hands it in
+- tapOn:
+    id: tasks-kind-assignments
+- extendedWaitUntil:
+    visible:
+      id: 'task-row-Hand in your volcano diagram as a photo'
+    timeout: 5000
+- assertVisible: '(?i)to hand in'
+- assertNotVisible:
+    id: 'task-row-Bring your goggles on Friday'
 - tapOn:
     id: 'task-row-Hand in your volcano diagram as a photo'
 - extendedWaitUntil:
