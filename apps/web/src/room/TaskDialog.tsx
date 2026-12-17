@@ -5,16 +5,14 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { TODO_CHOSEN_PEOPLE_MAX } from '@jalwa/shared/limits'
 import { type SyntheticEvent, useState } from 'react'
 
-import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { Checkbox } from '../components/ui/checkbox.tsx'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
 import { FieldError } from '../components/ui/field.tsx'
-import { Input } from '../components/ui/input.tsx'
 import { Label } from '../components/ui/label.tsx'
 import { Switch } from '../components/ui/switch.tsx'
 import { Textarea } from '../components/ui/textarea.tsx'
 import WhenField from '../components/WhenField.tsx'
+import ChosenPeopleField from './ChosenPeopleField.tsx'
 import { useRoom } from './RoomContext.tsx'
 
 type Props = {
@@ -38,10 +36,7 @@ const TaskDialog = ({ quoting = null, onClose }: Props) => {
   const [dueAt, setDueAt] = useState<Date | null>(null)
   const [isEveryone, setEveryone] = useState(true)
   const [chosen, setChosen] = useState<string[]>([])
-  const [search, setSearch] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const others = members.filter((member) => member.user_id !== userId)
-  const shown = others.filter((member) => (member.name ?? '').toLowerCase().includes(search.trim().toLowerCase()))
 
   const handleSend = (event: SyntheticEvent) => {
     event.preventDefault()
@@ -116,41 +111,7 @@ const TaskDialog = ({ quoting = null, onClose }: Props) => {
               <span className='font-medium'>Everyone in the room</span>
               <Switch checked={isEveryone} onCheckedChange={setEveryone} />
             </label>
-            {!isEveryone && (
-              <>
-                <Input
-                  aria-label='Search people'
-                  placeholder='Search people'
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value)
-                  }}
-                />
-                <ul className='-mx-1 flex max-h-56 flex-col overflow-y-auto'>
-                  {shown.map((member) => {
-                    const isChosen = chosen.includes(member.user_id)
-                    return (
-                      <li key={member.user_id}>
-                        <label className='flex items-center gap-3 rounded-lg px-1 py-1.5 hover:bg-muted'>
-                          <Checkbox
-                            checked={isChosen}
-                            onCheckedChange={() => {
-                              setChosen((current) =>
-                                isChosen
-                                  ? current.filter((personId) => personId !== member.user_id)
-                                  : [...current, member.user_id],
-                              )
-                            }}
-                          />
-                          <InitialsAvatar name={member.name ?? ''} className='size-7 text-[10px]' />
-                          <span className='truncate'>{member.name ?? 'Someone'}</span>
-                        </label>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </>
-            )}
+            {!isEveryone && <ChosenPeopleField value={chosen} onChange={setChosen} />}
           </div>
           {problem && <FieldError>{problem}</FieldError>}
           <DialogFooter>

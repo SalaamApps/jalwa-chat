@@ -3,7 +3,7 @@ import { type InferResult, type Kysely, type NotNull, sql } from 'kysely'
 import type { Database } from '../schema.ts'
 
 /**
- * Every poll in a room, each with its votes as JSON text, so a poll and its votes always come from one read and its
+ * Every poll in a room, each with its votes and the people it asks to vote as JSON text, so a poll and its votes always come from one read and its
  * counts never show before its votes. A vote whose option_ids is not a JSON array counts for nothing rather than failing
  * the read.
  */
@@ -23,6 +23,11 @@ const selectRoomPolls = (db: Kysely<Database>, { roomId }: { roomId: string }) =
         )
         FROM poll_vote WHERE poll_vote.poll_id = poll.id
       )`.as('votes'),
+    )
+    .select(
+      sql<string>`(SELECT json_group_array(user_id) FROM poll_recipient WHERE poll_recipient.poll_id = poll.id)`.as(
+        'recipient_ids',
+      ),
     )
     .where('room_id', '=', roomId)
     .$narrowType<{ message_id: NotNull; question: NotNull }>()

@@ -185,9 +185,22 @@ describe('selectRoomList', () => {
     answer('Reviewed', reviewed, SAM)
     review('Reviewed', reviewed, SAM, 'approved')
 
+    // Polls asking the person to vote count too, until they vote or it closes
+    room('Poll')
+    const askingPoll = (extra: Record<string, unknown> = {}) => {
+      const poll = insert('poll', { room_id: 'Poll', message_id: post('Poll', SAM, 'Vote'), asks_votes: 1, ...extra })
+      insert('poll_recipient', { room_id: 'Poll', poll_id: poll, user_id: ME })
+      return poll
+    }
+    askingPoll({ closes_at: '2099-01-01T09:00:00.000Z' })
+    askingPoll({ closes_at: '2020-01-01T09:00:00.000Z' })
+    askingPoll({ closed_at: '2026-11-20T10:00:00Z' })
+    insert('poll_vote', { room_id: 'Poll', poll_id: askingPoll(), user_id: ME, option_ids: '["a"]' })
+
     const rooms = all(selectRoomList(db, { userId: ME, workspaceId: WORKSPACE }))
 
     expect(Object.fromEntries(rooms.map((row) => [row.name, [row.waiting_tasks, row.waiting_task_due_at]]))).toEqual({
+      Poll: [1, '2099-01-01T09:00:00.000Z'],
       Asked: [3, '2026-11-21T09:00:00Z'],
       Answered: [0, null],
       'Sent back': [1, null],
@@ -479,6 +492,29 @@ describe('pollResultsOf, isPollClosed and pickPollOption', () => {
     expect(results.myOptionIds).toEqual(['a', 'b'])
     expect(isPollClosed(row, new Date('2026-11-21T08:00:00.000Z'))).toBe(false)
     expect(isPollClosed(row, new Date('2026-11-21T09:00:00.000Z'))).toBe(true)
+  })
+
+  it('should count the votes of those a poll asks, and who it still waits for', () => {
+    const { db, all, insert } = setUp()
+    const poll = insert('poll', {
+      room_id: 'Science',
+      message_id: 'question',
+      question: 'Which day?',
+      options: JSON.stringify([{ id: 'a', text: 'Monday' }]),
+      asks_votes: 1,
+    })
+    for (const userId of [ME, SAM, 'gina']) {
+      insert('poll_recipient', { room_id: 'Science', poll_id: poll, user_id: userId })
+    }
+    insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: SAM, option_ids: '["a"]' })
+    // A vote from someone not asked counts in the poll but not in the asked
+    insert('poll_vote', { room_id: 'Science', poll_id: poll, user_id: 'ali', option_ids: '["a"]' })
+    const [row] = all(selectRoomPolls(db, { roomId: 'Science' }))
+    if (!row) throw new Error('The poll was not read')
+
+    const results = pollResultsOf(row, ME)
+    expect(results.askedVotedCount).toBe(1)
+    expect(results.waitingUserIds.toSorted()).toEqual([ME, 'gina'].toSorted())
   })
 
   it('should take back a chosen option, add one where many are allowed, and swap where one is', () => {

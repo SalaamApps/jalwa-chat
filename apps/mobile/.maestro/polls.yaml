@@ -1,0 +1,72 @@
+# A teacher sees how many of those a poll asks have voted, and who hasn't, then sends one asking chosen people
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: teacher@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-Year 8 trip
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-Year 8 trip
+- extendedWaitUntil:
+    visible: '.*Poll: Can you come on the trip.*'
+    timeout: 10000
+- assertVisible: '.*0 of 1 voted.*'
+- takeScreenshot: help/images/polls-asked
+
+# See votes lists who hasn't voted yet
+- tapOn:
+    id: poll-votes
+- extendedWaitUntil:
+    visible:
+      id: poll-not-voted
+    timeout: 5000
+- assertVisible: 'Not voted yet · 1'
+- assertVisible: 'Mo Rahman'
+- takeScreenshot: help/images/polls-not-voted
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd
+
+# A poll asking only the people chosen
+- runFlow: subflows/openAttachmentSheet.yaml
+- tapOn:
+    id: attach-poll
+- extendedWaitUntil:
+    visible:
+      id: poll-question
+    timeout: 5000
+- tapOn:
+    id: poll-question
+- inputText: 'Coach or train?'
+- tapOn:
+    id: poll-answer-1
+- inputText: 'Coach'
+- tapOn:
+    id: poll-answer-2
+- inputText: 'Train'
+- hideKeyboard
+- tapOn:
+    id: poll-asks
+- tapOn:
+    id: poll-everyone
+- tapOn:
+    id: poll-send
+- extendedWaitUntil:
+    visible: 'Pick who it asks.'
+    timeout: 5000
+- tapOn:
+    id: poll-person-Mo Rahman
+- takeScreenshot: help/images/polls-new
+- tapOn:
+    id: poll-send
+- extendedWaitUntil:
+    visible: '.*Poll: Coach or train.*'
+    timeout: 10000

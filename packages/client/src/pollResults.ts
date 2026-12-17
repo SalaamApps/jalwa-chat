@@ -2,7 +2,8 @@ import parseJsonColumn from './parseJsonColumn.ts'
 import type { PollRow } from './queries/selectRoomPolls.ts'
 
 /**
- * A poll as people see it: its options with their vote counts and who chose each, and which the person chose. Whether
+ * A poll as people see it: its options with their vote counts and who chose each, which the person chose, and, if it
+ * asks people to vote, how many of them have and who hasn't. Whether
  * it is closed depends on the time, so ask isPollClosed when rendering.
  */
 export const pollResultsOf = (poll: PollRow, userId: string) => {
@@ -11,10 +12,15 @@ export const pollResultsOf = (poll: PollRow, userId: string) => {
     const voterIds = votes.filter((vote) => vote.option_ids?.includes(option.id)).map((vote) => vote.user_id)
     return { ...option, votes: voterIds.length, voterIds }
   })
+  const voterIds = new Set(votes.filter((vote) => (vote.option_ids?.length ?? 0) > 0).map((vote) => vote.user_id))
+  const recipientIds = parseJsonColumn<string[]>(poll.recipient_ids, [])
   return {
     ...poll,
     options,
     myOptionIds: votes.find((vote) => vote.user_id === userId)?.option_ids ?? [],
+    // Of a poll that asks for votes: how many of those asked voted, and who hasn't yet
+    askedVotedCount: recipientIds.filter((id) => voterIds.has(id)).length,
+    waitingUserIds: recipientIds.filter((id) => !voterIds.has(id)),
   }
 }
 

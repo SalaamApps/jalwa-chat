@@ -89,36 +89,94 @@ const TimeSwitch = ({
   )
 }
 
+type ChosenPeopleProps = {
+  testID: string
+  people: RoomMemberRow[]
+  value: string[]
+  onChange: (userIds: string[]) => void
+}
+
+// The people to tick who a task or poll asks
+const ChosenPeople = ({ testID, people, value, onChange }: ChosenPeopleProps) => {
+  const theme = useTheme()
+  return people.map((member) => {
+    const isChosen = value.includes(member.user_id)
+    return (
+      <Pressable
+        key={member.user_id}
+        testID={`${testID}-${member.name ?? ''}`}
+        accessibilityRole='checkbox'
+        accessibilityState={{ checked: isChosen }}
+        style={styles.person}
+        onPress={() => {
+          onChange(isChosen ? value.filter((personId) => personId !== member.user_id) : [...value, member.user_id])
+        }}
+      >
+        <Icon
+          name={isChosen ? 'checkmark-circle' : 'ellipse-outline'}
+          size={22}
+          color={isChosen ? theme.accent : theme.textMuted}
+        />
+        <Text style={[styles.personName, { color: theme.text }]}>{member.name ?? 'Someone'}</Text>
+      </Pressable>
+    )
+  })
+}
+
+type PollSheetProps = {
+  room: Room
+  // The room's people, to ask some by name
+  members: RoomMemberRow[]
+  // Asking is setting people something to do, so it takes what setting a task does
+  canAsk: boolean
+  visible: boolean
+  onClose: () => void
+}
+
 /**
- * A poll's sheet: the question, up to ten answers, whether people may pick more than one, and when it closes, if ever.
- * It posts as a message with its poll, together.
+ * A poll's sheet: the question, up to ten answers, whether people may pick more than one, when it closes, if ever, and
+ * whether it asks everyone in the room or chosen people to vote, as a task does. It posts as a message with its poll,
+ * together.
  */
-export const PollSheet = ({ room, visible, onClose }: { room: Room; visible: boolean; onClose: () => void }) => {
+export const PollSheet = ({ room, members, canAsk, visible, onClose }: PollSheetProps) => {
   const theme = useTheme()
   const db = useClientDatabase()
   const [question, setQuestion] = useState('')
   const [options, setOptions] = useState(['', ''])
   const [allowsMultiple, setAllowsMultiple] = useState(false)
   const [closesAt, setClosesAt] = useState<Date | null>(null)
+  const [asksVotes, setAsksVotes] = useState(false)
+  const [isEveryone, setEveryone] = useState(true)
+  const [chosen, setChosen] = useState<string[]>([])
   const [problem, setProblem] = useState<string | null>(null)
+  const others = members.filter((member) => member.user_id !== room.userId)
 
   const handleClose = () => {
     setQuestion('')
     setOptions(['', ''])
     setAllowsMultiple(false)
     setClosesAt(null)
+    setAsksVotes(false)
+    setEveryone(true)
+    setChosen([])
     setProblem(null)
     onClose()
   }
 
   const handleSend = () => {
-    const found =
-      pollProblemOf(question, options) ??
-      (closesAt && closesAt <= new Date() ? 'Pick a closing time still to come.' : null)
+    const isChoosing = asksVotes && !isEveryone
+    let found = pollProblemOf(question, options)
+    if (!found && closesAt && closesAt <= new Date()) found = 'Pick a closing time still to come.'
+    if (!found && isChoosing && chosen.length === 0) found = 'Pick who it asks.'
+    if (!found && isChoosing && chosen.length > TODO_CHOSEN_PEOPLE_MAX) {
+      found = `Pick up to ${TODO_CHOSEN_PEOPLE_MAX} people, or ask everyone in the room.`
+    }
     if (found) {
       setProblem(found)
       return
     }
+    // None chosen asks everyone in the room
+    const askedPeople = isEveryone ? [] : chosen
     postMessage(db, {
       ...room,
       content: '',
@@ -127,6 +185,7 @@ export const PollSheet = ({ room, visible, onClose }: { room: Room; visible: boo
         options: options.map((option) => option.trim()).filter(Boolean),
         allowsMultiple,
         closesAt: closesAt?.toISOString() ?? null,
+        askedUserIds: asksVotes ? askedPeople : null,
       },
     }).catch((error: unknown) => {
       console.error('[POLL] Could not write it', error)
@@ -136,7 +195,7 @@ export const PollSheet = ({ room, visible, onClose }: { room: Room; visible: boo
 
   return (
     <Sheet visible={visible} onClose={handleClose}>
-      <ScrollView style={styles.form} keyboardShouldPersistTaps='handled'>
+      <ScrollView style={styles.footedForm} keyboardShouldPersistTaps='handled'>
         <Text style={[styles.title, { color: theme.text }]}>New poll</Text>
         <TextField testID='poll-question' label='Question' value={question} onChangeText={setQuestion} />
         <Text style={[styles.label, { color: theme.textMuted }]}>Answers</Text>
@@ -187,10 +246,25 @@ export const PollSheet = ({ room, visible, onClose }: { room: Room; visible: boo
           value={allowsMultiple}
           onChange={setAllowsMultiple}
         />
+        {canAsk && (
+          <SwitchRow testID='poll-asks' label='Ask people to vote' value={asksVotes} onChange={setAsksVotes} />
+        )}
+        {asksVotes && (
+          <>
+            <Text style={[styles.hint, { color: theme.textMuted }]}>
+              Shows who has voted, and reminds those who haven’t
+            </Text>
+            <SwitchRow testID='poll-everyone' label='Everyone in the room' value={isEveryone} onChange={setEveryone} />
+            {!isEveryone && <ChosenPeople testID='poll-person' people={others} value={chosen} onChange={setChosen} />}
+          </>
+        )}
         <TimeSwitch testID='poll-closes' label='Closes' time={closesAt} onChange={setClosesAt} />
+      </ScrollView>
+      {/* Outside the scroll, as the time wheels take the swipes that would scroll down to it */}
+      <View style={styles.footer}>
         <ErrorText message={problem} />
         <Button testID='poll-send' label='Send poll' onPress={handleSend} />
-      </ScrollView>
+      </View>
     </Sheet>
   )
 }
@@ -257,7 +331,7 @@ export const EventSheet = ({ room, event, visible, onClose }: EventSheetProps) =
 
   return (
     <Sheet visible={visible} onClose={handleClose}>
-      <ScrollView style={styles.eventForm} keyboardShouldPersistTaps='handled'>
+      <ScrollView style={styles.footedForm} keyboardShouldPersistTaps='handled'>
         <Text style={[styles.title, { color: theme.text }]}>{event ? 'Change the event' : 'New event'}</Text>
         <TextField
           testID='event-title'
@@ -435,31 +509,7 @@ export const TaskSheet = ({ room, members, quoting = null, visible, onClose }: T
         />
         <TimeSwitch testID='task-due' label='Due' time={dueAt} onChange={setDueAt} />
         <SwitchRow testID='task-everyone' label='Everyone in the room' value={isEveryone} onChange={setEveryone} />
-        {!isEveryone &&
-          others.map((member) => {
-            const isChosen = chosen.includes(member.user_id)
-            return (
-              <Pressable
-                key={member.user_id}
-                testID={`task-person-${member.name ?? ''}`}
-                accessibilityRole='checkbox'
-                accessibilityState={{ checked: isChosen }}
-                style={styles.person}
-                onPress={() => {
-                  setChosen((current) =>
-                    isChosen ? current.filter((personId) => personId !== member.user_id) : [...current, member.user_id],
-                  )
-                }}
-              >
-                <Icon
-                  name={isChosen ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={22}
-                  color={isChosen ? theme.accent : theme.textMuted}
-                />
-                <Text style={[styles.personName, { color: theme.text }]}>{member.name ?? 'Someone'}</Text>
-              </Pressable>
-            )
-          })}
+        {!isEveryone && <ChosenPeople testID='task-person' people={others} value={chosen} onChange={setChosen} />}
         <ErrorText message={problem} />
         <Button testID='task-send' label='Send task' onPress={handleSend} />
       </ScrollView>
@@ -471,7 +521,9 @@ const styles = StyleSheet.create({
   quote: { borderLeftWidth: 3, paddingLeft: 10, marginBottom: 12, gap: 2 },
   quoteName: { fontWeight: '600' },
   form: { maxHeight: 560 },
-  eventForm: { maxHeight: 480 },
+  // A form with its send button below it, outside the scroll
+  footedForm: { maxHeight: 480 },
+  hint: { fontSize: 13, marginBottom: 4 },
   footer: { gap: 6, paddingTop: 8 },
   title: { fontSize: 18, fontWeight: '700', paddingVertical: 6 },
   label: { fontSize: 13, fontWeight: '600', marginTop: 8 },

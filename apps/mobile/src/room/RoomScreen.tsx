@@ -1392,6 +1392,8 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       )}
       <PollSheet
         room={{ roomId, workspaceId: workspace.id, userId }}
+        members={members}
+        canAsk={can(actor, 'todo.create', target)}
         visible={attaching === 'poll'}
         onClose={() => {
           setAttaching(null)

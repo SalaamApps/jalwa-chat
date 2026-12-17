@@ -1,13 +1,13 @@
 // Columns SQLite holds as 1 or 0, and as JSON text, that the upload endpoint reads as booleans and arrays
 export const BOOLEAN_COLUMNS: Record<string, string[]> = {
   room_preference: ['pinned', 'hidden', 'marked_unread'],
-  poll: ['allows_multiple'],
+  poll: ['allows_multiple', 'asks_votes'],
   calendar_event: ['reminds_everyone'],
   todo: ['needs_hand_in'],
 }
 export const JSON_COLUMNS: Record<string, string[]> = {
   attachment: ['waveform'],
-  poll: ['options'],
+  poll: ['options', 'chosen_user_ids'],
   calendar_event: ['reminder_minutes'],
   poll_vote: ['option_ids'],
   todo: ['chosen_user_ids'],

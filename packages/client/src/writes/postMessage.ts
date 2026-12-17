@@ -27,7 +27,14 @@ type PostMessage = {
     // A voice note's peaks, each 0 to 255
     waveform?: number[] | null
   }[]
-  poll?: { question: string; options: string[]; allowsMultiple: boolean; closesAt: string | null }
+  poll?: {
+    question: string
+    options: string[]
+    allowsMultiple: boolean
+    closesAt: string | null
+    // People asked to vote: none chosen asks everyone in the room. Null asks nobody
+    askedUserIds?: string[] | null
+  }
   task?: { chosenUserIds: string[]; dueAt: string | null; needsHandIn: boolean }
   event?: {
     title: string
@@ -85,7 +92,7 @@ const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
     }
 
     if (message.poll) {
-      const { question, options, allowsMultiple, closesAt } = message.poll
+      const { question, options, allowsMultiple, closesAt, askedUserIds = null } = message.poll
       await trx
         .insertInto('poll')
         .values({
@@ -96,6 +103,8 @@ const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
           options: JSON.stringify(options.map((text, index) => ({ id: String(index + 1), text }))),
           allows_multiple: allowsMultiple ? 1 : 0,
           closes_at: closesAt,
+          asks_votes: askedUserIds ? 1 : 0,
+          chosen_user_ids: askedUserIds && askedUserIds.length > 0 ? JSON.stringify(askedUserIds) : null,
         })
         .execute()
     }

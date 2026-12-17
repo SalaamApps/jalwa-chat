@@ -18,6 +18,15 @@ const askedOf = (roomId: RawBuilder<unknown>, userId: string) => sql`todo.room_i
       WHERE review.todo_id = todo.id AND review.thread_user_id = ${userId}
       AND review.verdict = 'returned' AND review.reviewed_at >= response.submitted_at))`
 
+// A room's open polls asking the person to vote that they haven't voted in. One past its closing time leaves the count
+// when the list is next read
+const pollsAskingOf = (roomId: RawBuilder<unknown>, userId: string) => sql`poll.room_id = ${roomId}
+  AND poll.asks_votes = 1
+  AND poll.closed_at IS NULL
+  AND (poll.closes_at IS NULL OR julianday(poll.closes_at) > julianday('now'))
+  AND EXISTS (SELECT 1 FROM poll_recipient WHERE poll_recipient.poll_id = poll.id AND poll_recipient.user_id = ${userId})
+  AND NOT EXISTS (SELECT 1 FROM poll_vote WHERE poll_vote.poll_id = poll.id AND poll_vote.user_id = ${userId})`
+
 // A room's open hand-ins the person sent with work waiting for their review
 const toReviewBy = (roomId: RawBuilder<unknown>, userId: string) => sql`todo.room_id = ${roomId}
   AND todo.closed_at IS NULL
@@ -89,11 +98,13 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         hasUnreadMention(roomId, userId).as('mentioned'),
         // For the flag on a room with something to do, red once one is due soon
         sql<number>`(SELECT count(*) FROM todo
-          WHERE (${askedOf(roomId, userId)}) OR (${toReviewBy(roomId, userId)}))`.as('waiting_tasks'),
-        // Only what the person was asked to do is due; work to review is never late on their side
-        sql<string | null>`(SELECT min(todo.due_at) FROM todo WHERE ${askedOf(roomId, userId)})`.as(
-          'waiting_task_due_at',
-        ),
+          WHERE (${askedOf(roomId, userId)}) OR (${toReviewBy(roomId, userId)}))
+          + (SELECT count(*) FROM poll WHERE ${pollsAskingOf(roomId, userId)})`.as('waiting_tasks'),
+        // Only what the person was asked to do is due, a poll by its closing time; work to review is never late on
+        // their side
+        sql<string | null>`(SELECT min(due_at) FROM (
+          SELECT todo.due_at FROM todo WHERE ${askedOf(roomId, userId)}
+          UNION ALL SELECT poll.closes_at FROM poll WHERE ${pollsAskingOf(roomId, userId)}))`.as('waiting_task_due_at'),
         'last.id as last_message_id',
         'last.author_user_id as last_author_user_id',
         'last.content as last_content',

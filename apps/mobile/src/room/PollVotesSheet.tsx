@@ -11,7 +11,8 @@ type Props = {
   onClose: () => void
 }
 
-// Who chose each option of a poll, from its votes line; everyone in the room can see them
+// Who chose each option of a poll, from its votes line, and who a poll asking for votes still waits for; everyone in
+// the room can see them
 const PollVotesSheet = ({ poll, userId, nameOf, onClose }: Props) => {
   const theme = useTheme()
 
@@ -34,6 +35,21 @@ const PollVotesSheet = ({ poll, userId, nameOf, onClose }: Props) => {
               ))}
           </View>
         ))}
+        {poll?.asks_votes && poll.waitingUserIds.length > 0 ? (
+          <View testID='poll-not-voted' style={styles.option}>
+            <Text style={[styles.heading, { color: theme.textMuted }]}>
+              Not voted yet · {String(poll.waitingUserIds.length)}
+            </Text>
+            {poll.waitingUserIds
+              .map((waitingId) => (waitingId === userId ? 'You' : nameOf(waitingId)))
+              .sort((first, second) => first.localeCompare(second))
+              .map((name, index) => (
+                <Text key={`${name}-${String(index)}`} style={[styles.name, { color: theme.text }]}>
+                  {name}
+                </Text>
+              ))}
+          </View>
+        ) : null}
       </ScrollView>
     </Sheet>
   )

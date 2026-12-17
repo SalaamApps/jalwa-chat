@@ -29,7 +29,7 @@ type Props = {
 /**
  * A poll's options in its message, under the question the bubble shows: each option with its votes as a bar, the person's own ticked. Tapping votes, tapping their
  * choice again takes it back, and in a poll of one choice another moves it. A closed poll keeps its results. Where
- * results are hidden, the person sees only their own choice.
+ * results are hidden, the person sees only their own choice. One that asks people to vote counts how many of them have.
  */
 const PollCard = ({
   poll,
@@ -56,6 +56,11 @@ const PollCard = ({
   const isClosed = isPollClosed(poll, now)
   const total = areResultsHidden ? 0 : poll.options.reduce((sum, option) => sum + option.votes, 0)
   const isOpenToVote = canVote && !isClosed
+  const askedCount = poll.askedVotedCount + poll.waitingUserIds.length
+  const isAsking = Boolean(poll.asks_votes) && !areResultsHidden && askedCount > 0
+  const isAskingMe = Boolean(poll.asks_votes) && !isClosed && poll.waitingUserIds.includes(userId)
+  let counted = total === 1 ? '1 vote' : `${total} votes`
+  if (isAsking) counted = `${poll.askedVotedCount} of ${askedCount} voted`
 
   let ending = poll.allows_multiple ? 'Pick any' : 'Pick one'
   if (isClosed) ending = 'Closed'
@@ -63,6 +68,7 @@ const PollCard = ({
 
   return (
     <View style={styles.card}>
+      {isAskingMe && <Text style={[styles.hint, styles.action, { color: accent }]}>You’re asked to vote</Text>}
       {poll.options.map((option) => {
         const isMine = poll.myOptionIds.includes(option.id)
         const share = total > 0 ? option.votes / total : 0
@@ -110,12 +116,12 @@ const PollCard = ({
           </Pressable>
         )
       })}
-      <View style={styles.footer}>
-        <Text style={[styles.hint, { color: mutedColor }]}>
-          {ending}. {areResultsHidden && 'Only the room’s admins see the results'}
-          {!areResultsHidden && (total === 1 ? '1 vote' : `${total} votes`)}
-        </Text>
-        {total > 0 && (
+      <Text style={[styles.hint, { color: mutedColor }]}>
+        {ending}. {areResultsHidden && 'Only the room’s admins see the results'}
+        {!areResultsHidden && counted}
+      </Text>
+      <View style={styles.actions}>
+        {(total > 0 || isAsking) && (
           <Pressable testID='poll-votes' accessibilityRole='button' hitSlop={8} onPress={onShowVotes}>
             <Text style={[styles.hint, styles.action, { color: accent }]}>See votes</Text>
           </Pressable>
@@ -156,7 +162,8 @@ const styles = StyleSheet.create({
   optionText: { flex: 1, fontSize: 15 },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  // Under the summary, as a row beside it would widen the bubble past the screen rather than wrap the summary
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   hint: { fontSize: 12 },
   action: { fontWeight: '600' },
 })

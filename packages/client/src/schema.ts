@@ -248,6 +248,8 @@ const schema = new Schema({
       options: text,
       allows_multiple: integer,
       closes_at: text,
+      asks_votes: integer,
+      chosen_user_ids: text,
       closed_at: text,
       closed_by_user_id: text,
       created_at: text,
@@ -322,6 +324,10 @@ const schema = new Schema({
       created_at: text,
     },
     { indexes: { message: ['message_id'], room: ['room_id'] } },
+  ),
+  poll_recipient: new Table(
+    { ...ids, poll_id: text, user_id: text },
+    { indexes: { poll: ['poll_id'], room: ['room_id'] } },
   ),
   todo_recipient: new Table(
     { ...ids, todo_id: text, user_id: text },
