@@ -1,4 +1,4 @@
-import { formatDay, formatWhen } from '@jalwa/client/dateTime'
+import { formatDay, formatShortWhen, formatWhen } from '@jalwa/client/dateTime'
 import roomMadeWordsOf from '@jalwa/client/roomMadeWordsOf'
 import { toEditableText } from '@jalwa/client/mentionText'
 import { isMutedAt, MUTE_CHOICES, mutedText, NOTIFY_CHOICES } from '@jalwa/client/mutes'
@@ -23,6 +23,7 @@ import {
   EyeOff,
   Forward,
   Images,
+  ListTodo,
   UsersRound,
   LogOut,
   Megaphone,
@@ -61,7 +62,7 @@ import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 
 type RoomInvite = { id: string; email: string; created_at: string }
 
-type Page = 'details' | 'media' | 'pinned'
+type Page = 'details' | 'media' | 'pinned' | 'tasks'
 
 type Dialog = 'edit' | 'delete-at' | 'add' | 'label' | null
 
@@ -83,11 +84,12 @@ const PAGE_TITLES: Record<Page, string> = {
   details: 'Room details',
   media: 'Photos, files and voice notes',
   pinned: 'Pinned messages',
+  tasks: 'Open tasks',
 }
 
 /**
  * A room's details beside it, as on the phone: the person's own settings for it, its photos, files and voice notes,
- * pinned messages, and its members. Admins also change its name, who can post, forwarding, auto-delete, the day the
+ * pinned messages, open tasks, and its members. Admins also change its name, who can post, forwarding, auto-delete, the day the
  * room goes, its labels and who is in it, with why each person is there. Refusals, such as removing someone who came
  * with a label, show the backend's reason.
  */
@@ -307,6 +309,40 @@ const RoomDetails = () => {
           </ul>
         )}
 
+        {page === 'tasks' && (
+          <ul className='flex flex-col'>
+            {extras.openTasks.map((task) => (
+              <li key={task.id}>
+                <button
+                  type='button'
+                  className='flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted'
+                  onClick={() => {
+                    jumpTo(task.message_id)
+                  }}
+                >
+                  <ListTodo className='mt-0.5 size-4 shrink-0 text-muted-foreground' />
+                  <span className='flex min-w-0 flex-col'>
+                    <span className='line-clamp-3 text-sm'>
+                      {stripFormatting(toEditableText(task.content ?? '', nameOf)).trim() || 'A task'}
+                    </span>
+                    <span className='text-xs text-muted-foreground'>
+                      {[
+                        task.needs_hand_in ? 'Hand in' : 'Task',
+                        task.due_at && `Due ${formatShortWhen(new Date(task.due_at), new Date())}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+            {extras.openTasks.length === 0 && (
+              <li className='py-10 text-center text-sm text-muted-foreground'>No tasks are open.</li>
+            )}
+          </ul>
+        )}
+
         {page === 'details' && (
           <div className='flex flex-col gap-6'>
             <div className='flex flex-col items-center gap-1.5 text-center'>
@@ -429,6 +465,14 @@ const RoomDetails = () => {
                 detail={extras.pinned.length > 0 ? `${extras.pinned.length} pinned` : 'None'}
                 onClick={() => {
                   setPage('pinned')
+                }}
+              />
+              <DetailsRow
+                icon={ListTodo}
+                label='Open tasks'
+                detail={extras.openTasks.length > 0 ? `${extras.openTasks.length} open` : 'None'}
+                onClick={() => {
+                  setPage('tasks')
                 }}
               />
             </DetailsSection>

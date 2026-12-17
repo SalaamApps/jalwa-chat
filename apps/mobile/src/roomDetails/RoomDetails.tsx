@@ -24,7 +24,7 @@ import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Button from '../components/Button.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
-import { formatDay, formatWhen } from '@jalwa/client/dateTime'
+import { formatDay, formatShortWhen, formatWhen } from '@jalwa/client/dateTime'
 import roomMadeWordsOf from '@jalwa/client/roomMadeWordsOf'
 import Icon from '../components/Icon.tsx'
 import SettingsView, { type SettingRow, type SettingSection } from '../components/SettingsView.tsx'
@@ -66,6 +66,7 @@ type Step =
   | { kind: 'add' }
   | { kind: 'label' }
   | { kind: 'pinned' }
+  | { kind: 'tasks' }
   | { kind: 'delete-at' }
   | { kind: 'member'; member: RoomMemberRow }
   | null
@@ -88,7 +89,7 @@ const logFailure = (what: string) => (error: unknown) => {
 
 /**
  * A room's details, opened from its header: the person's own settings for it, its photos, files and voice notes,
- * pinned messages, and its members. Admins also change who can post, forwarding, auto-delete, the day the room goes,
+ * pinned messages, open tasks, and its members. Admins also change who can post, forwarding, auto-delete, the day the room goes,
  * its labels and who is in it, with why each person is there. Refusals, such as removing someone who came with a
  * label, show the backend's reason.
  */
@@ -325,6 +326,19 @@ const RoomDetails = ({
             extras.pinned.length > 0
               ? () => {
                   setStep({ kind: 'pinned' })
+                }
+              : undefined,
+        },
+        {
+          type: 'link',
+          key: 'tasks',
+          icon: 'checkbox-outline',
+          label: 'Open tasks',
+          detail: extras.openTasks.length > 0 ? `${extras.openTasks.length} open` : 'None',
+          onPress:
+            extras.openTasks.length > 0
+              ? () => {
+                  setStep({ kind: 'tasks' })
                 }
               : undefined,
         },
@@ -663,6 +677,34 @@ const RoomDetails = ({
             }}
           />
         ))}
+      </Sheet>
+
+      <Sheet
+        visible={step?.kind === 'tasks'}
+        onClose={() => {
+          setStep(null)
+        }}
+      >
+        <Text style={[styles.sheetTitle, { color: theme.text }]}>Open tasks</Text>
+        <ScrollView style={styles.list}>
+          {extras.openTasks.map((task) => (
+            <SheetAction
+              key={task.id}
+              testID={`details-task-${task.id}`}
+              icon={task.needs_hand_in ? 'document-attach-outline' : 'checkbox-outline'}
+              label={[
+                stripFormatting(toEditableText(task.content ?? '', nameOf)).trim() || 'A task',
+                task.due_at && `Due ${formatShortWhen(new Date(task.due_at), new Date())}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              onPress={() => {
+                setStep(null)
+                onJumpTo(task.message_id)
+              }}
+            />
+          ))}
+        </ScrollView>
       </Sheet>
 
       <Sheet

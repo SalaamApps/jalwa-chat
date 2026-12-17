@@ -9,6 +9,7 @@ import {
   selectRoomTaskReviews,
   selectRoomTasks,
 } from '@jalwa/client/queries/selectRoomTasks'
+import selectOpenRoomTasks from '@jalwa/client/queries/selectOpenRoomTasks'
 import selectThreadCounts from '@jalwa/client/queries/selectThreadCounts'
 import { useQuery } from '@powersync/react'
 import { useMemo } from 'react'
@@ -25,7 +26,7 @@ import useSavedMessages from './useSavedMessages.ts'
 type UseRoomExtras = { roomId: string; workspaceId: string; userId: string }
 
 /**
- * Everything hung off a room's messages, kept live: files, reactions, polls, events, tasks and their answers, pins, saves,
+ * Everything hung off a room's messages, kept live: files, reactions, polls, events, tasks, the open ones and their answers, pins, saves,
  * forwards, reply counts and acknowledgements, each read once for the room and looked up by message, so each message renders without
  * its own queries. Rows left from the last room while the new queries run are never looked up, as their messages are
  * not shown.
@@ -42,6 +43,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
   const { data: attachments } = useQuery(selectRoomAttachments(db, { roomId }))
   const { data: forwards } = useQuery(selectRoomForwards(db, { roomId }))
   const { data: tasks } = useQuery(selectRoomTasks(db, { roomId }))
+  const { data: openTasks } = useQuery(selectOpenRoomTasks(db, { roomId }))
   const { data: recipients } = useQuery(selectRoomTaskRecipients(db, { roomId }))
   const { data: responses } = useQuery(selectRoomTaskResponses(db, { roomId }))
   const { data: reviews } = useQuery(selectRoomTaskReviews(db, { roomId }))
@@ -61,6 +63,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
       savedByMessage,
       forwardsByMessage: new Map(forwards.map((row) => [row.message_id, row])),
       tasksByMessage: new Map(tasks.map((task) => [task.message_id, task])),
+      openTasks,
       recipientsByTask: groupBy(recipients, (row) => row.todo_id),
       responsesByTask: groupBy(responses, (row) => row.todo_id),
       reviewsByTask: groupBy(reviews, (row) => row.todo_id),
@@ -83,6 +86,7 @@ const useRoomExtras = ({ roomId, workspaceId, userId }: UseRoomExtras) => {
       savedByMessage,
       forwards,
       tasks,
+      openTasks,
       recipients,
       responses,
       reviews,

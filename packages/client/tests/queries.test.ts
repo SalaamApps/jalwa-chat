@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { isPollClosed, pickPollOption, pollResultsOf } from '../src/pollResults.ts'
 import selectMessage from '../src/queries/selectMessage.ts'
 import selectPinnedMessages from '../src/queries/selectPinnedMessages.ts'
+import selectOpenRoomTasks from '../src/queries/selectOpenRoomTasks.ts'
 import selectRoomEvents from '../src/queries/selectRoomEvents.ts'
 import selectRoomList from '../src/queries/selectRoomList.ts'
 import selectRoomMessages from '../src/queries/selectRoomMessages.ts'
@@ -369,6 +370,27 @@ describe('selectTasksAsked and selectTasksSent', () => {
 
     expect(contentOf(TaskSort.due)).toEqual([sooner, later, undated, closed])
     expect(contentOf(TaskSort.newest)).toEqual([undated, sooner, later, closed])
+  })
+})
+
+describe('selectOpenRoomTasks', () => {
+  it("should list a room's open tasks, the soonest due first, leaving out closed ones, deleted ones and other rooms'", () => {
+    const { db, all, room, post, insert } = setUp()
+    room('Science')
+    const task = (content: string, extra: Record<string, unknown> = {}, roomId = 'Science', messageExtra = {}) =>
+      insert('todo', { room_id: roomId, message_id: post(roomId, SAM, content, messageExtra), ...extra })
+    task('No due date')
+    task('Due Friday', { due_at: '2026-11-27T09:00:00.000Z', needs_hand_in: 1 })
+    task('Due Monday', { due_at: '2026-11-23T09:00:00.000Z' })
+    task('Closed', { closed_at: '2026-11-20T09:00:00.000Z' })
+    task('Deleted', {}, 'Science', { deleted_at: '2026-11-20T09:00:00.000Z' })
+    task('Elsewhere', {}, 'Football')
+
+    expect(all(selectOpenRoomTasks(db, { roomId: 'Science' })).map((row) => [row.content, row.needs_hand_in])).toEqual([
+      ['Due Monday', null],
+      ['Due Friday', 1],
+      ['No due date', null],
+    ])
   })
 })
 

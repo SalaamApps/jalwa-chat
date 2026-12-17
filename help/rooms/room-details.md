@@ -28,6 +28,10 @@ Tap **Photos, files and voice notes** to see what's been sent in the room, the n
 
 Tap **Pinned messages**, then one, to go to it in the room.
 
+## Open tasks
+
+Tap **Open tasks** to see the room's tasks that are still open, the soonest due first, then tap one to go to it in the room. A task leaves the list once it's closed or withdrawn.
+
 ## Who is in the room
 
 The members list shows everyone in the room, with the room's admins first. In a room that hides its members, you see only its admins. Someone who has never signed in, so can't have seen anything yet, says **Never signed in**.

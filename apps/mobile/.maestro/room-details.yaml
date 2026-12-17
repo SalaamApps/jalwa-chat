@@ -1,4 +1,4 @@
-# Room details: from the room's name, its media pages, a pinned message, and an admin making someone a room admin
+# Room details: from the room's name, its media pages, a pinned message, an open task, and an admin making someone a room admin
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -86,6 +86,21 @@ appId: ${APP_ID}
     timeout: 20000
 - tapOn: 'Pinned messages'
 - tapOn: 'Lab safety rules for this term'
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 5000
+- assertNotVisible: 'Your settings'
+
+# The room's open tasks, the soonest due first, and one goes to it in the room
+- tapOn:
+    id: room-details
+- scrollUntilVisible:
+    element: 'Open tasks'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Open tasks'
+- tapOn: '.*volcano diagram.*Due.*'
 - extendedWaitUntil:
     visible:
       id: room-title
