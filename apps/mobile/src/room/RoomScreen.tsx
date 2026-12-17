@@ -1393,6 +1393,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       />
       <PollVotesSheet
         poll={votesOf ? (extras.pollsByMessage.get(votesOf) ?? null) : null}
+        userId={userId}
         nameOf={nameOf}
         onClose={() => {
           setVotesOf(null)

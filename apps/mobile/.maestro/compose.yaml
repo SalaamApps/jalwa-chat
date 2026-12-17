@@ -114,4 +114,4 @@ appId: ${APP_ID}
     visible: 'Passing · 1 vote'
     timeout: 5000
 - assertVisible: 'Defending · 0 votes'
-- assertVisible: 'Mo Rahman'
+- assertVisible: 'You'

@@ -6,12 +6,13 @@ import useTheme from '../theme/useTheme.ts'
 
 type Props = {
   poll: PollResults | null
+  userId: string
   nameOf: (userId: string) => string
   onClose: () => void
 }
 
 // Who chose each option of a poll, from its votes line; everyone in the room can see them
-const PollVotesSheet = ({ poll, nameOf, onClose }: Props) => {
+const PollVotesSheet = ({ poll, userId, nameOf, onClose }: Props) => {
   const theme = useTheme()
 
   return (
@@ -23,7 +24,8 @@ const PollVotesSheet = ({ poll, nameOf, onClose }: Props) => {
             <Text style={[styles.heading, { color: theme.textMuted }]}>
               {option.text} · {option.votes === 1 ? '1 vote' : `${String(option.votes)} votes`}
             </Text>
-            {[...option.voterIds.map(nameOf)]
+            {option.voterIds
+              .map((voterId) => (voterId === userId ? 'You' : nameOf(voterId)))
               .sort((first, second) => first.localeCompare(second))
               .map((name, index) => (
                 <Text key={`${name}-${String(index)}`} style={[styles.name, { color: theme.text }]}>
