@@ -25,6 +25,7 @@ import useRoomAndMembers from '@jalwa/hooks/useRoomAndMembers'
 import useRoomExtras from '@jalwa/hooks/useRoomExtras'
 import useRoomMessages from '@jalwa/hooks/useRoomMessages'
 import useWriteRejections from '@jalwa/hooks/useWriteRejections'
+import { FORWARD_MESSAGES_MAX } from '@jalwa/shared/limits'
 import { messageLinkOf } from '@jalwa/shared/appLinks'
 import { stripFormatting } from '@jalwa/shared/formatting'
 import { findMentions } from '@jalwa/shared/mentions'
@@ -42,12 +43,15 @@ import request from '../api/request.ts'
 import { useConfirm } from '../components/ConfirmContext.tsx'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import { Button } from '../components/ui/button.tsx'
+import { Checkbox } from '../components/ui/checkbox.tsx'
 import useIsPhone from '../components/useIsPhone.ts'
 import { useTyping } from '../data/TypingContext.tsx'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import Composer, { type ComposerHandle } from './Composer.tsx'
 import DropZone from './DropZone.tsx'
 import ForwardDialog from './ForwardDialog.tsx'
+import lineOf from './lineOf.ts'
+import SelectionBar from './SelectionBar.tsx'
 import MediaViewer from './MediaViewer.tsx'
 import { isMedia } from './MessageAttachments.tsx'
 import MessageBubble from './MessageBubble.tsx'
@@ -101,6 +105,9 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const [jumpingTo, setJumpingTo] = useState<string | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
+  // The messages picked to forward together, from Select in a message's menu; null while not picking
+  const [selectedIds, setSelectedIds] = useState<string[] | null>(null)
+  const [isForwardingSelected, setForwardingSelected] = useState(false)
   const [viewing, setViewing] = useState<{ messageId: string; index: number } | null>(null)
   const [progressOf, setProgressOf] = useState<string | null>(null)
   const [pinIndex, setPinIndex] = useState(0)
@@ -257,6 +264,21 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
     }
   }, [panel])
 
+  // Escape stops picking messages, unless a dialog or menu takes it first
+  const isSelecting = selectedIds !== null
+  useEffect(() => {
+    if (!isSelecting) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (document.querySelector('[role=dialog], [role=menu], [role=alertdialog]')) return
+      setSelectedIds(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isSelecting])
+
   const canInRoom = useCallback(
     (action: Action) =>
       room
@@ -318,6 +340,9 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
         },
         forward: () => {
           setSheet({ kind: 'forward', message })
+        },
+        select: () => {
+          setSelectedIds([message.id])
         },
         pin: () => {
           setPinned(db, { ...ids, isPinned: !extras.pinnedIds.has(message.id) }).catch(logFailure('pin'))
@@ -465,6 +490,15 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
     onShowProgress: handleShowProgress,
   }
 
+  // What Select offers in messageActionsOf, and only once it has reached the server
+  const isSelectable = (message: MessageRow) =>
+    Boolean(room.allow_forwarding) &&
+    !message.deleted_at &&
+    message.seq !== null &&
+    !message.thread_id &&
+    !extras.pollsByMessage.has(message.id) &&
+    !extras.tasksByMessage.has(message.id)
+
   const dismiss = (rejectionId: string) => {
     dismissWriteRejection(db, rejectionId).catch(logFailure('dismiss the refused message'))
   }
@@ -479,43 +513,55 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
             composer.current?.addFiles(files)
           }}
         >
-          <header className='flex h-15 shrink-0 items-center gap-3 border-b bg-background px-2 md:px-4'>
-            <Button variant='ghost' size='icon' className='-mr-2 shrink-0 md:hidden' asChild>
-              <Link to='/w/$workspaceId' params={{ workspaceId: workspace.id }} aria-label='All rooms'>
-                <ChevronLeft />
-              </Link>
-            </Button>
-            <InitialsAvatar name={room.name} className='size-9 text-xs' />
-            <div className='min-w-0 flex-1'>
-              <h1 className='flex items-center gap-1.5 font-semibold' title={room.name}>
-                <span className='truncate'>{room.name}</span>
-                {isBroadcast && (
-                  <Megaphone aria-label='Only admins post' className='size-3.5 shrink-0 text-muted-foreground' />
-                )}
-              </h1>
-              <p className={cn('truncate text-xs', typing.length > 0 ? 'text-primary' : 'text-muted-foreground')}>
-                {typing.length > 0
-                  ? `${typing.map((typingId) => nameOf(typingId).split(' ')[0]).join(', ')} ${typing.length === 1 ? 'is' : 'are'} typing…`
-                  : subtitle}
-              </p>
-            </div>
-            <Button variant='ghost' size='icon' aria-label={`Search ${room.name}`} asChild>
-              <Link to='/w/$workspaceId/search' params={{ workspaceId: workspace.id }} search={{ room: roomId }}>
-                <Search />
-              </Link>
-            </Button>
-            <Button
-              variant={panel?.kind === 'details' ? 'secondary' : 'ghost'}
-              size='icon'
-              aria-label='Room details'
-              aria-pressed={panel?.kind === 'details'}
-              onClick={() => {
-                setPanel(panel?.kind === 'details' ? null : { kind: 'details' })
+          {selectedIds ? (
+            <SelectionBar
+              count={selectedIds.length}
+              onCancel={() => {
+                setSelectedIds(null)
               }}
-            >
-              <PanelRight />
-            </Button>
-          </header>
+              onForward={() => {
+                setForwardingSelected(true)
+              }}
+            />
+          ) : (
+            <header className='flex h-15 shrink-0 items-center gap-3 border-b bg-background px-2 md:px-4'>
+              <Button variant='ghost' size='icon' className='-mr-2 shrink-0 md:hidden' asChild>
+                <Link to='/w/$workspaceId' params={{ workspaceId: workspace.id }} aria-label='All rooms'>
+                  <ChevronLeft />
+                </Link>
+              </Button>
+              <InitialsAvatar name={room.name} className='size-9 text-xs' />
+              <div className='min-w-0 flex-1'>
+                <h1 className='flex items-center gap-1.5 font-semibold' title={room.name}>
+                  <span className='truncate'>{room.name}</span>
+                  {isBroadcast && (
+                    <Megaphone aria-label='Only admins post' className='size-3.5 shrink-0 text-muted-foreground' />
+                  )}
+                </h1>
+                <p className={cn('truncate text-xs', typing.length > 0 ? 'text-primary' : 'text-muted-foreground')}>
+                  {typing.length > 0
+                    ? `${typing.map((typingId) => nameOf(typingId).split(' ')[0]).join(', ')} ${typing.length === 1 ? 'is' : 'are'} typing…`
+                    : subtitle}
+                </p>
+              </div>
+              <Button variant='ghost' size='icon' aria-label={`Search ${room.name}`} asChild>
+                <Link to='/w/$workspaceId/search' params={{ workspaceId: workspace.id }} search={{ room: roomId }}>
+                  <Search />
+                </Link>
+              </Button>
+              <Button
+                variant={panel?.kind === 'details' ? 'secondary' : 'ghost'}
+                size='icon'
+                aria-label='Room details'
+                aria-pressed={panel?.kind === 'details'}
+                onClick={() => {
+                  setPanel(panel?.kind === 'details' ? null : { kind: 'details' })
+                }}
+              >
+                <PanelRight />
+              </Button>
+            </header>
+          )}
 
           {pinned && (
             <button
@@ -611,7 +657,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
                     )
                   }
                   const { message } = item
-                  return (
+                  const bubble = (
                     <MessageBubble
                       key={item.key}
                       message={message}
@@ -622,6 +668,32 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
                       }
                       {...bubbleProps}
                     />
+                  )
+                  if (!selectedIds) return bubble
+                  const isSelected = selectedIds.includes(message.id)
+                  return (
+                    <label
+                      key={item.key}
+                      className='flex cursor-pointer items-center gap-1 pl-3 has-disabled:cursor-default'
+                    >
+                      <Checkbox
+                        aria-label={`${nameOf(message.author_user_id)}: ${lineOf(message, nameOf)}`}
+                        checked={isSelected}
+                        disabled={!isSelectable(message) || (!isSelected && selectedIds.length >= FORWARD_MESSAGES_MAX)}
+                        className={cn(!isSelectable(message) && 'invisible')}
+                        onCheckedChange={() => {
+                          setSelectedIds((current) =>
+                            current?.includes(message.id)
+                              ? current.filter((selectedId) => selectedId !== message.id)
+                              : [...(current ?? []), message.id],
+                          )
+                        }}
+                      />
+                      {/* What's in the bubble, such as its toolbar and links, waits until picking ends */}
+                      <div inert className='min-w-0 flex-1'>
+                        {bubble}
+                      </div>
+                    </label>
                   )
                 })}
 
@@ -775,10 +847,26 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
 
       {sheet?.kind === 'forward' && (
         <ForwardDialog
-          messageId={sheet.message.id}
+          messageIds={[sheet.message.id]}
           workspaceId={workspace.id}
           onClose={() => {
             setSheet(null)
+          }}
+        />
+      )}
+      {isForwardingSelected && selectedIds && (
+        <ForwardDialog
+          // Oldest first, as each room gets them in this order
+          messageIds={selectedIds
+            .flatMap((selectedId) => messagesById.get(selectedId) ?? [])
+            .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
+            .map((message) => message.id)}
+          workspaceId={workspace.id}
+          onClose={() => {
+            setForwardingSelected(false)
+          }}
+          onForwarded={() => {
+            setSelectedIds(null)
           }}
         />
       )}

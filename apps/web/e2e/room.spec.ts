@@ -69,6 +69,43 @@ test.describe('a room', () => {
     await expect(page.getByLabel('Message Form 7B')).toHaveValue('Unsent words')
   })
 
+  test('should forward a message, and several selected together in order', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'forward')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Staff' })
+    const { room: notices } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, {
+      name: 'Notices',
+    })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const composer = page.getByLabel('Message Staff')
+    for (const text of ['Trip on Friday', 'Bring a packed lunch', 'Back by four']) {
+      await composer.fill(text)
+      await composer.press('Enter')
+      await expect(bubble(page, text).getByLabel('Sent')).toBeVisible()
+    }
+
+    await chooseAction(page, 'Back by four', 'Forward')
+    await page.getByRole('dialog').getByText('Notices').click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Forward', exact: true }).click()
+    await expect(page.getByText('Forwarded.')).toBeVisible()
+
+    // Picked newest first, forwarded oldest first
+    await chooseAction(page, 'Bring a packed lunch', 'Select')
+    await expect(page.getByRole('status').getByText('1 selected')).toBeVisible()
+    await page.getByRole('checkbox', { name: /Trip on Friday/ }).click()
+    await expect(page.getByRole('status').getByText('2 selected')).toBeVisible()
+    await page.getByRole('button', { name: 'Forward', exact: true }).click()
+    await expect(page.getByRole('dialog').getByText('Forward 2 messages to')).toBeVisible()
+    await page.getByRole('dialog').getByText('Notices').click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Forward', exact: true }).click()
+    await expect(page.getByLabel('Stop selecting')).toBeHidden()
+
+    await page.goto(`/w/${workspaceId}/rooms/${notices.id}`)
+    await expect(page.getByTestId('message')).toHaveText([/Back by four/, /Trip on Friday/, /Bring a packed lunch/])
+    await expect(bubble(page, 'Trip on Friday')).toContainText('Forwarded from')
+  })
+
   test('should fade a message until it is sent', async ({ page, context }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'offline')
     const api = await apiOf(page, apiUrl)

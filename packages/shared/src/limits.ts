@@ -19,6 +19,8 @@ export const POLL_OPTIONS_MAX = 10
 export const QUICK_REACTIONS_MAX = 6
 
 export const FORWARD_ROOMS_MAX = 5
+// The most messages forwarded together, picked by selecting them
+export const FORWARD_MESSAGES_MAX = 30
 
 // The most people one task can ask by name. A task for more asks everyone in the room.
 export const TODO_CHOSEN_PEOPLE_MAX = 500

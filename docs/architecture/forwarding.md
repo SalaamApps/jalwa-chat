@@ -35,4 +35,4 @@ Deleting the original deletes every copy in the same transaction, in order of id
 
 ## Route
 
-`POST /messages/:id/forward` with `{ "roomIds": [...] }` forwards to up to five rooms at once, all or none. A device writes the copy, the forward row and the attachment rows in one local transaction instead.
+`POST /messages/forward` with `{ "messageIds": [...], "roomIds": [...] }` forwards up to 30 messages (`FORWARD_MESSAGES_MAX`) to up to five rooms at once, all or none (`forwardMessages`). Each room gets them in the order given, which the apps send oldest first, and rooms are taken in order of id, so two forwards never wait on each other in a circle. The apps forward one message this way too. `POST /messages/:id/forward` with `{ "roomIds": [...] }` does the same for one message, for app versions from before. A device writes the copy, the forward row and the attachment rows in one local transaction instead.

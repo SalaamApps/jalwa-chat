@@ -1,4 +1,5 @@
-# Holding a message opens the focus view, as Tom: react, pick any emoji, save, edit, Message info, forward, report and delete
+# Holding a message opens the focus view, as Tom: react, pick any emoji, save, edit, Message info, forward, select
+# several to forward together, report and delete
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -141,6 +142,39 @@ appId: ${APP_ID}
 - swipe:
     direction: DOWN
 - waitForAnimationToEnd
+
+# Select two messages and forward them together
+- longPressOn: '.*Coats and hats on for the walk.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-select
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: '1 selected'
+    timeout: 5000
+# A tap while the focus view's window is still going away is lost, so tap until it takes
+- repeat:
+    while:
+      notVisible: '2 selected'
+    times: 3
+    commands:
+      - tapOn:
+          text: 'Adam Adeyemi: .*School closes early.*'
+      - waitForAnimationToEnd
+- tapOn:
+    id: selection-forward
+- extendedWaitUntil:
+    visible: 'Forward 2 messages to'
+    timeout: 5000
+- tapOn:
+    id: forward-Whole school
+- tapOn:
+    id: forward-send
+- extendedWaitUntil:
+    notVisible:
+      id: selection-count
+    timeout: 10000
+
 - longPressOn: '.*Coats and hats on for the walk.*'
 - waitForAnimationToEnd
 - tapOn:

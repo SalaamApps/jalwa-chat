@@ -8,6 +8,7 @@ import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
 import dismissWriteRejection from '@jalwa/client/writes/dismissWriteRejection'
 import postMessage from '@jalwa/client/writes/postMessage'
 import saveDraft from '@jalwa/client/writes/saveDraft'
+import { FORWARD_MESSAGES_MAX } from '@jalwa/shared/limits'
 import { messageLinkOf } from '@jalwa/shared/appLinks'
 import { File } from 'expo-file-system'
 import deleteMessage from '@jalwa/client/writes/deleteMessage'
@@ -56,6 +57,7 @@ import PollVotesSheet from './PollVotesSheet.tsx'
 import ReactionsSheet from './ReactionsSheet.tsx'
 import ReportSheet from './ReportSheet.tsx'
 import RoomHeader from './RoomHeader.tsx'
+import SelectionBar from './SelectionBar.tsx'
 import ThreadView from './ThreadView.tsx'
 import tickOf, { readSeqsOf } from '@jalwa/client/tickOf'
 import timelineOf from '@jalwa/client/timelineOf'
@@ -73,6 +75,7 @@ import RoomDetails from '../roomDetails/RoomDetails.tsx'
 import colorOfPerson from '@jalwa/client/colorOfPerson'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import Icon from '../components/Icon.tsx'
+import useBackButton from '../components/useBackButton.ts'
 import { afterSheetCloses } from '../components/Sheet.tsx'
 import { PollSheet, TaskSheet } from '../tasks/ComposeSheets.tsx'
 import TaskCard from '../tasks/TaskCard.tsx'
@@ -254,6 +257,13 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const [sheet, setSheet] = useState<{ kind: 'forward' | 'report' | 'info' | 'remind'; message: MessageRow } | null>(
     null,
   )
+  // The messages picked to forward together, from Select in a message's menu; null while not picking
+  const [selectedIds, setSelectedIds] = useState<string[] | null>(null)
+  const [isForwardingSelected, setForwardingSelected] = useState(false)
+  const stopSelecting = useCallback(() => {
+    setSelectedIds(null)
+  }, [])
+  useBackButton(selectedIds ? stopSelecting : null)
   const typingUserIds = useTypingUserIds()
   const voicePlayer = useVoicePlayerActions()
   const isWide = useIsWide()
@@ -415,8 +425,8 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   }
 
   const rowData = useMemo(
-    () => ({ highlightedId, receipts, extras, nameOf, membersById, labelsById, actor }),
-    [highlightedId, receipts, extras, nameOf, membersById, labelsById, actor],
+    () => ({ highlightedId, receipts, extras, nameOf, membersById, labelsById, actor, selectedIds }),
+    [highlightedId, receipts, extras, nameOf, membersById, labelsById, actor, selectedIds],
   )
 
   if (!room) {
@@ -727,6 +737,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         : saveMessage(db, { messageId: message.id, roomId, userId, remindAt: null })
       write.catch(logFailure('save the message'))
     }
+    if (id === 'select') setSelectedIds([message.id])
     if (id === 'pin') {
       setPinned(db, { ...ids(message), isPinned: !extras.pinnedIds.has(message.id) }).catch(logFailure('pin'))
     }
@@ -791,6 +802,44 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   // A message with its gestures, in the room and in a thread alike; quoting is only the room's
   const renderMessage = (message: MessageRow, isFirstInRun: boolean, isLastInRun: boolean) => {
     const isMine = message.author_user_id === userId
+    if (selectedIds && !thread) {
+      const isSelected = selectedIds.includes(message.id)
+      // Only what may be forwarded, and has reached the server
+      const isSelectable =
+        !message.deleted_at && message.seq !== null && actionsFor(message).some((action) => action.id === 'select')
+      const isFull = !isSelected && selectedIds.length >= FORWARD_MESSAGES_MAX
+      return (
+        <Pressable
+          testID={`select-${message.id}`}
+          accessibilityRole='checkbox'
+          accessibilityLabel={`${nameOf(message.author_user_id)}: ${lineOf(message, nameOf)}`}
+          accessibilityState={{ checked: isSelected, disabled: !isSelectable || isFull }}
+          disabled={!isSelectable || isFull}
+          style={styles.selectRow}
+          onPress={() => {
+            setSelectedIds((current) =>
+              current?.includes(message.id)
+                ? current.filter((selectedId) => selectedId !== message.id)
+                : [...(current ?? []), message.id],
+            )
+          }}
+        >
+          <View style={styles.selectMark}>
+            {isSelectable && (
+              <Icon
+                name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                size={22}
+                color={isSelected ? theme.accent : theme.textMuted}
+              />
+            )}
+          </View>
+          {/* What's in the bubble, such as links and players, waits until picking ends */}
+          <View style={styles.selectBubble} pointerEvents='none'>
+            <MessageBubble {...bubblePropsOf(message, isFirstInRun, isLastInRun)} />
+          </View>
+        </Pressable>
+      )
+    }
     return (
       <MessageGestures
         canQuote={canPost && !message.deleted_at && !thread}
@@ -906,19 +955,29 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
           />
         ) : (
           <>
-            <RoomHeader
-              name={name}
-              subtitle={subtitle}
-              isTyping={typing.length > 0}
-              onBack={onBack}
-              onOpenDetails={() => {
-                Keyboard.dismiss()
-                setDetailsShown(true)
-              }}
-              onSearch={() => {
-                onSearch({ roomId })
-              }}
-            />
+            {selectedIds ? (
+              <SelectionBar
+                count={selectedIds.length}
+                onCancel={stopSelecting}
+                onForward={() => {
+                  setForwardingSelected(true)
+                }}
+              />
+            ) : (
+              <RoomHeader
+                name={name}
+                subtitle={subtitle}
+                isTyping={typing.length > 0}
+                onBack={onBack}
+                onOpenDetails={() => {
+                  Keyboard.dismiss()
+                  setDetailsShown(true)
+                }}
+                onSearch={() => {
+                  onSearch({ roomId })
+                }}
+              />
+            )}
             {/* Beside the list on a wide screen, the tab's own shows it */}
             {!isWide && <MiniPlayer />}
             {!isWide && <RecordingBar exceptRoomId={roomId} />}
@@ -1278,11 +1337,21 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         }}
       />
       <ForwardSheet
-        messageId={sheet?.kind === 'forward' ? sheet.message.id : null}
+        messageIds={(() => {
+          if (sheet?.kind === 'forward') return [sheet.message.id]
+          if (!isForwardingSelected || !selectedIds) return null
+          // Oldest first, as each room gets them in this order
+          return selectedIds
+            .flatMap((selectedId) => messagesById.get(selectedId) ?? [])
+            .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
+            .map((message) => message.id)
+        })()}
         workspaceId={workspace.id}
         onClose={() => {
           setSheet(null)
+          setForwardingSelected(false)
         }}
+        onForwarded={stopSelecting}
       />
       <DateTimeSheet
         visible={sheet?.kind === 'remind'}
@@ -1457,4 +1526,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   chipText: { fontSize: 14, fontWeight: '500' },
+  selectRow: { flexDirection: 'row', alignItems: 'center' },
+  selectMark: { width: 36, alignItems: 'center' },
+  selectBubble: { flex: 1 },
 })

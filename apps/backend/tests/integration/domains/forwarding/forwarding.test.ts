@@ -8,6 +8,7 @@ import type { Database } from '../../../../src/database/types.ts'
 import addAttachment from '../../../../src/domains/files/addAttachment.ts'
 import requestFileUpload from '../../../../src/domains/files/requestFileUpload.ts'
 import forwardMessage from '../../../../src/domains/forwarding/forwardMessage.ts'
+import forwardMessages from '../../../../src/domains/forwarding/forwardMessages.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
 import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
 import editMessage from '../../../../src/domains/messages/editMessage.ts'
@@ -296,5 +297,62 @@ describe('forwardMessage', () => {
       workspaceId: workspace.id,
     })
     await expect(forward(outsider.actor, original.id, target.id)).rejects.toThrow(ForbiddenError)
+  })
+})
+
+describe('forwardMessages', () => {
+  it('should forward several messages to each room in the order given', async () => {
+    const { workspace, ownerActor, jane, source, target, original } = await setUp()
+    const third = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [jane.userId],
+      name: 'Third',
+    })
+    const later = await postTestMessage(testDatabase.db, ownerActor, { roomId: source.id, content: 'Bring lunch' })
+
+    // Loaded again, as it joined the third room after it was loaded
+    const janeNow = await loadActor(testDatabase.db, jane.userId)
+
+    await run((trx) =>
+      forwardMessages(trx, janeNow, { messageIds: [original.id, later.id], roomIds: [third.id, target.id, target.id] }),
+    )
+
+    for (const roomId of [target.id, third.id]) {
+      const copies = await testDatabase.db
+        .selectFrom('sync.message')
+        .select('content')
+        .where('room_id', '=', roomId)
+        .orderBy('seq')
+        .execute()
+      expect(copies.map((copy) => copy.content)).toEqual(['Trip on Friday', 'Bring lunch'])
+    }
+  })
+
+  it('should forward none when one of them cannot be forwarded', async () => {
+    const { ownerActor, jane, source, target, original } = await setUp()
+    const poll = await postTestMessage(testDatabase.db, ownerActor, { roomId: source.id, content: 'Which day?' })
+    await run((trx) =>
+      createPoll(trx, ownerActor, {
+        id: crypto.randomUUID(),
+        messageId: poll.id,
+        question: 'Which day?',
+        options: [
+          { id: 'f', text: 'Friday' },
+          { id: 'm', text: 'Monday' },
+        ],
+        allowsMultiple: false,
+      }),
+    )
+
+    await expect(
+      run((trx) => forwardMessages(trx, jane, { messageIds: [original.id, poll.id], roomIds: [target.id] })),
+    ).rejects.toThrow(ForwardNotAllowedError)
+
+    const copies = await testDatabase.db
+      .selectFrom('sync.message')
+      .select('id')
+      .where('room_id', '=', target.id)
+      .execute()
+    expect(copies).toEqual([])
   })
 })

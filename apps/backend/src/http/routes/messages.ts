@@ -1,5 +1,6 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import {
+  FORWARD_MESSAGES_MAX,
   FORWARD_ROOMS_MAX,
   MESSAGE_CONTENT_MAX_LENGTH,
   POLL_OPTION_MAX_LENGTH,
@@ -13,7 +14,7 @@ import { z } from 'zod'
 
 import reportMessage from '../../domains/support/reportMessage.ts'
 import addAttachment from '../../domains/files/addAttachment.ts'
-import forwardMessage from '../../domains/forwarding/forwardMessage.ts'
+import forwardMessages from '../../domains/forwarding/forwardMessages.ts'
 import deleteMessage from '../../domains/messages/deleteMessage.ts'
 import pinMessage from '../../domains/pins/pinMessage.ts'
 import saveMessage from '../../domains/preferences/saveMessage.ts'
@@ -138,26 +139,29 @@ const messages = new Hono<ActorEnv>()
 
     return c.body(null, 204)
   })
+  // Several messages, selected together, in one go
+  .post('/forward', async (c) => {
+    const { messageIds, roomIds } = await parseJson(
+      c,
+      z.object({
+        messageIds: z.array(IdSchema).min(1).max(FORWARD_MESSAGES_MAX),
+        roomIds: z.array(IdSchema).min(1).max(FORWARD_ROOMS_MAX),
+      }),
+    )
+
+    const forwards = await c.var.db
+      .transaction()
+      .execute((trx) => forwardMessages(trx, c.var.actor, { messageIds, roomIds }))
+
+    return c.json({ forwards }, 201)
+  })
   .post('/:messageId/forward', async (c) => {
     const sourceMessageId = parseIdParam(c, 'messageId', 'message')
     const { roomIds } = await parseJson(c, z.object({ roomIds: z.array(IdSchema).min(1).max(FORWARD_ROOMS_MAX) }))
 
-    // One room at a time in the same transaction, so a forward to five rooms happens in full or not at all
-    const forwards = await c.var.db.transaction().execute(async (trx) => {
-      const rows = []
-      for (const roomId of [...new Set(roomIds)]) {
-        rows.push(
-          await forwardMessage(trx, c.var.actor, {
-            messageId: crypto.randomUUID(),
-            forwardId: crypto.randomUUID(),
-            sourceMessageId,
-            roomId,
-            clientCreatedAt: new Date(),
-          }),
-        )
-      }
-      return rows
-    })
+    const forwards = await c.var.db
+      .transaction()
+      .execute((trx) => forwardMessages(trx, c.var.actor, { messageIds: [sourceMessageId], roomIds }))
 
     return c.json({ forwards }, 201)
   })

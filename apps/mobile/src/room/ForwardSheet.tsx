@@ -13,16 +13,18 @@ import Sheet from '../components/Sheet.tsx'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {
-  messageId: string | null
+  // Oldest first, as each room gets them in this order
+  messageIds: string[] | null
   workspaceId: string
   onClose: () => void
+  onForwarded?: () => void
 }
 
 /**
- * Forwards a message to up to five of the person's rooms in the workspace, all at once or none. The server checks they
+ * Forwards a message, or several selected together, to up to five of the person's rooms in the workspace, all at once or none. The server checks they
  * may post in each, and that the message's room allows forwarding.
  */
-const ForwardSheet = ({ messageId, workspaceId, onClose }: Props) => {
+const ForwardSheet = ({ messageIds, workspaceId, onClose, onForwarded }: Props) => {
   const theme = useTheme()
   const { request } = useSession()
   const { rooms } = useWorkspaceRooms({ workspaceId, kind: RoomKind.room, isJoined: true })
@@ -36,13 +38,16 @@ const ForwardSheet = ({ messageId, workspaceId, onClose }: Props) => {
 
   const handleForward = () =>
     run(async () => {
-      await request(`/messages/${messageId}/forward`, { method: 'POST', body: { roomIds: chosen } })
+      await request('/messages/forward', { method: 'POST', body: { messageIds, roomIds: chosen } })
       handleClose()
+      onForwarded?.()
     })
 
   return (
-    <Sheet visible={messageId !== null} onClose={handleClose}>
-      <Text style={[styles.title, { color: theme.text }]}>Forward to</Text>
+    <Sheet visible={messageIds !== null} onClose={handleClose}>
+      <Text style={[styles.title, { color: theme.text }]}>
+        {messageIds && messageIds.length > 1 ? `Forward ${messageIds.length} messages to` : 'Forward to'}
+      </Text>
       <Text style={[styles.hint, { color: theme.textMuted }]}>Pick up to {FORWARD_ROOMS_MAX} rooms.</Text>
       <ScrollView style={styles.rooms}>
         {rooms.map((room) => {

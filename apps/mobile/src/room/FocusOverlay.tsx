@@ -45,6 +45,7 @@ const ICON_BY_ACTION: Record<MessageActionId, IconName> = {
   save: 'bookmark-outline',
   remind: 'alarm-outline',
   forward: 'arrow-redo-outline',
+  select: 'checkmark-circle-outline',
   pin: 'pin-outline',
   info: 'information-circle-outline',
   report: 'flag-outline',

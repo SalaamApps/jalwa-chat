@@ -22,8 +22,19 @@ const CONTEXT = {
 const idsOf = (context: Partial<typeof CONTEXT>) => messageActionsOf({ ...CONTEXT, ...context }).map(({ id }) => id)
 
 describe('messageActionsOf', () => {
-  it("should offer a member someone else's message to reply to, copy, link to, save, forward, report and hide", () => {
-    expect(idsOf({})).toEqual(['thread', 'quote', 'copy', 'link', 'save', 'remind', 'forward', 'report', 'hide'])
+  it("should offer a member someone else's message to reply to, copy, link to, save, forward, select, report and hide", () => {
+    expect(idsOf({})).toEqual([
+      'thread',
+      'quote',
+      'copy',
+      'link',
+      'save',
+      'remind',
+      'forward',
+      'select',
+      'report',
+      'hide',
+    ])
   })
 
   it('should offer a message with a reminder no Save, as it is in Reminders rather than Saved', () => {
@@ -42,6 +53,7 @@ describe('messageActionsOf', () => {
       'save',
       'remind',
       'forward',
+      'select',
       'info',
       'delete',
     ])
@@ -56,6 +68,7 @@ describe('messageActionsOf', () => {
       'save',
       'remind',
       'forward',
+      'select',
       'pin',
       'report',
       'delete',
@@ -76,5 +89,6 @@ describe('messageActionsOf', () => {
     expect(idsOf({ isInThread: true })).not.toContain('thread')
     expect(idsOf({ isInThread: true })).not.toContain('quote')
     expect(idsOf({ isInThread: true })).not.toContain('link')
+    expect(idsOf({ isInThread: true })).not.toContain('select')
   })
 })

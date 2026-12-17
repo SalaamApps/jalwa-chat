@@ -20,16 +20,18 @@ import { Input } from '../components/ui/input.tsx'
 import messageOf from '../components/messageOf.ts'
 
 type Props = {
-  messageId: string
+  // Oldest first, as each room gets them in this order
+  messageIds: string[]
   workspaceId: string
   onClose: () => void
+  onForwarded?: () => void
 }
 
 /**
- * Forwards a message to up to five of the person's rooms in the workspace, all at once or none, as on the phone. The
+ * Forwards a message, or several selected together, to up to five of the person's rooms in the workspace, all at once or none, as on the phone. The
  * server checks they may post in each, and that the message's room allows forwarding.
  */
-const ForwardDialog = ({ messageId, workspaceId, onClose }: Props) => {
+const ForwardDialog = ({ messageIds, workspaceId, onClose, onForwarded }: Props) => {
   const { rooms } = useWorkspaceRooms({ workspaceId, kind: RoomKind.room, isJoined: true })
   const [chosen, setChosen] = useState<string[]>([])
   const [search, setSearch] = useState('')
@@ -40,9 +42,10 @@ const ForwardDialog = ({ messageId, workspaceId, onClose }: Props) => {
   const handleForward = async () => {
     setSending(true)
     try {
-      await request(`/messages/${messageId}/forward`, { method: 'POST', body: { roomIds: chosen } })
+      await request('/messages/forward', { method: 'POST', body: { messageIds, roomIds: chosen } })
       toast.success(chosen.length === 1 ? 'Forwarded.' : `Forwarded to ${chosen.length} rooms.`)
       onClose()
+      onForwarded?.()
     } catch (caught) {
       setError(messageOf(caught))
     } finally {
@@ -59,7 +62,7 @@ const ForwardDialog = ({ messageId, workspaceId, onClose }: Props) => {
     >
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>Forward to</DialogTitle>
+          <DialogTitle>{messageIds.length > 1 ? `Forward ${messageIds.length} messages to` : 'Forward to'}</DialogTitle>
           <DialogDescription>Pick up to {FORWARD_ROOMS_MAX} rooms.</DialogDescription>
         </DialogHeader>
         <Input

@@ -34,7 +34,8 @@ Screen readers hear each bubble as one element: who wrote it, the text without f
 | Edit             | Their own, with text, not a poll, task or forwarded copy, while they may still post here                       | Puts it in the composer to change (`editMessage`)                 |
 | Save, Unsave     | It has no reminder                                                                                             | `saveMessage`, `unsaveMessage`                                    |
 | Remind me        | Always, as Change reminder when it has one                                                                     | `DateTimeSheet`, then `saveMessage` with the time                 |
-| Forward          | The room allows forwarding, and it isn't a poll or task                                                        | `ForwardSheet`: up to five rooms, `POST /messages/:id/forward`    |
+| Forward          | The room allows forwarding, and it isn't a poll or task                                                        | `ForwardSheet`: up to five rooms, `POST /messages/forward`        |
+| Select           | As Forward, outside a thread                                                                                   | Starts picking messages, with this one picked                     |
 | Pin, Unpin       | `message.pin`                                                                                                  | `setPinned`                                                       |
 | Message info     | Their own                                                                                                      | `MessageInfoSheet`: who has read it and who hasn't                |
 | Report to admins | Someone else's                                                                                                 | `ReportSheet`, with an optional note, `POST /messages/:id/report` |
@@ -42,6 +43,10 @@ Screen readers hear each bubble as one element: who wrote it, the text without f
 | Delete           | Their own while the organisation isn't read-only (`message.delete_own`), or anyone's with `message.delete_any` | Asks first, then `deleteMessage`                                  |
 
 Reply in thread and Remind me join with the steps that build threads and the date and time sheet.
+
+## Selecting several
+
+Select swaps the room's header for `SelectionBar`: how many are picked, a close button and Forward. Each row gets a circle, and tapping a row picks it or lets it go; its gestures and what's inside the bubble wait until picking ends. Only messages that could be forwarded on their own, and have reached the server, get a circle. Forward opens `ForwardSheet` with them oldest first, whatever order they were picked in, and picking ends once they're sent. Android's back button, or the close button, ends it without forwarding.
 
 Editing sets aside what the person was writing and puts it back after, however editing ends: Save, ✕, or choosing Reply or Edit on another message. A refused edit, such as one made after the message changed elsewhere, shows under the room's messages as "Your change wasn't saved" with the reason, Copy and Delete (`editsNotSavedOf`). Try again would be refused the same way. The edit goes with the version it changes (`editBaseAt`), so one made elsewhere since is refused rather than lost. Mentions keep pointing at the same people, even where two share a name.
 
@@ -51,4 +56,4 @@ The quick reactions are the person's own (`usePreferences().quickReactions`), or
 
 ## Testing it
 
-`.maestro/focus.yaml` holds Adam's message in Whole school as Tom: a quick reaction, an emoji from the picker in its place, save and unsave, report and forward. Then it writes a message of Tom's own, edits it, opens Message info, and deletes it.
+`.maestro/focus.yaml` holds Adam's message in Whole school as Tom: a quick reaction, an emoji from the picker in its place, save and unsave, report and forward. Then it writes a message of Tom's own, edits it, opens Message info, selects it with Adam's to forward both, and deletes it.
