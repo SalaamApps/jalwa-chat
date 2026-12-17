@@ -33,3 +33,7 @@ export const GROUPING_GROUPS_MAX = 3
 
 // The most labels a person can keep as chips across the top of their room list
 export const CHIP_LABELS_MAX = 20
+
+// A password someone chooses for themselves, in place of the one on their sign-in slip
+export const PASSWORD_MIN_LENGTH = 8
+export const PASSWORD_MAX_LENGTH = 200

@@ -127,19 +127,20 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
   await join(gina, WorkspaceRole.member, { expiresAt: new Date(Date.now() + 30 * DAY_MS) })
   await join(tom, WorkspaceRole.member, { workspaceId: south.id })
 
-  const createPupil = (name: string, username: string) =>
+  // Maya still has her slip's password, so she chooses her own when she first signs in
+  const createPupil = (name: string, username: string, { mustChangePassword = false } = {}) =>
     run(async (trx) => {
       const { userId } = await createManagedAccount(trx, await as(trx, adam), { workspaceId: north.id, name, username })
       // Known, so tests can sign in. The real password is random and shown once.
       await trx
         .updateTable('app.password_credential')
-        .set({ password_hash: await hash(E2E_PASSWORD) })
+        .set({ password_hash: await hash(E2E_PASSWORD), must_change: mustChangePassword })
         .where('user_id', '=', userId)
         .execute()
       return userId
     })
   const ali = await createPupil('Ali Khan', 'ali')
-  const maya = await createPupil('Maya Khan', 'maya')
+  const maya = await createPupil('Maya Khan', 'maya', { mustChangePassword: true })
   const sam = await createPupil('Sam Patel', 'sam')
   for (const child of [ali, maya]) {
     await run(async (trx) =>

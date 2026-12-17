@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 
 import request from '../api/request.ts'
 import { readAccounts, type WebAccount } from '../auth/accountStorage.ts'
+import ChoosePasswordScreen from '../auth/ChoosePasswordScreen.tsx'
 import { useSession } from '../auth/SessionContext.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '../components/ui/empty.tsx'
@@ -16,7 +17,8 @@ import createDatabase, { connectDatabase } from '../powersync/createDatabase.ts'
 import { canKeepFiles, deleteDatabaseFiles } from '../powersync/databaseFiles.ts'
 import LoadingScreen from './LoadingScreen.tsx'
 
-// The pages for someone signed in: the lock screen while their account is locked, else its database and typing hub
+// The pages for someone signed in: the lock screen while their account is locked, choosing a password in place of a
+// sign-in slip's, else its database and typing hub
 const AppGate = () => {
   const { account, me, isLocked } = useSession()
   const navigate = useNavigate()
@@ -29,6 +31,7 @@ const AppGate = () => {
   if (!account || isLocked === null) return <LoadingScreen />
   if (isLocked) return <LockScreen />
   if (me?.user.id !== account.userId) return <LoadingScreen />
+  if (me.user.mustChangePassword) return <ChoosePasswordScreen />
 
   return <OpenAccount key={account.databaseId} account={account} />
 }

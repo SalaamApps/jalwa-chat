@@ -346,6 +346,8 @@ export type PasswordCredentialTable = {
   user_id: string
 
   password_hash: string
+  // Set from a sign-in slip, so the person chooses their own when they first sign in
+  must_change: Generated<boolean>
 
   created_at: CreatedAt
   updated_at: UpdatedAt

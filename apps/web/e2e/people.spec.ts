@@ -38,6 +38,38 @@ test.describe('people', () => {
     await expect(page.getByText(/suspended/)).toBeVisible()
   })
 
+  test('should ask someone signing in with a slip to choose their own password first', async ({
+    page,
+    openOtherPerson,
+  }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'slip')
+    const api = await apiOf(page, apiUrl)
+    const { slip } = await api<{ slip: { organisation: string; username: string; password: string } }>(
+      'POST',
+      `/workspaces/${workspaceIdOf(page)}/managed-accounts`,
+      { name: 'Ali Khan', username: `ali${unique()}` },
+    )
+    const pupil = await openOtherPerson()
+    await pupil.goto('/sign-in')
+    await pupil.getByRole('button', { name: 'Sign in with a username and password' }).click()
+    await pupil.getByLabel('Organisation').fill(slip.organisation)
+    await pupil.getByLabel('Username').fill(slip.username)
+    await pupil.getByLabel('Password').fill(slip.password)
+    await pupil.getByLabel('Password').press('Enter')
+
+    await expect(pupil.getByRole('heading', { name: 'Choose your password' })).toBeVisible()
+    await pupil.getByLabel('New password').fill(slip.password)
+    await pupil.getByLabel('Type it again').fill(slip.password)
+    await pupil.getByRole('button', { name: 'Save password' }).click()
+    await expect(pupil.getByRole('alert')).toContainText('different from the one on your sign-in slip')
+
+    await pupil.getByLabel('New password').fill('blue-kite-42')
+    await pupil.getByLabel('Type it again').fill('blue-kite-42')
+    await pupil.getByRole('button', { name: 'Save password' }).click()
+    await expect(pupil.getByRole('heading', { name: 'Choose your password' })).toHaveCount(0)
+    await expect(pupil).toHaveURL(/\/w\/[^/]+/)
+  })
+
   test('should give a label to several people at once, filter by it, and reset their passwords', async ({ page }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'bulk')
     const api = await apiOf(page, apiUrl)

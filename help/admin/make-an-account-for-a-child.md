@@ -22,11 +22,13 @@ Jalwa shows their sign-in slip. It has the organisation, their username and a pa
 
 The slip has a QR code too. Scanning it with the phone the account will be used on, with the camera or in Jalwa, fills in the details, so nobody has to type the password.
 
+The first time they sign in with it, they choose their own password, so the one on the slip stops working. If they're too young to keep a password, help them choose one and keep it somewhere safe.
+
 The slip is shown only once: if you swipe it away, Jalwa asks first. Tap **Share or print** to print it, AirDrop it, or send it to whoever looks after them. They sign in by tapping **Sign in with a username and password** in the app.
 
 ## They lost their slip
 
-On the people list, tap them, then **Reset password**. Their old password stops working, they're signed out everywhere, and you get a new slip.
+On the people list, tap them, then **Reset password**. Their old password stops working, they're signed out everywhere, and you get a new slip. They choose their own password again when they sign in with it.
 
 ## Link them to a parent
 

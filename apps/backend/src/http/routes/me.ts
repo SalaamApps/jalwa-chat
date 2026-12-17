@@ -1,9 +1,17 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
-import { CHIP_LABELS_MAX, EMAIL_MAX_LENGTH, GROUPING_GROUPS_MAX, QUICK_REACTIONS_MAX } from '@jalwa/shared/limits'
+import {
+  CHIP_LABELS_MAX,
+  EMAIL_MAX_LENGTH,
+  GROUPING_GROUPS_MAX,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  QUICK_REACTIONS_MAX,
+} from '@jalwa/shared/limits'
 import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import chooseOwnPassword from '../../domains/accounts/chooseOwnPassword.ts'
 import setSessionPasscode from '../../domains/accounts/setSessionPasscode.ts'
 import changeEmail from '../../domains/accounts/changeEmail.ts'
 import deleteAccount from '../../domains/accounts/deleteAccount.ts'
@@ -28,7 +36,23 @@ const me = new Hono<SessionEnv>().use(requireSession)
 me.get('/', async (c) => {
   const user = await c.var.db
     .selectFrom('app.user')
-    .select(['id', 'email', 'name', 'preferred_name', 'title'])
+    .select((eb) => [
+      'id',
+      'email',
+      'name',
+      'preferred_name',
+      'title',
+      // Signed in with a sign-in slip's password, which they replace before anything else
+      eb
+        .exists(
+          eb
+            .selectFrom('app.password_credential')
+            .select('user_id')
+            .whereRef('app.password_credential.user_id', '=', 'app.user.id')
+            .where('app.password_credential.must_change', '=', true),
+        )
+        .as('mustChangePassword'),
+    ])
     .where('id', '=', c.var.session.userId)
     .executeTakeFirst()
 
@@ -90,6 +114,15 @@ const SetPasscodeSchema = z.object({
 me.put('/session/passcode', async (c) => {
   const { passcode } = await parseJson(c, SetPasscodeSchema)
   return c.json(await setSessionPasscode(c.var.db, c.var.session.id, passcode))
+})
+
+const ChoosePasswordSchema = z.object({ password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH) })
+
+me.put('/password', async (c) => {
+  const { password } = await parseJson(c, ChoosePasswordSchema)
+  const { userId, id: sessionId } = c.var.session
+  await c.var.db.transaction().execute((trx) => chooseOwnPassword(trx, { userId, sessionId, password }))
+  return c.body(null, 204)
 })
 
 me.get('/invites', async (c) => {

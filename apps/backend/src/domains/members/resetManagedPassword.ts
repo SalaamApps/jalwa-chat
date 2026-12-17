@@ -13,7 +13,8 @@ type ResetManagedPassword = {
 }
 
 /**
- * Gives a managed account a new password and signs it out everywhere. An admin of any workspace the account is in
+ * Gives a managed account a new password, which it replaces with its own at its next sign-in, and signs it out
+ * everywhere. An admin of any workspace the account is in
  * may do it. Returns the new sign-in slip.
  */
 const resetManagedPassword = async (
@@ -26,7 +27,7 @@ const resetManagedPassword = async (
   const password = generateManagedPassword()
   await trx
     .updateTable('app.password_credential')
-    .set({ password_hash: await hash(password), updated_at: new Date() })
+    .set({ password_hash: await hash(password), must_change: true, updated_at: new Date() })
     .where('user_id', '=', userId)
     .execute()
   await trx

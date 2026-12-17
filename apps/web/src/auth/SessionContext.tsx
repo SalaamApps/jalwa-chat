@@ -17,7 +17,15 @@ import {
 import { askTabsForProof, listenToTabs, tellTabs } from './tabChannel.ts'
 
 export type Me = {
-  user: { id: string; email: string | null; name: string | null; preferred_name: string | null; title: string | null }
+  user: {
+    id: string
+    email: string | null
+    name: string | null
+    preferred_name: string | null
+    title: string | null
+    // Signed in with a sign-in slip's password, which they replace first
+    mustChangePassword: boolean
+  }
   organisations: {
     id: string
     name: string

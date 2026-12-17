@@ -63,6 +63,12 @@ The backend returns the password only this once. It stores an argon2id hash of i
 
 `POST /organisations/:id/members/:userId/password-reset` gives the account a new password and signs it out on every device. An admin of any workspace the account is in may reset it.
 
+A slip's password is one the admin has seen, so the account replaces it at its first sign-in. Making the account and resetting its password set `must_change` on `app.password_credential`. `GET /me` then answers `user.mustChangePassword: true`, and both apps show only **Choose your password** until `PUT /me/password` with `{ "password" }` sets a new one, of 8 to 200 characters.
+
+- It is refused with `same_as_slip_password` when it is the slip's own.
+- It clears `must_change` and signs out every other session, keeping this one.
+- Once it is clear, the route answers `403`, as nobody changes their password another way yet.
+
 `PUT /organisations/:id/members/:userId/profile` with `{ "name", "preferredName", "title" }` changes the name the account goes by, the same way [changing a name](authentication.md#changing-a-name) does for anyone else. The same admins may do it. The account cannot change its own name.
 
 ### In more than one workspace

@@ -69,7 +69,7 @@ const createManagedAccount = async (
   const password = generateManagedPassword()
   await trx
     .insertInto('app.password_credential')
-    .values({ user_id: user.id, password_hash: await hash(password) })
+    .values({ user_id: user.id, password_hash: await hash(password), must_change: true })
     .execute()
 
   // Labels go on first, so the member rows joining makes carry them and the rooms they fill come with it
