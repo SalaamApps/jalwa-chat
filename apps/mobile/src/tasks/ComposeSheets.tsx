@@ -190,15 +190,17 @@ type TaskSheetProps = {
   room: Room
   // The room's people, to ask some by name
   members: RoomMemberRow[]
+  // The message a task is made from, which the task's message quotes
+  quoting?: { messageId: string; name: string; text: string } | null
   visible: boolean
   onClose: () => void
 }
 
 /**
  * A task's sheet: what to do, whether people hand something in, when it's due, and whether it asks everyone in the
- * room or chosen people. It posts as a message with its task, together.
+ * room or chosen people. It posts as a message with its task, together. Made from a message, it quotes that message.
  */
-export const TaskSheet = ({ room, members, visible, onClose }: TaskSheetProps) => {
+export const TaskSheet = ({ room, members, quoting = null, visible, onClose }: TaskSheetProps) => {
   const theme = useTheme()
   const db = useClientDatabase()
   const [text, setText] = useState('')
@@ -239,6 +241,7 @@ export const TaskSheet = ({ room, members, visible, onClose }: TaskSheetProps) =
     postMessage(db, {
       ...room,
       content: toMessageContent(text.trim(), members),
+      replyToMessageId: quoting?.messageId ?? null,
       task: { chosenUserIds: isEveryone ? [] : chosen, dueAt: dueAt?.toISOString() ?? null, needsHandIn },
     }).catch((error: unknown) => {
       console.error('[TASK] Could not write it', error)
@@ -249,7 +252,15 @@ export const TaskSheet = ({ room, members, visible, onClose }: TaskSheetProps) =
   return (
     <Sheet visible={visible} onClose={handleClose}>
       <ScrollView style={styles.form} keyboardShouldPersistTaps='handled'>
-        <Text style={[styles.title, { color: theme.text }]}>New task</Text>
+        <Text style={[styles.title, { color: theme.text }]}>{quoting ? 'Make a task' : 'New task'}</Text>
+        {quoting && (
+          <View testID='task-quoting' style={[styles.quote, { borderLeftColor: theme.accent }]}>
+            <Text style={[styles.quoteName, { color: theme.accent }]}>{quoting.name}</Text>
+            <Text style={{ color: theme.textMuted }} numberOfLines={2}>
+              {quoting.text}
+            </Text>
+          </View>
+        )}
         <TextField testID='task-text' label='What to do' value={text} multiline onChangeText={setText} />
         <SwitchRow
           testID='task-hand-in'
@@ -292,6 +303,8 @@ export const TaskSheet = ({ room, members, visible, onClose }: TaskSheetProps) =
 }
 
 const styles = StyleSheet.create({
+  quote: { borderLeftWidth: 3, paddingLeft: 10, marginBottom: 12, gap: 2 },
+  quoteName: { fontWeight: '600' },
   form: { maxHeight: 560 },
   title: { fontSize: 18, fontWeight: '700', paddingVertical: 6 },
   label: { fontSize: 13, fontWeight: '600', marginTop: 8 },

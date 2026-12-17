@@ -12,7 +12,7 @@ A poll or a task is part of its message. Both are written with the message in on
 The composer's paperclip opens the attachment sheet, which has Poll, and Task for those with `todo.create`, in a room but not in a thread. A poll is a message, so it needs what posting does: `message.post`, or `message.post_in_broadcast` in a broadcast room. A task that chooses people asks at most 500 (`TODO_CHOSEN_PEOPLE_MAX`); more ask everyone. The sheets are in `src/tasks/ComposeSheets.tsx`:
 
 - **Poll:** the question, two to ten answers (`@jalwa/client/pollProblemOf` checks them, shared with the web app), whether people may pick more than one, and when it closes, if ever.
-- **Task:** what to do, whether people hand something in (`needs_hand_in`), when it's due, and everyone in the room or chosen people. Due and closing times use the date and time sheet's chips and wheels (`DateTimePicker`), starting at tomorrow 09:00; a time gone by is refused with a sentence.
+- **Task:** made from the attach menu, or from a message's Make a task, which quotes that message (`replyToMessageId`), so a task set on someone's voice note or photo is open to the room. What to do, whether people hand something in (`needs_hand_in`), when it's due, and everyone in the room or chosen people. Due and closing times use the date and time sheet's chips and wheels (`DateTimePicker`), starting at tomorrow 09:00; a time gone by is refused with a sentence.
 
 ## A poll in a message
 
@@ -20,7 +20,7 @@ The bubble shows "Poll" and the question in its readable part; `PollCard` (`src/
 
 ## A task in a message
 
-`TaskCard` (`src/tasks/TaskCard.tsx`) shows what kind it is, when it's due, and, for each person the reader answers for (themselves and the accounts they look after), their status (`@jalwa/client/taskStatusOf`, shared with the web app) and their button:
+`TaskCard` (`src/tasks/TaskCard.tsx`) shows what kind it is, who it names (`taskAudienceOf`: "for Sam Patel and 2 others", nothing for everyone), when it's due, and, for each person the reader answers for (themselves and the accounts they look after), their status (`@jalwa/client/taskStatusOf`, shared with the web app) and their button:
 
 - A plain task: `DoneButton`, a checkbox with `setTaskDone`. It reads Mark as done in grey with an outlined tick, then Done, filled, with "Tap again to undo". The thread bar uses it too. The web app's `DoneButton` matches it.
 - A hand-in task: their private thread. Work is sent there first, then handed in with the bar above that thread's composer (`TaskThreadBar`). The server takes a hand-in only once the person, or the main account answering for them, has sent something there, so Hand in waits for that too. The bar offers Take it back until the work is reviewed; the server itself doesn't check that.

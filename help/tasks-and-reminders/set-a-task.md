@@ -22,6 +22,16 @@ Room admins and workspace admins can do this.
 
 ![Setting a task](../images/new-task.png)
 
+## Make a task from a message
+
+Someone sent a recording or a photo of their work, and you want them, or others, to act on it.
+
+1. Press and hold the message, then tap **Make a task**.
+2. Write what to do, and pick who it's for, as above.
+3. Tap **Send task**.
+
+The task goes in the room as a new message that quotes the one you held, so everyone can see who set it and who it's for.
+
 ## See who has done it
 
 Under your task, tap **2 of 4 done** (or handed in). You see everyone you asked and where they are. When someone has answered:
@@ -35,4 +45,4 @@ Tap **Thread** to see what they sent you, privately. From the same place you can
 
 ## On a computer
 
-Click **+** beside the message box, then **Task**.
+Click **+** beside the message box, then **Task**. To make one from a message, point at the message, click **⋯**, then **Make a task**.

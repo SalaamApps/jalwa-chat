@@ -254,9 +254,10 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
     rect: BubbleRect | null
     isFirstInRun: boolean
   } | null>(null)
-  const [sheet, setSheet] = useState<{ kind: 'forward' | 'report' | 'info' | 'remind'; message: MessageRow } | null>(
-    null,
-  )
+  const [sheet, setSheet] = useState<{
+    kind: 'forward' | 'report' | 'info' | 'remind' | 'task'
+    message: MessageRow
+  } | null>(null)
   // The messages picked to forward together, from Select in a message's menu; null while not picking
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null)
   const [isForwardingSelected, setForwardingSelected] = useState(false)
@@ -745,7 +746,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       setPinned(db, { ...ids(message), isPinned: !extras.pinnedIds.has(message.id) }).catch(logFailure('pin'))
     }
     // After the focus view goes, as iOS can't show a sheet while another view is still going away
-    if (id === 'forward' || id === 'report' || id === 'info' || id === 'remind') {
+    if (id === 'forward' || id === 'report' || id === 'info' || id === 'remind' || id === 'task') {
       afterSheetCloses(() => {
         setSheet({ kind: id, message })
       })
@@ -791,6 +792,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       isSaved: extras.savedByMessage.get(message.id)?.remind_at === null,
       hasReminder: Boolean(extras.savedByMessage.get(message.id)?.remind_at),
       canPost,
+      canMakeTask: can(actor, 'todo.create', target),
       canPin: can(actor, 'message.pin', target),
       canDeleteAny: can(actor, 'message.delete_any', target),
       canDeleteOwn: can(actor, 'message.delete_own', { type: 'organisation', organisationId: room.organisation_id }),
@@ -1335,9 +1337,19 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       <TaskSheet
         room={{ roomId, workspaceId: workspace.id, userId }}
         members={members}
-        visible={attaching === 'task'}
+        quoting={
+          sheet?.kind === 'task'
+            ? {
+                messageId: sheet.message.id,
+                name: nameOf(sheet.message.author_user_id),
+                text: lineOf(sheet.message, nameOf),
+              }
+            : null
+        }
+        visible={attaching === 'task' || sheet?.kind === 'task'}
         onClose={() => {
           setAttaching(null)
+          setSheet(null)
         }}
       />
       <ForwardSheet

@@ -6,6 +6,7 @@ export type MessageActionId =
   | 'edit'
   | 'save'
   | 'remind'
+  | 'task'
   | 'forward'
   | 'select'
   | 'pin'
@@ -28,6 +29,8 @@ type Context = {
   isSaved: boolean
   hasReminder: boolean
   canPost: boolean
+  // May send tasks here, so may make a task from any message
+  canMakeTask: boolean
   canPin: boolean
   canDeleteAny: boolean
   // May delete their own messages, which a read-only organisation takes away
@@ -73,6 +76,8 @@ const messageActionsOf = (context: Context): MessageAction[] => {
     label: context.isSaved ? 'Unsave' : 'Save',
   })
   add(true, { id: 'remind', label: context.hasReminder ? 'Change reminder' : 'Remind me' })
+  // A new task in the room that quotes this message, so a voice note or photo can be set as work openly
+  add(context.canMakeTask && !context.isInThread && !context.isPollOrTask, { id: 'task', label: 'Make a task' })
   add(context.allowsForwarding && !context.isPollOrTask, {
     id: 'forward',
     label: 'Forward',

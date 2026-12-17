@@ -34,6 +34,7 @@ Screen readers hear each bubble as one element: who wrote it, the text without f
 | Edit             | Their own, with text, not a poll, task or forwarded copy, while they may still post here                       | Puts it in the composer to change (`editMessage`)                 |
 | Save, Unsave     | It has no reminder                                                                                             | `saveMessage`, `unsaveMessage`                                    |
 | Remind me        | Always, as Change reminder when it has one                                                                     | `DateTimeSheet`, then `saveMessage` with the time                 |
+| Make a task      | The person may send tasks here (`todo.create`), and it is not a poll, a task or in a thread                    | `TaskSheet` with `quoting`, which posts a task replying to it     |
 | Forward          | The room allows forwarding, and it isn't a poll or task                                                        | `ForwardSheet`: up to five rooms, `POST /messages/forward`        |
 | Select           | As Forward, outside a thread                                                                                   | Starts picking messages, with this one picked                     |
 | Pin, Unpin       | `message.pin`                                                                                                  | `setPinned`                                                       |

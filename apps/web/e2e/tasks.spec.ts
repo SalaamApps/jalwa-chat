@@ -51,4 +51,41 @@ test.describe('tasks', () => {
     await expect(tick).not.toBeChecked()
     await expect(tick).toHaveText('Mark as done')
   })
+
+  test("should make a task from someone's message, quoting it and naming who it's for", async ({
+    page,
+    openOtherPerson,
+  }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'tasks-from')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Year 9' })
+    const pupilEmail = newEmail('reader')
+    await api('POST', `/workspaces/${workspaceId}/invites`, { email: pupilEmail, roomIds: [room.id] })
+    const pupil = await openOtherPerson()
+    await pupil.goto('/sign-in')
+    await signInWithCode(pupil, pupilEmail)
+    await pupil.getByRole('button', { name: 'Join workspace' }).click()
+    await expect(pupil).toHaveURL(/\/w\/[^/]+/)
+    await pupil.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await pupil.getByLabel('Message Year 9').fill('Here is my reading of page 4')
+    await pupil.getByLabel('Message Year 9').press('Enter')
+
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const theirs = page.getByTestId('message').filter({ hasText: 'Here is my reading of page 4' }).first()
+    await theirs.hover()
+    await theirs.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Make a task' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Make a task' })
+    await expect(dialog.getByLabel('Made from')).toContainText('Here is my reading of page 4')
+    await dialog.getByLabel('What to do').fill('Listen and give feedback')
+    await dialog.getByRole('switch', { name: 'Everyone in the room' }).click()
+    await dialog.getByRole('checkbox').first().click()
+    await dialog.getByRole('button', { name: 'Send task' }).click()
+
+    const task = page.getByTestId('message').filter({ hasText: 'Listen and give feedback' })
+    await expect(task).toContainText('Here is my reading of page 4')
+    await expect(task).toContainText(/Task\s*for /)
+    await expect(pupil.getByTestId('message').filter({ hasText: 'Listen and give feedback' })).toContainText('for you')
+  })
 })

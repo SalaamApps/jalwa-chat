@@ -1,5 +1,6 @@
 import type { RoomTaskRow } from '@jalwa/client/queries/selectRoomTasks'
 import { answerActionOf, isAnswered, taskStateOf } from '@jalwa/client/taskState'
+import taskAudienceOf from '@jalwa/client/taskAudienceOf'
 import taskStatusOf from '@jalwa/client/taskStatusOf'
 import setTaskDone from '@jalwa/client/writes/setTaskDone'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
@@ -17,7 +18,7 @@ type Props = {
 }
 
 /**
- * A task in its message, as on the phone: what kind, when it's due, and for each person the reader answers for, them
+ * A task in its message, as on the phone: what kind, who it names, when it's due, and for each person the reader answers for, them
  * and the accounts they look after, their status and their button. Mark as done for a plain task, or their private thread
  * for a hand-in, where Hand in waits. Whoever sent it, and the room's admins, see how many have answered and open it
  * for everyone's; others' devices hold only their own answers, so nobody else sees a count.
@@ -39,6 +40,7 @@ const TaskCard = ({ todo, isMine, onShowProgress }: Props) => {
   const actsFor = [userId, ...extras.linkedUserIds].filter((personId) =>
     recipients.some((recipient) => recipient.user_id === personId),
   )
+  const audience = taskAudienceOf(todo.chosen_user_ids, { userId, nameOf })
   const answered = recipients.filter((recipient) => isAnswered(stateOf(recipient.user_id))).length
   const button = cn(
     'rounded-lg border px-3 py-1 text-sm font-medium',
@@ -54,6 +56,7 @@ const TaskCard = ({ todo, isMine, onShowProgress }: Props) => {
       <p className='flex flex-wrap items-center gap-1'>
         {needsHandIn ? <FileUp className='size-4' /> : <SquareCheck className='size-4' />}
         <span className='font-semibold'>{needsHandIn ? 'Hand in' : 'Task'}</span>
+        {audience && <span className='opacity-75'>{audience}</span>}
         {todo.due_at && <span className='opacity-75'>· due {formatTime(todo.due_at)}</span>}
         {isClosed && <span className='opacity-75'>· closed</span>}
       </p>

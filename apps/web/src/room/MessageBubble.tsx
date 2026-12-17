@@ -145,6 +145,7 @@ const MessageBubble = ({
         isSaved: saved?.remind_at === null,
         hasReminder: Boolean(saved?.remind_at),
         canPost,
+        canMakeTask: canInRoom('todo.create'),
         canPin: canInRoom('message.pin'),
         canDeleteAny: canInRoom('message.delete_any'),
         canDeleteOwn,

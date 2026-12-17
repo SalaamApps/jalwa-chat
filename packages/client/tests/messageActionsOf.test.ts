@@ -11,6 +11,7 @@ const CONTEXT = {
   isSaved: false,
   hasReminder: false,
   canPost: true,
+  canMakeTask: false,
   canPin: false,
   canDeleteAny: false,
   canDeleteOwn: true,
@@ -35,6 +36,12 @@ describe('messageActionsOf', () => {
       'report',
       'hide',
     ])
+  })
+
+  it('should offer someone who sends tasks to make one from a message, but not from a poll, a task or a thread', () => {
+    expect(idsOf({ canMakeTask: true })).toContain('task')
+    expect(idsOf({ canMakeTask: true, isPollOrTask: true })).not.toContain('task')
+    expect(idsOf({ canMakeTask: true, isInThread: true })).not.toContain('task')
   })
 
   it('should offer a message with a reminder no Save, as it is in Reminders rather than Saved', () => {

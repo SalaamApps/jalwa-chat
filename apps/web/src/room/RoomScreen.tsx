@@ -59,6 +59,7 @@ import MessageInfoDialog from './MessageInfoDialog.tsx'
 import RemindDialog from './RemindDialog.tsx'
 import ReportDialog from './ReportDialog.tsx'
 import { type Editing, type Panel, RoomContext } from './RoomContext.tsx'
+import TaskDialog from './TaskDialog.tsx'
 import RoomDetails from './RoomDetails.tsx'
 import TaskProgressDialog from './TaskProgressDialog.tsx'
 import ThreadPanel from './ThreadPanel.tsx'
@@ -73,7 +74,7 @@ type Props = {
   threadUserId?: string
 }
 
-type Sheet = { kind: 'forward' | 'report' | 'info' | 'remind'; message: MessageRow }
+type Sheet = { kind: 'forward' | 'report' | 'info' | 'remind' | 'task'; message: MessageRow }
 
 const PAGE_SIZE = 100
 // How long a message jumped to stays outlined
@@ -337,6 +338,9 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
         },
         remind: () => {
           setSheet({ kind: 'remind', message })
+        },
+        task: () => {
+          setSheet({ kind: 'task', message })
         },
         forward: () => {
           setSheet({ kind: 'forward', message })
@@ -868,6 +872,18 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
           }}
           onForwarded={() => {
             setSelectedIds(null)
+          }}
+        />
+      )}
+      {sheet?.kind === 'task' && (
+        <TaskDialog
+          quoting={{
+            messageId: sheet.message.id,
+            name: nameOf(sheet.message.author_user_id),
+            text: lineOf(sheet.message, nameOf),
+          }}
+          onClose={() => {
+            setSheet(null)
           }}
         />
       )}

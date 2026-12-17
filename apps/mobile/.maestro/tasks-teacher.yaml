@@ -1,4 +1,4 @@
-# A teacher sends a poll and a task from the attach menu, and approves work handed in
+# A teacher sends a poll and a task from the attach menu, approves work handed in, and makes a task from a message
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -98,3 +98,43 @@ appId: ${APP_ID}
     notVisible:
       id: task-approve-Sam Patel
     timeout: 5000
+
+# Holding Sam's question makes a task from it, which quotes it and says who it's for
+- tapOn:
+    point: '50%,25%'
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: '.*Can someone explain question 2.*'
+    direction: UP
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 20000
+- longPressOn: '.*Can someone explain question 2.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-task
+- extendedWaitUntil:
+    visible:
+      id: task-quoting
+    timeout: 5000
+- assertVisible: '.*Can someone explain question 2.*'
+- tapOn:
+    id: task-text
+- inputText: 'Write up how you solved it'
+- hideKeyboard
+- tapOn:
+    id: task-everyone
+- tapOn:
+    id: task-person-Sam Patel
+- scrollUntilVisible:
+    element:
+      id: task-send
+    direction: DOWN
+    centerElement: true
+    visibilityPercentage: 50
+- tapOn:
+    id: task-send
+- extendedWaitUntil:
+    visible: '.*Write up how you solved it.*'
+    timeout: 10000
+- assertVisible: 'for Sam Patel'

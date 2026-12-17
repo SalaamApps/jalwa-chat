@@ -5,6 +5,7 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import type { RoomExtras } from '@jalwa/hooks/useRoomExtras'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
+import taskAudienceOf from '@jalwa/client/taskAudienceOf'
 import taskStatusOf from '@jalwa/client/taskStatusOf'
 import { formatWhen } from '@jalwa/client/dateTime'
 import Icon from '../components/Icon.tsx'
@@ -27,7 +28,7 @@ type Props = {
 }
 
 /**
- * A task in its message: what kind, when it's due, and how many have done it. Each person the reader answers for, them
+ * A task in its message: what kind, who it names, when it's due, and how many have done it. Each person the reader answers for, them
  * and the accounts they look after, gets their status and their button: Mark as done for a plain task, or their private
  * thread for a hand-in, where Hand in waits. Whoever sent it, and the room's admins, see how many have answered and
  * tap it for everyone's; others' phones hold only their own answers, so nobody else sees a count.
@@ -50,6 +51,7 @@ const TaskCard = (props: Props) => {
     recipients.some((recipient) => recipient.user_id === personId),
   )
   const answered = recipients.filter((recipient) => isAnswered(stateOf(recipient.user_id))).length
+  const audience = taskAudienceOf(todo.chosen_user_ids, { userId, nameOf: props.nameOf })
   const progress = `${answered} of ${recipients.length} ${needsHandIn ? 'handed in' : 'done'}`
 
   return (
@@ -57,6 +59,7 @@ const TaskCard = (props: Props) => {
       <View style={styles.line}>
         <Icon name={needsHandIn ? 'document-attach-outline' : 'checkbox-outline'} size={16} color={accent} />
         <Text style={[styles.kind, { color: accent }]}>{needsHandIn ? 'Hand in' : 'Task'}</Text>
+        {audience && <Text style={{ color: mutedColor }}>{audience}</Text>}
         {todo.due_at && (
           <Text style={{ color: mutedColor }}>· due {formatWhen(new Date(todo.due_at), new Date())}</Text>
         )}

@@ -12,7 +12,7 @@ A task is a message that asks people to do something, such as homework or a form
 A task belongs to a message, in `sync.todo`. The device writes the message and the task in one local transaction, so they are sent or refused together.
 
 - Room admins and workspace admins can send tasks (`todo.create`). Members cannot.
-- A message has one task at most, and a reply in a thread cannot be one.
+- A message has one task at most, and a reply in a thread cannot be one. A task made from someone else's message is a new message of the sender's that quotes it (`reply_to_message_id`), so the task stays the sender's own.
 - A task asks everyone in the room, or the people it names in `chosen_user_ids`, up to 500.
 - `due_at` is optional, and the sender can change it.
 - `needs_hand_in` makes it a task each person hands in, such as homework, rather than one they tick. It is set when the task is made.
