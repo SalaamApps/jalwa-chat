@@ -197,6 +197,8 @@ const MessageBubble = (props: BubbleProps) => {
               ? { borderBottomRightRadius: isLastInRun ? 6 : 18 }
               : { borderBottomLeftRadius: isLastInRun ? 6 : 18 },
             isImportant && { borderWidth: 1.5, borderColor: IMPORTANT },
+            // Faded until the server has it, so a message still on its way is never taken for sent
+            props.tick === 'pending' && styles.pending,
             props.isHighlighted && { borderWidth: 2, borderColor: theme.text },
           ]}
         >
@@ -317,6 +319,7 @@ const styles = StyleSheet.create({
   end: { justifyContent: 'flex-end', alignItems: 'flex-end' },
   avatarColumn: { width: 30, alignSelf: 'flex-end' },
   column: { maxWidth: '80%' },
+  pending: { opacity: 0.6 },
   bubble: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   author: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   authorName: { fontWeight: '600', fontSize: 13, flexShrink: 1 },

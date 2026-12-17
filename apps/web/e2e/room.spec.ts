@@ -69,6 +69,25 @@ test.describe('a room', () => {
     await expect(page.getByLabel('Message Form 7B')).toHaveValue('Unsent words')
   })
 
+  test('should fade a message until it is sent', async ({ page, context }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'offline')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Trip' })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await expect(page.getByLabel('Message Trip')).toBeVisible()
+
+    await context.setOffline(true)
+    await page.getByLabel('Message Trip').fill('Coach leaves at eight')
+    await page.getByLabel('Message Trip').press('Enter')
+    await expect(bubble(page, 'Coach leaves at eight').getByLabel('Sending')).toBeVisible()
+    await expect(bubble(page, 'Coach leaves at eight').locator('.opacity-60')).toHaveCount(1)
+
+    await context.setOffline(false)
+    await expect(bubble(page, 'Coach leaves at eight').getByLabel('Sent')).toBeVisible({ timeout: 15_000 })
+    await expect(bubble(page, 'Coach leaves at eight').locator('.opacity-60')).toHaveCount(0)
+  })
+
   test('should carry a list on to the next line, end it on an empty item, and show bullets', async ({ page }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'lists')
     const api = await apiOf(page, apiUrl)

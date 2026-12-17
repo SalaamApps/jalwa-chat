@@ -44,7 +44,7 @@ The list is Legend List with `alignItemsAtEnd` and `maintainScrollAtEnd`, so new
 - A message from someone the person hid, folded as "Hidden person · Show".
 - Reactions under the bubble. Tapping one adds the person's own, replacing any other, or takes it away; holding one shows who reacted (`ReactionsSheet`).
 - How many replies its thread has.
-- Ticks on the person's own messages (`tickOf`): a clock while on its way, one tick once the server has it, two once someone has read it, and two filled once everyone else has. The backend says how far people have read, not what reached their phones, so there is no "received" step. Someone who joined after the message never reads up to it, so it stays at two ticks.
+- Ticks on the person's own messages (`tickOf`): a clock, with the bubble faded on both apps, while on its way, one tick once the server has it, two once someone has read it, and two filled once everyone else has. The backend says how far people have read, not what reached their phones, so there is no "received" step. Someone who joined after the message never reads up to it, so it stays at two ticks.
 
 ## Around the messages
 

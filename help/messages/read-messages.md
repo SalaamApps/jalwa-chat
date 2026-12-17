@@ -31,7 +31,7 @@ On a computer, click a phone number for Call, WhatsApp or Copy. Call opens the a
 
 | You see                     | It means                         |
 | --------------------------- | -------------------------------- |
-| A clock                     | Still sending, such as offline   |
+| A clock, faded message      | Still sending, such as offline   |
 | One tick                    | Sent                             |
 | Two ticks                   | Someone in the room has read it  |
 | Two ticks, filled in colour | Everyone in the room has read it |

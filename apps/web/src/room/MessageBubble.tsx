@@ -229,6 +229,8 @@ const MessageBubble = ({
             isFirstInRun && !isMine && 'rounded-[4px_14px_14px_14px]',
             !isFirstInRun && 'rounded-[14px]',
             highlightedId === message.id && 'ring-2 ring-amber-400',
+            // Faded until the server has it, so a message still on its way is never taken for sent
+            tick === 'pending' && 'opacity-60',
           )}
         >
           {!isMine && isFirstInRun && (
