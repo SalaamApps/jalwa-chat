@@ -33,6 +33,7 @@ const signInWithCode = async (db: Kysely<Database>, { email, code, secretKey }: 
       .set({ used_at: new Date() })
       .where('email', '=', normalisedEmail)
       .where('code_hash', '=', hashSignInCode(secretKey, normalisedEmail, code))
+      .where('purpose', '=', 'sign_in')
       .where('used_at', 'is', null)
       .where('expires_at', '>', new Date())
       .executeTakeFirst()

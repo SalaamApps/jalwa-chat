@@ -48,6 +48,7 @@ const changeEmail = async (db: Kysely<Database>, { userId, email, code, secretKe
       .set({ used_at: new Date() })
       .where('email', '=', newEmail)
       .where('code_hash', '=', hashSignInCode(secretKey, newEmail, code))
+      .where('purpose', '=', 'change_email')
       .where('used_at', 'is', null)
       .where('expires_at', '>', new Date())
       .executeTakeFirst()

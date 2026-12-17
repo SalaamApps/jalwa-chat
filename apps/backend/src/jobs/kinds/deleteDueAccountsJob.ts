@@ -4,10 +4,12 @@ import deleteAccount from '../../domains/accounts/deleteAccount.ts'
 import defineJobKind from '../JobKind.ts'
 
 const BATCH_SIZE = 100
+const RETRY_AFTER_MS = 24 * 60 * 60 * 1000 // 1 day
 
 /**
- * Every hour: deletes accounts whose 30 days since they asked are up. Each is its own transaction, and one that fails,
- * such as an owner who has since become their organisation's last, is logged and left for the next run.
+ * Every hour: deletes accounts whose 30 days since they asked are up. Each is its own transaction. One that fails, such
+ * as an owner who has since become their organisation's last, is logged and tried again a day later, so it never
+ * holds a place in the batch that others are waiting for.
  */
 const deleteDueAccountsJob = defineJobKind({
   name: 'delete_due_accounts',
@@ -42,8 +44,14 @@ const deleteDueAccountsJob = defineJobKind({
           if (stillDue) await deleteAccount(trx, { userId: user.id })
         })
       } catch (error) {
-        // shortcut: an owner who became their organisation's last is retried every hour; tell them when that happens
+        // shortcut: an owner who became their organisation's last is retried daily for ever; tell them if it happens
         console.error('[JOBS] Could not delete an account', user.id, error)
+        await db
+          .updateTable('app.user')
+          .set({ deletion_due_at: new Date(Date.now() + RETRY_AFTER_MS) })
+          .where('id', '=', user.id)
+          .where('deletion_due_at', 'is not', null)
+          .execute()
       }
     }
   },

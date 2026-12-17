@@ -9,15 +9,14 @@ import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import FormScreen from '../components/FormScreen.tsx'
 import TextField from '../components/TextField.tsx'
-import useSignOut from '../sync/useSignOut.ts'
 
 /**
  * Before anything else, someone signed in with the password on a sign-in slip chooses their own, as the admin who
  * printed the slip knows that one.
  */
 const PasswordScreen = () => {
-  const { request, reloadMe } = useSession()
-  const signOut = useSignOut()
+  // Outside the database, and nothing waits to upload: the backend refuses syncing until the step is taken
+  const { request, reloadMe, signOut } = useSession()
   const repeatField = useRef<ComponentRef<typeof TextInput>>(null)
   const { control, handleSubmit } = useForm({ defaultValues: { password: '', repeated: '' } })
   const { run, fail, busy, error } = useAction()

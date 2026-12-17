@@ -73,8 +73,13 @@ describe('deleting an account over HTTP', () => {
       user: { deletionDueAt: string | null }
     }
     expect(me.user.deletionDueAt).not.toBeNull()
+    // Nothing else until they keep it, so an older app without the screen can't carry on as if it weren't going
+    const refused = await request('GET', '/me/invites', { token: again })
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toMatchObject({ error: { code: 'account_deletion_pending' } })
 
     expect((await request('DELETE', '/me/deletion', { token: again })).status).toBe(204)
+    expect((await request('GET', '/me/invites', { token: again })).status).toBe(200)
 
     expect((await userOf('changed-mind@example.com')).deletion_due_at).toBeNull()
     await deleteDueAccountsJob.run({ db: testDatabase.db } as never, {})
@@ -98,5 +103,46 @@ describe('deleting an account over HTTP', () => {
     expect(response.status).toBe(409)
     expect((await userOf('only-owner@example.com')).deletion_due_at).toBeNull()
     expect((await request('GET', '/me', { token })).status).toBe(200)
+  })
+
+  it('should not take a sign-in code as confirming the deletion', async () => {
+    const { request, signIn, mailer } = createTestApp(testDatabase)
+    const token = await signIn('wrong-purpose@example.com')
+    await request('POST', '/auth/sign-in-code', { body: { email: 'wrong-purpose@example.com' } })
+    const signInCode = codeIn(mailer.findLastTo('wrong-purpose@example.com')?.text)
+
+    const response = await request('POST', '/me/deletion', { token, body: { code: signInCode } })
+
+    expect(response.status).toBe(400)
+    expect((await userOf('wrong-purpose@example.com')).deletion_due_at).toBeNull()
+  })
+
+  it('should put off an account it can’t delete by a day, and go on to the others', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('stuck-owner@example.com')
+    await request('POST', '/organisations', {
+      token: ownerToken,
+      body: { name: 'School', handle: 'stuck-owner', workspace: { name: 'Main', timeZone: 'UTC' } },
+    })
+    await signIn('next-in-line@example.com')
+    const past = new Date(Date.now() - 60 * 1000)
+    // As if the owner had asked while another owner was still there
+    await testDatabase.db
+      .updateTable('app.user')
+      .set({ deletion_due_at: past })
+      .where('email', 'in', ['stuck-owner@example.com', 'next-in-line@example.com'])
+      .execute()
+
+    await deleteDueAccountsJob.run({ db: testDatabase.db } as never, {})
+
+    const stuck = await userOf('stuck-owner@example.com')
+    expect(stuck.deleted_at).toBeNull()
+    expect(stuck.deletion_due_at?.getTime()).toBeGreaterThan(Date.now() + 23 * 60 * 60 * 1000)
+    const deleted = await testDatabase.db
+      .selectFrom('app.user')
+      .select('id')
+      .where('email', '=', 'next-in-line@example.com')
+      .execute()
+    expect(deleted).toEqual([])
   })
 })

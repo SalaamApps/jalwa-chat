@@ -5,15 +5,14 @@ import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import FormScreen from '../components/FormScreen.tsx'
-import useSignOut from '../sync/useSignOut.ts'
 
 /**
  * Before anything else, someone who asked to delete their account and signed in again within the 30 days chooses to
  * keep it, or signs out and lets it go on the day.
  */
 const KeepAccountScreen = ({ deletionDueAt }: { deletionDueAt: string }) => {
-  const { request, reloadMe } = useSession()
-  const signOut = useSignOut()
+  // Outside the database, and nothing waits to upload: the backend refuses syncing until the step is taken
+  const { request, reloadMe, signOut } = useSession()
   const { run, busy, error } = useAction()
   const day = new Date(deletionDueAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
 

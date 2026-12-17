@@ -36,8 +36,9 @@ const scheduleAccountDeletion = async (db: Kysely<Database>, { userId, code, sec
     .executeTakeFirstOrThrow()
   if (!user.email) throw new ManagedAccountError()
   const email = user.email
-  await consumeRateLimit(db, `sign_in:email:${email}`, SIGN_IN_ATTEMPTS_PER_EMAIL)
-  await consumeRateLimit(db, `sign_in:email_day:${email}`, SIGN_IN_ATTEMPTS_PER_EMAIL_PER_DAY)
+  // Its own budget, so wrong guesses here can't lock them out of signing in to keep the account
+  await consumeRateLimit(db, `delete_account:email:${email}`, SIGN_IN_ATTEMPTS_PER_EMAIL)
+  await consumeRateLimit(db, `delete_account:email_day:${email}`, SIGN_IN_ATTEMPTS_PER_EMAIL_PER_DAY)
 
   return db.transaction().execute(async (trx) => {
     const memberships = await assertCanDeleteAccount(trx, userId)
@@ -47,6 +48,7 @@ const scheduleAccountDeletion = async (db: Kysely<Database>, { userId, code, sec
       .set({ used_at: new Date() })
       .where('email', '=', email)
       .where('code_hash', '=', hashSignInCode(secretKey, email, code))
+      .where('purpose', '=', 'delete_account')
       .where('used_at', 'is', null)
       .where('expires_at', '>', new Date())
       .executeTakeFirst()

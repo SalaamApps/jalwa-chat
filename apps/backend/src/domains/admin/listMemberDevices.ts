@@ -45,6 +45,7 @@ const listMemberDevices = async (db: DatabaseExecutor, actor: Actor, { workspace
       .where('app.session.revoked_at', 'is', null)
       .orderBy('app.device.last_seen_at', 'desc')
       .execute(),
+    // shortcut: reads every member's devices on each open, fine for a few thousand; keep the newest per platform if slow
     db
       .selectFrom('app.device')
       .innerJoin('app.session', 'app.session.id', 'app.device.session_id')

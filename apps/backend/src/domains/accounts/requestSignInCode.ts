@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto'
 
 import type { Kysely } from 'kysely'
 
-import type { Database } from '../../database/types.ts'
+import type { Database, SignInCodePurpose } from '../../database/types.ts'
 import type { Mailer } from '../../infra/mailer/Mailer.ts'
 import { SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
@@ -14,7 +14,7 @@ type RequestSignInCode = {
   email: string
   secretKey: string
   // The same code proves someone has an address they are moving their account to, or the one they would delete
-  purpose?: 'sign_in' | 'change_email' | 'delete_account'
+  purpose?: SignInCodePurpose
 }
 
 /**
@@ -37,6 +37,7 @@ const requestSignInCode = async (
     .values({
       email: normalisedEmail,
       code_hash: hashSignInCode(secretKey, normalisedEmail, code),
+      purpose,
       expires_at: new Date(Date.now() + SIGN_IN_CODE_LIFETIME_MS),
     })
     .execute()
@@ -54,6 +55,6 @@ const EMAILS = {
     subject: 'Confirm deleting your Jalwa account',
     text: `Enter this code in Jalwa to delete your account: ${code}\n\nIf you didn't ask to delete it, ignore this email: without the code nothing happens.`,
   }),
-} satisfies Record<NonNullable<RequestSignInCode['purpose']>, (code: string) => { subject: string; text: string }>
+} satisfies Record<SignInCodePurpose, (code: string) => { subject: string; text: string }>
 
 export default requestSignInCode

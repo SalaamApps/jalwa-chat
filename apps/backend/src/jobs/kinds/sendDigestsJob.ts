@@ -49,6 +49,8 @@ const sendDigestsJob = defineJobKind({
       .where('sync.user_preference.digest', '=', DigestFrequency.daily)
       .where('app.user.email', 'is not', null)
       .where('app.user.deleted_at', 'is', null)
+      // Signed out everywhere, waiting to be deleted
+      .where('app.user.deletion_due_at', 'is', null)
       .execute()
 
     const now = new Date()

@@ -65,11 +65,15 @@ export type SessionTable = {
   unlock_proof_used_at: Date | null
 }
 
+export type SignInCodePurpose = 'sign_in' | 'change_email' | 'delete_account'
+
 export type SignInCodeTable = {
   id: Generated<string>
 
   email: string
   code_hash: string
+  // What it was sent for, which is the only thing it can be used for
+  purpose: Generated<SignInCodePurpose>
 
   created_at: CreatedAt
   expires_at: Date

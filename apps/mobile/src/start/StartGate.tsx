@@ -5,9 +5,7 @@ import useUserProfile from '@jalwa/hooks/useUserProfile'
 import * as SecureStore from 'expo-secure-store'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
-import KeepAccountScreen from './KeepAccountScreen.tsx'
 import NameScreen from './NameScreen.tsx'
-import PasswordScreen from './PasswordScreen.tsx'
 import SafetyScreen from './SafetyScreen.tsx'
 import safetyKeyOf from './safetyReminder.ts'
 import StartScreen from './StartScreen.tsx'
@@ -21,7 +19,7 @@ type Props = {
 
 // Shows the step someone is at before the app itself. Built from synced rows, so it works offline after the first sync
 const StartGate = ({ userId, children }: Props) => {
-  const { me, reloadMe } = useSession()
+  const { reloadMe } = useSession()
   const profile = useUserProfile(userId)
   const managed = useIsManagedAccount(userId)
   const actor = useActor(userId)
@@ -62,9 +60,6 @@ const StartGate = ({ userId, children }: Props) => {
     setHasSeenSafety(true)
   }
 
-  const ownMe = me?.user.id === userId ? me.user : null
-  if (ownMe?.deletionDueAt) return <KeepAccountScreen deletionDueAt={ownMe.deletionDueAt} />
-  if (ownMe?.mustChangePassword) return <PasswordScreen />
   if (step === 'loading') return null
   if (step === 'name') return <NameScreen />
   if (step === 'safety') return <SafetyScreen userId={userId} onDone={handleSafetyDone} />

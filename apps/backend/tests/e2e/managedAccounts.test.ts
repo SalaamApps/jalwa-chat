@@ -120,6 +120,8 @@ describe('managed accounts over HTTP', () => {
       })
     ).json()) as { token: string }
 
+    // A slip's password is replaced before anything else
+    await request('PUT', '/me/password', { token, body: { password: 'blue-kite-42' } })
     const ownResponse = await request('PUT', '/me/profile', { token, body: { name: 'Not Ali' } })
     const adminResponse = await request('PUT', `/organisations/${created.organisation.id}/members/${userId}/profile`, {
       token: ownerToken,

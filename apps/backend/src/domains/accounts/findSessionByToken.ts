@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely'
+import type { Kysely, SqlBool } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import SessionLockedError from '../../errors/SessionLockedError.ts'
@@ -28,13 +28,23 @@ const findSessionByToken = async (
   const session = await db
     .selectFrom('app.session')
     .innerJoin('app.user', 'app.user.id', 'app.session.user_id')
-    .select([
+    .select((eb) => [
       'app.session.id',
       'app.session.user_id',
       'app.session.passcode_hash',
       'app.session.unlock_proof_hash',
       'app.session.last_used_at',
       'app.session.unlock_proof_used_at',
+      'app.user.deletion_due_at',
+      eb
+        .exists(
+          eb
+            .selectFrom('app.password_credential')
+            .select('user_id')
+            .whereRef('app.password_credential.user_id', '=', 'app.user.id')
+            .where('app.password_credential.must_change', '=', true),
+        )
+        .as('must_change_password'),
     ])
     .where('app.session.token_hash', '=', hashSecret(token))
     .where('app.session.revoked_at', 'is', null)
@@ -69,7 +79,27 @@ const findSessionByToken = async (
       .execute()
   }
 
-  return { id: session.id, userId: session.user_id, hasPasscode, isLocked: !isUnlocked }
+  return {
+    id: session.id,
+    userId: session.user_id,
+    hasPasscode,
+    isLocked: !isUnlocked,
+    pendingStep: pendingStepOf(session),
+  }
 }
 
 export default findSessionByToken
+
+/**
+ * What they must do before anything else: keep an account they asked to delete, or choose their own password in place
+ * of a sign-in slip's. The apps show only that screen, and requireSession refuses the rest, so an older app can't skip it.
+ */
+export type PendingStep = 'keep_account' | 'choose_password'
+
+const pendingStepOf = (session: {
+  deletion_due_at: Date | null
+  must_change_password: SqlBool
+}): PendingStep | null => {
+  if (session.deletion_due_at) return 'keep_account'
+  return session.must_change_password ? 'choose_password' : null
+}
