@@ -112,6 +112,7 @@ export const NATIVE_ICONS = {
   'stats-chart': { sf: 'chart.bar', md: 'bar_chart' },
   'stop-circle-outline': { sf: 'stop.circle', md: 'stop_circle' },
   time: { sf: 'clock.fill', md: 'schedule' },
+  'reader-outline': { sf: 'list.bullet.rectangle', md: 'receipt_long' },
   'time-outline': { sf: 'clock', md: 'schedule' },
   'timer-outline': { sf: 'timer', md: 'timer' },
   'trash-outline': { sf: 'trash', md: 'delete' },

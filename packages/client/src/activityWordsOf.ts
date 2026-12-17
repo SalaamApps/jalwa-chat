@@ -1,3 +1,6 @@
+// keep in sync with ACTIVITY_PAGE_SIZE in the backend
+export const ACTIVITY_PAGE_SIZE = 100
+
 // keep in sync with listWorkspaceActivity in the backend
 export type ActivityEvent = {
   id: string
@@ -52,6 +55,15 @@ const WORDS_BY_ACTION = new Map<string, (subject: string) => string>([
   ['workspace.set_default_grouping', () => 'changed how everyone’s rooms are grouped'],
   ['workspace.set_admins_hold_all', () => 'changed what admins’ devices hold'],
   ['message.delete_any', () => 'deleted someone else’s message'],
+  ['message.report_admin', () => 'reported a message to the admins'],
+  ['blocked_word.update', () => 'changed the blocked words'],
+  ['organisation.create', () => 'started the organisation'],
+  ['organisation.update', () => 'changed the organisation’s name or handle'],
+  ['organisation.add_owner', (subject) => `made ${subject} an owner`],
+  ['organisation.remove_owner', (subject) => `took away owner from ${subject}`],
+  ['organisation.set_archive_retention', () => 'changed how long the archive keeps messages'],
+  ['organisation.make_read_only', () => 'made the organisation read-only'],
+  ['organisation.make_writable', () => 'let the organisation be changed again'],
   ['account.delete', () => 'deleted their account'],
   ['account.deletion_scheduled', () => 'asked to delete their account in 30 days'],
   ['account.deletion_cancelled', () => 'kept their account, which they had asked to delete'],

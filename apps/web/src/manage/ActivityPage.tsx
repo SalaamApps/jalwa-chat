@@ -1,13 +1,11 @@
+import activityWordsOf, { ACTIVITY_PAGE_SIZE, type ActivityEvent } from '@jalwa/client/activityWordsOf'
+
 import { Button } from '../components/ui/button.tsx'
 import { Skeleton } from '../components/ui/skeleton.tsx'
 import formatTime from '../data/formatTime.ts'
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
-import activityWordsOf, { type ActivityEvent } from './activityWordsOf.ts'
 import ManagePage from './ManagePage.tsx'
 import useOlderPages from './useOlderPages.ts'
-
-// keep in sync with ACTIVITY_PAGE_SIZE in the backend
-const EVENTS_PER_PAGE = 100
 
 /**
  * The activity log for the workspace's admins: who invited, removed, suspended or changed whom, and when, newest first.
@@ -18,7 +16,7 @@ const ActivityPage = () => {
   const { items, error, loading, canShowOlder, showOlder } = useOlderPages<ActivityEvent>({
     path: `/workspaces/${workspace.id}/activity`,
     field: 'events',
-    pageSize: EVENTS_PER_PAGE,
+    pageSize: ACTIVITY_PAGE_SIZE,
   })
 
   return (

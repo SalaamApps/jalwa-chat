@@ -38,6 +38,7 @@ const AccountSheet = ({ visible, onClose }: Props) => {
 
   const open = (
     path:
+      | '/manage/activity'
       | '/manage/archive'
       | '/manage/labels'
       | '/manage/new-room'
@@ -110,6 +111,16 @@ const AccountSheet = ({ visible, onClose }: Props) => {
             label='Message archive'
             onPress={() => {
               open('/manage/archive')
+            }}
+          />
+        )}
+        {can(actor, 'activity.read', workspaceTarget) && (
+          <SheetAction
+            testID='account-activity'
+            icon='reader-outline'
+            label='Activity'
+            onPress={() => {
+              open('/manage/activity')
             }}
           />
         )}

@@ -3,7 +3,7 @@ title: Read the message archive
 description: See what messages said before they were edited or deleted, and set how long Jalwa keeps them.
 audience: [admins]
 platforms: [ios, android, web]
-related: [admin/block-words, admin/reported-messages]
+related: [admin/block-words, admin/reported-messages, admin/see-the-activity-log]
 ---
 
 # Read the message archive

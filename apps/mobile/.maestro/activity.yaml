@@ -1,0 +1,21 @@
+# Activity: the workspace's activity log, from the avatar's sheet, with the seeded invite
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: admin@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-activity
+- extendedWaitUntil:
+    visible: '.*invited .*'
+    timeout: 10000
+- takeScreenshot: help/images/admin-activity
+- tapOn:
+    id: activity-back

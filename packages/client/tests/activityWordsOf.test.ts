@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import activityWordsOf, { type ActivityEvent } from '../src/manage/activityWordsOf.ts'
+import activityWordsOf, { type ActivityEvent } from '../src/activityWordsOf.ts'
 
 const eventOf = (change: Partial<ActivityEvent>): ActivityEvent => ({
   id: '1',
@@ -17,6 +17,7 @@ const eventOf = (change: Partial<ActivityEvent>): ActivityEvent => ({
 describe('activityWordsOf', () => {
   it('should say who did what to whom', () => {
     expect(activityWordsOf(eventOf({}))).toBe('Ali Hassan suspended Sam Carter')
+    expect(activityWordsOf(eventOf({ action: 'organisation.add_owner' }))).toBe('Ali Hassan made Sam Carter an owner')
   })
 
   it('should call what Jalwa did itself by its name', () => {

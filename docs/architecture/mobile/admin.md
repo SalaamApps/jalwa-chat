@@ -77,6 +77,10 @@ Owners see reports about messages from the people who run a workspace (`GET /org
 - **Keep for** is a picker of how long the archive keeps messages (`retentionOptionsOf` in `@jalwa/client/organisationSettings`: 30 and 90 days, 6 months, then 1, 2, 5 and 10 years, with the current number of days among them if it's none of those). It saves with `PATCH /organisations/:id` and `archiveRetentionDays`. A shorter time asks first, as the hourly `expire_archive` job then removes what's older, for good.
 - **Blocked words** lists the words, as the backend keeps them: each once, lower-cased and sorted. **Block words** opens `AddBlockedWordsSheet`, where spaces, commas and new lines split what's typed into words (`blockedWordsOf`), as the backend takes one word each. Tapping a word asks, then stops blocking it. Each change reads the list again, applies the word added or taken out, so another owner's change since the screen opened isn't lost, and sends the whole list with `PUT /organisations/:id/blocked-words`, then shows what comes back. The screen makes one change at a time, retention included, as two at once could undo each other. See [Safety](../safety.md#word-filter).
 
+## Activity
+
+`ActivityScreen`, from the avatar's sheet for those with `activity.read` (workspace admins), reads `GET /workspaces/:id/activity` a page of 100 at a time (`ACTIVITY_PAGE_SIZE`), the next as the list reaches its end, as the web's Activity page does. Each line comes from `activityWordsOf` in `@jalwa/client/activityWordsOf`, shared with the web app and tested there, such as "Adam Adeyemi suspended Sam Carter". Only the latest request counts. `.maestro/activity.yaml` opens it and finds the seeded invite, taking the help picture `admin-activity`.
+
 ## Not in the app yet
 
 Only the [web app](../web/overview.md) has these, decided on 4 December 2026: CSV import and export, as people prepare the file on a computer; bulk changes to many people; the workspace's quiet hours, as each person sets their own; what its admins' devices hold; and renaming the organisation or changing its handle.
