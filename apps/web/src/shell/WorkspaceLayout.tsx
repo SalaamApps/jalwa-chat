@@ -42,6 +42,8 @@ const WorkspaceLayout = () => {
   const isPhone = useIsPhone()
   const [isMenuOpen, setMenuOpen] = useState(false)
   const menuOpener = useRef<HTMLElement | null>(null)
+  // Whether the link that closed the menu leads to another page, whose own menu button replaces the opener
+  const isLeavingPage = useRef(false)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const isHome = Boolean(matchRoute({ to: '/w/$workspaceId' }))
   useEffect(() => {
@@ -52,6 +54,7 @@ const WorkspaceLayout = () => {
 
   const openMenu = useCallback((opener: HTMLElement) => {
     menuOpener.current = opener
+    isLeavingPage.current = false
     setMenuOpen(true)
   }, [])
   const value = useMemo(() => workspace && { me, actor, workspace, openMenu }, [me, actor, workspace, openMenu])
@@ -76,12 +79,16 @@ const WorkspaceLayout = () => {
             className='top-0 left-0 flex h-dvh w-[85vw] max-w-80 translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 ring-0 sm:max-w-80 md:hidden'
             // A link to the page already open changes no address, yet the person expects to see that page
             onClickCapture={(event) => {
-              if (event.target instanceof Element && event.target.closest('a')) setMenuOpen(false)
+              const link = event.target instanceof Element ? event.target.closest('a') : null
+              if (!link) return
+              isLeavingPage.current = link.pathname !== window.location.pathname
+              setMenuOpen(false)
             }}
-            // The menu button that opened it is gone when a link was followed, so focus goes to the new page
+            // Following a link to another page, focus goes to that page. The menu can close before the router has
+            // changed page, while the old page's menu button, about to go, is still there.
             onCloseAutoFocus={(event) => {
               event.preventDefault()
-              if (menuOpener.current?.isConnected) menuOpener.current.focus()
+              if (!isLeavingPage.current && menuOpener.current?.isConnected) menuOpener.current.focus()
               else document.querySelector<HTMLElement>('main')?.focus()
             }}
           >
