@@ -227,7 +227,9 @@ const MessageBubble = ({
             'relative flex flex-col gap-1.5 px-3 py-2 shadow-xs transition-shadow',
             isAccent && 'bg-primary text-primary-foreground [--mention:currentColor]',
             !isMine && 'bg-bubble [--mention:var(--primary)]',
-            isMine && !isAccent && 'border border-dashed border-muted-foreground/60 bg-muted [--mention:var(--primary)]',
+            isMine &&
+              !isAccent &&
+              'border border-dashed border-muted-foreground/60 bg-muted [--mention:var(--primary)]',
             isFirstInRun && isMine && 'rounded-[14px_4px_14px_14px]',
             isFirstInRun && !isMine && 'rounded-[4px_14px_14px_14px]',
             !isFirstInRun && 'rounded-[14px]',
