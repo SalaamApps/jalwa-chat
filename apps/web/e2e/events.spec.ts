@@ -40,7 +40,8 @@ test.describe('events', () => {
     const downloading = page.waitForEvent('download')
     await card.getByRole('button', { name: 'Add to calendar' }).click()
     const download = await downloading
-    expect(download.suggestedFilename()).toBe('Parents evening.ics')
+    // WebKit on Linux puts an underscore for the space
+    expect(download.suggestedFilename()).toMatch(/^Parents[ _]evening\.ics$/)
     const ics = await readFile(await download.path(), 'utf8')
     expect(ics).toContain('SUMMARY:Parents’ evening')
     expect(ics).toContain('LOCATION:School hall')
