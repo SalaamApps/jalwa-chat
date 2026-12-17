@@ -11,6 +11,8 @@ import { useVoicePlayer } from './VoicePlayerContext.tsx'
 type Props = {
   attachment: AttachmentRow
   isMine: boolean
+  // A note replying to the person that they haven't played, marked with a dot until they do
+  isUnheard?: boolean
   onPlay: (attachment: AttachmentRow) => void
 }
 
@@ -18,7 +20,7 @@ type Props = {
  * A voice note: play and pause, its saved waveform filling as it plays, a click on it to move, its length, and, while
  * it's the one playing, its speed, as on the phone.
  */
-const VoiceNote = ({ attachment, isMine, onPlay }: Props) => {
+const VoiceNote = ({ attachment, isMine, isUnheard = false, onPlay }: Props) => {
   const player = useVoicePlayer()
   const isCurrent = player.currentId === attachment.id
   const isPlaying = isCurrent && player.isPlaying
@@ -70,6 +72,9 @@ const VoiceNote = ({ attachment, isMine, onPlay }: Props) => {
       <span className='w-10 shrink-0 text-right text-xs tabular-nums opacity-75'>
         {attachment.duration_ms ? formatDuration(attachment.duration_ms) : ''}
       </span>
+      {isUnheard && !isCurrent && (
+        <span role='img' aria-label='Not played yet' className='size-2 shrink-0 rounded-full bg-primary' />
+      )}
       {isCurrent && (
         <button
           type='button'

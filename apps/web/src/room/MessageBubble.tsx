@@ -297,6 +297,7 @@ const MessageBubble = ({
                 <MessageAttachments
                   attachments={attachments}
                   isMine={isAccent}
+                  isUnheard={extras.unheardMessageIds.has(message.id)}
                   onOpenMedia={(index) => {
                     onOpenMedia(message, index)
                   }}

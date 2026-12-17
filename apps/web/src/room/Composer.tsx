@@ -418,16 +418,19 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
     if (!recording) return
     setSending(true)
     setProblem(null)
+    // Recorded while quoting a message, it answers it, so it waits for that message's author until they play it
+    const sentQuote = quoted
     try {
       await sendFiles(db, {
         ...ids,
         organisationId: room.organisation_id,
         content: '',
-        replyToMessageId: null,
+        replyToMessageId: sentQuote?.id ?? null,
         threadId,
         threadUserId,
         files: [recording],
       })
+      if (sentQuote) setQuote(null)
     } catch (error) {
       setProblem(messageOf(error))
     } finally {

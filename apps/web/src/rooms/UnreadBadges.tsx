@@ -18,10 +18,11 @@ const Badge = ({ text, isMuted = false }: { text: string; isMuted?: boolean }) =
   </span>
 )
 
-// The unread count, grey while muted, with an @ beside it while an unread message mentions the person, as on the phone
+// The unread count, grey while muted, with an @ beside it while something waits that mentions the person, as on the
+// phone. The @ stays once the room is read while a voice note replying to them is still unplayed
 const UnreadBadges = ({ unread, isMentioned, isMarkedUnread, isMuted }: Props) => {
-  // A room marked unread by hand has no count, so it shows a dot
-  if (unread === 0) {
+  if (unread === 0 && !isMentioned) {
+    // A room marked unread by hand has no count, so it shows a dot
     return isMarkedUnread ? (
       <span role='img' aria-label='Marked unread' className='size-2.5 rounded-full bg-primary' />
     ) : null
@@ -29,8 +30,12 @@ const UnreadBadges = ({ unread, isMentioned, isMarkedUnread, isMuted }: Props) =
 
   return (
     <span className='flex gap-1'>
-      {isMentioned && <Badge text='@' />}
-      <Badge text={unread > 999 ? '999+' : String(unread)} isMuted={isMuted} />
+      {isMentioned && (
+        <span role='img' aria-label='Mentions you'>
+          <Badge text='@' />
+        </span>
+      )}
+      {unread > 0 && <Badge text={unread > 999 ? '999+' : String(unread)} isMuted={isMuted} />}
     </span>
   )
 }

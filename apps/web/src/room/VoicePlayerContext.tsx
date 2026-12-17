@@ -1,7 +1,10 @@
 import nextPlaybackRateOf, { type PlaybackRate } from '@jalwa/client/nextPlaybackRateOf'
 import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
+import markVoiceNoteHeard from '@jalwa/client/writes/markVoiceNoteHeard'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { fileUrlOf } from './useFileUrl.ts'
 
 type VoicePlayer = {
@@ -34,17 +37,27 @@ export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
   const [progress, setProgress] = useState(0)
   const [rate, setRate] = useState<PlaybackRate>(1)
 
-  const start = useCallback(async (attachment: AttachmentRow) => {
-    const count = ++playCount.current
-    audio.current ??= new Audio()
-    const element = audio.current
-    setCurrentId(attachment.id)
-    setProgress(0)
-    const url = await fileUrlOf(attachment.stored_file_id)
-    if (count !== playCount.current) return
-    element.src = url
-    await element.play()
-  }, [])
+  const db = useClientDatabase()
+  const userId = useWorkspace().me.user.id
+
+  const start = useCallback(
+    async (attachment: AttachmentRow) => {
+      const count = ++playCount.current
+      audio.current ??= new Audio()
+      const element = audio.current
+      setCurrentId(attachment.id)
+      setProgress(0)
+      // Playing a voice note that replied to the person stops it waiting for them
+      markVoiceNoteHeard(db, { messageId: attachment.message_id, userId }).catch((error: unknown) => {
+        console.error('[VOICE] Could not mark the voice note heard', error)
+      })
+      const url = await fileUrlOf(attachment.stored_file_id)
+      if (count !== playCount.current) return
+      element.src = url
+      await element.play()
+    },
+    [db, userId],
+  )
 
   useEffect(() => {
     audio.current ??= new Audio()

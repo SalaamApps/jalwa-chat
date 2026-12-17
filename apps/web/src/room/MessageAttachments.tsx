@@ -10,6 +10,8 @@ import VoiceNote from './VoiceNote.tsx'
 type Props = {
   attachments: AttachmentRow[]
   isMine: boolean
+  // Its voice notes reply to the person, who hasn't played them yet
+  isUnheard?: boolean
   // Opens the viewer at one of the message's photos and videos
   onOpenMedia: (index: number) => void
   onPlayVoice: (attachment: AttachmentRow) => void
@@ -77,7 +79,7 @@ export const MediaTile = ({
  * A message's files as the phone shows them: its photos and videos as an album that opens in the viewer, voice notes
  * to play in place, and other files to download.
  */
-const MessageAttachments = ({ attachments, isMine, onOpenMedia, onPlayVoice }: Props) => {
+const MessageAttachments = ({ attachments, isMine, isUnheard = false, onOpenMedia, onPlayVoice }: Props) => {
   const media = attachments.filter(isMedia)
   const shown = media.slice(0, ALBUM_TILES_MAX)
   const single = media.length === 1 ? media[0] : undefined
@@ -115,7 +117,13 @@ const MessageAttachments = ({ attachments, isMine, onOpenMedia, onPlayVoice }: P
       {attachments
         .filter((attachment) => attachment.kind === AttachmentKind.audio)
         .map((attachment) => (
-          <VoiceNote key={attachment.id} attachment={attachment} isMine={isMine} onPlay={onPlayVoice} />
+          <VoiceNote
+            key={attachment.id}
+            attachment={attachment}
+            isMine={isMine}
+            isUnheard={isUnheard}
+            onPlay={onPlayVoice}
+          />
         ))}
       {attachments
         .filter((attachment) => attachment.kind === AttachmentKind.file)
