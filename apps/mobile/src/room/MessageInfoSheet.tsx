@@ -8,28 +8,35 @@ type Props = {
   // The person's own message, by its seq; null while it is still on its way
   message: { id: string; seq: number | null } | null
   userId: string
-  members: { user_id: string; name: string | null }[]
+  members: { user_id: string; name: string | null; has_signed_in: number | null }[]
   receipts: { user_id: string; read_seq: number | null }[]
   onClose: () => void
 }
 
-// Who has read the person's message, and who hasn't yet, from how far each member has read the room
+// Who has read the person's message, and who hasn't yet, from how far each member has read the room. People who have
+// never signed in are greyed out on their own, since they can't have read it.
 const MessageInfoSheet = ({ message, userId, members, receipts, onClose }: Props) => {
   const theme = useTheme()
   const others = members.filter((member) => member.user_id !== userId)
   const readSeqOf = new Map(receipts.map((receipt) => [receipt.user_id, receipt.read_seq ?? 0]))
   const seq = message?.seq ?? null
   const readers = seq === null ? [] : others.filter((member) => (readSeqOf.get(member.user_id) ?? 0) >= seq)
-  const waiting = others.filter((member) => !readers.includes(member))
+  const unread = others.filter((member) => !readers.includes(member))
+  const waiting = unread.filter((member) => member.has_signed_in)
+  const neverSignedIn = unread.filter((member) => !member.has_signed_in)
 
-  const section = (title: string, people: typeof others, testID: string) =>
+  const section = (title: string, people: typeof others, testID: string, isGreyed = false) =>
     people.length > 0 && (
       <View testID={testID}>
         <Text style={[styles.section, { color: theme.textMuted }]}>{title}</Text>
         {people.map((person) => (
           <View key={person.user_id} style={styles.person}>
-            <Avatar name={person.name ?? ''} size={32} />
-            <Text style={[styles.name, { color: theme.text }]}>{person.name ?? 'Someone'}</Text>
+            <View style={isGreyed && styles.greyed}>
+              <Avatar name={person.name ?? ''} size={32} />
+            </View>
+            <Text style={[styles.name, { color: isGreyed ? theme.textMuted : theme.text }]}>
+              {person.name ?? 'Someone'}
+            </Text>
           </View>
         ))}
       </View>
@@ -44,6 +51,7 @@ const MessageInfoSheet = ({ message, userId, members, receipts, onClose }: Props
         <>
           {section(`Read by ${readers.length}`, readers, 'info-read')}
           {section('Not read yet', waiting, 'info-waiting')}
+          {section('Never signed in', neverSignedIn, 'info-never-signed-in', true)}
         </>
       )}
     </Sheet>
@@ -57,5 +65,6 @@ const styles = StyleSheet.create({
   section: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', paddingHorizontal: 8, paddingTop: 10 },
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 6 },
   name: { fontSize: 16 },
+  greyed: { opacity: 0.4 },
   note: { fontSize: 15, paddingHorizontal: 8 },
 })

@@ -83,6 +83,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
       'app.user.preferred_name',
       'app.user.title',
       'app.user.deleted_at',
+      'app.user.first_signed_in_at',
       'sync.workspace_member.role as workspace_role',
       'sync.workspace_member.expires_at',
       'sync.workspace_member.linked_to_user_id',
@@ -157,6 +158,7 @@ const reconcileRoomMembers = async (trx: Transaction<Database>, room: Room, { us
           name: change.name,
           title: change.title,
           label_ids: JSON.stringify(change.labelIds),
+          has_signed_in: Boolean(peopleById.get(change.userId)?.first_signed_in_at),
         })),
       )
       .execute()

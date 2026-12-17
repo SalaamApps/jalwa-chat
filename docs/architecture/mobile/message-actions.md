@@ -27,21 +27,21 @@ Screen readers hear each bubble as one element: who wrote it, the text without f
 
 `messageActionsOf` (`@jalwa/client/messageActionsOf`, tested in `packages/client/tests/messageActionsOf.test.ts`) gives only what the person may do with the message, and the phone puts an icon to each (`ICON_BY_ACTION` in `FocusOverlay.tsx`). The server checks each again.
 
-| Action           | Shown when                                                                                                     | Does                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Reply            | They may post here (`message.post`, or in a broadcast room `message.post_in_broadcast`)                        | Quotes it in the composer                                         |
-| Copy             | It has text                                                                                                    | Copies it with names for mentions and no formatting               |
-| Edit             | Their own, with text, not a poll, task or forwarded copy, while they may still post here                       | Puts it in the composer to change (`editMessage`)                 |
-| Save, Unsave     | It has no reminder                                                                                             | `saveMessage`, `unsaveMessage`                                    |
-| Remind me        | Always, as Change reminder when it has one                                                                     | `DateTimeSheet`, then `saveMessage` with the time                 |
-| Make a task      | The person may send tasks here (`todo.create`), and it is not a poll, a task or in a thread                    | `TaskSheet` with `quoting`, which posts a task replying to it     |
-| Forward          | The room allows forwarding, and it isn't a poll or task                                                        | `ForwardSheet`: up to five rooms, `POST /messages/forward`        |
-| Select           | As Forward, outside a thread                                                                                   | Starts picking messages, with this one picked                     |
-| Pin, Unpin       | `message.pin`                                                                                                  | `setPinned`                                                       |
-| Message info     | Their own                                                                                                      | `MessageInfoSheet`: who has read it and who hasn't                |
-| Report to admins | Someone else's                                                                                                 | `ReportSheet`, with an optional note, `POST /messages/:id/report` |
-| Hide this person | Someone else's, who doesn't run the room or workspace                                                          | Asks first, then `setHidden`                                      |
-| Delete           | Their own while the organisation isn't read-only (`message.delete_own`), or anyone's with `message.delete_any` | Asks first, then `deleteMessage`                                  |
+| Action           | Shown when                                                                                                     | Does                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Reply            | They may post here (`message.post`, or in a broadcast room `message.post_in_broadcast`)                        | Quotes it in the composer                                            |
+| Copy             | It has text                                                                                                    | Copies it with names for mentions and no formatting                  |
+| Edit             | Their own, with text, not a poll, task or forwarded copy, while they may still post here                       | Puts it in the composer to change (`editMessage`)                    |
+| Save, Unsave     | It has no reminder                                                                                             | `saveMessage`, `unsaveMessage`                                       |
+| Remind me        | Always, as Change reminder when it has one                                                                     | `DateTimeSheet`, then `saveMessage` with the time                    |
+| Make a task      | The person may send tasks here (`todo.create`), and it is not a poll, a task or in a thread                    | `TaskSheet` with `quoting`, which posts a task replying to it        |
+| Forward          | The room allows forwarding, and it isn't a poll or task                                                        | `ForwardSheet`: up to five rooms, `POST /messages/forward`           |
+| Select           | As Forward, outside a thread                                                                                   | Starts picking messages, with this one picked                        |
+| Pin, Unpin       | `message.pin`                                                                                                  | `setPinned`                                                          |
+| Message info     | Their own                                                                                                      | `MessageInfoSheet`: who has read it, who hasn't, who never signed in |
+| Report to admins | Someone else's                                                                                                 | `ReportSheet`, with an optional note, `POST /messages/:id/report`    |
+| Hide this person | Someone else's, who doesn't run the room or workspace                                                          | Asks first, then `setHidden`                                         |
+| Delete           | Their own while the organisation isn't read-only (`message.delete_own`), or anyone's with `message.delete_any` | Asks first, then `deleteMessage`                                     |
 
 Reply in thread and Remind me join with the steps that build threads and the date and time sheet.
 

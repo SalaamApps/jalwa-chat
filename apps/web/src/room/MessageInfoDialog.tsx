@@ -1,3 +1,5 @@
+import { cn } from 'cn'
+
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
 import { useRoom } from './RoomContext.tsx'
@@ -8,22 +10,28 @@ type Props = {
   onClose: () => void
 }
 
-// Who has read the person's message, and who hasn't yet, from how far each member has read the room, as on the phone
+// Who has read the person's message, and who hasn't yet, from how far each member has read the room, as on the phone.
+// People who have never signed in are greyed out on their own, since they can't have read it.
 const MessageInfoDialog = ({ seq, onClose }: Props) => {
   const { members, userId, receipts } = useRoom()
   const others = members.filter((member) => member.user_id !== userId)
   const readSeqOf = new Map(receipts.map((receipt) => [receipt.user_id, receipt.read_seq ?? 0]))
   const readers = seq === null ? [] : others.filter((member) => (readSeqOf.get(member.user_id) ?? 0) >= seq)
-  const waiting = others.filter((member) => !readers.includes(member))
+  const unread = others.filter((member) => !readers.includes(member))
+  const waiting = unread.filter((member) => member.has_signed_in)
+  const neverSignedIn = unread.filter((member) => !member.has_signed_in)
 
-  const section = (title: string, people: typeof others, testId: string) =>
+  const section = (title: string, people: typeof others, testId: string, isGreyed = false) =>
     people.length > 0 && (
       <section data-testid={testId} className='flex flex-col gap-1'>
         <h3 className='text-xs font-semibold text-muted-foreground uppercase'>{title}</h3>
         <ul className='flex flex-col'>
           {people.map((person) => (
-            <li key={person.user_id} className='flex items-center gap-3 py-1.5'>
-              <InitialsAvatar name={person.name ?? ''} className='size-8 text-xs' />
+            <li
+              key={person.user_id}
+              className={cn('flex items-center gap-3 py-1.5', isGreyed && 'text-muted-foreground')}
+            >
+              <InitialsAvatar name={person.name ?? ''} className={cn('size-8 text-xs', isGreyed && 'grayscale')} />
               <span>{person.name ?? 'Someone'}</span>
             </li>
           ))}
@@ -47,6 +55,7 @@ const MessageInfoDialog = ({ seq, onClose }: Props) => {
           <div className='flex max-h-96 flex-col gap-4 overflow-y-auto'>
             {section(`Read by ${readers.length}`, readers, 'info-read')}
             {section('Not read yet', waiting, 'info-waiting')}
+            {section('Never signed in', neverSignedIn, 'info-never-signed-in', true)}
           </div>
         )}
       </DialogContent>

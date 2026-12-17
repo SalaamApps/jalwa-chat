@@ -7,7 +7,7 @@ import type { Database } from '../schema.ts'
 const selectRoomMembers = (db: Kysely<Database>, { roomId }: { roomId: string }) =>
   db
     .selectFrom('room_member')
-    .select(['room_id', 'user_id', 'name', 'title', 'role', 'runs_workspace', 'label_ids'])
+    .select(['room_id', 'user_id', 'name', 'title', 'role', 'runs_workspace', 'label_ids', 'has_signed_in'])
     .where('room_id', '=', roomId)
     .where('left_at', 'is', null)
     .orderBy('name')

@@ -189,3 +189,5 @@ Deleting a message removes its poll, the poll's votes and its pin, and its task 
 `PUT /rooms/:id/read-cursor` sets `{ readSeq, receivedSeq?, threadId? }`.
 
 `sync.room_receipt` holds one row per active member of a room, with how far they have read and received it, for the ticks beside a message. `projectRoomReceipts` recomputes a room's receipts from the cursors and writes only rows that changed. A background job runs it for a room at most every few seconds, never once per cursor update, since everyone in the room downloads each change. Members of a broadcast room who cannot post there do not receive receipts.
+
+Message info lists who has read a message and who hasn't, from the same receipts. People who have never signed in are listed apart and greyed out, from `sync.room_member.has_signed_in`. `createSession` sets `app.user.first_signed_in_at` on the first sign-in and marks the person's member rows, in each room's current period. `reconcileRoomMembers` copies it onto a new member's row.

@@ -23,6 +23,7 @@ export type UserTable = {
   created_at: CreatedAt
   updated_at: UpdatedAt
   deleted_at: Date | null
+  first_signed_in_at: Date | null
 }
 
 // One per install of the app. Never synced.
@@ -238,6 +239,8 @@ export type RoomMemberTable = {
   title: string | null
   // Labels for everyone that show beside the person's name, in order
   label_ids: ColumnType<string[], string | undefined, string>
+  // Whether they have ever signed in, so a read list can grey out who never has
+  has_signed_in: Generated<boolean>
 
   joined_at: Generated<Date>
   left_at: Date | null

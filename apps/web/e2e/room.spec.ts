@@ -4,6 +4,8 @@ import { expect, test } from './test.ts'
 import { apiOf, workspaceIdOf } from './api.ts'
 import { newEmail, signInWithCode, signUpWithWorkspace } from './signUp.ts'
 
+const unique = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
+
 const messages = (page: Page) => page.getByTestId('room-messages')
 const bubble = (page: Page, text: string) => page.getByTestId('message').filter({ hasText: text }).first()
 
@@ -243,7 +245,7 @@ test.describe('a room', () => {
     await expect(page.getByRole('region', { name: 'Blue' })).toContainText('Blue · 0 votes')
   })
 
-  test('should show another person’s replies in a thread, tick a message once they read it, and say who deleted it', async ({
+  test('should grey out who never signed in, show another person’s replies in a thread, tick a message once they read it, and say who deleted it', async ({
     page,
     openOtherPerson,
   }) => {
@@ -255,11 +257,22 @@ test.describe('a room', () => {
     })
     const pupilEmail = newEmail('colleague')
     await api('POST', `/workspaces/${workspaceId}/invites`, { email: pupilEmail, roomIds: [room.id] })
+    await api('POST', `/workspaces/${workspaceId}/managed-accounts`, {
+      name: 'Nadia Noor',
+      username: `u${unique()}`,
+      roomIds: [room.id],
+    })
 
     await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
     await page.getByLabel('Message Staff room').fill('Meeting at four')
     await page.getByLabel('Message Staff room').press('Enter')
     await expect(bubble(page, 'Meeting at four').getByLabel('Sent')).toBeVisible()
+
+    // Someone who has never signed in is greyed out on their own
+    await chooseAction(page, 'Meeting at four', 'Message info')
+    await expect(page.getByTestId('info-never-signed-in')).toContainText('Nadia Noor')
+    await expect(page.getByTestId('info-waiting')).toHaveCount(0)
+    await page.keyboard.press('Escape')
 
     const colleague = await openOtherPerson()
     await colleague.goto('/sign-in')
@@ -269,9 +282,9 @@ test.describe('a room', () => {
     await colleague.goto(`/w/${workspaceId}/rooms/${room.id}`)
     await expect(bubble(colleague, 'Meeting at four')).toBeVisible()
 
-    // Read by the only other person in the room
+    // Read by the colleague, though not by the account that has never signed in
     // The read goes up from one browser and down to the other, which takes longer on a busy machine
-    await expect(bubble(page, 'Meeting at four').getByLabel('Read by everyone')).toBeVisible({ timeout: 15_000 })
+    await expect(bubble(page, 'Meeting at four').getByLabel('Read by some')).toBeVisible({ timeout: 15_000 })
 
     await bubble(colleague, 'Meeting at four').hover()
     await bubble(colleague, 'Meeting at four').getByRole('button', { name: 'Reply in thread' }).click()

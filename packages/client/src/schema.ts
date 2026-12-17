@@ -270,6 +270,7 @@ const schema = new Schema({
       user_id: text,
       role: text,
       runs_workspace: integer,
+      has_signed_in: integer,
       name: text,
       title: text,
       label_ids: text,
