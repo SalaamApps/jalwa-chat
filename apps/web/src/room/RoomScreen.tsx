@@ -380,9 +380,13 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
           })
         },
         delete: () => {
+          // Deleting a task withdraws it, with everyone's answers; keep in step with the phone's RoomScreen
+          const isTask = extras.tasksByMessage.has(message.id)
           void confirm({
-            title: 'Delete this message?',
-            description: 'It is deleted for everyone in the room.',
+            title: isTask ? 'Withdraw this task?' : 'Delete this message?',
+            description: isTask
+              ? 'It leaves everyone’s tasks, with who has answered it.'
+              : 'It is deleted for everyone in the room.',
             confirmLabel: 'Delete',
             isDestructive: true,
           }).then((isConfirmed) => {
@@ -392,7 +396,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
       }
       actions[id]()
     },
-    [db, confirm, extras.savedByMessage, extras.pinnedIds, nameOf, roomId, userId, workspace.id],
+    [db, confirm, extras.savedByMessage, extras.pinnedIds, extras.tasksByMessage, nameOf, roomId, userId, workspace.id],
   )
 
   // A tag searches for itself in this room; taking the room's filter off searches every room

@@ -827,16 +827,22 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       )
     }
     if (id === 'delete') {
-      Alert.alert('Delete this message?', 'It is deleted for everyone in the room.', [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            deleteMessage(db, message.id).catch(logFailure('delete'))
+      // Deleting a task withdraws it, with everyone's answers; keep in step with the web's RoomScreen
+      const isTask = extras.tasksByMessage.has(message.id)
+      Alert.alert(
+        isTask ? 'Withdraw this task?' : 'Delete this message?',
+        isTask ? 'It leaves everyone’s tasks, with who has answered it.' : 'It is deleted for everyone in the room.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete',
+            style: 'destructive',
+            onPress: () => {
+              deleteMessage(db, message.id).catch(logFailure('delete'))
+            },
           },
-        },
-      ])
+        ],
+      )
     }
   }
 

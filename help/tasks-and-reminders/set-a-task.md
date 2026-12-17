@@ -43,6 +43,12 @@ Tap **Thread** to see what they sent you, privately. From the same place you can
 
 ![Who has handed in](../images/task-progress.png)
 
+## Withdraw a task
+
+Hold the task and tap **Delete**, then **Delete** again. It leaves everyone's tasks, with who has answered it. To stop answers but keep the task, close it instead.
+
+To see every task still open in a room, tap the room's name at the top, then **Open tasks**.
+
 ## On a computer
 
 Click **+** beside the message box, then **Task**. To make one from a message, point at the message, click **⋯**, then **Make a task**.

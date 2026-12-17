@@ -52,7 +52,7 @@ test.describe('tasks', () => {
     await expect(tick).toHaveText('Mark as done')
   })
 
-  test('should hand in work by sending it in the private thread, and take it back', async ({
+  test('should hand in work by sending it, take it back, list the task as open and withdraw it', async ({
     page,
     openOtherPerson,
   }) => {
@@ -95,6 +95,21 @@ test.describe('tasks', () => {
     await expect(page.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })).toContainText(
       '0 of 1 handed in',
     )
+
+    // The room lists the task as open until whoever set it withdraws it by deleting it
+    await page.getByRole('button', { name: 'Room details' }).click()
+    const details = page.getByRole('complementary', { name: 'Room details' })
+    await expect(details.getByRole('button', { name: /Open tasks/ })).toContainText('1 open')
+    await details.getByRole('button', { name: /Open tasks/ }).click()
+    await expect(page.getByRole('button', { name: /Draw a bowl of fruit/ })).toContainText('Hand in')
+    const task = page.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })
+    await task.hover()
+    await task.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()
+    await expect(page.getByRole('alertdialog')).toContainText('Withdraw this task?')
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByText('No tasks are open.')).toBeVisible()
+    await expect(pupil.getByTestId('message').filter({ hasText: 'Draw a bowl of fruit' })).toHaveCount(0)
   })
 
   test("should make a task from someone's message, quoting it and naming who it's for", async ({
