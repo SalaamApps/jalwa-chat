@@ -354,6 +354,7 @@ export type MessageTable = {
   created_at: CreatedAt
   edited_at: Date | null
   deleted_at: Date | null
+  deleted_by_user_id: string | null
   // When auto-delete archives and removes it
   expires_at: Date | null
 }

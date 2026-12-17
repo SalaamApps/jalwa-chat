@@ -192,6 +192,7 @@ const schema = new Schema({
       created_at: text,
       edited_at: text,
       deleted_at: text,
+      deleted_by_user_id: text,
       expires_at: text,
       // Never sent by the backend. An edit sets it so the upload says which version it changed.
       edit_base_at: text,

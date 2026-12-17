@@ -187,7 +187,7 @@ test.describe('a room', () => {
     await expect(page.getByRole('region', { name: 'Blue' })).toContainText('Blue · 0 votes')
   })
 
-  test('should show another person’s replies in a thread, and tick a message once they read it', async ({
+  test('should show another person’s replies in a thread, tick a message once they read it, and say who deleted it', async ({
     page,
     openOtherPerson,
   }) => {
@@ -227,6 +227,16 @@ test.describe('a room', () => {
     await expect(page.getByRole('complementary', { name: 'Thread' }).getByText('I will be there')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('complementary', { name: 'Thread' })).toHaveCount(0)
+
+    // An admin deleting someone else's message says so to both
+    await colleague.getByLabel('Message Staff room').fill('Running late')
+    await colleague.getByLabel('Message Staff room').press('Enter')
+    await chooseAction(page, 'Running late', 'Delete')
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await expect(messages(page).getByText('This message was deleted by you.')).toBeVisible()
+    await expect(messages(colleague).getByText(/This message was deleted by (?!you)\S/)).toBeVisible({
+      timeout: 15_000,
+    })
   })
 
   test('should change a room and who is in it from its details, then leave it', async ({ page, openOtherPerson }) => {

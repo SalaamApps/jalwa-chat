@@ -47,6 +47,7 @@ Deleting keeps the row and blanks its text, so what it said leaves every device,
 
 - The author may delete their own message, even after leaving the room.
 - The room's admins and the workspace's admins may delete anyone's. The audit log records it.
+- `deleted_by_user_id` syncs who deleted it, and its line names them when they weren't its author (`deletedLineOf`), so an admin's deletion is never mistaken for the author's. Messages deleted before the column took it from the archive.
 - Deleting twice changes nothing.
 
 A message in a room with auto-delete is removed outright once its time passes, after it is archived. See [Auto-delete](./rooms-and-membership.md#auto-delete-and-rooms-that-delete-themselves).

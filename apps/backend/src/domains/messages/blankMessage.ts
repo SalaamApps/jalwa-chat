@@ -37,7 +37,7 @@ const blankMessage = async (
 
   const blanked = await trx
     .updateTable('sync.message')
-    .set({ content: '', deleted_at: new Date() })
+    .set({ content: '', deleted_at: new Date(), deleted_by_user_id: deletedByUserId })
     .where('id', '=', message.id)
     .returningAll()
     .executeTakeFirstOrThrow()

@@ -500,11 +500,13 @@ describe('deleteMessage', () => {
     ).resolves.toBeDefined()
   })
 
-  it('should let an admin delete anyone message and record it in the audit log', async () => {
+  it('should let an admin delete anyone message, say who did, and record it in the audit log', async () => {
     const { room, jane, ownerActor, organisation } = await setUp()
     const message = await postTestMessage(testDatabase.db, jane, { roomId: room.id })
 
-    await run((trx) => deleteMessage(trx, ownerActor, { messageId: message.id }))
+    const deleted = await run((trx) => deleteMessage(trx, ownerActor, { messageId: message.id }))
+
+    expect(deleted.deleted_by_user_id).toBe(ownerActor.userId)
 
     const events = await testDatabase.db
       .selectFrom('app.audit_event')

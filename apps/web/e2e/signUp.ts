@@ -9,9 +9,12 @@ export const newEmail = (name: string) => `web-${name}-${Date.now()}-${Math.floo
 // Up to 10 s, as the email queue is slower while every flow signs people up at once
 const CODE_WAIT_ATTEMPTS = 40
 
+// Only the code's email, as an invite to the same address can land after it
 const codeSentTo = async (email: string) => {
   for (let attempt = 0; attempt < CODE_WAIT_ATTEMPTS; attempt++) {
-    const search = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}&limit=1`)
+    const search = await fetch(
+      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email} subject:"sign-in code"`)}&limit=1`,
+    )
     const { messages } = (await search.json()) as { messages: { Snippet: string }[] }
     const code = /\b(\d{6})\b/.exec(messages[0]?.Snippet ?? '')?.[1]
     if (code) return code

@@ -1,5 +1,6 @@
 import { formatClock } from '@jalwa/client/dateTime'
 import colorOfPerson from '@jalwa/client/colorOfPerson'
+import deletedLineOf from '@jalwa/client/deletedLineOf'
 import messageActionsOf, { type MessageActionId } from '@jalwa/client/messageActionsOf'
 import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
 import type { MessageRow } from '@jalwa/client/queries/selectRoomMessages'
@@ -264,7 +265,7 @@ const MessageBubble = ({
           )}
 
           {isDeleted ? (
-            <p className='italic opacity-75'>This message was deleted.</p>
+            <p className='italic opacity-75'>{deletedLineOf(message, { userId, nameOf })}.</p>
           ) : (
             <>
               {attachments.length > 0 && (

@@ -1,3 +1,4 @@
+import deletedLineOf from '@jalwa/client/deletedLineOf'
 import durationOf from '@jalwa/client/durationOf'
 import { toEditableText } from '@jalwa/client/mentionText'
 import messagePreviewOf from '@jalwa/client/messagePreviewOf'
@@ -654,6 +655,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
           }
         : null,
       forwardedFrom: forward ? (forward.original_author_name ?? 'someone') : null,
+      deletedLine: deletedLineOf(message, { userId, nameOf }),
       attachments: extras.attachmentsByMessage.get(message.id) ?? [],
       pollQuestion: extras.pollsByMessage.get(message.id)?.question ?? null,
       hasTask: extras.tasksByMessage.has(message.id),

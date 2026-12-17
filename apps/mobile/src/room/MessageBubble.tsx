@@ -26,6 +26,8 @@ export type BubbleProps = {
   author: { name: string; color: string; labels: ChipLabel[] }
   repliedTo: { authorName: string; authorColor: string; text: string } | null
   forwardedFrom: string | null
+  // What its line says once deleted, naming who deleted it when that wasn't its author
+  deletedLine: string
   attachments: Attachment[]
   pollQuestion: string | null
   hasTask: boolean
@@ -124,7 +126,7 @@ const MessageBubble = (props: BubbleProps) => {
   }
 
   const content = isDeleted ? (
-    <Text style={[styles.deleted, { color: mutedColor }]}>This message was deleted</Text>
+    <Text style={[styles.deleted, { color: mutedColor }]}>{props.deletedLine}</Text>
   ) : (
     <View style={styles.content}>
       {isImportant && (
@@ -202,7 +204,7 @@ const MessageBubble = (props: BubbleProps) => {
             // One element for screen readers, read as who wrote what and when, with its menu and quote as actions
             accessible
             accessibilityLabel={`${isMine ? 'You' : author.name}: ${
-              isDeleted ? 'This message was deleted' : stripFormatting(toEditableText(message.content, props.nameOf))
+              isDeleted ? props.deletedLine : stripFormatting(toEditableText(message.content, props.nameOf))
             }${attachments.length > 0 ? `, ${attachments.map((attachment) => attachmentLine(attachment).text).join(', ')}` : ''}${kindText}, ${time}${props.tick ? `, ${TICK_WORDS[props.tick]}` : ''}`}
             accessibilityActions={[
               ...(props.onOpenActions ? [{ name: 'longpress', label: 'More' }] : []),
