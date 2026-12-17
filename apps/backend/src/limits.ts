@@ -16,6 +16,8 @@ export const SIGN_IN_ATTEMPTS_PER_EMAIL = { limit: 10, windowMs: 15 * 60 * 1000 
 // Passcode tries for one web session; a school shares one public address, so the limit is per session
 export const UNLOCK_ATTEMPTS_PER_SESSION = { limit: 10, windowMs: 15 * 60 * 1000 } // 10 every 15 mins
 export const SIGN_IN_ATTEMPTS_PER_EMAIL_PER_DAY = { limit: 30, windowMs: 24 * 60 * 60 * 1000 } // 30 a day
+// Each code emails an address a managed account names, so one account cannot keep emailing other people
+export const DIGEST_EMAIL_CODES_PER_USER_PER_DAY = { limit: 10, windowMs: 24 * 60 * 60 * 1000 } // 10 a day
 
 // Open sign-up lets anyone signed in create an organisation, so one account cannot create them without end
 export const ORGANISATIONS_CREATED_PER_USER = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } // 5 a day

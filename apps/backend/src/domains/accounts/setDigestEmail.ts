@@ -19,12 +19,13 @@ type SetDigestEmail = {
 /**
  * Gives a managed account an address for the email of unread messages, once a code sent there proves the person has
  * it. It is only for that email: they still sign in with their username, so their organisation keeps looking after
- * the account. Guesses count towards the address's sign-in limits. An account with its own email uses that one.
+ * the account. Guesses count towards the account's own limits. An account with its own email uses that one.
  */
 const setDigestEmail = async (db: Kysely<Database>, { userId, email, code, secretKey }: SetDigestEmail) => {
   const digestEmail = normaliseEmail(email)
-  await consumeRateLimit(db, `sign_in:email:${digestEmail}`, SIGN_IN_ATTEMPTS_PER_EMAIL)
-  await consumeRateLimit(db, `sign_in:email_day:${digestEmail}`, SIGN_IN_ATTEMPTS_PER_EMAIL_PER_DAY)
+  // Counted per account, not per address, so guessing here cannot lock the address's owner out of signing in
+  await consumeRateLimit(db, `digest_email:attempts:${userId}`, SIGN_IN_ATTEMPTS_PER_EMAIL)
+  await consumeRateLimit(db, `digest_email:attempts_day:${userId}`, SIGN_IN_ATTEMPTS_PER_EMAIL_PER_DAY)
 
   return db.transaction().execute(async (trx) => {
     const user = await trx

@@ -66,4 +66,42 @@ describe('a managed account adding an email for the digest over HTTP', () => {
 
     expect(response.status).toBe(400)
   })
+
+  it('should not let a code sent for the digest sign anyone in', async () => {
+    const app = createTestApp(testDatabase)
+    const token = await signInManaged(app, 'pupil-three@example.com')
+    await app.request('POST', '/me/digest-email/code', { token, body: { email: 'parent-three@example.com' } })
+    const code = app.mailer.findLastTo('parent-three@example.com')?.text.slice(-6) ?? ''
+
+    const response = await app.request('POST', '/auth/sign-in', { body: { email: 'parent-three@example.com', code } })
+
+    expect(response.status).toBe(400)
+  })
+
+  it('should count guesses against the account, leaving the address free to sign in', async () => {
+    const app = createTestApp(testDatabase)
+    const token = await signInManaged(app, 'pupil-four@example.com')
+    await app.request('POST', '/me/digest-email/code', { token, body: { email: 'parent-four@example.com' } })
+    const code = app.mailer.findLastTo('parent-four@example.com')?.text.slice(-6) ?? ''
+    const wrongCode = code === '000000' ? '111111' : '000000'
+
+    for (let guess = 0; guess < 10; guess += 1) {
+      await app.request('PUT', '/me/digest-email', {
+        token,
+        body: { email: 'parent-four@example.com', code: wrongCode },
+      })
+    }
+    const limited = await app.request('PUT', '/me/digest-email', {
+      token,
+      body: { email: 'parent-four@example.com', code },
+    })
+    await app.request('POST', '/auth/sign-in-code', { body: { email: 'parent-four@example.com' } })
+    const signInCode = app.mailer.findLastTo('parent-four@example.com')?.text.slice(-6) ?? ''
+    const signIn = await app.request('POST', '/auth/sign-in', {
+      body: { email: 'parent-four@example.com', code: signInCode },
+    })
+
+    expect(limited.status).toBe(429)
+    expect(signIn.status).toBe(200)
+  })
 })

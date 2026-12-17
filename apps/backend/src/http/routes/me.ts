@@ -26,7 +26,7 @@ import parseJson from '../parseJson.ts'
 import requireActor from '../requireActor.ts'
 import ManagedAccountError from '../../errors/ManagedAccountError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
-import { SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
+import { DIGEST_EMAIL_CODES_PER_USER_PER_DAY, SIGN_IN_CODE_REQUESTS_PER_EMAIL } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import requireSession, { type SessionEnv } from '../requireSession.ts'
 import { ProfileSchema } from '../validators.ts'
@@ -220,6 +220,7 @@ me.post('/digest-email/code', async (c) => {
   if (user?.email) throw new HasEmailError()
 
   await consumeRateLimit(c.var.db, `digest_email:user:${c.var.session.userId}`, SIGN_IN_CODE_REQUESTS_PER_EMAIL)
+  await consumeRateLimit(c.var.db, `digest_email:user_day:${c.var.session.userId}`, DIGEST_EMAIL_CODES_PER_USER_PER_DAY)
 
   await requestSignInCode(c.var.db, c.var.mailer, {
     email,
