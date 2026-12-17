@@ -17,9 +17,18 @@ import {
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '../components/ui/field.tsx'
 import { Input } from '../components/ui/input.tsx'
 
-// A new address to sign in with, which takes effect once the code sent to it is typed in
-const EmailDialog = ({ onClose }: { onClose: () => void }) => {
+type EmailPurpose = 'sign_in' | 'digest'
+
+const PATHS: Record<EmailPurpose, string> = { sign_in: '/me/email', digest: '/me/digest-email' }
+
+/**
+ * A new address, which takes effect once the code sent to it is typed in: the one to sign in with, or, for a managed
+ * account that signs in with its username, the one that gets the email of unread messages.
+ */
+const EmailDialog = ({ purpose = 'sign_in', onClose }: { purpose?: EmailPurpose; onClose: () => void }) => {
   const { me, reloadMe } = useSession()
+  const isDigest = purpose === 'digest'
+  const digestEmail = me?.user.digest_email ?? null
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null)
@@ -32,19 +41,42 @@ const EmailDialog = ({ onClose }: { onClose: () => void }) => {
     setError(null)
     try {
       if (!codeSentTo) {
-        await request('/me/email/code', { method: 'POST', body: { email: email.trim() } })
+        await request(`${PATHS[purpose]}/code`, { method: 'POST', body: { email: email.trim() } })
         setCodeSentTo(email.trim())
         return
       }
-      await request('/me/email', { method: 'PUT', body: { email: codeSentTo, code: code.trim() } })
+      await request(PATHS[purpose], { method: 'PUT', body: { email: codeSentTo, code: code.trim() } })
       await reloadMe()
-      toast.success(`You now sign in with ${codeSentTo}`)
+      toast.success(isDigest ? `Unread messages go to ${codeSentTo}` : `You now sign in with ${codeSentTo}`)
       onClose()
     } catch (caught) {
       setError(messageOf(caught))
     } finally {
       setSending(false)
     }
+  }
+
+  const handleRemove = async () => {
+    setSending(true)
+    setError(null)
+    try {
+      await request(PATHS.digest, { method: 'DELETE' })
+      await reloadMe()
+      toast.success('Unread messages are no longer emailed')
+      onClose()
+    } catch (caught) {
+      setError(messageOf(caught))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const confirmLabel = isDigest ? 'Add email' : 'Change email'
+  let description = me?.user.email ? `You sign in with ${me.user.email}.` : 'You have no email to sign in with yet.'
+  if (isDigest) {
+    description = digestEmail
+      ? `Unread messages go to ${digestEmail} while the daily email is on. You still sign in with your username.`
+      : 'Get a daily email of your unread messages. You still sign in with your username.'
   }
 
   return (
@@ -57,10 +89,8 @@ const EmailDialog = ({ onClose }: { onClose: () => void }) => {
       <DialogContent className='sm:max-w-md'>
         <form className='flex flex-col gap-4' onSubmit={(event) => void handleSubmit(event)}>
           <DialogHeader>
-            <DialogTitle>Change your email</DialogTitle>
-            <DialogDescription>
-              {me?.user.email ? `You sign in with ${me.user.email}.` : 'You have no email to sign in with yet.'}
-            </DialogDescription>
+            <DialogTitle>{isDigest ? 'Email for unread messages' : 'Change your email'}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           <FieldGroup>
             <Field>
@@ -100,11 +130,22 @@ const EmailDialog = ({ onClose }: { onClose: () => void }) => {
           </FieldGroup>
           {error && <FieldError>{error}</FieldError>}
           <DialogFooter>
+            {isDigest && digestEmail && (
+              <Button
+                type='button'
+                variant='outline'
+                className='sm:mr-auto'
+                disabled={isSending}
+                onClick={() => void handleRemove()}
+              >
+                Stop emailing {digestEmail}
+              </Button>
+            )}
             <Button type='button' variant='outline' onClick={onClose}>
               Cancel
             </Button>
             <Button type='submit' disabled={isSending}>
-              {codeSentTo ? 'Change email' : 'Email me a code'}
+              {codeSentTo ? confirmLabel : 'Email me a code'}
             </Button>
           </DialogFooter>
         </form>

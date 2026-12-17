@@ -146,7 +146,11 @@ const Person = ({ member, members, reload }: PersonProps) => {
         <div className='flex min-w-0 flex-[999_1_420px] flex-col gap-8'>
           <section className='flex flex-col gap-3'>
             <h2 className='font-semibold'>Status</h2>
-            <PersonStatus workspaceId={workspace.id} userId={member.id} hasEmail={member.email !== null} />
+            <PersonStatus
+              workspaceId={workspace.id}
+              userId={member.id}
+              hasEmail={member.email !== null || Boolean(member.has_digest_email)}
+            />
           </section>
 
           {can(actor, 'label.manage', target) && (

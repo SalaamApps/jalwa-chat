@@ -10,6 +10,7 @@ import Button from '../components/Button.tsx'
 import ErrorText from '../components/ErrorText.tsx'
 import ScreenBar from '../components/ScreenBar.tsx'
 import TextField from '../components/TextField.tsx'
+import EmailCodeForm from './EmailCodeForm.tsx'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
@@ -27,11 +28,7 @@ const Profile = ({ me }: { me: Me }) => {
   const [name, setName] = useState(me.user.name ?? '')
   const [preferredName, setPreferredName] = useState(me.user.preferred_name ?? '')
   const [title, setTitle] = useState(me.user.title ?? '')
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [codeSentTo, setCodeSentTo] = useState<string | null>(null)
   const profile = useAction()
-  const emailChange = useAction()
 
   const handleSave = () =>
     profile.run(async () => {
@@ -42,19 +39,12 @@ const Profile = ({ me }: { me: Me }) => {
       await reloadMe()
     })
 
-  const handleSendCode = () =>
-    emailChange.run(async () => {
-      await request('/me/email/code', { method: 'POST', body: { email: email.trim() } })
-      setCodeSentTo(email.trim())
-    })
+  const digest = useAction()
 
-  const handleChangeEmail = () =>
-    emailChange.run(async () => {
-      await request('/me/email', { method: 'PUT', body: { email: codeSentTo, code: code.trim() } })
+  const handleRemoveDigestEmail = () =>
+    digest.run(async () => {
+      await request('/me/digest-email', { method: 'DELETE' })
       await reloadMe()
-      setCodeSentTo(null)
-      setEmail('')
-      setCode('')
     })
 
   return (
@@ -117,52 +107,39 @@ const Profile = ({ me }: { me: Me }) => {
               Email
             </Text>
             <Text style={{ color: theme.text }}>You sign in with {me.user.email ?? 'no email'}.</Text>
-            {codeSentTo ? (
+            <EmailCodeForm testID='profile-email' path='/me/email' confirmLabel='Change email' onDone={reloadMe} />
+          </>
+        )}
+
+        {isManaged && (
+          <>
+            <Text style={[styles.section, { color: theme.textMuted }]} accessibilityRole='header'>
+              Email for unread messages
+            </Text>
+            <Text style={{ color: theme.text }}>
+              {me.user.digest_email
+                ? `Unread messages go to ${me.user.digest_email} while the daily email is on in Settings.`
+                : 'Add an email to get a daily email of your unread messages.'}{' '}
+              You still sign in with your username.
+            </Text>
+            {me.user.digest_email && (
               <>
-                <TextField
-                  testID='profile-email-code'
-                  label={`The code sent to ${codeSentTo}`}
-                  value={code}
-                  keyboardType='number-pad'
-                  autoComplete='one-time-code'
-                  onChangeText={setCode}
-                />
-                <ErrorText message={emailChange.error} />
+                <ErrorText message={digest.error} />
                 <Button
-                  label='Change email'
-                  busy={emailChange.busy}
-                  disabled={!code.trim() || emailChange.waiting}
-                  onPress={() => void handleChangeEmail()}
-                />
-                <Button
-                  label='Use a different email'
+                  testID='profile-digest-email-remove'
+                  label={`Stop emailing ${me.user.digest_email}`}
                   variant='plain'
-                  onPress={() => {
-                    setCodeSentTo(null)
-                    setCode('')
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                <TextField
-                  testID='profile-email'
-                  label='New email'
-                  value={email}
-                  keyboardType='email-address'
-                  autoCapitalize='none'
-                  autoComplete='email'
-                  onChangeText={setEmail}
-                />
-                <ErrorText message={emailChange.error} />
-                <Button
-                  label='Send a code'
-                  busy={emailChange.busy}
-                  disabled={!email.trim() || emailChange.waiting}
-                  onPress={() => void handleSendCode()}
+                  busy={digest.busy}
+                  onPress={() => void handleRemoveDigestEmail()}
                 />
               </>
             )}
+            <EmailCodeForm
+              testID='profile-digest-email'
+              path='/me/digest-email'
+              confirmLabel='Add email'
+              onDone={reloadMe}
+            />
           </>
         )}
 
@@ -184,7 +161,8 @@ const Profile = ({ me }: { me: Me }) => {
 
 /**
  * Your profile: name, the name you go by and your title, which a managed account's organisation sets instead; your
- * email, changed with a code sent to the new one; and the workspaces you're in, with your role in each. It waits for
+ * email, changed with a code sent to the new one, or for a managed account an address for the email of unread
+ * messages only; and the workspaces you're in, with your role in each. It waits for
  * the account, as its fields start from it and saving would blank what they didn't show.
  */
 const ProfileScreen = () => {

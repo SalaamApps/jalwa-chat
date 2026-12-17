@@ -44,6 +44,8 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
       'app.user.preferred_name',
       'app.user.title',
       'app.user.email',
+      // Whether a managed account added an address for the digest, without the address, which is theirs
+      (eb) => eb('app.user.digest_email', 'is not', null).as('has_digest_email'),
       'sync.workspace_member.role',
       'sync.workspace_member.via_ownership',
       'sync.workspace_member.linked_to_user_id',

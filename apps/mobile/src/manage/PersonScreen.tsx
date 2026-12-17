@@ -387,7 +387,9 @@ const Person = ({ member, members, reload }: Props) => {
           {
             key: 'status',
             title: 'Status',
-            rows: statusChecklistOf(status, { hasEmail: member.email !== null }).map((check): SettingRow => ({
+            rows: statusChecklistOf(status, {
+              hasEmail: member.email !== null || Boolean(member.has_digest_email),
+            }).map((check): SettingRow => ({
               type: 'link',
               key: `check-${check.label}`,
               icon: TONE_ICONS[check.tone],

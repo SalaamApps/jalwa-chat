@@ -31,7 +31,7 @@ Tap the person. **Status** at the top of their page goes down what they need to 
 - **Notifications on**: at least one of their phones lets Jalwa send notifications.
 - **Seen lately**: green if they opened Jalwa in the last 10 hours, orange within 36 hours, red after that.
 - **App up to date**: each of their phones runs the newest version anyone in the workspace has. If not, ask them to update the app.
-- **Email added**: they have an email address, so they can get a daily email of unread messages as well as notifications.
+- **Email added**: they have an email address, so they can get a daily email of unread messages as well as notifications. Someone who signs in with a username counts once they add an address for that email in their settings.
 
 Under it, **Phones** lists each phone they're signed in on, its version, whether notifications are on, and when they last opened Jalwa.
 

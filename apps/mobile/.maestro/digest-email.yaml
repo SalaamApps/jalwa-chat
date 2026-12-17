@@ -1,0 +1,58 @@
+# A managed account, which signs in with a username, adds an email for the email of unread messages, and stops it
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithPassword.yaml
+    env:
+      MANAGED_USERNAME: sam
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-settings
+- tapOn: 'Profile and email'
+- extendedWaitUntil:
+    visible: 'Add an email to get a daily email of your unread messages.*'
+    timeout: 5000
+- runScript:
+    file: scripts/deleteEmails.js
+    env:
+      EMAIL: sams-parent@jalwa.test
+- tapOn:
+    id: profile-digest-email
+- inputText: sams-parent@jalwa.test
+# Taps a heading to put the keyboard away, as hideKeyboard can't here
+- tapOn: 'Email for unread messages'
+- tapOn:
+    id: profile-digest-email-send
+- extendedWaitUntil:
+    visible:
+      id: profile-digest-email-code
+    timeout: 10000
+- retry:
+    maxRetries: 5
+    commands:
+      - runScript:
+          file: scripts/readSignInCode.js
+          env:
+            EMAIL: sams-parent@jalwa.test
+- tapOn:
+    id: profile-digest-email-code
+- inputText: ${output.signInCode}
+- tapOn: 'Email for unread messages'
+- tapOn:
+    id: profile-digest-email-confirm
+- extendedWaitUntil:
+    visible: 'Unread messages go to sams-parent@jalwa.test.*'
+    timeout: 10000
+- takeScreenshot: help/images/digest-email
+
+# Stopping it takes the address away
+- tapOn:
+    id: profile-digest-email-remove
+- extendedWaitUntil:
+    visible: 'Add an email to get a daily email of your unread messages.*'
+    timeout: 10000

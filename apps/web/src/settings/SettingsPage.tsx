@@ -52,7 +52,7 @@ import QuickReactionsDialog from './QuickReactionsDialog.tsx'
 import hourChoicesOf from './hourChoicesOf.ts'
 import SettingsListDialog from './SettingsListDialog.tsx'
 
-type Dialog = 'profile' | 'email' | 'reactions' | 'muted' | 'hidden' | 'not-saved' | 'delete' | null
+type Dialog = 'profile' | 'email' | 'digest-email' | 'reactions' | 'muted' | 'hidden' | 'not-saved' | 'delete' | null
 
 const LEVEL_CHOICES = [
   { value: NotificationLevel.all, label: 'Every message' },
@@ -138,7 +138,9 @@ const SettingsPage = () => {
       <DetailsSection
         title='You'
         footer={
-          isManaged ? 'Your organisation manages this account, so it sets your name, title and email.' : undefined
+          isManaged
+            ? 'Your organisation manages this account, so it sets your name and title, and you sign in with your username. An email here only gets the email of unread messages.'
+            : undefined
         }
       >
         <DetailsRow
@@ -153,6 +155,16 @@ const SettingsPage = () => {
               : undefined
           }
         />
+        {isManaged && (
+          <DetailsRow
+            icon={Mail}
+            label='Email for unread messages'
+            detail={me.user.digest_email ?? 'None'}
+            onClick={() => {
+              setDialog('digest-email')
+            }}
+          />
+        )}
         {isOwnAccount && (
           <DetailsRow
             icon={Mail}
@@ -357,6 +369,7 @@ const SettingsPage = () => {
       <SignOutDialog {...signOutHere} />
       {dialog === 'profile' && <ProfileDialog onClose={close} />}
       {dialog === 'email' && <EmailDialog onClose={close} />}
+      {dialog === 'digest-email' && <EmailDialog purpose='digest' onClose={close} />}
       {dialog === 'delete' && <DeleteAccountDialog onClose={close} />}
       {dialog === 'reactions' && <QuickReactionsDialog userId={userId} onClose={close} />}
       {dialog === 'muted' && (

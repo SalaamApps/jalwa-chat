@@ -15,6 +15,8 @@ export type Me = {
   user: {
     id: string
     email: string | null
+    // A managed account's address for the email of unread messages only
+    digest_email?: string | null
     name: string | null
     preferred_name: string | null
     title: string | null

@@ -124,3 +124,12 @@ Someone signed in with email moves their account to a new address in two steps, 
 - An address another account has answers `409` with `email_taken`. A managed account has no address and answers `403` with `managed_account`.
 - The old address gets an email saying the address changed, so a stolen session cannot take an account quietly.
 - Their own profile row changes at once. Invites to the new address become theirs to accept, and those to the old one stop showing.
+
+## An email for the digest
+
+A managed account signs in with its username and has no email, so it can't get the daily email of unread messages. It can add an address for that email only, in the same two steps:
+
+1. `POST /me/digest-email/code` with `{ "email": "parent@example.com" }` emails a code to it, with its own purpose, so a sign-in code can't confirm it.
+2. `PUT /me/digest-email` with `{ "email": "parent@example.com", "code": "123456" }` checks it and keeps it as `app.user.digest_email`.
+
+`DELETE /me/digest-email` takes it away, with nothing to prove. `GET /me` carries it as `user.digest_email`. The address never signs anyone in, so the organisation keeps looking after the account, and it needn't be unique. An account with its own email answers `409` with `has_email`, as that address gets the digest. Admins see only whether one was added, as Email added in a person's checklist (`has_digest_email`).

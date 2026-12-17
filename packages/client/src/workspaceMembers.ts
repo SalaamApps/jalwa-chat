@@ -8,6 +8,8 @@ export type WorkspaceMember = {
   preferred_name: string | null
   title: string | null
   email: string | null
+  // A managed account added an address for the email of unread messages. Missing from an older backend's answer
+  has_digest_email?: boolean
   role: string
   via_ownership: boolean
   linked_to_user_id: string | null

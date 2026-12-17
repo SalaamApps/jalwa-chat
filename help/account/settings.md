@@ -18,6 +18,18 @@ Tap **Profile and email** to change your name, the name you go by, and your titl
 
 To change the email you sign in with, type the new one and tap **Send a code**, then type the code from that email and tap **Change email**.
 
+### If you sign in with a username
+
+Your organisation manages your account, so you have no email to sign in with. You can still get the daily email of unread messages, at your own address or a parent's:
+
+1. Under **Email for unread messages**, type the address and tap **Send a code**.
+2. Type the code from that email and tap **Add email**.
+3. Make sure **Email of unread messages** is set to **Daily** in Settings.
+
+![Email for unread messages](../images/digest-email.png)
+
+You still sign in with your username. To stop the emails going there, tap **Stop emailing** and the address.
+
 ## Notifications
 
 - **Notify me about:** every message, only mentions, or nothing, for rooms where you haven't chosen otherwise.
@@ -65,3 +77,4 @@ Under these, you'll see which version of Jalwa you have. See [Update Jalwa](upda
 - Click your name at the bottom of the list on the left, then **Profile and settings**. The list is the same as on your phone.
 - Light and dark follow your computer's setting.
 - Jalwa on a computer sends no notifications, so the notification settings choose what your phone and your email tell you about.
+- If you sign in with a username, click **Email for unread messages** to add an address, or to stop emailing it.
