@@ -21,7 +21,7 @@ A room under the pushed search is still mounted, but marks nothing read until it
 
 ## Before typing
 
-`SearchStart` shows shortcuts to photos, files, voice notes, links, polls and mentions, each of which turns on that filter, then the [recent searches](#recent-searches). A kind's tab with nothing typed lists all there is of that kind.
+`SearchStart` shows shortcuts to photos, files, voice notes, links, polls and mentions, each of which turns on that filter, then the [recent searches](#recent-searches), then every tag in use, A to Z, each a search for itself (see [Hashtags](#hashtags)). A kind's tab with nothing typed lists all there is of that kind.
 
 ## Results
 
@@ -75,6 +75,8 @@ There are no typed shortcuts such as `from:`.
 ## Hashtags
 
 A tag in a message, such as `#volcano`, is drawn like a link (`MessageText`, from the pieces `formattedPiecesOf` gives). Tapping it, or the bubble's screen reader action for it, opens the search for the tag in that room. The keyboard stays down, so its results come first. Taking the room's chip off searches every room.
+
+With nothing typed, `SearchStart` lists every tag in the workspace's recent messages, A to Z, from `useWorkspaceTags` in `@jalwa/hooks`, the same tags that typing a # in a message suggests (`useTagSuggestions`, from the newest 200 messages with a #). Tapping one searches the whole workspace for it. The web app's search page lists them the same way. `.maestro/hashtags.yaml` ends there, taking the help picture `search-tags`.
 
 The index drops the `#`, so the word alone would find `volcano` too. `ftsQueryOf` keeps each word's `#`, and `selectMessageSearch` reads the tags back from the query and keeps only messages whose text has each one. So `#volcano` finds the messages with the tag, and `volcano` finds those and the rest. A typed tag works as a prefix, like any word, and its case is ignored, though only for A to Z, as SQLite's `lower()` folds no other letters.
 

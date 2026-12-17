@@ -35,14 +35,17 @@ type Props = {
   // The open workspace's
   recents: RecentSearch[]
   names: SearchNames
+  // Every tag in the workspace's recent messages, A to Z
+  tags: string[]
   onFilter: (filter: SearchFilter) => void
+  onTag: (tag: string) => void
   onRecent: (recent: RecentSearch) => void
   onForget: (recent: RecentSearch) => void
   onClear: () => void
 }
 
-// Before anything is typed: what there is to look through, then the last few searches
-const SearchStart = ({ recents, names, onFilter, onRecent, onForget, onClear }: Props) => {
+// Before anything is typed: what there is to look through, the last few searches, then the tags in use
+const SearchStart = ({ recents, names, tags, onFilter, onTag, onRecent, onForget, onClear }: Props) => {
   const theme = useTheme()
   const labelled = recents.flatMap((recent) => {
     const label = recentLabelOf(recent, names)
@@ -121,6 +124,31 @@ const SearchStart = ({ recents, names, onFilter, onRecent, onForget, onClear }: 
           </Pressable>
         </View>
       ))}
+      {tags.length > 0 && (
+        <>
+          <View style={styles.title}>
+            <Text style={[styles.titleText, { color: theme.textMuted }]} accessibilityRole='header'>
+              Tags
+            </Text>
+          </View>
+          <View style={styles.tags}>
+            {tags.map((tag) => (
+              <Pressable
+                key={tag}
+                testID={`search-tag-${tag}`}
+                accessibilityRole='button'
+                accessibilityLabel={`Search for #${tag}`}
+                style={({ pressed }) => [styles.tag, { backgroundColor: pressed ? theme.pressed : theme.surface }]}
+                onPress={() => {
+                  onTag(tag)
+                }}
+              >
+                <Text style={[styles.tagText, { color: theme.accent }]}>#{tag}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
     </ScrollView>
   )
 }
@@ -162,4 +190,7 @@ const styles = StyleSheet.create({
   recentIcon: { width: 30, alignItems: 'center' },
   recentText: { flex: 1, fontSize: 16 },
   forget: { width: 52, height: 48, alignItems: 'center', justifyContent: 'center' },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24 },
+  tag: { minHeight: 40, justifyContent: 'center', borderRadius: 20, paddingHorizontal: 14 },
+  tagText: { fontSize: 15, fontWeight: '500' },
 })

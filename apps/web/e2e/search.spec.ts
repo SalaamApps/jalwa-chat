@@ -54,6 +54,12 @@ test.describe('search', () => {
     await page.getByRole('searchbox', { name: 'Search' }).fill('geog')
     await expect(results.getByRole('button', { name: 'Geography', exact: true })).toBeVisible()
 
+    // With nothing typed, the tags in use, each a search for itself
+    await page.getByRole('searchbox', { name: 'Search' }).fill('')
+    await page.getByRole('list', { name: 'Tags' }).getByRole('button', { name: '#packed' }).click()
+    await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('#packed')
+    await expect(page.getByRole('button', { name: /Bring a #packed lunch/ })).toBeVisible()
+
     // A shortcut is a filter, with nothing typed
     await page.getByRole('searchbox', { name: 'Search' }).fill('')
     await page.getByRole('button', { name: 'Files', exact: true }).click()

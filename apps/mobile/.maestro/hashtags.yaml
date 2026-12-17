@@ -66,3 +66,19 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: '.*Bring photos #volcano please.*'
     timeout: 10000
+
+# Search lists the tags in use, and tapping one searches for it. Back goes to the search the room came from
+- tapOn:
+    id: room-back
+- tapOn:
+    id: search-clear
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: search-tag-volcano
+- takeScreenshot: help/images/search-tags
+- tapOn:
+    id: search-tag-volcano
+- extendedWaitUntil:
+    visible: '.*good pictures.*'
+    timeout: 10000

@@ -1,3 +1,4 @@
+import useWorkspaceTags from '@jalwa/hooks/useWorkspaceTags'
 import parseJsonColumn from '@jalwa/client/parseJsonColumn'
 import {
   filterLabelOf,
@@ -163,6 +164,7 @@ const SearchPage = () => {
   const shown = rest ? foundByRest : found
   const { items, fullKind } = rest ? rowsOf(foundByRest, true) : foundRows
   const isStart = kind === 'all' && !words.trim() && filtersOn(filters).length === 0
+  const tags = useWorkspaceTags(workspace.id)
   const isCounted = Boolean(words.trim()) || filtersOn(filters).length > 0
   const canShowMore =
     fullKind !== null && fullKind !== 'rooms' && fullKind !== 'people' && shown[fullKind].length >= limit
@@ -214,6 +216,27 @@ const SearchPage = () => {
               </Button>
             ))}
           </div>
+          {tags.length > 0 && (
+            <>
+              <h2 className='mt-3 text-sm font-semibold'>Tags</h2>
+              <ul className='flex flex-wrap gap-2' aria-label='Tags'>
+                {tags.map((tag) => (
+                  <li key={tag}>
+                    <Button
+                      variant='outline'
+                      size='sm'
+                      className='text-primary'
+                      onClick={() => {
+                        change({ words: `#${tag}`, filters: NO_FILTERS, kind: 'all' })
+                      }}
+                    >
+                      #{tag}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <p className='text-sm text-muted-foreground'>Search looks through what this browser has synced.</p>
         </div>
       )

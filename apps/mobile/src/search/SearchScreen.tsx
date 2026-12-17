@@ -1,3 +1,4 @@
+import useWorkspaceTags from '@jalwa/hooks/useWorkspaceTags'
 import useHiddenPeople from '@jalwa/hooks/useHiddenPeople'
 import useLabels from '@jalwa/hooks/useLabels'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
@@ -65,6 +66,7 @@ const SearchScreen = ({ asked, onClose, onOpenRoom }: Props) => {
   const { savedByMessage } = useSavedMessages()
   const { asked: tasksAsked, sent: tasksSent } = useTasks({ userId, workspaceId: workspace.id })
   const { recents, remember, forget, clear } = useRecentSearches(userId)
+  const tags = useWorkspaceTags(workspace.id)
 
   const [search, setSearch] = useState<SearchState>({
     words: asked.words ?? '',
@@ -223,6 +225,11 @@ const SearchScreen = ({ asked, onClose, onOpenRoom }: Props) => {
         <SearchStart
           recents={recents.filter((recent) => recent.workspaceId === workspace.id)}
           names={names}
+          tags={tags}
+          onTag={(tag) => {
+            Keyboard.dismiss()
+            change({ words: `#${tag}`, filters: NO_FILTERS, kind: 'all' })
+          }}
           onFilter={(filter) => {
             Keyboard.dismiss()
             handleFilter(filter)

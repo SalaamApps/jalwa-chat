@@ -64,6 +64,10 @@ Tap a tag in a message, such as **#volcano**, to see every message in that room 
 
 You can also type a tag. **#volcano** finds only messages tagged with it, while **volcano** finds those and any others that have the word.
 
+Before you type anything, **Tags** lists the tags used in your workspace's recent messages, from A to Z. Tap one to find every message with it.
+
+![The tags in use](../images/search-tags.png)
+
 ## Recent searches
 
 Tap **Search** to see your last five searches in this workspace, with their filters. Jalwa remembers one when you open something it found.
