@@ -949,6 +949,9 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       `This room is deleted on ${new Date(room.delete_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.`,
   ].filter(Boolean)
 
+  // A task's private thread shows where its person is with the task above the composer
+  const threadTask = thread?.threadUserId ? extras.tasksByMessage.get(thread.rootId) : undefined
+
   return (
     <KeyboardAvoidingView
       style={[styles.screen, { backgroundColor: theme.chatBackground }]}
@@ -1009,22 +1012,19 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
                 }
               />
             }
-            banner={(() => {
-              const todo = thread.threadUserId ? extras.tasksByMessage.get(thread.rootId) : undefined
-              return (
-                todo &&
-                thread.threadUserId && (
-                  <TaskThreadBar
-                    todo={todo}
-                    personId={thread.threadUserId}
-                    extras={extras}
-                    userId={userId}
-                    canReview={todo.sender_user_id === userId || can(actor, 'todo.review_any', target)}
-                    nameOf={nameOf}
-                  />
-                )
+            banner={
+              threadTask &&
+              thread.threadUserId && (
+                <TaskThreadBar
+                  todo={threadTask}
+                  personId={thread.threadUserId}
+                  extras={extras}
+                  userId={userId}
+                  canReview={threadTask.sender_user_id === userId || can(actor, 'todo.review_any', target)}
+                  nameOf={nameOf}
+                />
               )
-            })()}
+            }
           />
         ) : (
           <>

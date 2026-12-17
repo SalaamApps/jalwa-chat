@@ -74,15 +74,6 @@ const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
       })
       .execute()
 
-    if (message.threadId && message.threadUserId) {
-      await handInWith(trx, {
-        threadId: message.threadId,
-        threadUserId: message.threadUserId,
-        userId: message.userId,
-        sentAt,
-      })
-    }
-
     for (const [position, attachment] of (message.attachments ?? []).entries()) {
       await trx
         .insertInto('attachment')
@@ -160,6 +151,13 @@ const postMessage = async (db: Kysely<Database>, message: PostMessage) => {
     }
   })
 
+  // Its own transaction, so a hand-in the backend refuses, such as on a task closed meanwhile, never takes the work
+  // with it: the upload applies each local transaction whole, in order
+  const { threadId, threadUserId } = message
+  if (threadId && threadUserId) {
+    await db.transaction().execute((trx) => handInWith(trx, { threadId, threadUserId, userId: message.userId, sentAt }))
+  }
+
   return messageId
 }
 
@@ -168,7 +166,7 @@ export default postMessage
 /**
  * Hands in a task with the work just sent in its person's private thread, by them or the main account that looks after
  * them, so Send is the hand-in. It is written after the message, so the backend sees the work it checks for
- * (`not_handed_in`). An answer already handed in or approved stays as it is; one sent back is handed in again.
+ * (`not_handed_in`); keep in step with that check in the backend's `setTodoResponse`. An answer already handed in or approved stays as it is; one sent back is handed in again.
  */
 const handInWith = async (
   trx: Transaction<Database>,

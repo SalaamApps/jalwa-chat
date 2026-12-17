@@ -97,6 +97,67 @@ describe('task uploads', () => {
     expect(todo.closed_at).not.toBeNull()
   })
 
+  it('should hand in work sent as the apps send it, and keep the work when the task closed meanwhile', async () => {
+    const { ownerDevice, janeDevice, jane, room } = await setUp()
+    const handInTask = async () => {
+      const messageId = crypto.randomUUID()
+      const todoId = crypto.randomUUID()
+      await ownerDevice.send([
+        put('message', messageId, {
+          room_id: room.id,
+          content: 'Hand in a drawing',
+          client_created_at: new Date().toISOString(),
+        }),
+        put('todo', todoId, { message_id: messageId, needs_hand_in: true }),
+      ])
+      return { messageId, todoId }
+    }
+    // The work, then the hand-in in its own transaction, as postMessage writes them
+    const sendWork = async ({ messageId, todoId }: { messageId: string; todoId: string }) => {
+      const workId = crypto.randomUUID()
+      const result = await janeDevice.send(
+        [
+          put('message', workId, {
+            room_id: room.id,
+            content: 'My drawing',
+            thread_id: messageId,
+            thread_user_id: jane.userId,
+            client_created_at: new Date().toISOString(),
+          }),
+        ],
+        [
+          put('todo_response', makeKeyedId('todo_response', todoId, jane.userId), {
+            todo_id: todoId,
+            thread_user_id: jane.userId,
+            submitted_at: new Date(),
+          }),
+        ],
+      )
+      const work = await testDatabase.db.selectFrom('sync.message').select('id').where('id', '=', workId).execute()
+      const responses = await testDatabase.db
+        .selectFrom('sync.todo_response')
+        .select('id')
+        .where('todo_id', '=', todoId)
+        .execute()
+      return { result, isWorkKept: work.length === 1, isHandedIn: responses.length === 1 }
+    }
+
+    expect(await sendWork(await handInTask())).toEqual({
+      result: { applied: 2, rejected: 0, parked: 0 },
+      isWorkKept: true,
+      isHandedIn: true,
+    })
+
+    const closed = await handInTask()
+    await ownerDevice.send([patch('todo', closed.todoId, { closed_at: new Date().toISOString() })])
+    expect(await sendWork(closed)).toEqual({
+      result: { applied: 1, rejected: 1, parked: 0 },
+      isWorkKept: true,
+      isHandedIn: false,
+    })
+    expect((await janeDevice.readRejections()).map((rejection) => rejection.reason_code)).toEqual(['todo_closed'])
+  })
+
   it('should take a review again with the same verdict, as a PATCH naming only the time', async () => {
     const { ownerDevice, janeDevice, jane, task } = await setUp()
     const messageId = crypto.randomUUID()
