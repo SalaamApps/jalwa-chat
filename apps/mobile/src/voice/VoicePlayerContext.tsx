@@ -1,5 +1,7 @@
 import nextPlaybackRateOf, { type PlaybackRate } from '@jalwa/client/nextPlaybackRateOf'
 import type { AttachmentRow } from '@jalwa/client/queries/selectRoomAttachments'
+import markVoiceNoteHeard from '@jalwa/client/writes/markVoiceNoteHeard'
+import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { File } from 'expo-file-system'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert } from 'react-native'
@@ -13,6 +15,8 @@ import { useSession } from '../auth/SessionContext.tsx'
 // A sent note, or with `uri` a note on this phone not sent yet, such as one waiting in a draft
 export type VoiceNote = Pick<AttachmentRow, 'id' | 'stored_file_id' | 'name' | 'duration_ms'> & {
   authorName: string
+  // Its message, once sent, so playing it stops it waiting for the person it replied to
+  message_id?: string
   uri?: string
 }
 
@@ -49,6 +53,7 @@ const StateContext = createContext<VoicePlayerState | null>(null)
 export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
   const { session, request } = useSession()
   const userId = session?.userId ?? ''
+  const db = useClientDatabase()
   const audio = useRef<AudioTagHandle>(null)
   const [context] = useState(() => new AudioContext())
   const [current, setCurrent] = useState<VoiceNote | null>(null)
@@ -89,6 +94,11 @@ export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
       progress.value = 0
       // A context starts suspended, as on the web, until it's asked to run
       void context.resume()
+      if (note.message_id) {
+        markVoiceNoteHeard(db, { messageId: note.message_id, userId }).catch((error: unknown) => {
+          console.warn('[VOICE] Could not mark the voice note heard', error)
+        })
+      }
       const pending = note.uri ? new File(note.uri) : new File(pendingDirectoryOf(userId), note.stored_file_id)
       const found = pending.exists
         ? Promise.resolve(pending)
@@ -104,7 +114,7 @@ export const VoicePlayerProvider = ({ children }: { children: ReactNode }) => {
           Alert.alert('Can’t play the voice note', 'Check your connection and try again.')
         })
     },
-    [request, progress, context, userId, close],
+    [request, progress, context, userId, close, db],
   )
 
   useEffect(

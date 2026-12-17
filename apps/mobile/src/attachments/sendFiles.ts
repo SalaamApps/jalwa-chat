@@ -20,6 +20,8 @@ type SendFiles = {
   caption: string
   threadId?: string | null
   threadUserId?: string | null
+  // The message it answers, as a voice note recorded while quoting one does
+  replyToMessageId?: string | null
   files: PickedFile[]
   // Photos at full size rather than 1600 px on the long side
   isHd: boolean
@@ -126,6 +128,7 @@ const sendFiles = async (db: Kysely<Database>, input: SendFiles) => {
         content: input.caption,
         threadId: input.threadId,
         threadUserId: input.threadUserId,
+        replyToMessageId: input.replyToMessageId,
         attachments,
       })
     } catch (error) {

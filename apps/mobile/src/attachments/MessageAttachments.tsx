@@ -22,6 +22,8 @@ type Props = {
   mutedColor: string
   accent: string
   onOpenMedia: (index: number) => void
+  // Its voice notes reply to the person, who hasn't played them yet
+  isUnheard?: boolean
   onPlayVoice: (attachment: AttachmentRow) => void
 }
 
@@ -125,7 +127,15 @@ const FileRow = ({
 /**
  * A message's voice notes, its photos and videos as an album, and its files as rows to open. It sits inside the message's one element for screen readers, which open these from the message's actions.
  */
-const MessageAttachments = ({ attachments, textColor, mutedColor, accent, onOpenMedia, onPlayVoice }: Props) => {
+const MessageAttachments = ({
+  attachments,
+  textColor,
+  mutedColor,
+  accent,
+  isUnheard = false,
+  onOpenMedia,
+  onPlayVoice,
+}: Props) => {
   const media = attachments.filter(isMedia)
   const files = attachments.filter((attachment) => attachment.kind === AttachmentKind.file)
   const voiceNotes = attachments.filter((attachment) => attachment.kind === AttachmentKind.audio)
@@ -140,6 +150,7 @@ const MessageAttachments = ({ attachments, textColor, mutedColor, accent, onOpen
           textColor={textColor}
           mutedColor={mutedColor}
           accent={accent}
+          isUnheard={isUnheard}
           onPlay={() => {
             onPlayVoice(attachment)
           }}

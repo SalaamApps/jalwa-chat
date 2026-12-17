@@ -15,6 +15,8 @@ type Props = {
   mutedColor: string
   accent: string
   // Starts this note, and the room's later ones after it
+  // A note replying to the person that they haven't played, marked with a dot until they do
+  isUnheard?: boolean
   onPlay: () => void
 }
 
@@ -44,7 +46,7 @@ const Bars = ({ waveform, color, width }: { waveform: number[]; color: string; w
  * and the speed, 1×, 1.5× or 2×, while it's the one playing. It sits inside the message's one element for screen
  * readers, which play it from the message's actions.
  */
-const VoiceNoteView = ({ attachment, textColor, mutedColor, accent, onPlay }: Props) => {
+const VoiceNoteView = ({ attachment, textColor, mutedColor, accent, isUnheard = false, onPlay }: Props) => {
   const player = useVoicePlayer()
   const [width, setWidth] = useState(0)
   const waveform = parseJsonColumn<number[]>(attachment.waveform, [])
@@ -88,9 +90,14 @@ const VoiceNoteView = ({ attachment, textColor, mutedColor, accent, onPlay }: Pr
             <Bars waveform={waveform} color={accent} width={width} />
           </Animated.View>
         </Pressable>
-        <Text style={[styles.time, { color: mutedColor }]}>
-          {formatDuration(isCurrent && player.positionSeconds > 0 ? player.positionSeconds * 1000 : duration)}
-        </Text>
+        <View style={styles.footer}>
+          <Text style={[styles.time, { color: mutedColor }]}>
+            {formatDuration(isCurrent && player.positionSeconds > 0 ? player.positionSeconds * 1000 : duration)}
+          </Text>
+          {isUnheard && !isCurrent && (
+            <View testID='voice-unheard' style={[styles.unheard, { backgroundColor: accent }]} />
+          )}
+        </View>
       </View>
       {isCurrent && (
         <Pressable
@@ -114,7 +121,9 @@ const styles = StyleSheet.create({
   waveform: { height: MAX_BAR_HEIGHT },
   bars: { flexDirection: 'row', alignItems: 'center', gap: BAR_GAP, height: MAX_BAR_HEIGHT },
   played: { position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   time: { fontSize: 12 },
+  unheard: { width: 7, height: 7, borderRadius: 4 },
   rate: { borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3 },
   rateText: { fontSize: 12, fontWeight: '700' },
 })

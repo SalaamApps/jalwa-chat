@@ -40,6 +40,8 @@ export type BubbleProps = {
   tick: Tick | null
   isAuthorHidden: boolean
   isHighlighted: boolean
+  // A voice note replying to the person that they haven't played
+  isUnheard?: boolean
   canReact: boolean
   nameOf: (userId: string) => string
   // Searches the room for a tag tapped in the message, such as #volcano
@@ -236,7 +238,7 @@ const MessageBubble = (props: BubbleProps) => {
             accessible
             accessibilityLabel={`${isMine ? 'You' : author.name}: ${
               isDeleted ? props.deletedLine : stripFormatting(toEditableText(message.content, props.nameOf))
-            }${attachments.length > 0 ? `, ${attachments.map((attachment) => attachmentLine(attachment).text).join(', ')}` : ''}${kindText}, ${time}${props.tick ? `, ${TICK_WORDS[props.tick]}` : ''}`}
+            }${attachments.length > 0 ? `, ${attachments.map((attachment) => attachmentLine(attachment).text).join(', ')}` : ''}${props.isUnheard ? ', not played yet' : ''}${kindText}, ${time}${props.tick ? `, ${TICK_WORDS[props.tick]}` : ''}`}
             accessibilityActions={[
               ...(props.onOpenActions ? [{ name: 'longpress', label: 'More' }] : []),
               ...(props.onOpenAuthor ? [{ name: 'author', label: `About ${author.name}` }] : []),

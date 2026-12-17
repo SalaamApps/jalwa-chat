@@ -18,19 +18,20 @@ const Badge = ({ text, isMuted = false }: { text: string; isMuted?: boolean }) =
   )
 }
 
-// The unread count, grey while muted, with an @ beside it while an unread message mentions the person
+// The unread count, grey while muted, with an @ beside it while something waits that mentions the person. The @ stays
+// once the room is read while a voice note replying to them is still unplayed
 const UnreadBadges = ({ unread, isMentioned, isMarkedUnread, isMuted }: Props) => {
   const theme = useTheme()
 
-  // A room marked unread by hand has no count, so it shows a dot
-  if (unread === 0) {
+  if (unread === 0 && !isMentioned) {
+    // A room marked unread by hand has no count, so it shows a dot
     return isMarkedUnread ? <View style={[styles.dot, { backgroundColor: theme.accent }]} /> : null
   }
 
   return (
     <View style={styles.row}>
       {isMentioned && <Badge text='@' />}
-      <Badge text={unread > 999 ? '999+' : String(unread)} isMuted={isMuted} />
+      {unread > 0 && <Badge text={unread > 999 ? '999+' : String(unread)} isMuted={isMuted} />}
     </View>
   )
 }

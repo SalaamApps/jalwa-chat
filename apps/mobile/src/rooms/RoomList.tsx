@@ -113,6 +113,7 @@ const SwipeableRoom = memo(
 
     let unreadText = isUnread ? ', unread' : ''
     if (room.unread > 0) unreadText = `, ${room.unread} unread${room.mentioned ? ', mentions you' : ''}`
+    else if (room.mentioned) unreadText = ', mentions you'
     const isTaskDue = isTaskDueSoon(room.waiting_task_due_at, now)
     let taskText = ''
     if (room.waiting_tasks > 0) taskText = isTaskDue ? ', task due soon' : ', task to do'

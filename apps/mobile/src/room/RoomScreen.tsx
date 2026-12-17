@@ -158,6 +158,9 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   // The poll, by its message, whose votes show
   const [votesOf, setVotesOf] = useState<string | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
+  // The quote when a recording is sent, which can be long after the recording started
+  const quoteRef = useRef(quote)
+  quoteRef.current = quote
   // The quote kept in the room's draft comes back once, when the draft is first read, and each change is kept
   const roomDraft = useDraft(roomId)
   const savedQuote = useRef<string | null | undefined>(undefined)
@@ -521,9 +524,11 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
     const next = voiceQueueOf(messages, extras.attachmentsByMessage, attachment.message_id)
     voicePlayer.play(voiceNoteOf(attachment), next.map(voiceNoteOf))
   }
-  // Records into the room, or the open thread
-  const sendVoice = (threadId: string | null, threadUserId: string | null) => (recording: Recording) =>
-    sendFiles(db, {
+  // Records into the room, or the open thread. In the room, a note recorded while quoting a message answers it, so it
+  // waits for that message's author until they play it
+  const sendVoice = (threadId: string | null, threadUserId: string | null) => async (recording: Recording) => {
+    const replyTo = threadId ? null : quoteRef.current
+    await sendFiles(db, {
       roomId,
       workspaceId: workspace.id,
       organisationId: workspace.organisationId,
@@ -531,6 +536,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       caption: '',
       threadId,
       threadUserId,
+      replyToMessageId: replyTo?.messageId ?? null,
       files: [
         {
           uri: recording.uri,
@@ -543,6 +549,8 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       ],
       isHd: false,
     })
+    if (replyTo) setQuote((shown) => (shown?.messageId === replyTo.messageId ? null : shown))
+  }
 
   // A message's photos, videos and files, in the bubble's colours, with screen readers opening them from its actions
   const mediaOf = (message: MessageRow, isMine: boolean): Pick<BubbleProps, 'media' | 'mediaActions'> => {
@@ -560,6 +568,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
           mutedColor={isMine ? `${theme.onAccent}b3` : theme.textMuted}
           accent={isMine ? theme.onAccent : theme.accent}
           onOpenMedia={open}
+          isUnheard={extras.unheardMessageIds.has(message.id)}
           onPlayVoice={playVoice}
         />
       ),
@@ -735,6 +744,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         .reduce((sum, row) => sum + row.replies, 0),
       tick,
       isAuthorHidden: extras.hiddenUserIds.has(authorId),
+      isUnheard: extras.unheardMessageIds.has(message.id),
       isHighlighted: highlightedId === message.id,
       canReact,
       nameOf,
