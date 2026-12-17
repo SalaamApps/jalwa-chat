@@ -14,7 +14,8 @@ import type { ProjectionScope } from './ProjectionScope.ts'
  * the workspace's own bucket, so a row would send them each room twice. Where the workspace limits that, they get rows
  * for the rooms they joined and for those they opened lately.
  *
- * A reader sees receipts unless the room is a broadcast and they cannot post in it. Writes only the difference.
+ * A reader sees receipts unless the room is a broadcast and they cannot post in it, and sees the other members unless
+ * the room hides them and they don't run it. Writes only the difference.
  */
 const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionScope) => {
   if (scope.userIds?.length === 0) return
@@ -45,7 +46,9 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
         'sync.room_member.user_id',
         'sync.room_member.room_id',
         'sync.room_member.role',
+        'sync.room_member.runs_workspace',
         'app.room.post_permission',
+        'app.room.members_hidden',
       ])
       .where('sync.room_member.room_id', 'in', roomIds)
       .where('sync.room_member.left_at', 'is', null)
@@ -69,13 +72,13 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
       .execute(),
     trx
       .selectFrom('sync.room_reader')
-      .select(['id', 'user_id', 'room_id', 'sees_receipts'])
+      .select(['id', 'user_id', 'room_id', 'sees_receipts', 'sees_members'])
       .where('room_id', 'in', roomIds)
       .$if(Boolean(scope.userIds), (query) => query.where('user_id', 'in', scope.userIds ?? []))
       .execute(),
     trx
       .selectFrom('sync.member_period')
-      .select(['id', 'user_id', 'room_period_id', 'sees_receipts'])
+      .select(['id', 'user_id', 'room_period_id', 'sees_receipts', 'sees_members'])
       .where('room_id', 'in', roomIds)
       .$if(Boolean(scope.userIds), (query) => query.where('user_id', 'in', scope.userIds ?? []))
       .execute(),
@@ -86,20 +89,25 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
   const periodsByRoomId = Map.groupBy(periods, (period) => period.room_id)
   const startSeqByPeriodId = new Map(periods.map((period) => [period.id, period.start_seq]))
   const broadcastPosterRoles = getRoomRolesAllowing('message.post_in_broadcast')
+  const memberManagerRoles = getRoomRolesAllowing('room.add_member')
 
-  const desiredReaders: { room_id: string; user_id: string; sees_receipts: boolean }[] = []
-  const desiredPeriods: { room_id: string; room_period_id: string; user_id: string; sees_receipts: boolean }[] = []
+  const desiredReaders: ({ room_id: string; user_id: string } & Sees)[] = []
+  const desiredPeriods: ({ room_id: string; room_period_id: string; user_id: string } & Sees)[] = []
 
   for (const member of members) {
-    const seesReceipts =
-      member.post_permission === RoomPostPermission.everyone || broadcastPosterRoles.includes(member.role)
+    const sees = {
+      sees_receipts:
+        member.post_permission === RoomPostPermission.everyone || broadcastPosterRoles.includes(member.role),
+      // Keep in step with projectMemberVisibility
+      sees_members: !member.members_hidden || memberManagerRoles.includes(member.role) || member.runs_workspace,
+    }
     const firstPeriodId = getFirstPeriodId(
       sourcesByMember.get(`${member.user_id}:${member.room_id}`) ?? [],
       startSeqByPeriodId,
     )
 
     if (firstPeriodId === null) {
-      desiredReaders.push({ room_id: member.room_id, user_id: member.user_id, sees_receipts: seesReceipts })
+      desiredReaders.push({ room_id: member.room_id, user_id: member.user_id, ...sees })
       continue
     }
 
@@ -110,7 +118,7 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
         room_id: member.room_id,
         room_period_id: period.id,
         user_id: member.user_id,
-        sees_receipts: seesReceipts,
+        ...sees,
       })
     }
   }
@@ -118,7 +126,7 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
   // An admin who opened a room they have not joined reads it in full, as admins may
   for (const opener of openers) {
     if (desiredReaders.some((row) => row.room_id === opener.room_id && row.user_id === opener.user_id)) continue
-    desiredReaders.push({ room_id: opener.room_id, user_id: opener.user_id, sees_receipts: true })
+    desiredReaders.push({ room_id: opener.room_id, user_id: opener.user_id, sees_receipts: true, sees_members: true })
   }
 
   const readerChanges = diffRows(existingReaders, desiredReaders, (row) => `${row.user_id}:${row.room_id}`)
@@ -146,28 +154,20 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
       .execute()
   }
 
-  for (const row of readerChanges.changed) {
-    await trx
-      .updateTable('sync.room_reader')
-      .set({ sees_receipts: !row.sees_receipts })
-      .where('id', '=', row.id)
-      .execute()
+  for (const { id, sees_receipts, sees_members } of readerChanges.changed) {
+    await trx.updateTable('sync.room_reader').set({ sees_receipts, sees_members }).where('id', '=', id).execute()
   }
-  for (const row of periodChanges.changed) {
-    await trx
-      .updateTable('sync.member_period')
-      .set({ sees_receipts: !row.sees_receipts })
-      .where('id', '=', row.id)
-      .execute()
+  for (const { id, sees_receipts, sees_members } of periodChanges.changed) {
+    await trx.updateTable('sync.member_period').set({ sees_receipts, sees_members }).where('id', '=', id).execute()
   }
 }
 
 export default projectRoomReaders
 
-type ExistingRow = { id: string; sees_receipts: boolean }
+type Sees = { sees_receipts: boolean; sees_members: boolean }
 
-// Splits rows into those to delete, to insert, and to flip sees_receipts on
-const diffRows = <Existing extends ExistingRow, Desired extends { sees_receipts: boolean }>(
+// Splits rows into those to delete, to insert, and to change the flags of, with the flags they should have
+const diffRows = <Existing extends { id: string } & Sees, Desired extends Sees>(
   existing: readonly Existing[],
   desired: readonly Desired[],
   getKey: (row: Existing | Desired) => string,
@@ -178,9 +178,10 @@ const diffRows = <Existing extends ExistingRow, Desired extends { sees_receipts:
   return {
     staleIds: existing.filter((row) => !desiredByKey.has(getKey(row))).map((row) => row.id),
     missing: desired.filter((row) => !existingKeys.has(getKey(row))),
-    changed: existing.filter((row) => {
+    changed: existing.flatMap((row) => {
       const wanted = desiredByKey.get(getKey(row))
-      return wanted !== undefined && wanted.sees_receipts !== row.sees_receipts
+      if (!wanted || (wanted.sees_receipts === row.sees_receipts && wanted.sees_members === row.sees_members)) return []
+      return [{ id: row.id, sees_receipts: wanted.sees_receipts, sees_members: wanted.sees_members }]
     }),
   }
 }

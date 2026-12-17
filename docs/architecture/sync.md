@@ -41,7 +41,12 @@ People who run a workspace have no `room_reader` rows, so their rooms come throu
 
 Someone added to a room from when they joined has no `room_reader` row for it. They get one bucket per history period they can read, keyed by `room_period_id`, so nothing from before they joined reaches them. The room's member rows always sit in its current period, so they still get the whole member list. See [History from when someone joins](./rooms-and-membership.md#history-from-when-someone-joins).
 
-A broadcast room can hide its members from each other (`app.room.members_hidden`). `projectMemberVisibility` then marks every member row but those of the room's admins and the people who run the workspace `hidden_from_members`. `room_content` leaves those rows out, `my_state` sends each person their own, and `task_threads_run` sends them all to the room's admins, through their `admin_room` rows. A row whose mark changes moves to the room's current period, as every member row write does.
+A broadcast room can hide its members from each other (`app.room.members_hidden`). Everyone but the room's admins and the people who run the workspace then stops seeing the others, and two marks carry that:
+
+- `projectRoomReaders` sets `sees_members` false on their `room_reader` or `member_period` rows. The room then leaves `room_content` for them and comes through `hidden_room_content`, which has no join or leave lines, and of reactions, votes, acknowledgements and task recipients only their own, one more bucket per hidden room. Each room is in one of the two streams, so a person still has one bucket per room. The rows they had drop off their devices.
+- `projectMemberVisibility` marks their member rows `hidden_from_members`. `hidden_room_content` leaves those rows out, and `my_state` sends each person their own. A row whose mark changes moves to the room's current period, as every member row write does.
+
+Both follow the same rule, so keep them in step. They run when the room changes, when its members or admins change, and from `refreshWorkspaceAccess` when someone starts or stops running the workspace.
 
 `room_receipts` is the only stream the app subscribes to itself:
 

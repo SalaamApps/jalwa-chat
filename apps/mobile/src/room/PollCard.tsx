@@ -17,6 +17,8 @@ type Props = {
   // Its author or an admin, who may close it early
   canClose: boolean
   canVote: boolean
+  // In a room that hides its members, for anyone but its admins: their device holds no vote but their own
+  areResultsHidden: boolean
   // The bubble's colours, as a card sits inside the bubble
   textColor: string
   mutedColor: string
@@ -26,7 +28,8 @@ type Props = {
 
 /**
  * A poll's options in its message, under the question the bubble shows: each option with its votes as a bar, the person's own ticked. Tapping votes, tapping their
- * choice again takes it back, and in a poll of one choice another moves it. A closed poll keeps its results.
+ * choice again takes it back, and in a poll of one choice another moves it. A closed poll keeps its results. Where
+ * results are hidden, the person sees only their own choice.
  */
 const PollCard = ({
   poll,
@@ -35,6 +38,7 @@ const PollCard = ({
   userId,
   canClose,
   canVote,
+  areResultsHidden,
   textColor,
   mutedColor,
   accent,
@@ -50,7 +54,7 @@ const PollCard = ({
     }, []),
   )
   const isClosed = isPollClosed(poll, now)
-  const total = poll.options.reduce((sum, option) => sum + option.votes, 0)
+  const total = areResultsHidden ? 0 : poll.options.reduce((sum, option) => sum + option.votes, 0)
   const isOpenToVote = canVote && !isClosed
 
   let ending = poll.allows_multiple ? 'Pick any' : 'Pick one'
@@ -69,7 +73,11 @@ const PollCard = ({
             style={styles.option}
             accessibilityRole={poll.allows_multiple ? 'checkbox' : 'radio'}
             accessibilityState={{ checked: isMine, disabled: !isOpenToVote }}
-            accessibilityLabel={`${option.text}, ${option.votes === 1 ? '1 vote' : `${option.votes} votes`}`}
+            accessibilityLabel={
+              areResultsHidden
+                ? option.text
+                : `${option.text}, ${option.votes === 1 ? '1 vote' : `${option.votes} votes`}`
+            }
             disabled={!isOpenToVote}
             onPress={() => {
               castVote(db, {
@@ -92,17 +100,20 @@ const PollCard = ({
               <Text style={[styles.optionText, { color: textColor, fontWeight: isMine ? '700' : '400' }]}>
                 {option.text}
               </Text>
-              <Text style={{ color: mutedColor }}>{option.votes}</Text>
+              {!areResultsHidden && <Text style={{ color: mutedColor }}>{option.votes}</Text>}
             </View>
-            <View style={[styles.track, { backgroundColor: `${mutedColor}33` }]}>
-              <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: accent }]} />
-            </View>
+            {!areResultsHidden && (
+              <View style={[styles.track, { backgroundColor: `${mutedColor}33` }]}>
+                <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: accent }]} />
+              </View>
+            )}
           </Pressable>
         )
       })}
       <View style={styles.footer}>
         <Text style={[styles.hint, { color: mutedColor }]}>
-          {ending}. {total === 1 ? '1 vote' : `${total} votes`}
+          {ending}. {areResultsHidden && 'Only the room’s admins see the results'}
+          {!areResultsHidden && (total === 1 ? '1 vote' : `${total} votes`)}
         </Text>
         {total > 0 && (
           <Pressable testID='poll-votes' accessibilityRole='button' hitSlop={8} onPress={onShowVotes}>

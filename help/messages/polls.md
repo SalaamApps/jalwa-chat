@@ -14,6 +14,8 @@ Tap an answer. Tap it again to take your vote back, or tap another to change it.
 
 To see who voted for what, tap **See votes** under the poll. Everyone in the room can see who voted for each answer. On a computer, click **See votes**.
 
+In a room that hides its members from each other, members see only their own choice, and only the room's admins see the results and who voted.
+
 ![A poll](../images/poll.png)
 
 ## Send a poll

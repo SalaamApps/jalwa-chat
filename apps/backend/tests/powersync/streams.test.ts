@@ -193,7 +193,7 @@ describe('the streams against PowerSync', () => {
   })
 
   it('should send the members of a room that hides them only to its admins, and each member their own', async () => {
-    const { owner, workspace, join } = await setUpWorkspace()
+    const { owner, workspace, join, post } = await setUpWorkspace()
     const [jane, sam, ada] = await Promise.all([join('jane'), join('sam'), join('ada')])
     const roomId = (
       await api<{ room: { id: string } }>('POST', `/workspaces/${workspace.id}/rooms`, owner.token, {
@@ -203,6 +203,34 @@ describe('the streams against PowerSync', () => {
       })
     ).room.id
     await api('PUT', `/rooms/${roomId}/admins/${ada.userId}`, owner.token)
+    const notice = await post(owner, roomId, 'Trip on Friday')
+    const react = (person: Person) =>
+      upload(person.token, [
+        {
+          op: 'PUT',
+          type: 'message_reaction',
+          id: makeKeyedId('message_reaction', notice, person.userId),
+          data: {
+            message_id: notice,
+            room_id: roomId,
+            workspace_id: workspace.id,
+            user_id: person.userId,
+            emoji: '👍',
+            reacted_at: new Date().toISOString(),
+          },
+        },
+      ])
+    await Promise.all([react(jane), react(sam)])
+    const samJoined = (
+      await db
+        .selectFrom('sync.room_event')
+        .select('id')
+        .where('room_id', '=', roomId)
+        .where('user_id', '=', sam.userId)
+        .executeTakeFirstOrThrow()
+    ).id
+    await waitForRow(jane.token, 'room_event', samJoined)
+
     await api('PATCH', `/rooms/${roomId}`, owner.token, { membersHidden: true })
     const memberRowId = async (userId: string) =>
       (
@@ -225,6 +253,13 @@ describe('the streams against PowerSync', () => {
 
     expect(janeDevice.has('room_member', janeRow)).toBe(true)
     expect(janeDevice.has('room_member', ownerRow)).toBe(true)
+    // Nor anything else that names the others, though the earlier join lines and reactions were on her device
+    expect(janeDevice.has('room_event', samJoined)).toBe(false)
+    expect(janeDevice.has('message_reaction', makeKeyedId('message_reaction', notice, sam.userId))).toBe(false)
+    expect(janeDevice.has('message_reaction', makeKeyedId('message_reaction', notice, jane.userId))).toBe(true)
+    const adaDevice = await download(ada.token)
+    expect(adaDevice.has('room_event', samJoined)).toBe(true)
+    expect(adaDevice.has('message_reaction', makeKeyedId('message_reaction', notice, sam.userId))).toBe(true)
 
     await api('PATCH', `/rooms/${roomId}`, owner.token, { postPermission: 'everyone' })
     await waitForRow(jane.token, 'room_member', samRow)

@@ -607,6 +607,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
           userId={userId}
           // Voting is reacting to the poll, which members of a broadcast room may do too
           canVote={canReact}
+          areResultsHidden={Boolean(room.members_hidden) && !can(actor, 'room.add_member', target)}
           canClose={message.author_user_id === userId || can(actor, 'poll.close_any', target)}
           {...colours}
           onShowVotes={() => {

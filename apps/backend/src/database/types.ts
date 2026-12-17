@@ -261,6 +261,8 @@ export type RoomReaderTable = {
   user_id: string
 
   sees_receipts: Generated<boolean>
+  // False for a plain member of a room that hides its members, who then gets none of the rows that name them
+  sees_members: Generated<boolean>
 }
 
 // A person's own room list entry, with the room's details copied on
@@ -282,6 +284,8 @@ export type MemberPeriodTable = {
   user_id: string
 
   sees_receipts: Generated<boolean>
+  // False for a plain member of a room that hides its members, who then gets none of the rows that name them
+  sees_members: Generated<boolean>
 }
 
 export type UserRoomTable = {

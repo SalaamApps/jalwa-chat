@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { Database } from '../../../../src/database/types.ts'
 import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import leaveRoom from '../../../../src/domains/rooms/leaveRoom.ts'
+import setWorkspaceRole from '../../../../src/domains/members/setWorkspaceRole.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
 import updateRoom from '../../../../src/domains/rooms/updateRoom.ts'
@@ -144,6 +145,49 @@ describe('updateRoom', () => {
       .where('user_id', '=', jane.userId)
       .executeTakeFirstOrThrow()
     expect(listed.members_hidden).toBe(false)
+  })
+
+  it('should show a member who becomes a workspace admin to everyone in a room that hides members, and hide them again once they stop', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const jane = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [jane.userId],
+      postPermission: RoomPostPermission.admins,
+    })
+    await run((trx) => updateRoom(trx, ownerActor, { roomId: room.id, membersHidden: true }))
+    const janeOf = async () => {
+      const [member, reader] = await Promise.all([
+        testDatabase.db
+          .selectFrom('sync.room_member')
+          .select('hidden_from_members')
+          .where('room_id', '=', room.id)
+          .where('user_id', '=', jane.userId)
+          .executeTakeFirstOrThrow(),
+        testDatabase.db
+          .selectFrom('sync.room_reader')
+          .select('sees_members')
+          .where('room_id', '=', room.id)
+          .where('user_id', '=', jane.userId)
+          .executeTakeFirst(),
+      ])
+      return { isHidden: member.hidden_from_members, seesMembers: reader?.sees_members ?? null }
+    }
+
+    expect(await janeOf()).toEqual({ isHidden: true, seesMembers: false })
+
+    await run((trx) =>
+      setWorkspaceRole(trx, ownerActor, { workspaceId: workspace.id, userId: jane.userId, role: WorkspaceRole.admin }),
+    )
+
+    // Her devices hold every room now, so she has no reader row
+    expect(await janeOf()).toEqual({ isHidden: false, seesMembers: null })
+
+    await run((trx) =>
+      setWorkspaceRole(trx, ownerActor, { workspaceId: workspace.id, userId: jane.userId, role: WorkspaceRole.member }),
+    )
+
+    expect(await janeOf()).toEqual({ isHidden: true, seesMembers: false })
   })
 
   it('should refuse to hide the members of a room where everyone posts', async () => {

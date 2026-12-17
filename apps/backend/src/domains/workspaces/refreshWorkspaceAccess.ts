@@ -3,6 +3,7 @@ import type { ExpressionBuilder, Transaction } from 'kysely'
 import type { Database } from '../../database/types.ts'
 import projectAdminPersonLabels from '../labels/projectAdminPersonLabels.ts'
 import projectAdminWorkspaces from '../projections/projectAdminWorkspaces.ts'
+import projectMemberVisibility from '../projections/projectMemberVisibility.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectTaskAccess from '../projections/projectTaskAccess.ts'
 import projectThreadReaders from '../projections/projectThreadReaders.ts'
@@ -42,6 +43,7 @@ const refreshWorkspaceAccess = async (trx: Transaction<Database>, { workspaceId,
     .where((eb) => eb('runs_workspace', 'is distinct from', runsWorkspace(eb).$castTo<boolean>()))
     .execute()
 
+  await projectMemberVisibility(trx, { workspaceId, userIds })
   await projectRoomReaders(trx, { workspaceId, userIds })
   await projectTaskAccess(trx, { workspaceId, userIds })
   await projectTodoRecipients(trx, { workspaceId, userIds })

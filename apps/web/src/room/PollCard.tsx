@@ -21,14 +21,16 @@ const logFailure = (what: string) => (error: unknown) => {
 
 /**
  * A poll as bars, each option filled by its share of the votes, the person's own ticked. Clicking one votes, and See
- * votes shows who chose each, as everyone in the room can.
+ * votes shows who chose each, as everyone in the room can. In a room that hides its members, only its admins see the
+ * results: the device of anyone else holds no vote but their own.
  */
 const PollCard = ({ poll, authorUserId, isMine }: Props) => {
   const db = useClientDatabase()
   const { room, userId, canInRoom, nameOf } = useRoom()
   const { options, myOptionIds } = poll
   const isClosed = isPollClosed(poll)
-  const totalVotes = options.reduce((total, option) => total + option.votes, 0)
+  const areResultsHidden = Boolean(room.members_hidden) && !canInRoom('room.add_member')
+  const totalVotes = areResultsHidden ? 0 : options.reduce((total, option) => total + option.votes, 0)
   // Voting is reacting to the poll, which members of a broadcast room may do too
   const canVote = !isClosed && canInRoom('message.react')
   const canClose = !isClosed && (authorUserId === userId || canInRoom('poll.close_any'))
@@ -78,13 +80,14 @@ const PollCard = ({ poll, authorUserId, isMine }: Props) => {
               {isChosen && <Check className='size-3' strokeWidth={3} />}
             </span>
             <span className='relative flex-1'>{option.text}</span>
-            <span className='relative text-xs tabular-nums opacity-75'>{option.votes}</span>
+            {!areResultsHidden && <span className='relative text-xs tabular-nums opacity-75'>{option.votes}</span>}
           </button>
         )
       })}
       <div className='flex items-center justify-between gap-2 text-xs opacity-75'>
         <span>
-          {totalVotes === 0 && 'No votes yet'}
+          {areResultsHidden && 'Only the room’s admins see the results'}
+          {!areResultsHidden && totalVotes === 0 && 'No votes yet'}
           {totalVotes > 0 && (totalVotes === 1 ? '1 vote' : `${totalVotes} votes`)}
           {isClosed && ' · Closed'}
           {!isClosed && poll.closes_at && ` · Closes ${formatTime(poll.closes_at)}`}
