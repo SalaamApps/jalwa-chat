@@ -42,7 +42,9 @@ test.use({
 test.describe('voice notes', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chrome takes a file as its microphone')
 
-  test('should warn when the microphone hears nothing, let another be chosen, and send only when asked', async ({ page }) => {
+  test('should warn when the microphone hears nothing, let another be chosen, and send only when asked', async ({
+    page,
+  }) => {
     const { apiUrl } = await signUpWithWorkspace(page, 'voice')
     const api = await apiOf(page, apiUrl)
     const workspaceId = workspaceIdOf(page)
