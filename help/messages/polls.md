@@ -3,7 +3,7 @@ title: Ask a question with a poll, and vote
 description: Send a poll for people to vote on, vote in one, and close it.
 audience: [everyone]
 platforms: [ios, android, web]
-related: [messages/write-a-message, tasks-and-reminders/set-a-task]
+related: [messages/write-a-message, messages/events, tasks-and-reminders/set-a-task]
 ---
 
 # Ask a question with a poll, and vote

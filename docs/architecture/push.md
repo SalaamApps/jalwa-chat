@@ -32,7 +32,7 @@ Posting a message adds a `push_message` job in the same transaction. The job wor
 4. A muted room, the person's quiet hours kept in each device's own time zone, and the workspace's quiet hours kept in the workspace's, hold a push back. `@important` comes through both, and on iPhone it is time-sensitive, so it breaks through focus modes.
 5. Only devices of live sessions that allow notifications and have a token.
 
-The push carries the room and message ids, the id of the person it is for, so a phone with several accounts opens the right one on a tap and counts each account's badge, its `kind` (`message`, `reminder` for one the person set, `important` for a nudge about an `@important` message, `due` or `overdue` for a task) and a [receipt](#the-text-receipts-and-mark-read). It carries no names and no text, so Apple and Google never hold them: Apple's developer agreement also asks for no confidential personal information in pushes. The phone fetches the text instead. Until it has, or if it can't, the notification says "Jalwa" and "New message", or "Reminder" (`fallbackPushTextOf` in `@jalwa/shared/pushes`).
+The push carries the room and message ids, the id of the person it is for, so a phone with several accounts opens the right one on a tap and counts each account's badge, its `kind` (`message`, `reminder` for one the person set, `important` for a nudge about an `@important` message, `due` or `overdue` for a task, `event` for an event's reminder) and a [receipt](#the-text-receipts-and-mark-read). It carries no names and no text, so Apple and Google never hold them: Apple's developer agreement also asks for no confidential personal information in pushes. The phone fetches the text instead. Until it has, or if it can't, the notification says "Jalwa" and "New message", or "Reminder" (`fallbackPushTextOf` in `@jalwa/shared/pushes`).
 
 Pushes go out in batches of 500. A request to Apple that hangs is closed after 10 seconds. A token Apple or Google says is no longer valid is cleared from its device.
 
@@ -44,11 +44,12 @@ Each person sets their own quiet hours in `user_preference`, as `HH:MM` in their
 
 Reminders are jobs, never columns on a synced row. Each goes to the devices of the people it is for, by the rules above, and none breaks through quiet hours except a reminder someone set for themselves.
 
-| Reminder               | When                                                                           | To whom                                  |
-| ---------------------- | ------------------------------------------------------------------------------ | ---------------------------------------- |
-| `remind_important`     | 2 hours, then a day, after an `@important` message                             | Whoever has not read it yet              |
-| `remind_todo_due`      | A day before a task is due, then every 12 hours once it is overdue, for a week | The people it asks who have not answered |
-| `remind_saved_message` | The time someone chose when saving a message                                   | Them, quiet hours or not                 |
+| Reminder                | When                                                                           | To whom                                  |
+| ----------------------- | ------------------------------------------------------------------------------ | ---------------------------------------- |
+| `remind_important`      | 2 hours, then a day, after an `@important` message                             | Whoever has not read it yet              |
+| `remind_todo_due`       | A day before a task is due, then every 12 hours once it is overdue, for a week | The people it asks who have not answered |
+| `remind_saved_message`  | The time someone chose when saving a message                                   | Them, quiet hours or not                 |
+| `remind_calendar_event` | The times the sender chose before an [event](events.md) starts                 | The room, or those its messages notify   |
 
 A reminder whose time moved later adds itself again for the new time. One whose message, task or save is gone, closed or no longer `@important` does nothing. Someone in quiet hours when a round goes out misses that round.
 
@@ -70,7 +71,7 @@ POST /push/receipts
 { "userId": "...", "installId": "...", "messageId": "...", "kind": "message", "receipt": "..." }
 ```
 
-`receivePush` answers with the `title` and `body` to show: the room's name, after "Reminder: ", "Due tomorrow: " or "Overdue: " for those kinds, and "Sender: text" as it is now, with mentions shown as names, cut short at 1,000 characters, so a long announcement shows in full when the notification is opened out. Android shows it with its big text style (expo-notifications sets it on every notification), and iPhone when the notification is pressed. It answers `204` for a message deleted since, or one the person can no longer read. Someone removed from the room is refused.
+`receivePush` answers with the `title` and `body` to show: the room's name, after "Reminder: ", "Due tomorrow: ", "Overdue: " or "Coming up: " for those kinds, and "Sender: text" as it is now, with mentions shown as names, cut short at 1,000 characters, so a long announcement shows in full when the notification is opened out. Android shows it with its big text style (expo-notifications sets it on every notification), and iPhone when the notification is pressed. It answers `204` for a message deleted since, or one the person can no longer read. Someone removed from the room is refused.
 
 For a message in a room, rather than a thread, it also moves the person's received cursor to the message while the phone is still asleep. The app's ticks count only reads (`tickOf`), so the received cursor alone doesn't change them. Received means everything up to that message, so ones a mute or quiet hours held back count as received too, as they're on the phone once it next syncs.
 

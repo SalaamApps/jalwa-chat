@@ -27,6 +27,12 @@ The bubble shows "Poll" and the question in its readable part; `PollCard` (`src/
 
 Only the sender and those with `todo.review_any` see "2 of 4 handed in": others' phones hold only their own answers, so a count would be wrong. Tapping it opens `TaskProgressSheet`: everyone asked, with their status, Approve and Send back once they've answered (`reviewTask`), and each one's private thread. The due date can change there, and the task can be closed.
 
+## Events
+
+The attachment sheet has Event too, in a room but not in a thread. `EventSheet`, in the same file as the other sheets, takes the title, where, when it starts (the date and time chips and wheels, from tomorrow 09:00), an end if any, up to four reminders, and whether they remind everyone. `eventProblemOf`, shared with the web app, checks it before sending. The send button sits below the form rather than in it, as the wheels take the swipes that would scroll down to it. Its author changes the event in the same sheet, given a `key` per event, as its fields start from the event it opens with.
+
+`EventCard` (`src/room/EventCard.tsx`) shows it in the message, with Add to calendar, which opens the phone's own new-event screen (see [Events](../events.md)), and, for its author, Change, Cancel event (asking first) or Put it back on. The bubble's readable part says "Event", its title and when.
+
 ## Private task threads
 
 Each person's thread on a task is theirs: it opens in `ThreadView` with `threadUserId` set, titled "Task thread with Ali". Its read cursor is keyed by whose thread it is (`makeReadCursorId`), so a teacher reading Ali's thread doesn't mark Sam's read. Nobody sees typing there, and it can't schedule messages.
@@ -37,4 +43,4 @@ A poll's options and a task's buttons are elements of their own, outside the mes
 
 ## Testing it
 
-`.maestro/compose.yaml` opens the seeded poll's votes and finds Mo. `.maestro/tasks-pupil.yaml` signs in as Sam, a pupil: he votes, marks a task done, and hands in work that was sent back. `.maestro/tasks-teacher.yaml` signs in as Tara: she sends a poll and a task for chosen pupils, and approves Sam's work from the progress.
+`.maestro/compose.yaml` opens the seeded poll's votes and finds Mo. `.maestro/tasks-pupil.yaml` signs in as Sam, a pupil: he votes, marks a task done, and hands in work that was sent back. `.maestro/tasks-teacher.yaml` signs in as Tara: she sends a poll and a task for chosen pupils, and approves Sam's work from the progress. `.maestro/events.yaml` signs in as Tara too: she adds the seeded trip briefing to the calendar, changes it, cancels it and puts it back on, then sends another.

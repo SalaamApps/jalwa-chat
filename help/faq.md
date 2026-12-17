@@ -206,3 +206,11 @@ A people label brings everyone who has it into every room it's on. Jalwa says ho
 ## I can't see Jalwa when I share a photo
 
 Scroll along the row of apps in the share sheet, or tap **More** and turn Jalwa on. On Android, it's in the list of apps to share with. See [Share photos, files and links into Jalwa](messages/share-into-jalwa.md).
+
+## I didn't get a reminder for an event
+
+If the person who sent it turned off **Remind everyone**, reminders follow your notification settings for the room, so a muted room or one set to mentions only sends none. Quiet hours hold reminders back too. A cancelled event sends no reminders. See [Share an event](messages/events.md).
+
+## Why can't I change an event?
+
+Only the person who sent an event can change or cancel it. Ask them, or add it to your own calendar and change it there. See [Share an event](messages/events.md).

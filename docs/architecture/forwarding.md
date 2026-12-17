@@ -22,6 +22,7 @@ A forward of a forward keeps the first original's author, time and message.
 Each of these is refused with `forward_not_allowed`:
 
 - A poll.
+- An event.
 - A message from a support conversation.
 - A message from a room with `allow_forwarding` turned off. It is on by default. An admin can turn it off with `PATCH /rooms/:id`.
 - A linked account's message.
