@@ -43,6 +43,7 @@ import formatTime from '../data/formatTime.ts'
 import lineOf from './lineOf.ts'
 import MessageAttachments from './MessageAttachments.tsx'
 import MessageText from './MessageText.tsx'
+import PersonPopover from './PersonPopover.tsx'
 import AcknowledgeCard from './AcknowledgeCard.tsx'
 import EventCard from './EventCard.tsx'
 import PollCard from './PollCard.tsx'
@@ -230,7 +231,11 @@ const MessageBubble = ({
     >
       {!isMine && (
         <div className='w-8 shrink-0'>
-          {isLastInRun && <InitialsAvatar name={nameOf(authorId)} color={color} className='size-8 text-xs' />}
+          {isLastInRun && (
+            <PersonPopover userId={authorId} label={`About ${nameOf(authorId)}`}>
+              <InitialsAvatar name={nameOf(authorId)} color={color} className='size-8 text-xs' />
+            </PersonPopover>
+          )}
         </div>
       )}
 
@@ -250,9 +255,11 @@ const MessageBubble = ({
           )}
         >
           {!isMine && isFirstInRun && (
-            <p className='text-xs font-semibold' style={{ color: readableColorOf(color) }}>
-              {nameOf(authorId)}
-            </p>
+            <PersonPopover userId={authorId} label={`About ${nameOf(authorId)}`}>
+              <span className='text-xs font-semibold hover:underline' style={{ color: readableColorOf(color) }}>
+                {nameOf(authorId)}
+              </span>
+            </PersonPopover>
           )}
           {forward && (
             <p className='flex items-center gap-1 text-xs italic opacity-90'>

@@ -321,6 +321,24 @@ test.describe('a room', () => {
     // An admin deleting someone else's message says so to both
     await colleague.getByLabel('Message Staff room').fill('Running late')
     await colleague.getByLabel('Message Staff room').press('Enter')
+
+    // A name opens who they are; only the admin sees when they last opened Jalwa
+    await bubble(page, 'Running late')
+      .getByRole('button', { name: /^About / })
+      .first()
+      .click({ timeout: 15_000 })
+    await expect(page.getByTestId('person-card')).toContainText('In the room since')
+    await expect(page.getByTestId('person-last-seen')).toHaveText('Hasn’t signed in to the app on a phone')
+    await expect(page.getByTestId('person-card').getByRole('link', { name: 'See their status' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await bubble(colleague, 'Meeting at four')
+      .getByRole('button', { name: /^About / })
+      .first()
+      .click()
+    await expect(colleague.getByTestId('person-card')).toContainText('Runs the workspace')
+    await expect(colleague.getByTestId('person-card').getByRole('link', { name: 'See their status' })).toHaveCount(0)
+    await colleague.keyboard.press('Escape')
+
     await chooseAction(page, 'Running late', 'Delete')
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
     await expect(messages(page).getByText('This message was deleted by you.')).toBeVisible()
