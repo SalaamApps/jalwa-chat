@@ -43,6 +43,19 @@ export const isBehind = (device: MemberDevice, newestVersions: MemberDevices['ne
   return newest ? compareAppVersions(device.app_version, newest) < 0 : false
 }
 
+// When a phone of theirs last opened Jalwa, as a check: green within 10 hours, orange within 36, red after
+export const seenCheckOf = (devices: MemberDevice[], now = Date.now()): StatusCheck => {
+  if (devices.length === 0) {
+    return { label: 'Has the app', tone: 'bad', detail: 'Hasn’t signed in to the app on a phone' }
+  }
+
+  const sinceSeenMs = now - Math.max(...devices.map((device) => Date.parse(device.last_seen_at)))
+  let tone: StatusCheck['tone'] = 'bad'
+  if (sinceSeenMs <= SEEN_LATELY_MS) tone = 'good'
+  else if (sinceSeenMs <= SEEN_A_WHILE_AGO_MS) tone = 'warning'
+  return { label: 'Seen lately', tone, detail: `Opened Jalwa ${sinceWordsOf(sinceSeenMs)}` }
+}
+
 /**
  * Whether someone will get messages, as a list an admin can go down, the most serious problem first: they have the app,
  * notifications are on, a phone opened Jalwa lately (green within 10 hours, orange within 36, red after), the app is up
@@ -56,25 +69,19 @@ export const statusChecklistOf = (
   const email: StatusCheck = hasEmail
     ? { label: 'Email added', tone: 'good', detail: 'Can get a daily email of unread messages' }
     : { label: 'Email added', tone: 'warning', detail: 'No email address for a daily email of unread messages' }
-  if (devices.length === 0) {
-    return [{ label: 'Has the app', tone: 'bad', detail: 'Hasn’t signed in to the app on a phone' }, email]
-  }
+  if (devices.length === 0) return [seenCheckOf(devices, now), email]
 
   const pushable = devices.filter((device) => device.notifications_allowed && device.has_push_token)
-  const sinceSeenMs = now - Math.max(...devices.map((device) => Date.parse(device.last_seen_at)))
   const behind = devices.filter((device) => isBehind(device, newestVersions))
 
   const phones = devices.length === 1 ? '1 phone' : `${devices.length} phones`
-  let seenTone: StatusCheck['tone'] = 'bad'
-  if (sinceSeenMs <= SEEN_LATELY_MS) seenTone = 'good'
-  else if (sinceSeenMs <= SEEN_A_WHILE_AGO_MS) seenTone = 'warning'
 
   const checks: StatusCheck[] = [
     { label: 'Has the app', tone: 'good', detail: `Signed in on ${phones}` },
     pushable.length > 0
       ? { label: 'Notifications on', tone: 'good', detail: `On ${pushable.length} of ${phones}` }
       : { label: 'Notifications on', tone: 'bad', detail: 'Off, so they aren’t told of new messages' },
-    { label: 'Seen lately', tone: seenTone, detail: `Opened Jalwa ${sinceWordsOf(sinceSeenMs)}` },
+    seenCheckOf(devices, now),
     behind.length === 0
       ? { label: 'App up to date', tone: 'good', detail: 'On the newest version' }
       : {
