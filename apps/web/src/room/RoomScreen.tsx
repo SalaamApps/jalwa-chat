@@ -679,8 +679,9 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
                       <Checkbox
                         aria-label={`${nameOf(message.author_user_id)}: ${lineOf(message, nameOf)}`}
                         checked={isSelected}
-                        disabled={!isSelectable(message) || (!isSelected && selectedIds.length >= FORWARD_MESSAGES_MAX)}
-                        className={cn(!isSelectable(message) && 'invisible')}
+                        // A ticked message stays untickable, though it was deleted or forwarding was turned off since
+                        disabled={!isSelected && (!isSelectable(message) || selectedIds.length >= FORWARD_MESSAGES_MAX)}
+                        className={cn(!isSelected && !isSelectable(message) && 'invisible')}
                         onCheckedChange={() => {
                           setSelectedIds((current) =>
                             current?.includes(message.id)

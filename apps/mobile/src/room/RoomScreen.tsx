@@ -807,14 +807,15 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       // Only what may be forwarded, and has reached the server
       const isSelectable =
         !message.deleted_at && message.seq !== null && actionsFor(message).some((action) => action.id === 'select')
-      const isFull = !isSelected && selectedIds.length >= FORWARD_MESSAGES_MAX
+      // A ticked message stays untickable, though it was deleted or forwarding was turned off since
+      const canToggle = isSelected || (isSelectable && selectedIds.length < FORWARD_MESSAGES_MAX)
       return (
         <Pressable
           testID={`select-${message.id}`}
           accessibilityRole='checkbox'
           accessibilityLabel={`${nameOf(message.author_user_id)}: ${lineOf(message, nameOf)}`}
-          accessibilityState={{ checked: isSelected, disabled: !isSelectable || isFull }}
-          disabled={!isSelectable || isFull}
+          accessibilityState={{ checked: isSelected, disabled: !canToggle }}
+          disabled={!canToggle}
           style={styles.selectRow}
           onPress={() => {
             setSelectedIds((current) =>
@@ -825,7 +826,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
           }}
         >
           <View style={styles.selectMark}>
-            {isSelectable && (
+            {(isSelectable || isSelected) && (
               <Icon
                 name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
                 size={22}
