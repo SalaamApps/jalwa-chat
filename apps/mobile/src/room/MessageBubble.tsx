@@ -92,8 +92,11 @@ const MessageBubble = (props: BubbleProps) => {
   const theme = useTheme()
   const [isRevealed, setRevealed] = useState(false)
 
-  const textColor = isMine ? theme.onAccent : theme.text
-  const mutedColor = isMine ? `${theme.onAccent}b3` : theme.textMuted
+  // One's own message is the accent colour once the server has it. Until then it's grey with a dashed edge, so it's
+  // never taken for sent, and its text stays as readable as any other
+  const isAccent = isMine && props.tick !== 'pending'
+  const textColor = isAccent ? theme.onAccent : theme.text
+  const mutedColor = isAccent ? `${theme.onAccent}b3` : theme.textMuted
   const isDeleted = Boolean(message.deleted_at)
   const isImportant = !isDeleted && message.content.includes(MENTION_IMPORTANT)
   // The first link, which screen readers open from the bubble's actions, as its text is one element with the rest
@@ -131,8 +134,8 @@ const MessageBubble = (props: BubbleProps) => {
     <View style={styles.content}>
       {isImportant && (
         <View style={styles.importantLabel}>
-          <Icon name='alarm-outline' size={13} color={isMine ? textColor : IMPORTANT} />
-          <Text style={[styles.importantText, { color: isMine ? textColor : IMPORTANT }]}>Important</Text>
+          <Icon name='alarm-outline' size={13} color={isAccent ? textColor : IMPORTANT} />
+          <Text style={[styles.importantText, { color: isAccent ? textColor : IMPORTANT }]}>Important</Text>
         </View>
       )}
       {forwardedFrom && <Text style={[styles.forwarded, { color: mutedColor }]}>Forwarded from {forwardedFrom}</Text>}
@@ -145,12 +148,12 @@ const MessageBubble = (props: BubbleProps) => {
           style={[
             styles.quote,
             {
-              borderLeftColor: isMine ? theme.onAccent : repliedTo.authorColor,
-              backgroundColor: isMine ? '#ffffff22' : `${theme.textMuted}1a`,
+              borderLeftColor: isAccent ? theme.onAccent : repliedTo.authorColor,
+              backgroundColor: isAccent ? '#ffffff22' : `${theme.textMuted}1a`,
             },
           ]}
         >
-          <Text style={[styles.quoteName, { color: isMine ? theme.onAccent : repliedTo.authorColor }]}>
+          <Text style={[styles.quoteName, { color: isAccent ? theme.onAccent : repliedTo.authorColor }]}>
             {repliedTo.authorName}
           </Text>
           <Text style={{ color: mutedColor }} numberOfLines={2}>
@@ -161,8 +164,8 @@ const MessageBubble = (props: BubbleProps) => {
       {props.pollQuestion !== null && (
         <View style={styles.poll}>
           <View style={styles.attachment}>
-            <Icon name='stats-chart' size={16} color={isMine ? textColor : theme.accent} />
-            <Text style={[styles.pollKind, { color: isMine ? textColor : theme.accent }]}>Poll</Text>
+            <Icon name='stats-chart' size={16} color={isAccent ? textColor : theme.accent} />
+            <Text style={[styles.pollKind, { color: isAccent ? textColor : theme.accent }]}>Poll</Text>
           </View>
           <Text style={[styles.pollQuestion, { color: textColor }]}>{props.pollQuestion}</Text>
         </View>
@@ -171,7 +174,7 @@ const MessageBubble = (props: BubbleProps) => {
         <MessageText
           content={message.content}
           color={textColor}
-          mentionColor={isMine ? theme.onAccent : theme.accent}
+          mentionColor={isAccent ? theme.onAccent : theme.accent}
           nameOf={props.nameOf}
           onHashtag={props.onHashtag}
           onPhone={props.onPhone}
@@ -192,13 +195,12 @@ const MessageBubble = (props: BubbleProps) => {
           testID={`message-${message.id}`}
           style={[
             styles.bubble,
-            { backgroundColor: isMine ? theme.accent : theme.bubbleIn },
+            { backgroundColor: isAccent ? theme.accent : theme.bubbleIn },
             isMine
               ? { borderBottomRightRadius: isLastInRun ? 6 : 18 }
               : { borderBottomLeftRadius: isLastInRun ? 6 : 18 },
             isImportant && { borderWidth: 1.5, borderColor: IMPORTANT },
-            // Faded until the server has it, so a message still on its way is never taken for sent
-            props.tick === 'pending' && styles.pending,
+            isMine && !isAccent && [styles.pending, { borderColor: theme.textMuted }],
             props.isHighlighted && { borderWidth: 2, borderColor: theme.text },
           ]}
         >
@@ -319,7 +321,7 @@ const styles = StyleSheet.create({
   end: { justifyContent: 'flex-end', alignItems: 'flex-end' },
   avatarColumn: { width: 30, alignSelf: 'flex-end' },
   column: { maxWidth: '80%' },
-  pending: { opacity: 0.6 },
+  pending: { borderWidth: 1, borderStyle: 'dashed' },
   bubble: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   author: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   authorName: { fontWeight: '600', fontSize: 13, flexShrink: 1 },

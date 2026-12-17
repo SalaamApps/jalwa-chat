@@ -644,6 +644,10 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       })
     }
     const isMine = authorId === userId
+    // Receipts say how far people read the room, not a thread, so a reply in one only shows it went
+    const tick = isMine ? tickOf(message.seq, message.thread_id ? [] : readSeqs) : null
+    // A message still on its way is grey, so what's in it takes the colours of anyone else's
+    const isAccent = isMine && tick !== 'pending'
 
     return {
       message,
@@ -673,8 +677,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       threadReplies: (extras.threadCountsByRoot.get(message.id) ?? [])
         .filter((row) => row.thread_user_id === null)
         .reduce((sum, row) => sum + row.replies, 0),
-      // Receipts say how far people read the room, not a thread, so a reply in one only shows it went
-      tick: isMine ? tickOf(message.seq, message.thread_id ? [] : readSeqs) : null,
+      tick,
       isAuthorHidden: extras.hiddenUserIds.has(authorId),
       isHighlighted: highlightedId === message.id,
       canReact,
@@ -698,8 +701,8 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
           : () => {
               openThread(message.id)
             },
-      card: cardOf(message, isMine),
-      ...mediaOf(message, isMine),
+      card: cardOf(message, isAccent),
+      ...mediaOf(message, isAccent),
       onOpenActions: message.deleted_at
         ? undefined
         : () => {

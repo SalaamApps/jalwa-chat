@@ -129,6 +129,9 @@ const MessageBubble = ({
     .reduce((total, row) => total + row.replies, 0)
   // Receipts say how far people read the room, not a thread, so a reply in one only shows it went
   const tick = isMine ? tickOf(message.seq, message.thread_id ? [] : readSeqs) : null
+  // One's own message is the accent colour once the server has it. Until then it's grey with a dashed edge, so it's
+  // never taken for sent, and its text stays as readable as any other
+  const isAccent = isMine && tick !== 'pending'
   const author = authorId ? membersById.get(authorId) : undefined
 
   const actions = isDeleted
@@ -222,15 +225,13 @@ const MessageBubble = ({
         <div
           className={cn(
             'relative flex flex-col gap-1.5 px-3 py-2 shadow-xs transition-shadow',
-            isMine
-              ? 'bg-primary text-primary-foreground [--mention:currentColor]'
-              : 'bg-bubble [--mention:var(--primary)]',
+            isAccent && 'bg-primary text-primary-foreground [--mention:currentColor]',
+            !isMine && 'bg-bubble [--mention:var(--primary)]',
+            isMine && !isAccent && 'border border-dashed border-muted-foreground/60 bg-muted [--mention:var(--primary)]',
             isFirstInRun && isMine && 'rounded-[14px_4px_14px_14px]',
             isFirstInRun && !isMine && 'rounded-[4px_14px_14px_14px]',
             !isFirstInRun && 'rounded-[14px]',
             highlightedId === message.id && 'ring-2 ring-amber-400',
-            // Faded until the server has it, so a message still on its way is never taken for sent
-            tick === 'pending' && 'opacity-60',
           )}
         >
           {!isMine && isFirstInRun && (
@@ -249,16 +250,16 @@ const MessageBubble = ({
               type='button'
               className={cn(
                 'flex flex-col rounded-md border-l-[3px] px-2 py-1 text-left text-xs',
-                isMine ? 'border-white/70 bg-white/15' : 'bg-muted',
+                isAccent ? 'border-white/70 bg-white/15' : 'bg-muted',
               )}
-              style={isMine ? undefined : { borderColor: colorOfPerson(repliedTo.author_user_id) }}
+              style={isAccent ? undefined : { borderColor: colorOfPerson(repliedTo.author_user_id) }}
               onClick={() => {
                 jumpTo(repliedTo.id)
               }}
             >
               <span
                 className='font-semibold'
-                style={isMine ? undefined : { color: readableColorOf(colorOfPerson(repliedTo.author_user_id)) }}
+                style={isAccent ? undefined : { color: readableColorOf(colorOfPerson(repliedTo.author_user_id)) }}
               >
                 {repliedTo.author_user_id === userId ? 'You' : nameOf(repliedTo.author_user_id)}
               </span>
@@ -273,18 +274,18 @@ const MessageBubble = ({
               {attachments.length > 0 && (
                 <MessageAttachments
                   attachments={attachments}
-                  isMine={isMine}
+                  isMine={isAccent}
                   onOpenMedia={(index) => {
                     onOpenMedia(message, index)
                   }}
                   onPlayVoice={onPlayVoice}
                 />
               )}
-              {poll && <PollCard poll={poll} authorUserId={authorId} isMine={isMine} />}
+              {poll && <PollCard poll={poll} authorUserId={authorId} isMine={isAccent} />}
               {todo && (
                 <TaskCard
                   todo={todo}
-                  isMine={isMine}
+                  isMine={isAccent}
                   onShowProgress={() => {
                     onShowProgress(message.id)
                   }}
@@ -304,7 +305,7 @@ const MessageBubble = ({
           <p
             className={cn(
               'flex items-center justify-end gap-1 self-end text-[11px] leading-none',
-              isMine ? 'text-primary-foreground/90' : 'text-muted-foreground',
+              isAccent ? 'text-primary-foreground/90' : 'text-muted-foreground',
             )}
           >
             {isPinned && <Pin aria-label='Pinned' className='size-3' />}

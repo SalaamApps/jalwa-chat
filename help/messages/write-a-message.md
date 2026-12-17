@@ -14,7 +14,7 @@ related: [messages/read-messages, rooms/find-a-room]
 
 ![Writing a message](../images/write-message.png)
 
-Your message shows straight away, faded and with a clock, and turns solid with a tick once it's sent. If you're offline, it's sent when you're back.
+Your message shows straight away, grey with a dashed edge and a clock, and turns to your colour with a tick once it's sent. If you're offline, it's sent when you're back.
 
 In some rooms, such as one for announcements, only admins post. There you'll see "Only admins can post here" instead.
 

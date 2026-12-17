@@ -118,11 +118,11 @@ test.describe('a room', () => {
     await page.getByLabel('Message Trip').fill('Coach leaves at eight')
     await page.getByLabel('Message Trip').press('Enter')
     await expect(bubble(page, 'Coach leaves at eight').getByLabel('Sending')).toBeVisible()
-    await expect(bubble(page, 'Coach leaves at eight').locator('.opacity-60')).toHaveCount(1)
+    await expect(bubble(page, 'Coach leaves at eight').locator('.border-dashed')).toHaveCount(1)
 
     await context.setOffline(false)
     await expect(bubble(page, 'Coach leaves at eight').getByLabel('Sent')).toBeVisible({ timeout: 15_000 })
-    await expect(bubble(page, 'Coach leaves at eight').locator('.opacity-60')).toHaveCount(0)
+    await expect(bubble(page, 'Coach leaves at eight').locator('.border-dashed')).toHaveCount(0)
   })
 
   test('should carry a list on to the next line, end it on an empty item, and show bullets', async ({ page }) => {

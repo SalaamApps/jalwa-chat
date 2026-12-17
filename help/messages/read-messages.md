@@ -29,12 +29,12 @@ On a computer, click a phone number for Call, WhatsApp or Copy. Call opens the a
 
 ## Ticks on your messages
 
-| You see                     | It means                         |
-| --------------------------- | -------------------------------- |
-| A clock, faded message      | Still sending, such as offline   |
-| One tick                    | Sent                             |
-| Two ticks                   | Someone in the room has read it  |
-| Two ticks, filled in colour | Everyone in the room has read it |
+| You see                      | It means                         |
+| ---------------------------- | -------------------------------- |
+| A clock, grey dashed message | Still sending, such as offline   |
+| One tick                     | Sent                             |
+| Two ticks                    | Someone in the room has read it  |
+| Two ticks, filled in colour  | Everyone in the room has read it |
 
 ## Reactions
 
