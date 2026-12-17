@@ -11,12 +11,16 @@ import type { Database, Message } from '../../database/types.ts'
  * leaves out the author, anyone who has already read it, anyone who hid the author, and anyone whose notification
  * level is none, or mentions without being mentioned. A muted room holds a push back unless the message is @important.
  * Quiet hours are left to findPushDevices, per device.
+ *
+ * An event's reminder keeps the author and those who read the message already. One for everyone counts as mentioning
+ * everyone and passes a mute, as @important does.
  */
 const findPushRecipients = async (
   db: Kysely<Database>,
   message: Message,
-  now = new Date(),
+  { now = new Date(), eventReminder }: { now?: Date; eventReminder?: { isForEveryone: boolean } } = {},
 ): Promise<{ userIds: string[]; important: boolean }> => {
+  const leftOutId = eventReminder ? null : message.author_user_id
   const room = await db
     .selectFrom('app.room')
     .select('kind')
@@ -27,7 +31,7 @@ const findPushRecipients = async (
     .select(['user_id', 'runs_workspace'])
     .where('room_id', '=', message.room_id)
     .where('left_at', 'is', null)
-    .where('user_id', '!=', message.author_user_id)
+    .$if(leftOutId !== null, (query) => query.where('user_id', '!=', leftOutId ?? ''))
     .execute()
   // A support conversation reaches every admin of the workspace, who answer it from their inbox without joining
   const admins =
@@ -36,7 +40,7 @@ const findPushRecipients = async (
           .selectFrom('sync.admin_workspace')
           .select('user_id')
           .where('workspace_id', '=', message.workspace_id)
-          .where('user_id', '!=', message.author_user_id)
+          .$if(leftOutId !== null, (query) => query.where('user_id', '!=', leftOutId ?? ''))
           .execute()
       : []
   const members = [
@@ -118,18 +122,19 @@ const findPushRecipients = async (
       .execute(),
   ])
 
+  const isForEveryone = eventReminder?.isForEveryone ?? false
   const everyone = mentions.find((mention) => mention.user_id === null)
-  const important = everyone?.important ?? false
+  const important = eventReminder ? isForEveryone : (everyone?.important ?? false)
   const mentionedIds = new Set(mentions.flatMap((mention) => (mention.user_id ? [mention.user_id] : [])))
   const roomPreferenceByUser = new Map(roomPreferences.map((row) => [row.user_id, row]))
   const levelByUser = new Map(userPreferences.map((row) => [row.user_id, row.default_notification_level]))
-  const skippedIds = new Set([...hiders, ...cursors].map((row) => row.user_id))
+  const skippedIds = new Set([...hiders, ...(eventReminder ? [] : cursors)].map((row) => row.user_id))
 
   const userIds = candidateIds.filter((userId) => {
     if (skippedIds.has(userId)) return false
     const roomPreference = roomPreferenceByUser.get(userId)
     const level = roomPreference?.notification_level ?? levelByUser.get(userId) ?? NotificationLevel.all
-    const mentioned = Boolean(everyone) || mentionedIds.has(userId)
+    const mentioned = isForEveryone || Boolean(everyone) || mentionedIds.has(userId)
 
     if (level === NotificationLevel.none) return false
     if (level === NotificationLevel.mentions && !mentioned) return false

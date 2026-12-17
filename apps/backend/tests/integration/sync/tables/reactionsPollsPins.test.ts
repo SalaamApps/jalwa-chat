@@ -212,3 +212,60 @@ describe('pin uploads', () => {
     expect(await readPin()).toBeUndefined()
   })
 })
+
+describe('event uploads', () => {
+  it('should add an event with its message, let its author move and cancel it, and refuse anyone else', async () => {
+    const { room, janeDevice, samDevice, messageId: textMessageId } = await setUp()
+    const eventId = crypto.randomUUID()
+    const messageId = crypto.randomUUID()
+    const startsAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString()
+    const readEvent = () =>
+      testDatabase.db.selectFrom('sync.calendar_event').selectAll().where('id', '=', eventId).executeTakeFirstOrThrow()
+
+    // One with text of its own can't take an event
+    await janeDevice.send([
+      put('calendar_event', crypto.randomUUID(), {
+        message_id: textMessageId,
+        title: 'Lunch',
+        starts_at: startsAt,
+        reminder_minutes: [],
+      }),
+    ])
+    expect((await janeDevice.readRejections()).map((rejection) => rejection.reason_code)).toEqual(['invalid_event'])
+
+    await janeDevice.send([
+      put('message', messageId, { room_id: room.id, content: '', client_created_at: new Date().toISOString() }),
+      put('calendar_event', eventId, {
+        message_id: messageId,
+        title: 'Parents’ evening',
+        starts_at: startsAt,
+        reminder_minutes: [24 * 60, 60],
+        reminds_everyone: true,
+      }),
+    ])
+    expect(await readEvent()).toMatchObject({ title: 'Parents’ evening', reminder_minutes: [24 * 60, 60] })
+
+    await janeDevice.send([patch('calendar_event', eventId, { location: 'Main hall', reminder_minutes: [10] })])
+    await samDevice.send([patch('calendar_event', eventId, { cancelled_at: new Date().toISOString() })])
+    expect(await readEvent()).toMatchObject({ location: 'Main hall', reminder_minutes: [10], cancelled_at: null })
+    expect((await samDevice.readRejections()).map((rejection) => rejection.reason_code)).toEqual(['forbidden'])
+
+    await janeDevice.send([patch('calendar_event', eventId, { cancelled_at: new Date().toISOString() })])
+    expect((await readEvent()).cancelled_at).toBeInstanceOf(Date)
+  })
+
+  it('should refuse a reminder the apps don’t offer', async () => {
+    const { janeDevice, messageId } = await setUp()
+
+    await janeDevice.send([
+      put('calendar_event', crypto.randomUUID(), {
+        message_id: messageId,
+        title: 'Trip',
+        starts_at: new Date().toISOString(),
+        reminder_minutes: [7],
+      }),
+    ])
+
+    expect(await janeDevice.readRejections()).toHaveLength(1)
+  })
+})

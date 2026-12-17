@@ -1,6 +1,10 @@
 import { z } from 'zod'
 
+import { EVENT_REMINDER_MINUTES } from '../calendarEvents.ts'
 import {
+  EVENT_LOCATION_MAX_LENGTH,
+  EVENT_REMINDERS_MAX,
+  EVENT_TITLE_MAX_LENGTH,
   MESSAGE_CONTENT_MAX_LENGTH,
   POLL_OPTION_MAX_LENGTH,
   POLL_OPTIONS_MAX,
@@ -85,6 +89,31 @@ export const PollPutSchema = z.object({
 
 export const PollPatchSchema = z.object({
   closed_at: Time.nullable().optional(),
+})
+
+const EventReminderMinutesSchema = z
+  .array(z.union(EVENT_REMINDER_MINUTES.map((minutes) => z.literal(minutes))))
+  .max(EVENT_REMINDERS_MAX)
+
+export const CalendarEventPutSchema = z.object({
+  message_id: Id,
+  title: z.string().trim().min(1).max(EVENT_TITLE_MAX_LENGTH),
+  location: z.string().trim().max(EVENT_LOCATION_MAX_LENGTH).nullable().optional(),
+  starts_at: Time,
+  ends_at: Time.nullable().optional(),
+  reminder_minutes: EventReminderMinutesSchema,
+  reminds_everyone: z.boolean().default(true),
+})
+
+// Its author changes or cancels it. Only the fields given change
+export const CalendarEventPatchSchema = z.object({
+  title: z.string().trim().min(1).max(EVENT_TITLE_MAX_LENGTH).optional(),
+  location: z.string().trim().max(EVENT_LOCATION_MAX_LENGTH).nullable().optional(),
+  starts_at: Time.optional(),
+  ends_at: Time.nullable().optional(),
+  reminder_minutes: EventReminderMinutesSchema.optional(),
+  reminds_everyone: z.boolean().optional(),
+  cancelled_at: Time.nullable().optional(),
 })
 
 export const PollVotePutSchema = z.object({

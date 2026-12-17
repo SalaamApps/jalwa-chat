@@ -23,6 +23,7 @@ const UPLOAD_SCHEMAS: Record<string, { shape: Record<string, unknown> }[]> = {
   message_reaction: [tableSchemas.MessageReactionPutSchema],
   poll: [tableSchemas.PollPutSchema, tableSchemas.PollPatchSchema],
   poll_vote: [tableSchemas.PollVotePutSchema],
+  calendar_event: [tableSchemas.CalendarEventPutSchema, tableSchemas.CalendarEventPatchSchema],
   message_pin: [tableSchemas.MessagePinPutSchema],
   message_acknowledgement: [tableSchemas.MessageAcknowledgementPutSchema],
   message_forward: [tableSchemas.MessageForwardPutSchema],

@@ -821,6 +821,29 @@ export type RoomSummaryTable = {
   last_message_at: Date | null
 }
 
+export type CalendarEventTable = {
+  id: string
+  message_id: string
+  room_id: string
+  workspace_id: string
+  room_period_id: string | null
+
+  week: string
+  author_user_id: string
+  title: string
+  location: string | null
+  starts_at: Date
+  ends_at: Date | null
+  // Minutes before it starts, each a reminder, from EVENT_REMINDER_MINUTES
+  reminder_minutes: ColumnType<number[], string, string>
+  // The reminders reach everyone in the room, past a mute, as @important does. Else only those its messages notify
+  reminds_everyone: Generated<boolean>
+  cancelled_at: Date | null
+
+  created_at: CreatedAt
+  updated_at: Generated<Date>
+}
+
 export type PollTable = {
   id: string
   message_id: string
@@ -1103,6 +1126,7 @@ export type Database = {
   'app.stored_file': StoredFileTable
   'sync.attachment': AttachmentTable
   'sync.poll': PollTable
+  'sync.calendar_event': CalendarEventTable
   'sync.user_profile': UserProfileTable
   'sync.pending_invite': PendingInviteTable
   'sync.room_summary': RoomSummaryTable

@@ -19,6 +19,11 @@ export const POLL_OPTION_MAX_LENGTH = 100
 export const POLL_OPTIONS_MIN = 2
 export const POLL_OPTIONS_MAX = 10
 
+export const EVENT_TITLE_MAX_LENGTH = 200
+export const EVENT_LOCATION_MAX_LENGTH = 200
+// The most reminders one event sends before it starts
+export const EVENT_REMINDERS_MAX = 4
+
 export const QUICK_REACTIONS_MAX = 6
 
 export const FORWARD_ROOMS_MAX = 5

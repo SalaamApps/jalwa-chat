@@ -28,6 +28,7 @@ import editMessage from '../../src/domains/messages/editMessage.ts'
 import postMessage, { type PostMessage } from '../../src/domains/messages/postMessage.ts'
 import createOrganisation from '../../src/domains/organisations/createOrganisation.ts'
 import pinMessage from '../../src/domains/pins/pinMessage.ts'
+import createCalendarEvent from '../../src/domains/calendarEvents/createCalendarEvent.ts'
 import castVote from '../../src/domains/polls/castVote.ts'
 import closePoll from '../../src/domains/polls/closePoll.ts'
 import createPoll from '../../src/domains/polls/createPoll.ts'
@@ -483,7 +484,21 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
     reportMessage(trx, await as(trx, priya), { messageId: closesEarly.id, note: 'This was sent too late to plan for' }),
   )
 
-  // Year 8 trip: a room that deletes itself on a date
+  // Year 8 trip: a room that deletes itself on a date, with an event before it
+  const briefing = await post(tara, trip8.id, '')
+  const briefingStartsAt = new Date(new Date(Date.now() + 3 * DAY_MS).setHours(18, 0, 0, 0))
+  await run(async (trx) =>
+    createCalendarEvent(trx, await as(trx, tara), {
+      id: crypto.randomUUID(),
+      messageId: briefing.id,
+      title: 'Trip briefing for parents',
+      location: 'School hall',
+      startsAt: briefingStartsAt,
+      endsAt: new Date(briefingStartsAt.getTime() + 60 * 60 * 1000),
+      reminderMinutes: [1440, 60],
+      remindsEveryone: true,
+    }),
+  )
   await post(tara, trip8.id, 'Trip details are coming soon.')
 
   // South and another organisation, for switching workspaces and organisations
