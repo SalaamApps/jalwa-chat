@@ -154,13 +154,13 @@ describe('selectReadReceipts, selectThreadCounts and selectPeopleNames', () => {
     const root = insert('message', { room_id: 'science', seq: 4 })
     insert('message', { room_id: 'science', seq: 5, thread_id: root })
     insert('message', { room_id: 'science', seq: 6, thread_id: root, deleted_at: '2026-11-20T10:00:00.000Z' })
-    insert('room_receipt', { room_id: 'science', user_id: 'sam', read_seq: 2 })
-    insert('room_receipt', { room_id: 'science', user_id: 'gina', read_seq: 4 })
+    insert('room_receipt', { room_id: 'science', user_id: 'sam', read_seq: 2, received_seq: 3 })
+    insert('room_receipt', { room_id: 'science', user_id: 'gina', read_seq: 4, received_seq: 4 })
     for (const name of ['Sam', 'Sam Lee']) insert('room_member', { workspace_id: 'north', user_id: 'sam', name })
 
     expect(await selectReadReceipts(db, { roomId: 'science' }).execute()).toEqual([
-      { room_id: 'science', user_id: 'gina', read_seq: 4, newest_seq: 4 },
-      { room_id: 'science', user_id: 'sam', read_seq: 2, newest_seq: 4 },
+      { room_id: 'science', user_id: 'gina', read_seq: 4, received_seq: 4, newest_seq: 4 },
+      { room_id: 'science', user_id: 'sam', read_seq: 2, received_seq: 3, newest_seq: 4 },
     ])
     expect(await selectThreadCounts(db, { roomId: 'science' }).execute()).toEqual([
       { thread_id: root, thread_user_id: null, replies: 1 },

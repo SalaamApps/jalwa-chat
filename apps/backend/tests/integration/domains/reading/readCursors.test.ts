@@ -119,6 +119,23 @@ describe('setReadCursor', () => {
     expect(await readCursor(jane.userId)).toEqual({ read_seq: lastSeq, received_seq: lastSeq })
   })
 
+  it('should update the receipts only for a cursor that moved, as a push and the app may both say a message arrived', async () => {
+    const { jane, room, lastSeq, setCursor } = await setUp()
+    const receiptsJob = () =>
+      testDatabase.db
+        .selectFrom('app.job')
+        .select('id')
+        .where('key', '=', `project_room_receipts:${room.id}`)
+        .executeTakeFirst()
+
+    await setCursor(jane, lastSeq - 3, lastSeq)
+    expect(await receiptsJob()).toBeDefined()
+
+    await testDatabase.db.deleteFrom('app.job').execute()
+    await setCursor(jane, lastSeq - 3, lastSeq)
+    expect(await receiptsJob()).toBeUndefined()
+  })
+
   it('should hold a cursor beyond the last message to it', async () => {
     const { jane, lastSeq, setCursor, readCursor } = await setUp()
 

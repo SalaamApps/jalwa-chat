@@ -41,7 +41,7 @@ const setReadCursor = async (
   const cappedReadSeq = Math.max(0, Math.min(readSeq, room.last_seq))
   const cappedReceivedSeq = Math.max(cappedReadSeq, Math.min(receivedSeq, room.last_seq))
 
-  await trx
+  const moved = await trx
     .insertInto('sync.read_cursor')
     .values({
       id,
@@ -67,10 +67,12 @@ const setReadCursor = async (
           ]),
         ),
     )
-    .execute()
+    .returning('id')
+    .executeTakeFirst()
 
-  // One job per room at a time, keyed by the room, so many cursor moves cost one receipts update
-  if (!threadId) {
+  // One job per room at a time, keyed by the room, so many cursor moves cost one receipts update. A cursor already as
+  // far, such as from a phone's push and its app both saying a message arrived, changes no receipt
+  if (moved && !threadId) {
     await enqueue(
       trx,
       projectRoomReceiptsJob,

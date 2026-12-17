@@ -1,5 +1,5 @@
 type Person = { user_id: string; has_signed_in: number | null }
-type Receipt = { user_id: string; read_seq: number | null }
+type Receipt = { user_id: string; read_seq: number | null; received_seq: number | null }
 
 type ReadListOf<P extends Person> = {
   // Everyone in the room but the message's author
@@ -12,13 +12,15 @@ type ReadListOf<P extends Person> = {
 }
 
 /**
- * Message info's sections: who acknowledged an @important message, who read it, who hasn't yet, and who has never
- * signed in, so can't have. Someone who acknowledged it has read it, whatever their cursor says while it syncs.
+ * Message info's sections: who acknowledged an @important message, who read it, who has it on their device but hasn't
+ * read it, who doesn't have it yet, and who has never signed in, so can't have. Someone who acknowledged it has read
+ * it, whatever their cursor says while it syncs, and someone who read it has it.
  */
 const readListOf = <P extends Person>({ others, receipts, seq, acknowledgedUserIds }: ReadListOf<P>) => {
   const acknowledgedIds = new Set(acknowledgedUserIds)
-  const readSeqOf = new Map(receipts.map((receipt) => [receipt.user_id, receipt.read_seq ?? 0]))
-  const hasRead = (person: P) => seq !== null && (readSeqOf.get(person.user_id) ?? 0) >= seq
+  const receiptOf = new Map(receipts.map((receipt) => [receipt.user_id, receipt]))
+  const hasRead = (person: P) => seq !== null && (receiptOf.get(person.user_id)?.read_seq ?? 0) >= seq
+  const hasReceived = (person: P) => seq !== null && (receiptOf.get(person.user_id)?.received_seq ?? 0) >= seq
 
   const acknowledged = others.filter((person) => acknowledgedIds.has(person.user_id))
   const rest = others.filter((person) => !acknowledgedIds.has(person.user_id))
@@ -26,8 +28,9 @@ const readListOf = <P extends Person>({ others, receipts, seq, acknowledgedUserI
   return {
     acknowledged,
     readers: rest.filter(hasRead),
-    waiting: unread.filter((person) => person.has_signed_in),
-    neverSignedIn: unread.filter((person) => !person.has_signed_in),
+    delivered: unread.filter(hasReceived),
+    waiting: unread.filter((person) => person.has_signed_in && !hasReceived(person)),
+    neverSignedIn: unread.filter((person) => !person.has_signed_in && !hasReceived(person)),
   }
 }
 
