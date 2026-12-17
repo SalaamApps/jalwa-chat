@@ -214,3 +214,11 @@ If the person who sent it turned off **Remind everyone**, reminders follow your 
 ## Why can't I change an event?
 
 Only the person who sent an event can change or cancel it. Ask them, or add it to your own calendar and change it there. See [Share an event](messages/events.md).
+
+## Why is there a flag on a room when I have no tasks?
+
+A poll in the room asks you to vote, and you haven't yet. Vote in it and the flag goes. See [Ask a question with a poll, and vote](messages/polls.md#see-who-hasnt-voted).
+
+## Why wasn't someone asked to vote in my poll?
+
+A poll that asks everyone leaves out the room's admins, and anyone there only because their linked account is, as a task does. Choose people instead to ask them by name. See [Ask a question with a poll, and vote](messages/polls.md#send-a-poll).

@@ -84,7 +84,7 @@ The device may send the same batch more than once, for example when a response i
 | `message`                 | Posts                                                          | `deleted_at` deletes; `content` with `edited_at` and `edit_base_at` edits | Deletes       |
 | `attachment`              | Attaches a file                                                | Refused                                                                   | Refused       |
 | `message_reaction`        | Sets                                                           | Changes the emoji                                                         | Removes       |
-| `poll`                    | Adds                                                           | `closed_at` closes; anything else is refused                              | Refused       |
+| `poll`                    | Adds, with who it asks to vote, if anyone                      | `closed_at` closes; anything else is refused                              | Refused       |
 | `poll_vote`               | Votes                                                          | Changes the vote                                                          | Takes it back |
 | `calendar_event`          | Adds an event, with its message in the same transaction        | Its author changes it; `cancelled_at` cancels or puts it back on          | Refused       |
 | `todo`                    | Adds a task, with its message in the same transaction          | `due_at` changes the due date; `closed_at` closes                         | Refused       |

@@ -32,7 +32,7 @@ Posting a message adds a `push_message` job in the same transaction. The job wor
 4. A muted room, the person's quiet hours kept in each device's own time zone, and the workspace's quiet hours kept in the workspace's, hold a push back. `@important` comes through both, and on iPhone it is time-sensitive, so it breaks through focus modes.
 5. Only devices of live sessions that allow notifications and have a token.
 
-The push carries the room and message ids, the id of the person it is for, so a phone with several accounts opens the right one on a tap and counts each account's badge, its `kind` (`message`, `reminder` for one the person set, `important` for a nudge about an `@important` message, `due` or `overdue` for a task, `event` for an event's reminder) and a [receipt](#the-text-receipts-and-mark-read). It carries no names and no text, so Apple and Google never hold them: Apple's developer agreement also asks for no confidential personal information in pushes. The phone fetches the text instead. Until it has, or if it can't, the notification says "Jalwa" and "New message", or "Reminder" (`fallbackPushTextOf` in `@jalwa/shared/pushes`).
+The push carries the room and message ids, the id of the person it is for, so a phone with several accounts opens the right one on a tap and counts each account's badge, its `kind` (`message`, `reminder` for one the person set, `important` for a nudge about an `@important` message, `due` or `overdue` for a task, `event` for an event's reminder, `vote` for a poll that asks the person to vote) and a [receipt](#the-text-receipts-and-mark-read). It carries no names and no text, so Apple and Google never hold them: Apple's developer agreement also asks for no confidential personal information in pushes. The phone fetches the text instead. Until it has, or if it can't, the notification says "Jalwa" and "New message", or "Reminder" (`fallbackPushTextOf` in `@jalwa/shared/pushes`).
 
 Pushes go out in batches of 500. A request to Apple that hangs is closed after 10 seconds. A token Apple or Google says is no longer valid is cleared from its device.
 
@@ -50,6 +50,7 @@ Reminders are jobs, never columns on a synced row. Each goes to the devices of t
 | `remind_todo_due`       | A day before a task is due, then every 12 hours once it is overdue, for a week | The people it asks who have not answered |
 | `remind_saved_message`  | The time someone chose when saving a message                                   | Them, quiet hours or not                 |
 | `remind_calendar_event` | The times the sender chose before an [event](events.md) starts                 | The room, or those its messages notify   |
+| `remind_poll_vote`      | A day and 2 hours before a [poll that asks](polls.md) closes, or a day after   | Those it asks who have not voted         |
 
 A reminder whose time moved later adds itself again for the new time. One whose message, task or save is gone, closed or no longer `@important` does nothing. Someone in quiet hours when a round goes out misses that round.
 
