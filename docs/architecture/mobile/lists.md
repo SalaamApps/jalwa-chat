@@ -22,7 +22,7 @@ Tapping a row opens its room at the message (`useOpenRoom` with a `RoomPlace`), 
 
 `RemindersList` (`src/saved/RemindersList.tsx`) shows saved messages with a reminder, in every workspace, as Apple Reminders does (`reminderItemsOf`): Overdue for days gone by, Today, Tomorrow, then dates, each soonest first, and Done last, the latest first. Rows under a day show only the time.
 
-- Swipe right for **Done**, or **Not done** on a done one (`setSavedMessageDone`). Done stops the reminder and keeps it in the list, at the bottom.
+- Swipe right for **Done**, or **Not done** on a done one (`setSavedMessageDone`). Done stops the reminder and keeps it in the list, at the bottom. Marking it done offers Undo (`useUndo`, below).
 - Swipe left to snooze: **1 hour**, **Tomorrow** at 09:00 or **Next week**, Monday at 09:00 (`setReminder`), counted from when the button is pressed. A new time undoes done, as the backend does.
 - Long-press to pick another time in the date and time sheet (`ReminderSheet`), or delete the reminder. A reminder is a `saved_message` row with a time, so deleting it removes the row (`unsaveMessage`).
 
@@ -31,5 +31,9 @@ The tab's badge counts reminders due and not done, from `selectWaitingReminders`
 ## Saved
 
 `SavedList` (`src/saved/SavedList.tsx`) shows every message saved without a reminder, the latest saved first, in every workspace, from `useSavedMessages`. One with a reminder, done or not, is in Reminders only, and the message's menu offers Change reminder rather than Save. Chips above the list narrow it to one room; a room's chip goes once nothing from it is saved. Swipe left to **Unsave**; long-press to add a reminder, which moves it to Reminders.
+
+## Undo
+
+Ticking off a reminder and unsaving offer Undo rather than asking first. `useUndo` (`src/components/useUndo.tsx`) gives a screen `offerUndo(text, onUndo)` and the bar to render: what was done, a five-second countdown, Undo and an X. A new offer replaces the last, so ticking off several stays quick. The bar sits in the view's own bottom safe area, which on a tab takes in the floating tab bar. Undoing an unsave saves it again with its first `saved_at`, so it goes back to its place. The web app's `offerUndo` (`src/components/offerUndo.tsx`) is the same, as a toast.
 
 A row shows the room and who wrote it, or the workspace for one saved in another workspace, as names are known per workspace. Its text is `messagePreviewOf`, as on the room list, from `previewColumnsOf` (`packages/client/src/queries/previewColumns.ts`), which the room list's query uses too. A saved message no longer on the device, such as after leaving its room, says so, and one since deleted says that.

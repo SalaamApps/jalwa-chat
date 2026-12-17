@@ -13,7 +13,7 @@ import { EmptyTab } from '../shell/TabScreen.tsx'
  * an hour, until tomorrow morning or next Monday; long-press to pick another time.
  */
 const RemindersList = () => {
-  const { saved, isLoading, now, extraData, rowProps, changing, stopChanging } = useSavedRows()
+  const { saved, isLoading, now, extraData, rowProps, changing, stopChanging, undoBar } = useSavedRows()
   const items = useMemo(() => reminderItemsOf(saved, now), [saved, now])
 
   return (
@@ -31,6 +31,7 @@ const RemindersList = () => {
         />
       )}
       <ReminderSheet saved={changing} onClose={stopChanging} />
+      {undoBar}
     </View>
   )
 }

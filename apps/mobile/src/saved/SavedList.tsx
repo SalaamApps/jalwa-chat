@@ -17,7 +17,7 @@ type SavedFilter = 'all' | `room:${string}`
  * moves it to Reminders.
  */
 const SavedList = () => {
-  const { saved: savedAndReminders, isLoading, extraData, rowProps, changing, stopChanging } = useSavedRows()
+  const { saved: savedAndReminders, isLoading, extraData, rowProps, changing, stopChanging, undoBar } = useSavedRows()
   const saved = useMemo(() => savedAndReminders.filter((row) => !row.remind_at), [savedAndReminders])
   const [filter, setFilter] = useState<SavedFilter>('all')
 
@@ -67,6 +67,7 @@ const SavedList = () => {
         renderRow={(row) => <SavedRow saved={row.saved} mode='saved' {...rowProps} />}
       />
       <ReminderSheet saved={changing} onClose={stopChanging} />
+      {undoBar}
     </View>
   )
 }

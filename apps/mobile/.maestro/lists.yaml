@@ -78,6 +78,11 @@ appId: ${APP_ID}
     visible:
       id: 'saved-row-@Mo Rahman could you bring the spare goggles.'
     timeout: 5000
+# Ticking off offers Undo for a few seconds, in place of asking first
+- assertVisible: 'Marked done.'
+- tapOn:
+    id: undo-close
+- assertNotVisible: 'Marked done.'
 # Swipe left to snooze the poll until tomorrow morning
 - swipe:
     from:
@@ -112,13 +117,37 @@ appId: ${APP_ID}
     id: 'saved-row-Can someone explain question 2.-unsave'
 - assertNotVisible:
     id: 'saved-row-Can someone explain question 2.'
+# Undo puts it back, and the offer goes after a few seconds
+- tapOn:
+    id: undo
+- extendedWaitUntil:
+    visible:
+      id: 'saved-row-Can someone explain question 2.'
+    timeout: 5000
+- swipe:
+    from:
+      id: 'saved-row-Can someone explain question 2.'
+    direction: LEFT
+- tapOn:
+    id: 'saved-row-Can someone explain question 2.-unsave'
+- extendedWaitUntil:
+    notVisible: 'Unsaved.'
+    timeout: 10000
+- assertNotVisible:
+    id: 'saved-row-Can someone explain question 2.'
 # A reminder from a long-press moves it to Reminders
 - longPressOn:
     id: 'saved-row-Yes! 4pm on the top field'
 - extendedWaitUntil:
     visible: 'Remind me'
     timeout: 5000
-- tapOn: 'Tomorrow, 09:00'
+# The chips run off the screen before the evening one goes at 18:00
+- swipe:
+    from:
+      id: 'when-In an hour'
+    direction: LEFT
+- tapOn:
+    id: 'when-Tomorrow, .*'
 - tapOn:
     id: when-pick
 - extendedWaitUntil:

@@ -11,6 +11,7 @@ import formatListTime from '@jalwa/client/formatListTime'
 import type { SavedMessageRow } from '@jalwa/client/queries/selectSavedMessages'
 import reminderItemsOf from '@jalwa/client/reminderItemsOf'
 import savedTextOf, { isGone } from '@jalwa/client/savedTextOf'
+import saveMessage from '@jalwa/client/writes/saveMessage'
 import setReminder from '@jalwa/client/writes/setReminder'
 import setSavedMessageDone from '@jalwa/client/writes/setSavedMessageDone'
 import unsaveMessage from '@jalwa/client/writes/unsaveMessage'
@@ -22,6 +23,7 @@ import { cn } from 'cn'
 import { Bookmark, Check, MoreHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import offerUndo from '../components/offerUndo.tsx'
 import { Button } from '../components/ui/button.tsx'
 import {
   DropdownMenu,
@@ -119,6 +121,10 @@ const SavedPage = () => {
               )}
               onClick={() => {
                 setSavedMessageDone(db, row.id, !isDone).catch(logFailure('mark it done'))
+                if (isDone) return
+                offerUndo('Marked done.', () => {
+                  setSavedMessageDone(db, row.id, false).catch(logFailure('undo done'))
+                })
               }}
             >
               {isDone && <Check className='size-3' strokeWidth={3} />}
@@ -175,6 +181,15 @@ const SavedPage = () => {
                 variant='destructive'
                 onSelect={() => {
                   unsaveMessage(db, { messageId: row.message_id, userId }).catch(logFailure('unsave it'))
+                  offerUndo('Unsaved.', () => {
+                    saveMessage(db, {
+                      messageId: row.message_id,
+                      roomId: row.room_id,
+                      userId,
+                      remindAt: row.remind_at,
+                      savedAt: row.saved_at,
+                    }).catch(logFailure('save it again'))
+                  })
                 }}
               >
                 Unsave

@@ -88,6 +88,19 @@ describe('setReaction, castVote and saveMessage', () => {
       { remind_at: '2026-11-25T09:00:00Z' },
     ])
   })
+
+  it('should put an unsaved message back where it was when unsaving is undone', async () => {
+    const { db } = createTestDatabase()
+    const saved = { messageId: 'hello', roomId: 'science', userId: 'sam', remindAt: null }
+    await saveMessage(db, { ...saved, savedAt: '2026-11-20T09:00:00Z' })
+
+    await unsaveMessage(db, { messageId: 'hello', userId: 'sam' })
+    await saveMessage(db, { ...saved, savedAt: '2026-11-20T09:00:00Z' })
+
+    expect(await db.selectFrom('saved_message').select('saved_at').execute()).toEqual([
+      { saved_at: '2026-11-20T09:00:00Z' },
+    ])
+  })
 })
 
 describe('markRead', () => {

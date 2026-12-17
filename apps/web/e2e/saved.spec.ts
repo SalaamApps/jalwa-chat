@@ -35,9 +35,16 @@ test.describe('saved messages', () => {
     // "In an hour" lands tomorrow after 23:00
     await expect(list.getByText(/^(Today|Tomorrow)$/)).toBeVisible()
     await expect(list.getByRole('button', { name: /^Maths.*Mark the quizzes/ })).toBeVisible()
-    await page.getByRole('checkbox', { name: 'Done: Mark the quizzes' }).click()
+    const tick = page.getByRole('checkbox', { name: 'Done: Mark the quizzes' })
+    await tick.click()
+    await expect(tick).toBeChecked()
+    // Ticking off offers Undo for a few seconds, in place of asking first
+    await expect(page.getByText('Marked done.')).toBeVisible()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(tick).not.toBeChecked()
+    await tick.click()
     await expect(list.getByText('Done', { exact: true })).toBeVisible()
-    await expect(page.getByRole('checkbox', { name: 'Done: Mark the quizzes' })).toBeChecked()
+    await expect(tick).toBeChecked()
 
     await page.getByRole('tab', { name: 'Saved' }).click()
     await expect(list.getByRole('button', { name: /^Maths.*Fractions worksheet/ })).toBeVisible()
@@ -45,6 +52,10 @@ test.describe('saved messages', () => {
     await page.getByRole('button', { name: 'More for Times tables' }).click()
     await page.getByRole('menuitem', { name: 'Unsave' }).click()
     await expect(list.getByRole('button', { name: /^Maths.*Times tables/ })).toHaveCount(0)
+    // Undo puts it back in its place, the latest saved first
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(list.getByRole('button', { name: /^Maths/ }).first()).toContainText('Times tables')
+    await expect(page.getByText('Unsaved.')).toBeHidden({ timeout: 8000 })
 
     await list.getByRole('button', { name: /^Maths.*Fractions worksheet/ }).click()
     await expect(page).toHaveURL(new RegExp(`/rooms/${room.id}\\?message=`))

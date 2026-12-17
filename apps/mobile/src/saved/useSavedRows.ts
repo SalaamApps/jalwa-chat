@@ -5,10 +5,11 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { useSession } from '../auth/SessionContext.tsx'
 import useClock from '../components/useClock.ts'
+import useUndo from '../components/useUndo.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
 /**
- * What the Reminders and Saved tabs share: the saved messages, the names to show them with, the time, and the one whose reminder is being changed.
+ * What the Reminders and Saved tabs share: the saved messages, the names to show them with, the time, the one whose reminder is being changed, and Undo.
  */
 const useSavedRows = () => {
   const { session } = useSession()
@@ -16,6 +17,7 @@ const useSavedRows = () => {
   const { nameOf } = usePeopleNames(workspace.id)
   const { saved, isLoading } = useSavedMessages()
   const [changing, setChanging] = useState<SavedMessageRow | null>(null)
+  const { offerUndo, undoBar } = useUndo()
 
   const now = useClock(useMemo(() => saved.map((row) => (row.completed_at ? null : row.remind_at)), [saved]))
 
@@ -42,7 +44,9 @@ const useSavedRows = () => {
       workspaceNameOf,
       now,
       onChangeReminder,
+      offerUndo,
     },
+    undoBar,
     changing: changing && (saved.find((row) => row.id === changing.id) ?? null),
     stopChanging: () => {
       setChanging(null)
