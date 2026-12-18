@@ -822,11 +822,11 @@ const RoomDetails = ({
                 }
                 Alert.alert(
                   `Remove ${shown.name ?? 'them'}?`,
-                  'They won’t see the room any more. Quietly, the room isn’t told they left.',
+                  'The room and its messages go from their devices. Without trace, the lines saying they joined go from the room too, though what they wrote stays.',
                   [
                     { text: 'Keep them', style: 'cancel' },
                     {
-                      text: 'Remove quietly',
+                      text: 'Remove without trace',
                       style: 'destructive',
                       onPress: () => {
                         remove(true)

@@ -36,7 +36,7 @@ const WORDS_BY_ACTION = new Map<string, (subject: string) => string>([
   ['room.update', (subject) => `changed the room ${subject}`],
   ['room.delete', (subject) => `deleted the room ${subject}`],
   ['room.add_member', (subject) => `added people to ${subject}`],
-  ['room.remove_member', (subject) => `took someone out of ${subject}`],
+  ['room.remove_member', (subject) => `took ${subject} out of a room`],
   ['room.set_labels', (subject) => `changed the labels of ${subject}`],
   ['room.add_person_label', (subject) => `made a label bring people into ${subject}`],
   ['room.remove_person_label', (subject) => `stopped a label bringing people into ${subject}`],

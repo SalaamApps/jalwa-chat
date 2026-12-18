@@ -417,17 +417,14 @@ test.describe('a room', () => {
     await page.getByRole('menuitem', { name: 'Make room admin' }).click()
     await expect(member).toContainText('Room admin')
 
-    // Taken out quietly, the room isn't told they left
+    // Taken out without trace, the room loses the line saying they joined, and gets none saying they left
+    const joinedLines = page.getByTestId('room-messages').getByText(/ joined$/)
+    const joinedBefore = await joinedLines.count()
     await member.click()
-    await page.getByRole('menuitem', { name: 'Remove quietly' }).click()
+    await page.getByRole('menuitem', { name: 'Remove without trace' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
     await expect(details.getByRole('heading', { name: '1 member' })).toBeVisible()
-    await expect(
-      page
-        .getByTestId('room-messages')
-        .getByText(/ joined$/)
-        .first(),
-    ).toBeVisible()
+    await expect(joinedLines).toHaveCount(joinedBefore - 1)
     await expect(page.getByTestId('room-messages').getByText(/ left$/)).toHaveCount(0)
 
     await details.getByRole('button', { name: 'Leave room' }).click()

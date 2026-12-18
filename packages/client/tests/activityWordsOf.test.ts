@@ -18,6 +18,7 @@ describe('activityWordsOf', () => {
   it('should say who did what to whom', () => {
     expect(activityWordsOf(eventOf({}))).toBe('Ali Hassan suspended Sam Carter')
     expect(activityWordsOf(eventOf({ action: 'organisation.add_owner' }))).toBe('Ali Hassan made Sam Carter an owner')
+    expect(activityWordsOf(eventOf({ action: 'room.remove_member' }))).toBe('Ali Hassan took Sam Carter out of a room')
   })
 
   it('should call what Jalwa did itself by its name', () => {

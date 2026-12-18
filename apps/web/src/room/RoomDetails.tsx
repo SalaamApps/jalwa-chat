@@ -212,13 +212,13 @@ const RoomDetails = () => {
     await navigate({ to: '/w/$workspaceId', params: { workspaceId: workspace.id } })
   }
 
-  // Quietly, the room shows no line saying they left
+  // Without trace, the room loses the lines saying they joined and left, as if they had never been in it
   const handleRemove = async (member: RoomMemberRow, { isQuiet = false }: { isQuiet?: boolean } = {}) => {
     const isConfirmed = await confirm({
-      title: isQuiet ? `Remove ${member.name ?? 'them'} quietly?` : `Remove ${member.name ?? 'them'}?`,
+      title: isQuiet ? `Remove ${member.name ?? 'them'} without trace?` : `Remove ${member.name ?? 'them'}?`,
       description: isQuiet
-        ? 'They won’t see the room any more, and the room isn’t told they left.'
-        : 'They won’t see the room any more.',
+        ? 'The room and its messages go from their devices, and the lines saying they joined go from the room. What they wrote stays. The activity log still records it.'
+        : 'The room and its messages go from their devices.',
       confirmLabel: 'Remove',
       isDestructive: true,
     })
@@ -695,7 +695,7 @@ const RoomDetails = () => {
                             void handleRemove(member, { isQuiet: true })
                           }}
                         >
-                          Remove quietly
+                          Remove without trace
                         </DropdownMenuItem>
                       )}
                     </DropdownMenuContent>
