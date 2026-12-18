@@ -257,8 +257,9 @@ test.describe('a room', () => {
       canvas.height = 200
       const context = canvas.getContext('2d')
       if (context) {
+        // The left quarter is see-through, to turn white rather than black
         context.fillStyle = '#4dabf7'
-        context.fillRect(0, 0, 400, 200)
+        context.fillRect(100, 0, 300, 200)
       }
       return canvas.toDataURL('image/png').split(',')[1] ?? ''
     })
@@ -292,6 +293,27 @@ test.describe('a room', () => {
     const widthOf = () => edited.evaluate((image: HTMLImageElement) => image.naturalWidth)
     await expect.poll(widthOf).toBeGreaterThan(180)
     expect(await widthOf()).toBeLessThan(220)
+    const colours = await edited.evaluate((image: HTMLImageElement) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const context = canvas.getContext('2d')
+      if (!context) return { red: 0, black: 0, white: 0 }
+      context.drawImage(image, 0, 0)
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+      const counts = { red: 0, black: 0, white: 0 }
+      for (let index = 0; index < data.length; index += 4) {
+        const [red = 0, green = 0, blue = 0] = data.subarray(index, index + 3)
+        if (red > 180 && green < 90 && blue < 90) counts.red++
+        if (red < 30 && green < 30 && blue < 30) counts.black++
+        if (red > 230 && green > 230 && blue > 230) counts.white++
+      }
+      return counts
+    })
+    // The pen line is in it, and the see-through part is white
+    expect(colours.red).toBeGreaterThan(50)
+    expect(colours.white).toBeGreaterThan(1000)
+    expect(colours.black).toBe(0)
     await page.getByLabel('Message Trips').fill('Our coach')
     await page.getByRole('button', { name: 'Send', exact: true }).click()
     await expect(bubble(page, 'Our coach').getByRole('button', { name: 'Open coach.jpg' })).toBeVisible()

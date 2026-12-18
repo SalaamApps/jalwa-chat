@@ -1,4 +1,4 @@
-import { cropOf, type ImageEdit, blurSigmaOf } from '@jalwa/client/imageEdits'
+import { blurSigmaOf, cropOf, drawOrderOf, type ImageEdit } from '@jalwa/client/imageEdits'
 import {
   ClipOp,
   ImageFormat,
@@ -27,10 +27,15 @@ const withExtension = (name: string, extension: string) => `${name.replace(/\.[^
  * own files can be turned by a tag rather than in their pixels, which the editor would otherwise show sideways.
  */
 export const loadForEditing = async (picked: PickedFile) => {
+  // A PNG keeps its see-through parts until drawEdits puts them on white, which a JPEG would turn black
+  const format = picked.contentType === 'image/jpeg' ? SaveFormat.JPEG : SaveFormat.PNG
+  // Its size as it is seen, rather than the picker's, which may be missing or the other way round
+  const turned = await ImageManipulator.manipulate(picked.uri).renderAsync()
+  const size = shrunkSizeOf(turned.width, turned.height, EDIT_MAX_PX)
   const context = ImageManipulator.manipulate(picked.uri)
-  const size = picked.width && picked.height ? shrunkSizeOf(picked.width, picked.height, EDIT_MAX_PX) : null
   if (size) context.resize(size)
-  const saved = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.95 })
+  const saved = await (await context.renderAsync()).saveAsync({ format, compress: 0.95 })
+  turned.release()
 
   const image = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(saved.uri))
   if (!image) throw new Error('The photo could not be read')
@@ -39,9 +44,10 @@ export const loadForEditing = async (picked: PickedFile) => {
 
 // Draws the edits over the photo on a canvas, in the photo's pixels, for the screen and the saved file alike
 export const drawEdits = (canvas: SkCanvas, image: SkImage, edits: ImageEdit[]) => {
+  canvas.drawColor(Skia.Color('#ffffff'))
   canvas.drawImage(image, 0, 0)
 
-  for (const edit of edits) {
+  for (const edit of drawOrderOf(edits)) {
     if (edit.kind === 'blur') {
       const paint = Skia.Paint()
       const sigma = blurSigmaOf(edit.rect)
@@ -54,7 +60,7 @@ export const drawEdits = (canvas: SkCanvas, image: SkImage, edits: ImageEdit[]) 
       )
       canvas.drawImage(image, 0, 0, paint)
       canvas.restore()
-    } else if (edit.kind === 'stroke') {
+    } else {
       const [first, ...rest] = edit.points
       if (!first) continue
       const builder = Skia.PathBuilder.Make().moveTo(first.x, first.y)
@@ -91,8 +97,14 @@ export const saveEdited = async (picked: PickedFile, image: SkImage, edits: Imag
 
   const crop = cropOf(edits, size)
   const edited = surface.makeImageSnapshot(Skia.XYWHRect(crop.x, crop.y, crop.width, crop.height))
+  const width = edited.width()
+  const height = edited.height()
+  const bytes = edited.encodeToBytes(ImageFormat.JPEG, 92)
+  // Freed now rather than when the garbage collector gets to them, as each is the photo's size in memory
+  edited.dispose()
+  surface.dispose()
   const file = new File(Paths.cache, `edited-${uuid()}.jpg`)
-  await file.write(edited.encodeToBytes(ImageFormat.JPEG, 92))
+  await file.write(bytes)
 
   return {
     ...picked,
@@ -100,7 +112,7 @@ export const saveEdited = async (picked: PickedFile, image: SkImage, edits: Imag
     name: withExtension(picked.name, 'jpg'),
     contentType: 'image/jpeg',
     sizeBytes: file.size,
-    width: edited.width(),
-    height: edited.height(),
+    width,
+    height,
   }
 }

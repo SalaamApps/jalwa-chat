@@ -43,9 +43,24 @@ export const strokeWidthOf = (image: { width: number; height: number }) =>
 // Strong enough that faces and writing can't be made out, by the box's size
 export const blurSigmaOf = (rect: Rect) => Math.max(8, Math.min(rect.width, rect.height) / 6)
 
-// The part of the photo that is kept: the last crop, or all of it
+// The part of the photo that is kept: the last crop, or all of it, in whole pixels inside the photo, as a part pixel
+// would soften the picture and could leave an empty edge
 export const cropOf = (edits: ImageEdit[], image: { width: number; height: number }): Rect => {
   let crop: Rect = { x: 0, y: 0, width: image.width, height: image.height }
   for (const edit of edits) if (edit.kind === 'crop') crop = edit.rect
-  return crop
+
+  const x = Math.max(0, Math.floor(crop.x))
+  const y = Math.max(0, Math.floor(crop.y))
+  return {
+    x,
+    y,
+    width: Math.max(1, Math.min(Math.round(crop.width), image.width - x)),
+    height: Math.max(1, Math.min(Math.round(crop.height), image.height - y)),
+  }
 }
+
+// Blurs go on the photo and the pen on top, whatever order they were made in, so a blur never wipes a line out
+export const drawOrderOf = (edits: ImageEdit[]) => [
+  ...edits.filter((edit) => edit.kind === 'blur'),
+  ...edits.filter((edit) => edit.kind === 'stroke'),
+]

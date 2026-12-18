@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cropOf, fitOf, isBigEnough, rectOf, toImagePoint } from '../src/imageEdits.ts'
+import { cropOf, drawOrderOf, fitOf, isBigEnough, rectOf, toImagePoint } from '../src/imageEdits.ts'
 
 const IMAGE = { width: 4000, height: 3000 }
 
@@ -34,5 +34,21 @@ describe('imageEdits', () => {
         IMAGE,
       ),
     ).toEqual(second)
+  })
+
+  it('should crop in whole pixels that stay inside the photo', () => {
+    expect(cropOf([{ kind: 'crop', rect: { x: 3990.4, y: 10.6, width: 9.8, height: 20.2 } }], IMAGE)).toEqual({
+      x: 3990,
+      y: 10,
+      width: 10,
+      height: 20,
+    })
+  })
+
+  it('should draw blurs under the pen, whatever order they were made in', () => {
+    const stroke = { kind: 'stroke' as const, points: [{ x: 1, y: 1 }], width: 4 }
+    const blur = { kind: 'blur' as const, rect: { x: 0, y: 0, width: 50, height: 50 } }
+
+    expect(drawOrderOf([stroke, blur, { kind: 'crop', rect: blur.rect }])).toEqual([blur, stroke])
   })
 })

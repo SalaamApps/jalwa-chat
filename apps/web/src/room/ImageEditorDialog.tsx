@@ -1,6 +1,7 @@
 import {
   blurSigmaOf,
   cropOf,
+  drawOrderOf,
   type EditTool,
   type ImageEdit,
   isBigEnough,
@@ -10,7 +11,7 @@ import {
   toImagePoint,
 } from '@jalwa/client/imageEdits'
 import { Brush, Crop, EyeOff, Undo2 } from 'lucide-react'
-import { type PointerEvent, useEffect, useRef, useState } from 'react'
+import { type PointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '../components/ui/button.tsx'
@@ -54,32 +55,35 @@ const loadImage = (file: File) =>
     return smaller
   })
 
+const canvasOf = (width: number, height: number) => {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  return canvas
+}
+
 /**
- * Draws the photo and its edits, in the photo's pixels. A blur is made by drawing the part small and back large twice,
- * which every browser can do, where a canvas filter is missing from some.
+ * Draws the photo and its edits, in the photo's pixels, on white so see-through parts don't turn black in a JPEG.
+ * Blurs go first, so the pen is never blurred. A blur is made by drawing the part small and back large, which every
+ * browser can do, where a canvas filter is missing from some.
  */
-const drawEdits = (
-  context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-  image: ImageBitmap,
-  edits: ImageEdit[],
-) => {
+const drawEdits = (context: CanvasRenderingContext2D, image: ImageBitmap, edits: ImageEdit[]) => {
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, image.width, image.height)
   context.drawImage(image, 0, 0)
 
-  for (const edit of edits) {
+  for (const edit of drawOrderOf(edits)) {
     if (edit.kind === 'blur') {
       const { x, y, width, height } = edit.rect
       const factor = blurSigmaOf(edit.rect)
-      const small = new OffscreenCanvas(
-        Math.max(1, Math.round(width / factor)),
-        Math.max(1, Math.round(height / factor)),
-      )
+      const small = canvasOf(Math.max(1, Math.round(width / factor)), Math.max(1, Math.round(height / factor)))
       const smallContext = small.getContext('2d')
       if (!smallContext) continue
       smallContext.drawImage(image, x, y, width, height, 0, 0, small.width, small.height)
       context.imageSmoothingEnabled = true
       context.imageSmoothingQuality = 'high'
       context.drawImage(small, 0, 0, small.width, small.height, x, y, width, height)
-    } else if (edit.kind === 'stroke') {
+    } else {
       const [first, ...rest] = edit.points
       if (!first) continue
       context.beginPath()
@@ -100,12 +104,15 @@ const withExtension = (name: string, extension: string) => `${name.replace(/\.[^
 
 const saveEdited = async (file: File, image: ImageBitmap, edits: ImageEdit[]) => {
   const crop = cropOf(edits, image)
-  const canvas = new OffscreenCanvas(Math.round(crop.width), Math.round(crop.height))
+  const canvas = canvasOf(crop.width, crop.height)
   const context = canvas.getContext('2d')
   if (!context) throw new Error('This browser can’t edit photos')
   context.translate(-crop.x, -crop.y)
   drawEdits(context, image, edits)
-  const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 })
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, 'image/jpeg', 0.92)
+  })
+  if (!blob) throw new Error('The edited photo could not be saved')
   return new File([blob], withExtension(file.name, 'jpg'), { type: 'image/jpeg' })
 }
 
@@ -118,35 +125,45 @@ const ImageEditorDialog = ({ file, onDone, onClose }: Props) => {
   const [image, setImage] = useState<ImageBitmap | null>(null)
   const [tool, setTool] = useState<EditTool>('crop')
   const [edits, setEdits] = useState<ImageEdit[]>([])
-  const [draft, setDraft] = useState<ImageEdit | null>(null)
   const [saving, setSaving] = useState(false)
   const start = useRef<Point | null>(null)
+  // The edit being dragged, in a ref and drawn once a frame, as a pointer moves far more often than the screen redraws
+  const draft = useRef<ImageEdit | null>(null)
+  const frame = useRef(0)
+  // In a ref, so a new function from the composer never loads the photo again and loses the edits
+  const latestOnClose = useRef(onClose)
+  latestOnClose.current = onClose
 
   useEffect(() => {
     let isCurrent = true
     let loaded: ImageBitmap | null = null
     loadImage(file).then(
       (bitmap) => {
+        if (!isCurrent) {
+          bitmap.close()
+          return
+        }
         loaded = bitmap
-        if (isCurrent) setImage(bitmap)
+        setImage(bitmap)
       },
       (error: unknown) => {
+        if (!isCurrent) return
         console.warn('[FILES] Could not open the photo to edit', error)
         toast.error('Can’t edit this photo', { description: 'Send it as it is, or pick it again.' })
-        onClose()
+        latestOnClose.current()
       },
     )
     return () => {
       isCurrent = false
       loaded?.close()
     }
-  }, [file, onClose])
+  }, [file])
 
   // Draws the edits, and the dark around the part a crop keeps
-  useEffect(() => {
+  const draw = useCallback(() => {
     const context = canvasRef.current?.getContext('2d')
     if (!image || !context) return
-    const shown = draft ? [...edits, draft] : edits
+    const shown = draft.current ? [...edits, draft.current] : edits
     drawEdits(
       context,
       image,
@@ -163,7 +180,29 @@ const ImageEditorDialog = ({ file, onDone, onClose }: Props) => {
     context.strokeStyle = '#ffffff'
     context.lineWidth = Math.max(2, image.width / 400)
     context.strokeRect(crop.x, crop.y, crop.width, crop.height)
-  }, [image, edits, draft])
+  }, [image, edits])
+
+  // The frame may run after new edits are in, so it draws with the latest
+  const latestDraw = useRef(draw)
+  latestDraw.current = draw
+  useEffect(() => {
+    draw()
+  }, [draw])
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current)
+    },
+    [],
+  )
+
+  const changeDraft = (edit: ImageEdit | null) => {
+    draft.current = edit
+    if (frame.current) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0
+      latestDraw.current()
+    })
+  }
 
   const pointOf = (event: PointerEvent<HTMLCanvasElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -176,7 +215,7 @@ const ImageEditorDialog = ({ file, onDone, onClose }: Props) => {
     event.currentTarget.setPointerCapture(event.pointerId)
     const point = pointOf(event)
     start.current = point
-    setDraft(
+    changeDraft(
       tool === 'stroke'
         ? { kind: 'stroke', points: [point], width: strokeWidthOf(image) }
         : { kind: tool, rect: rectOf(point, point) },
@@ -185,19 +224,19 @@ const ImageEditorDialog = ({ file, onDone, onClose }: Props) => {
 
   const handlePointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
     const from = start.current
-    if (!from || !draft) return
+    const dragged = draft.current
+    if (!from || !dragged) return
     const point = pointOf(event)
-    setDraft(
-      draft.kind === 'stroke'
-        ? { ...draft, points: [...draft.points, point] }
-        : { kind: draft.kind, rect: rectOf(from, point) },
-    )
+    // A stroke grows in place, as copying its points on every move gets slow on a long line
+    if (dragged.kind === 'stroke') dragged.points.push(point)
+    changeDraft(dragged.kind === 'stroke' ? dragged : { kind: dragged.kind, rect: rectOf(from, point) })
   }
 
   const handlePointerUp = () => {
+    const dragged = draft.current
     start.current = null
-    if (draft && (draft.kind === 'stroke' || isBigEnough(draft.rect))) setEdits((done) => [...done, draft])
-    setDraft(null)
+    changeDraft(null)
+    if (dragged && (dragged.kind === 'stroke' || isBigEnough(dragged.rect))) setEdits((done) => [...done, dragged])
   }
 
   const handleDone = async () => {

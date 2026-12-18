@@ -55,22 +55,34 @@ const ImageEditor = ({ file, onDone, onClose }: Props) => {
     setDraft(next)
   }
 
+  // In a ref, so a new function from the screen never loads the photo again and loses the edits
+  const latestOnClose = useRef(onClose)
+  latestOnClose.current = onClose
+
   useEffect(() => {
     let isCurrent = true
+    let loaded: SkImage | null = null
     loadForEditing(file).then(
-      (loaded) => {
-        if (isCurrent) setImage(loaded)
+      (image) => {
+        if (!isCurrent) {
+          image.dispose()
+          return
+        }
+        loaded = image
+        setImage(image)
       },
       (error: unknown) => {
+        if (!isCurrent) return
         console.warn('[FILES] Could not open the photo to edit', error)
         Alert.alert('Can’t edit this photo', 'Send it as it is, or pick it again.')
-        onClose()
+        latestOnClose.current()
       },
     )
     return () => {
       isCurrent = false
+      loaded?.dispose()
     }
-  }, [file, onClose])
+  }, [file])
 
   const size = image ? { width: image.width(), height: image.height() } : null
   const fit = size && box.width > 0 ? fitOf(size, box) : null
@@ -78,6 +90,7 @@ const ImageEditor = ({ file, onDone, onClose }: Props) => {
     if (!image) return null
     return pictureOf(image, draft && draft.kind !== 'crop' ? [...edits, draft] : edits)
   }, [image, edits, draft])
+  useEffect(() => () => shown?.dispose(), [shown])
 
   // The dark around the part a crop keeps
   const outsideCrop = useMemo(() => {
