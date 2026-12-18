@@ -1,9 +1,11 @@
 import emailListOf from '@jalwa/client/emailListOf'
+import { emailListProblemOf, inviteEach, refusalWordsOf } from '@jalwa/client/inviteEach'
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomHistory } from '@jalwa/shared/rooms'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
+import ApiError from '../api/ApiError.ts'
 import request from '../api/request.ts'
 import { Button } from '../components/ui/button.tsx'
 import {
@@ -35,9 +37,6 @@ type Props = {
   onInvited: () => void
 }
 
-// Keep in step with the phone's InviteScreen: enough for a class's parents, well inside one admin's daily invites
-const INVITES_AT_ONCE_MAX = 50
-
 /**
  * Invites people by email, who join when they sign in with that address. Several addresses can be typed or pasted at
  * once, and each gets the same invite. A guest leaves on the day chosen.
@@ -47,41 +46,34 @@ const InviteDialog = ({ onClose, onInvited }: Props) => {
   const { register, control, handleSubmit, formState, setError, setValue, watch } = useForm<InviteForm>({
     defaultValues: { emailText: '', role: WorkspaceRole.member, guestUntil: '', roomIds: [], labelIds: [] },
   })
-  const { emails, invalid } = emailListOf(watch('emailText'))
+  const { emails } = emailListOf(watch('emailText'))
 
-  // One at a time, so those that went are known when one is refused, and only the rest stay in the field
   const handleInvite = handleSubmit(async ({ emailText, guestUntil, ...values }) => {
     const list = emailListOf(emailText)
-    if (list.invalid.length > 0) {
-      setError('root', { message: `Check ${list.invalid.join(', ')}: it isn’t an email address.` })
-      return
-    }
-    if (list.emails.length > INVITES_AT_ONCE_MAX) {
-      setError('root', { message: `Invite up to ${INVITES_AT_ONCE_MAX} people at once.` })
+    const problem = emailListProblemOf(list)
+    if (problem) {
+      setError('root', { message: problem })
       return
     }
 
-    const refused: string[] = []
-    let firstProblem = ''
-    for (const email of list.emails) {
-      try {
-        await request(`/workspaces/${workspace.id}/invites`, {
-          method: 'POST',
-          body: {
-            ...values,
-            email,
-            roomHistory: RoomHistory.full,
-            // The end of the day chosen, in the admin's time
-            memberExpiresAt: guestUntil ? new Date(`${guestUntil}T23:59:59`).toISOString() : null,
-          },
-        })
-      } catch (error) {
-        refused.push(email)
-        firstProblem ||= messageOf(error)
-      }
+    const send = async (email: string) => {
+      await request(`/workspaces/${workspace.id}/invites`, {
+        method: 'POST',
+        body: {
+          ...values,
+          email,
+          roomHistory: RoomHistory.full,
+          // The end of the day chosen, in the admin's time
+          memberExpiresAt: guestUntil ? new Date(`${guestUntil}T23:59:59`).toISOString() : null,
+        },
+      })
     }
+    const result = await inviteEach(list.emails, send, {
+      // Too many invites today: every address would be refused
+      isStopping: (error) => error instanceof ApiError && error.status === 429,
+    })
 
-    const invited = list.emails.filter((email) => !refused.includes(email))
+    const { invited, refused } = result
     if (invited.length > 0) {
       toast.success(invited.length === 1 ? `Invited ${invited[0]}` : `Invited ${invited.length} people`)
     }
@@ -90,15 +82,15 @@ const InviteDialog = ({ onClose, onInvited }: Props) => {
       return
     }
     setValue('emailText', refused.join('\n'))
-    const refusedWords = refused.length === 1 ? refused[0] : `${refused.length} of them`
-    setError('root', { message: `Couldn’t invite ${refusedWords}: ${firstProblem}` })
+    setError('root', { message: refusalWordsOf(result, messageOf(result.stopError ?? result.firstError)) })
   })
 
   return (
     <Dialog
       open
       onOpenChange={(isOpen) => {
-        if (!isOpen) onClose()
+        // Not while sending, so every invite sent shows in the list once it closes
+        if (!isOpen && !formState.isSubmitting) onClose()
       }}
     >
       <DialogContent className='sm:max-w-lg'>
@@ -159,10 +151,10 @@ const InviteDialog = ({ onClose, onInvited }: Props) => {
           />
           {formState.errors.root && <FieldError>{formState.errors.root.message}</FieldError>}
           <DialogFooter>
-            <Button type='button' variant='outline' onClick={onClose}>
+            <Button type='button' variant='outline' disabled={formState.isSubmitting} onClick={onClose}>
               Cancel
             </Button>
-            <Button type='submit' disabled={formState.isSubmitting || (emails.length === 0 && invalid.length === 0)}>
+            <Button type='submit' disabled={formState.isSubmitting}>
               {emails.length > 1 ? `Send ${emails.length} invites` : 'Send invite'}
             </Button>
           </DialogFooter>

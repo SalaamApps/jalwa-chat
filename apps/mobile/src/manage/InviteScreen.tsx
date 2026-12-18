@@ -3,16 +3,18 @@ import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomHistory, RoomKind } from '@jalwa/shared/rooms'
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import ChipChoice from './ChipChoice.tsx'
 import FormPage from './FormPage.tsx'
+import ApiError from '../api/ApiError.ts'
 import useAction from '../api/useAction.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import { formatWhen } from '@jalwa/client/dateTime'
 import emailListOf from '@jalwa/client/emailListOf'
+import { emailListProblemOf, inviteEach, refusalWordsOf } from '@jalwa/client/inviteEach'
 import ErrorText from '../components/ErrorText.tsx'
 import TextField from '../components/TextField.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -31,9 +33,6 @@ const HISTORIES = [
 ]
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Try again.')
-
-// Enough for a class's parents at once, well inside what one admin may send in a day
-const INVITES_AT_ONCE_MAX = 50
 
 /**
  * Invites people by email, as members or admins, or as guests who leave on a day, into the rooms and with the people
@@ -56,48 +55,49 @@ const InviteScreen = () => {
   const { run, fail, busy, error } = useAction()
   const { emails, invalid } = emailListOf(emailText)
 
-  // One at a time, so those that went are known when one is refused, and only the rest stay in the field
+  const isGone = useRef(false)
+  useEffect(
+    () => () => {
+      isGone.current = true
+    },
+    [],
+  )
+
   const handleInvite = async () => {
-    if (invalid.length > 0) {
-      fail(`Check ${invalid.join(', ')}: it isn’t an email address.`)
-      return
-    }
-    if (emails.length > INVITES_AT_ONCE_MAX) {
-      fail(`Invite up to ${INVITES_AT_ONCE_MAX} people at once.`)
+    const problem = emailListProblemOf({ emails, invalid })
+    if (problem) {
+      fail(problem)
       return
     }
 
     await run(async () => {
-      const refused: string[] = []
-      let firstProblem = ''
-      for (const email of emails) {
-        try {
-          await request(`/workspaces/${workspace.id}/invites`, {
-            method: 'POST',
-            body: {
-              email,
-              role,
-              memberExpiresAt: guestUntil?.toISOString() ?? null,
-              roomIds,
-              roomHistory: history,
-              labelIds,
-            },
-          })
-        } catch (caught) {
-          refused.push(email)
-          firstProblem ||= messageOf(caught)
-        }
+      const send = async (email: string) => {
+        await request(`/workspaces/${workspace.id}/invites`, {
+          method: 'POST',
+          body: {
+            email,
+            role,
+            memberExpiresAt: guestUntil?.toISOString() ?? null,
+            roomIds,
+            roomHistory: history,
+            labelIds,
+          },
+        })
       }
-      if (refused.length === 0) {
+      const result = await inviteEach(emails, send, {
+        // Too many invites today: every address would be refused, and the button counts down instead
+        isStopping: (error) => error instanceof ApiError && error.retryAfterSeconds !== null,
+        isCancelled: () => isGone.current,
+      })
+      if (isGone.current) return
+      if (result.refused.length === 0) {
         router.back()
         return
       }
 
-      setEmailText(refused.join('\n'))
-      const sent = emails.length - refused.length
-      const sentWords = sent > 0 ? `${sent} sent. ` : ''
-      const refusedWords = refused.length === 1 ? refused[0] : `${refused.length} of them`
-      throw new Error(`${sentWords}Couldn’t invite ${refusedWords}: ${firstProblem}`)
+      setEmailText(result.refused.join('\n'))
+      if (result.stopError instanceof ApiError) throw result.stopError
+      throw new Error(refusalWordsOf(result, messageOf(result.firstError)))
     })
   }
 
@@ -173,7 +173,7 @@ const InviteScreen = () => {
         testID='invite-send'
         label={emails.length > 1 ? `Send ${emails.length} invites` : 'Send invite'}
         busy={busy}
-        disabled={emails.length === 0 && invalid.length === 0}
+        disabled={!emailText.trim()}
         onPress={() => void handleInvite()}
       />
       <DateTimeSheet

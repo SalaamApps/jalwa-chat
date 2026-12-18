@@ -478,6 +478,8 @@ const PeoplePage = () => {
         <InviteDialog
           onClose={() => {
             setDialog(null)
+            // Some may have gone before others were refused
+            invites.reload()
           }}
           onInvited={() => {
             setDialog(null)

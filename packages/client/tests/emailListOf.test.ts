@@ -28,4 +28,17 @@ describe('emailListOf', () => {
   it('should find nothing in text with no address', () => {
     expect(emailListOf('Sara Ahmed')).toEqual({ emails: [], invalid: [] })
   })
+
+  it('should keep an apostrophe that belongs to an address, and drop quotes and punctuation around one', () => {
+    expect(emailListOf("o'brien@school.org, 'ali@school.org'").emails).toEqual(["o'brien@school.org", 'ali@school.org'])
+    expect(emailListOf('Is it sara@school.org? Or sara@school.org!').emails).toEqual(['sara@school.org'])
+    expect(emailListOf('"sara@home" <sara@school.org>')).toEqual({
+      emails: ['sara@school.org'],
+      invalid: ['sara@home'],
+    })
+  })
+
+  it('should set aside what the backend would refuse, such as two dots in a row', () => {
+    expect(emailListOf('a@b..com x@y.c').invalid).toEqual(['a@b..com', 'x@y.c'])
+  })
 })
