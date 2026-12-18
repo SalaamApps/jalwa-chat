@@ -41,7 +41,7 @@ A change to JavaScript or images can go out as an over-the-air update. A change 
 
 ### Store builds
 
-Store builds are made with EAS Build, from `apps/mobile`. `eas.json` has two profiles, `production` for the stores, with EAS counting the build numbers, and `preview` for an APK and an iPhone build to install directly for testing. Neither sets `channel`, which would replace the channel the app asks the backend for. `production` turns off Gradle's parallel build for Android through `GRADLE_OPTS`: on EAS's 16 GB machine, Skia, Reanimated and the audio library compiling their C++ for four processor types at once run it out of memory, and Gradle is killed with no error but "daemon disappeared". It keeps EAS's other Gradle settings, which `GRADLE_OPTS` replaces whole.
+Store builds are made with EAS Build, from `apps/mobile`. `eas.json` has two profiles, `production` for the stores, with EAS counting the build numbers, and `preview` for an APK and an iPhone build to install directly for testing. Neither sets `channel`, which would replace the channel the app asks the backend for. `production` builds Android for the two ARM processor types only, `armeabi-v7a` and `arm64-v8a`, through `GRADLE_OPTS`, as phones need no others. Building all four, Skia, Reanimated and the audio library compile their C++ for each at once and run EAS's 16 GB machine out of memory, where Gradle is killed with no error but "daemon disappeared"; building them one at a time instead passes 45 minutes, the free plan's limit. It keeps EAS's other Gradle settings, which `GRADLE_OPTS` replaces whole. Intel Chromebooks can't install the app from Play as a result.
 
 Once, before the first build:
 
