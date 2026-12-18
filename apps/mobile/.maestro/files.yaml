@@ -14,8 +14,10 @@ appId: ${APP_ID}
     notVisible:
       id: rooms-banner-syncing
     timeout: 30000
-- tapOn:
-    id: room-7B Science
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: 7B Science
 - extendedWaitUntil:
     visible:
       id: room-title

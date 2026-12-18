@@ -30,6 +30,10 @@ Flows live in `apps/mobile/.maestro/`, one file per feature, named after it, suc
 - **Run it on both platforms** before calling the feature done.
 - **Take screenshots for the help article** with `takeScreenshot` at the moments the article describes, as `takeScreenshot: help/images/<article-slug>-<step>`. Maestro saves them in its own output folder; `npm run e2e -w @jalwa/mobile` copies them into `help/images/`, except from an Android emulator, as the articles show the iPhone.
 - **Submit forms with the keyboard** (`pressKey: Enter`) when the keyboard covers the button, and dismiss system prompts such as iOS's Save Password with an `optional: true` tap.
+- **Open a room with `subflows/openRoom.yaml`** (`env: ROOM: <name>`) rather than tapping its row. Rows still move as the last of the first sync lands, so a tap can open nothing or the room beside it; the subflow checks the title and taps again.
+- **Close the keyboard before tapping the next box in a sheet.** A sheet rises with the keyboard, so a tap aimed at a box can land in the one above. Press Enter, then `waitForAnimationToEnd` after `hideKeyboard`.
+- **Tap an alert's button with `index: 0`** when the page has a row of the same name, such as Make admin. Maestro counts matches from the top, and scrolling to the row leaves it below the alert. `below:`, `rightOf:` and `childOf:` all picked the page's row on iPhone.
+- **Scroll before checking something at the end of a sheet's list.** Maestro counts a row clipped by the list as visible, so `scrollUntilVisible` stops at once; `scroll` first.
 
 ## Releasing
 

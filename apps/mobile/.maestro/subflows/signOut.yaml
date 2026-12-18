@@ -12,6 +12,8 @@ appId: ${APP_ID}
       id: account-name
     timeout: 10000
 - assertVisible: ${NAME}
+# An owner's sheet has enough rows to hide it under the bottom of its list, which Maestro still counts as visible
+- scroll
 - tapOn:
     id: account-sign-out
 - extendedWaitUntil:

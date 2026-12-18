@@ -180,9 +180,10 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Make Priya Khan an owner\?'
     timeout: 10000
+# The alert's button: Maestro counts from the top, and scrolling to the page's own row of that name left it below
 - tapOn:
     text: 'Make owner'
-    index: -1
+    index: 0
 - extendedWaitUntil:
     visible: 'Remove as owner'
     timeout: 10000
@@ -193,7 +194,7 @@ appId: ${APP_ID}
     timeout: 10000
 - tapOn:
     text: 'Remove as owner'
-    index: -1
+    index: 0
 - extendedWaitUntil:
     visible: 'Remove as admin'
     timeout: 10000

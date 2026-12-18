@@ -14,8 +14,10 @@ appId: ${APP_ID}
     notVisible:
       id: rooms-banner-syncing
     timeout: 30000
-- tapOn:
-    id: room-Year 8 trip
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Year 8 trip
 - extendedWaitUntil:
     visible: 'Trip briefing for parents'
     timeout: 10000

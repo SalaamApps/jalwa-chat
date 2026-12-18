@@ -13,8 +13,10 @@ appId: ${APP_ID}
     element:
       id: room-7B Parents
     direction: DOWN
-- tapOn:
-    id: room-7B Parents
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: 7B Parents
 - extendedWaitUntil:
     visible:
       id: room-title

@@ -1,0 +1,21 @@
+# Opens ${ROOM} from the room list. Rows still move as the last of the first sync lands, so a tap that opened nothing,
+# or the room beside it, goes back and taps again
+appId: ${APP_ID}
+---
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: room-back
+          commands:
+            - tapOn:
+                id: room-back
+      - tapOn:
+          id: room-${ROOM}
+      - extendedWaitUntil:
+          visible:
+            id: room-title
+            text: ${ROOM}
+          timeout: 10000

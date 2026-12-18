@@ -107,8 +107,10 @@ appId: ${APP_ID}
     id: room-Whole school
 
 # Tapping a room opens it. Not 7B Science, which room.yaml reads unread
-- tapOn:
-    id: room-Football club
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Football club
 - extendedWaitUntil:
     visible:
       id: room-title

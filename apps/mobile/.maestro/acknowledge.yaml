@@ -13,8 +13,10 @@ appId: ${APP_ID}
     element:
       id: room-Staff room
     direction: DOWN
-- tapOn:
-    id: room-Staff room
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Staff room
 - extendedWaitUntil:
     visible: '.*Fire drill on Wednesday.*'
     timeout: 10000

@@ -13,8 +13,10 @@ appId: ${APP_ID}
     notVisible:
       id: rooms-banner-syncing
     timeout: 30000
-- tapOn:
-    id: room-Whole school
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Whole school
 - extendedWaitUntil:
     visible:
       id: composer-input

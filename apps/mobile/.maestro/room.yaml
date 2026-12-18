@@ -16,8 +16,10 @@ appId: ${APP_ID}
       id: rooms-banner-syncing
     timeout: 30000
 - assertVisible: '7B Science, 2 unread, mentions you, task to do\..*'
-- tapOn:
-    id: room-7B Science
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: 7B Science
 - extendedWaitUntil:
     visible:
       id: room-title

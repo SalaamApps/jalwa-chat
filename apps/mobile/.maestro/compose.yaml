@@ -14,8 +14,10 @@ appId: ${APP_ID}
     notVisible:
       id: rooms-banner-syncing
     timeout: 30000
-- tapOn:
-    id: room-Football club
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Football club
 - extendedWaitUntil:
     visible:
       id: composer-input
@@ -97,8 +99,10 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: '.*Draft: Half written.*'
     timeout: 10000
-- tapOn:
-    id: room-Football club
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Football club
 - extendedWaitUntil:
     visible: 'Half written'
     timeout: 10000

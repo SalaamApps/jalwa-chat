@@ -13,8 +13,10 @@ appId: ${APP_ID}
     notVisible:
       id: rooms-banner-syncing
     timeout: 30000
-- tapOn:
-    id: room-Year 8 trip
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Year 8 trip
 - extendedWaitUntil:
     visible: '.*Poll: Can you come on the trip.*'
     timeout: 10000
@@ -46,13 +48,18 @@ appId: ${APP_ID}
 - tapOn:
     id: poll-question
 - inputText: 'Coach or train?'
+# The sheet rises with the keyboard, so it goes down before the next box is tapped
+- pressKey: Enter
 - tapOn:
     id: poll-answer-1
 - inputText: 'Coach'
+- pressKey: Enter
 - tapOn:
     id: poll-answer-2
 - inputText: 'Train'
 - hideKeyboard
+# The sheet slides back down as the keyboard goes
+- waitForAnimationToEnd
 - tapOn:
     id: poll-asks
 - tapOn:

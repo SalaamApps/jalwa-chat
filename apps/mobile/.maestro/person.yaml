@@ -13,8 +13,10 @@ appId: ${APP_ID}
     element:
       id: room-Staff room
     direction: DOWN
-- tapOn:
-    id: room-Staff room
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Staff room
 - extendedWaitUntil:
     visible: '.*The staff meeting has moved.*'
     timeout: 10000
@@ -47,8 +49,10 @@ appId: ${APP_ID}
     element:
       id: room-Football club
     direction: DOWN
-- tapOn:
-    id: room-Football club
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Football club
 - extendedWaitUntil:
     visible: '.*4pm on the top field.*'
     timeout: 10000
