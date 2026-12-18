@@ -1,5 +1,7 @@
+import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
+import type { Database } from '../../../../src/database/types.ts'
 import deleteAccount from '../../../../src/domains/accounts/deleteAccount.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setBlockedWords from '../../../../src/domains/safety/setBlockedWords.ts'
@@ -9,11 +11,14 @@ import sendScheduledMessage from '../../../../src/domains/scheduling/sendSchedul
 import updateScheduledMessage from '../../../../src/domains/scheduling/updateScheduledMessage.ts'
 import createTestDevice, { put } from '../../../harness/crudEntries.ts'
 import setUpRoomWithMembers from '../../../harness/factories/setUpRoomWithMembers.ts'
+import readAuditEvents from '../../../harness/readAuditEvents.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
 
 const MINUTE_MS = 60 * 1000
+
+const run = <T>(action: (trx: Transaction<Database>) => Promise<T>) => testDatabase.db.transaction().execute(action)
 
 const setUp = async () => {
   const context = await setUpRoomWithMembers(testDatabase.db)
@@ -115,6 +120,35 @@ describe('scheduled messages', () => {
       .executeTakeFirstOrThrow()
     expect(rejection).toMatchObject({ user_id: jane.userId, table_name: 'scheduled_message', reason_code: 'forbidden' })
     expect(rejection.content).toMatchObject({ content: 'Trip money due tomorrow' })
+  })
+
+  it('should log a new time, a cancel and a rejection, once each', async () => {
+    const { ownerActor, room, jane, schedule } = await setUp()
+    const moved = await schedule()
+    const cancelled = await schedule()
+    const rejected = await schedule()
+    const sendAt = new Date(Date.now() + 60 * MINUTE_MS)
+
+    await run((trx) => updateScheduledMessage(trx, jane, { id: moved.id, sendAt }))
+    await run((trx) => updateScheduledMessage(trx, jane, { id: moved.id, sendAt, content: 'Trip money' }))
+    await run((trx) => cancelScheduledMessage(trx, jane, { id: cancelled.id }))
+    await run((trx) => cancelScheduledMessage(trx, jane, { id: cancelled.id }))
+    await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: jane.userId }))
+    await sendScheduledMessage(testDatabase.db, rejected.id)
+
+    expect(await readAuditEvents(testDatabase.db, moved.id)).toMatchObject([
+      { action: 'scheduled_message.reschedule', actor_user_id: jane.userId, details: { to: sendAt.toISOString() } },
+    ])
+    expect(await readAuditEvents(testDatabase.db, cancelled.id)).toMatchObject([
+      { action: 'scheduled_message.cancel', actor_user_id: jane.userId },
+    ])
+    expect(await readAuditEvents(testDatabase.db, rejected.id)).toMatchObject([
+      {
+        action: 'scheduled_message.reject',
+        actor_user_id: null,
+        details: { authorUserId: jane.userId, reasonCode: 'forbidden' },
+      },
+    ])
   })
 
   it('should still go out after the organisation has been read-only for longer than the grace', async () => {

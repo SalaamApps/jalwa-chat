@@ -2,6 +2,7 @@ import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
 
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import TodoClosedError from '../../errors/TodoClosedError.ts'
 import assertCan from '../../permissions/assertCan.ts'
@@ -44,6 +45,26 @@ const updateTodo = async (
     .executeTakeFirstOrThrow()
 
   if (dueAt !== undefined && !close) await enqueueTodoDueReminder(trx, { todoId, dueAt })
+
+  const event = { organisationId: target.organisationId, workspaceId: target.workspaceId, actorUserId: actor.userId }
+  if (dueAt !== undefined && dueAt?.getTime() !== todo.due_at?.getTime()) {
+    await recordAuditEvent(trx, {
+      ...event,
+      action: 'todo.set_due',
+      subjectType: 'todo',
+      subjectId: todoId,
+      details: { roomId: todo.room_id, from: todo.due_at, to: dueAt },
+    })
+  }
+  if (close) {
+    await recordAuditEvent(trx, {
+      ...event,
+      action: 'todo.close',
+      subjectType: 'todo',
+      subjectId: todoId,
+      details: { roomId: todo.room_id },
+    })
+  }
   return updated
 }
 

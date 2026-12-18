@@ -18,6 +18,7 @@ import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceM
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
+import readAuditEvents from '../../../harness/readAuditEvents.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -153,6 +154,23 @@ describe('removeReaction', () => {
     await run((trx) => removeReaction(trx, jane, { messageId: message.id }))
 
     expect(await readReactions()).toEqual([{ user_id: ownerActor.userId, emoji: '🎉' }])
+  })
+})
+
+describe('the audit log', () => {
+  it('should log a changed or removed reaction, but not a first reaction or the same one again', async () => {
+    const { message, jane, react } = await setUp()
+
+    await react(jane, '👍', new Date(Date.now() - 2000))
+    await react(jane, '👍', new Date(Date.now() - 1000))
+    await react(jane, '❤️')
+    await run((trx) => removeReaction(trx, jane, { messageId: message.id }))
+    await run((trx) => removeReaction(trx, jane, { messageId: message.id }))
+
+    expect(await readAuditEvents(testDatabase.db, message.id)).toMatchObject([
+      { action: 'reaction.change', actor_user_id: jane.userId, details: { from: '👍', to: '❤️' } },
+      { action: 'reaction.remove', actor_user_id: jane.userId, details: { emoji: '❤️' } },
+    ])
   })
 })
 

@@ -3,6 +3,7 @@ import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
 
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import InvalidIdError from '../../errors/InvalidIdError.ts'
 import PrivateThreadError from '../../errors/PrivateThreadError.ts'
@@ -25,7 +26,7 @@ const pinMessage = async (
   if (message.thread_user_id) throw new PrivateThreadError()
   assertCan(actor, 'message.pin', target, options)
 
-  await trx
+  const pinned = await trx
     .insertInto('sync.message_pin')
     .values({
       id,
@@ -37,7 +38,19 @@ const pinMessage = async (
       pinned_by_user_id: actor.userId,
     })
     .onConflict((conflict) => conflict.column('id').doNothing())
-    .execute()
+    .returning('id')
+    .executeTakeFirst()
+  if (!pinned) return
+
+  await recordAuditEvent(trx, {
+    organisationId: target.organisationId,
+    workspaceId: target.workspaceId,
+    actorUserId: actor.userId,
+    action: 'message.pin',
+    subjectType: 'message',
+    subjectId: messageId,
+    details: { roomId: message.room_id },
+  })
 }
 
 export default pinMessage

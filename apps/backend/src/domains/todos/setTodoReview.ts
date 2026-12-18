@@ -4,6 +4,7 @@ import type { CanOptions } from '@jalwa/shared/permissions/can'
 import type { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { sql, type Transaction } from 'kysely'
 
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import InvalidIdError from '../../errors/InvalidIdError.ts'
 import NotAllowedError from '../../errors/NotAllowedError.ts'
@@ -46,7 +47,7 @@ const setTodoReview = async (
 
   const cappedAt = capClientTime(reviewedAt, new Date())
 
-  await trx
+  const written = await trx
     .insertInto('sync.todo_review')
     .values({ id, ...keys, reviewed_by_user_id: actor.userId, verdict, reviewed_at: cappedAt })
     .onConflict((conflict) =>
@@ -55,7 +56,19 @@ const setTodoReview = async (
         .doUpdateSet({ reviewed_by_user_id: actor.userId, verdict, reviewed_at: cappedAt })
         .where(sql.ref('sync.todo_review.reviewed_at'), '<', cappedAt),
     )
-    .execute()
+    .returning('id')
+    .executeTakeFirst()
+  if (!written) return
+
+  await recordAuditEvent(trx, {
+    organisationId: target.organisationId,
+    workspaceId: target.workspaceId,
+    actorUserId: actor.userId,
+    action: 'todo.review',
+    subjectType: 'user',
+    subjectId: threadUserId,
+    details: { roomId: todo.room_id, todoId, verdict },
+  })
 }
 
 export default setTodoReview

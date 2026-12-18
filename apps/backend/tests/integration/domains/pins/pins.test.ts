@@ -13,6 +13,7 @@ import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceM
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
+import readAuditEvents from '../../../harness/readAuditEvents.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -75,6 +76,21 @@ describe('unpinMessage', () => {
     await run((trx) => unpinMessage(trx, ownerActor, { messageId: message.id }))
 
     expect(await readPins()).toEqual([])
+  })
+
+  it('should log each pin and unpin once, however many times either is sent', async () => {
+    const { ownerActor, message } = await setUp()
+    const pin = () =>
+      run((trx) => pinMessage(trx, ownerActor, { id: makeKeyedId('message_pin', message.id), messageId: message.id }))
+    const unpin = () => run((trx) => unpinMessage(trx, ownerActor, { messageId: message.id }))
+
+    await pin()
+    await pin()
+    await unpin()
+    await unpin()
+
+    const events = await readAuditEvents(testDatabase.db, message.id)
+    expect(events.map((event) => event.action)).toEqual(['message.pin', 'message.unpin'])
   })
 })
 

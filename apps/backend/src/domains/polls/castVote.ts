@@ -3,6 +3,7 @@ import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
 
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import InvalidIdError from '../../errors/InvalidIdError.ts'
 import InvalidVoteError from '../../errors/InvalidVoteError.ts'
@@ -45,7 +46,9 @@ const castVote = async (
   }
   if (!poll.allows_multiple && uniqueOptionIds.length > 1) throw new InvalidVoteError()
 
-  await trx
+  const previous = await trx.selectFrom('sync.poll_vote').select('option_ids').where('id', '=', id).executeTakeFirst()
+
+  const written = await trx
     .insertInto('sync.poll_vote')
     .values({
       id,
@@ -64,7 +67,21 @@ const castVote = async (
         .doUpdateSet((eb) => ({ option_ids: eb.ref('excluded.option_ids'), voted_at: eb.ref('excluded.voted_at') }))
         .whereRef('sync.poll_vote.voted_at', '<', 'excluded.voted_at'),
     )
-    .execute()
+    .returning('option_ids')
+    .executeTakeFirst()
+
+  // A first vote is its own record, so only a change is logged
+  if (!previous || !written || JSON.stringify(previous.option_ids) === JSON.stringify(written.option_ids)) return
+
+  await recordAuditEvent(trx, {
+    organisationId: target.organisationId,
+    workspaceId: target.workspaceId,
+    actorUserId: actor.userId,
+    action: 'poll.change_vote',
+    subjectType: 'poll',
+    subjectId: pollId,
+    details: { roomId: poll.room_id, from: previous.option_ids, to: written.option_ids },
+  })
 }
 
 export default castVote
