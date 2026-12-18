@@ -10,9 +10,11 @@ import setPersonLabels from '../../../../src/domains/labels/setPersonLabels.ts'
 import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
+import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
 import createTodo from '../../../../src/domains/todos/createTodo.ts'
 import setAdminsHoldAll from '../../../../src/domains/workspaces/setAdminsHoldAll.ts'
 import repairJob from '../../../../src/jobs/kinds/repairJob.ts'
+import loadActor from '../../../../src/permissions/loadActor.ts'
 import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
 import createRecordingPushSender from '../../../harness/createRecordingPushSender.ts'
 import createTestStorage from '../../../harness/createTestStorage.ts'
@@ -71,6 +73,11 @@ describe('repairOrganisation', () => {
     await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: jane.userId }))
     await run((trx) => setAdminsHoldAll(trx, ownerActor, { workspaceId: workspace.id, holdAll: false }))
     await postTestMessage(testDatabase.db, sam, { roomId: room.id, content: 'After' })
+    const support = await run((trx) => openSupportConversation(trx, sam, { workspaceId: workspace.id }))
+    await postTestMessage(testDatabase.db, await loadActor(testDatabase.db, sam.userId), {
+      roomId: support.id,
+      content: 'Help',
+    })
 
     expect(await repairOrganisation(testDatabase.db, organisation.id)).toBe(0)
   })

@@ -30,7 +30,18 @@ const projectSupportConversation = async (trx: Transaction<Database>, room: Room
   await trx
     .insertInto('sync.support_conversation')
     .values({ room_id: room.id, workspace_id: room.workspace_id, user_id: room.support_user_id, ...values })
-    .onConflict((conflict) => conflict.column('room_id').doUpdateSet(values))
+    // Every write is downloaded by the workspace's admins, so an unchanged row is left alone
+    .onConflict((conflict) =>
+      conflict
+        .column('room_id')
+        .doUpdateSet(values)
+        .where((eb) =>
+          eb.or([
+            eb('sync.support_conversation.last_message_at', 'is distinct from', values.last_message_at),
+            eb('sync.support_conversation.waiting', 'is distinct from', values.waiting),
+          ]),
+        ),
+    )
     .execute()
 }
 
