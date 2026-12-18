@@ -26,7 +26,7 @@ PUT /devices/:deviceId
 
 ```http
 POST /devices/:deviceId/problems
-{ "appVersion": "1.2.0", "problems": [{ "kind": "sync", "message": "Error: Unauthorized", "occurredAt": "2026-12-18T09:00:00Z" }] }
+{ "problems": [{ "kind": "sync", "message": "Error: Unauthorized", "appVersion": "1.2.0", "occurredAt": "2026-12-18T09:00:00Z" }] }
 ```
 
 The app keeps what went wrong, in `src/problems/problemReports.ts`, and sends it after registering, so an admin can see why someone may miss messages. There are three kinds (`DeviceProblemKind` in `@jalwa/shared/devices`):
@@ -35,7 +35,7 @@ The app keeps what went wrong, in `src/problems/problemReports.ts`, and sends it
 - `sync`: a PowerSync download or upload error, for one account, leaving out those whose words say the phone is offline (`reportSyncProblems`).
 - `push_token`: the phone couldn't get its APNs or FCM token.
 
-The same problem again within the hour is left out, as a failing sync reports on every retry. A problem stays on the phone until every account it is for has it. Only the session the device row belongs to may report (`404` otherwise), at most 20 at once, with messages cut to 300 characters. `app.device_problem` keeps the newest 20 for each device, and they go with the device row. `GET /workspaces/:id/members/:userId/devices` gives each device's newest five from the last 7 days, and the person's checklist turns orange with **No problems in the app** while there are any.
+The message leaves out addresses, quoted text, ids and long numbers, which could be someone's data or a secret, as admins read it. Each problem carries the version it happened in, as a crash is sent after a restart that may follow an update. The same problem again within the hour is left out, as a failing sync reports on every retry. A problem stays on the phone until every account it is for has it, waiting for an account with no device row yet, and goes when its account leaves the phone. Only the session the device row belongs to may report (`404` otherwise), at most 20 at once and 30 times an hour, with messages cut to 300 characters and times never ahead of now. A problem sent again, with the same time and kind, is kept once. `app.device_problem` keeps the newest 20 for each device, and they go with the device row. `GET /workspaces/:id/members/:userId/devices` gives each device's newest five from the last 7 days, and the person's checklist turns orange with **No problems in the app** while there are any.
 
 ## What is pushed
 

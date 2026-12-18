@@ -7,8 +7,7 @@ import NotFoundError from '../../errors/NotFoundError.ts'
 export type RecordDeviceProblems = {
   deviceId: string
   sessionId: string
-  appVersion: string
-  problems: { kind: DeviceProblemKind; message: string; occurredAt: Date }[]
+  problems: { kind: DeviceProblemKind; message: string; appVersion: string; occurredAt: Date }[]
 }
 
 /**
@@ -18,7 +17,7 @@ export type RecordDeviceProblems = {
  */
 const recordDeviceProblems = async (
   trx: Transaction<Database>,
-  { deviceId, sessionId, appVersion, problems }: RecordDeviceProblems,
+  { deviceId, sessionId, problems }: RecordDeviceProblems,
 ) => {
   // Held, so two reports at once keep the newest few between them
   const device = await trx
@@ -38,10 +37,12 @@ const recordDeviceProblems = async (
         device_id: deviceId,
         kind: problem.kind,
         message: problem.message,
-        app_version: appVersion,
-        occurred_at: problem.occurredAt,
+        app_version: problem.appVersion,
+        // Never ahead of now, as a phone whose clock is would keep its problem at the top for good
+        occurred_at: new Date(Math.min(problem.occurredAt.getTime(), Date.now())),
       })),
     )
+    .onConflict((conflict) => conflict.columns(['device_id', 'occurred_at', 'kind']).doNothing())
     .execute()
 
   await trx

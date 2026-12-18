@@ -101,17 +101,19 @@ export const registerDevices = (accounts: Account[], { force = false, firstSync 
       }
     }
 
-    // To the device rows the backend has, as it refuses problems for any other
-    const registered = accounts.filter((account) => install.sent[account.userId] && install.deviceIds[account.userId])
     await sendProblems(
-      registered.map((account) => account.userId),
+      accounts.map((account) => account.userId),
       async (userId, problems) => {
-        const account = registered.find(($account) => $account.userId === userId)
+        const account = accounts.find(($account) => $account.userId === userId)
+        // The backend refuses problems for a device row it doesn't have, so they wait for the registration
+        if (!account || !install.sent[userId] || !install.deviceIds[userId]) return false
+
         await request(`/devices/${install.deviceIds[userId]}/problems`, {
           method: 'POST',
-          body: { appVersion: device.appVersion, problems },
-          token: account?.token,
+          body: { problems },
+          token: account.token,
         })
+        return true
       },
     )
 

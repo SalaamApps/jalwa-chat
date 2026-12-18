@@ -13,6 +13,8 @@ vi.mock('expo-secure-store', () => ({
   },
 }))
 
+vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '1.4.0' } } }))
+
 vi.mock('expo-file-system', () => ({
   Paths: { document: '/documents' },
   File: class {
@@ -50,7 +52,7 @@ describe('problemReports', () => {
 
     const record = (userId: string, problems: { kind: string }[]) => {
       sent.push({ userId, kinds: problems.map((problem) => problem.kind) })
-      return Promise.resolve()
+      return Promise.resolve(true)
     }
 
     await sendProblems(['jane', 'sam'], (userId, problems) =>
@@ -74,7 +76,7 @@ describe('problemReports', () => {
 
     await sendProblems(['jane'], (_, problems) => {
       messages.push(...problems.map((problem) => problem.message))
-      return Promise.resolve()
+      return Promise.resolve(true)
     })
 
     expect(messages).toEqual(['Error: Unauthorized', 'Error: Forbidden'])
@@ -95,12 +97,51 @@ describe('problemReports', () => {
     const relaunched = await load()
     const sent: string[] = []
     await relaunched.sendProblems(['jane'], (_, problems) => {
-      sent.push(...problems.map((problem) => `${problem.kind} ${problem.message}`))
-      return Promise.resolve()
+      sent.push(...problems.map((problem) => `${problem.kind} ${problem.message} ${problem.appVersion}`))
+      return Promise.resolve(true)
     })
 
-    expect(sent).toEqual(['crash TypeError: boom'])
+    expect(sent).toEqual(['crash TypeError: boom 1.4.0'])
     expect(fake.keychain.size).toBe(0)
     vi.unstubAllGlobals()
+  })
+
+  it('should keep problems for an account with no device row yet, and send none when no account is here', async () => {
+    const { reportProblem, sendProblems } = await load()
+    reportProblem(DeviceProblemKind.sync, new Error('Unauthorized'), { userId: 'jane' })
+    reportProblem(DeviceProblemKind.pushToken, new Error('No APNs'))
+    const sent: string[] = []
+
+    await sendProblems([], () => Promise.resolve(true))
+    await sendProblems(['jane'], () => Promise.resolve(false))
+    await sendProblems(['jane'], (_, problems) => {
+      sent.push(...problems.map((problem) => problem.kind))
+      return Promise.resolve(true)
+    })
+
+    expect(sent).toEqual([DeviceProblemKind.sync, DeviceProblemKind.pushToken])
+  })
+
+  it('should leave addresses, quoted text, ids and long numbers out of what an admin reads', async () => {
+    const { reportProblem, sendProblems } = await load()
+    reportProblem(
+      DeviceProblemKind.sync,
+      new SyntaxError(
+        'Unexpected token in "Salaam all" from https://api.jalwa.test/x?token=abc at 0193f2a4-7c1e-7000-8000-123456789abc, 1234567',
+      ),
+      { userId: 'jane' },
+    )
+    reportProblem(DeviceProblemKind.pushToken, '')
+    const messages: string[] = []
+
+    await sendProblems(['jane'], (_, problems) => {
+      messages.push(...problems.map((problem) => problem.message))
+      return Promise.resolve(true)
+    })
+
+    expect(messages).toEqual([
+      'SyntaxError: Unexpected token in "…" from <address> at <id>, <number>',
+      DeviceProblemKind.pushToken,
+    ])
   })
 })

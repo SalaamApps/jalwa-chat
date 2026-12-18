@@ -419,14 +419,14 @@ const Person = ({ member, members, reload }: Props) => {
           },
         ]
       : []),
-    ...(status && status.devices.some((device) => device.problems.length > 0)
+    ...(status && status.devices.some((device) => (device.problems ?? []).length > 0)
       ? [
           {
             key: 'problems',
             title: 'Problems this week',
             footer: 'What went wrong in the app on their phones, as the phones reported it.',
             rows: status.devices.flatMap((device) =>
-              device.problems.map((problem, index): SettingRow => ({
+              (device.problems ?? []).map((problem, index): SettingRow => ({
                 type: 'link',
                 key: `problem-${device.id}-${index}`,
                 icon: 'alert-circle',

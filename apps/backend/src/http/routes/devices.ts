@@ -7,6 +7,8 @@ import {
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { DEVICE_PROBLEM_REPORTS_PER_SESSION } from '../../limits.ts'
+import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import recordDeviceProblems from '../../domains/devices/recordDeviceProblems.ts'
 import registerDevice from '../../domains/devices/registerDevice.ts'
 import parseIdParam from '../parseIdParam.ts'
@@ -28,7 +30,6 @@ const RegisterDeviceSchema = z.object({
 })
 
 const ReportProblemsSchema = z.object({
-  appVersion: z.string().trim().min(1).max(50),
   problems: z
     .array(
       z.object({
@@ -39,6 +40,8 @@ const ReportProblemsSchema = z.object({
           .trim()
           .min(1)
           .transform((message) => message.slice(0, DEVICE_PROBLEM_MESSAGE_MAX_LENGTH)),
+        // The version it happened in, as a crash is sent on the next launch, which may be after an update
+        appVersion: z.string().trim().min(1).max(50),
         occurredAt: z.iso.datetime().transform((occurredAt) => new Date(occurredAt)),
       }),
     )
@@ -62,6 +65,7 @@ const devices = new Hono<SessionEnv>()
   .post('/:deviceId/problems', async (c) => {
     const deviceId = parseIdParam(c, 'deviceId', 'device')
     const input = await parseJson(c, ReportProblemsSchema)
+    await consumeRateLimit(c.var.db, `device_problems:session:${c.var.session.id}`, DEVICE_PROBLEM_REPORTS_PER_SESSION)
 
     await c.var.db
       .transaction()

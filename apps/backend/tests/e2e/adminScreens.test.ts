@@ -175,13 +175,13 @@ describe('admin screens over HTTP', () => {
     await request('POST', `/devices/${janeDeviceId}/problems`, {
       token: jane.token,
       body: {
-        appVersion: '1.9.0',
         problems: [
-          { kind: 'sync', message: 'Unauthorized', occurredAt: new Date().toISOString() },
+          { kind: 'sync', message: 'Unauthorized', appVersion: '1.9.0', occurredAt: new Date().toISOString() },
           // Too long ago to say anything about now
           {
             kind: 'crash',
             message: 'Old crash',
+            appVersion: '1.9.0',
             occurredAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
           },
         ],

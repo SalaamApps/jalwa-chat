@@ -82,12 +82,12 @@ const PersonStatus = ({ workspaceId, userId, hasEmail }: Props) => {
           </tbody>
         </table>
       )}
-      {data.devices.some((device) => device.problems.length > 0) && (
+      {data.devices.some((device) => (device.problems ?? []).length > 0) && (
         <div className='flex flex-col gap-2'>
           <h3 className='text-sm font-medium'>Problems this week</h3>
           <ul className='flex flex-col gap-2 text-sm'>
             {data.devices.flatMap((device) =>
-              device.problems.map((problem, index) => (
+              (device.problems ?? []).map((problem, index) => (
                 <li key={`${device.id}-${index}`}>
                   {problemWordsOf(problem.kind)}
                   <span className='text-muted-foreground'>

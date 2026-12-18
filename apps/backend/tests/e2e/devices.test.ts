@@ -109,38 +109,42 @@ describe('devices over HTTP', () => {
     const problemAt = (minutesAgo: number) => ({
       kind: 'sync',
       message: `Sync failed ${minutesAgo} ${'x'.repeat(400)}`,
+      appVersion: '1.2.0',
       occurredAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
     })
+    const report = (token: string, problems: unknown[]) =>
+      request('POST', `/devices/${deviceId}/problems`, { token, body: { problems } })
+    const older = Array.from({ length: 20 }, (_, index) => problemAt(index + 10))
+    // A phone whose clock is a year ahead
+    const crash = {
+      kind: 'crash',
+      message: 'TypeError: boom',
+      appVersion: '1.2.1',
+      occurredAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+    }
 
-    const first = await request('POST', `/devices/${deviceId}/problems`, {
-      token: janeToken,
-      body: { appVersion: '1.2.0', problems: Array.from({ length: 20 }, (_, index) => problemAt(index + 10)) },
-    })
-    const newer = await request('POST', `/devices/${deviceId}/problems`, {
-      token: janeToken,
-      body: {
-        appVersion: '1.2.1',
-        problems: [{ kind: 'crash', message: 'TypeError: boom', occurredAt: new Date().toISOString() }],
-      },
-    })
-    const fromElsewhere = await request('POST', `/devices/${deviceId}/problems`, {
-      token: otherSessionToken,
-      body: { appVersion: '1.2.0', problems: [problemAt(1)] },
-    })
-    const tooMany = await request('POST', `/devices/${deviceId}/problems`, {
-      token: janeToken,
-      body: { appVersion: '1.2.0', problems: Array.from({ length: 21 }, () => problemAt(1)) },
-    })
+    const first = await report(janeToken, older)
+    const newer = await report(janeToken, [crash])
+    // Sent again after the answer was lost
+    const again = await report(janeToken, older.slice(0, 3))
+    const fromElsewhere = await report(otherSessionToken, [problemAt(1)])
+    const tooMany = await report(
+      janeToken,
+      Array.from({ length: 21 }, () => problemAt(1)),
+    )
 
-    expect([first.status, newer.status, fromElsewhere.status, tooMany.status]).toEqual([204, 204, 404, 422])
+    expect([first.status, newer.status, again.status, fromElsewhere.status, tooMany.status]).toEqual([
+      204, 204, 204, 404, 422,
+    ])
     const rows = await testDatabase.db
       .selectFrom('app.device_problem')
-      .select(['kind', 'message', 'app_version'])
+      .select(['kind', 'message', 'app_version', 'occurred_at'])
       .where('device_id', '=', deviceId)
       .orderBy('occurred_at', 'desc')
       .execute()
     expect(rows).toHaveLength(20)
-    expect(rows[0]).toEqual({ kind: 'crash', message: 'TypeError: boom', app_version: '1.2.1' })
+    expect(rows[0]).toMatchObject({ kind: 'crash', message: 'TypeError: boom', app_version: '1.2.1' })
+    expect(rows[0]?.occurred_at.getTime()).toBeLessThanOrEqual(Date.now())
     // The oldest went, and long messages were cut
     expect(rows.at(-1)?.message.startsWith('Sync failed 28 ')).toBe(true)
     expect(rows[1]?.message).toHaveLength(300)

@@ -18,7 +18,8 @@ export type MemberDevice = {
   has_push_token: boolean
   created_at: string
   last_seen_at: string
-  problems: DeviceProblem[]
+  // Missing from a backend older than the app, as an update can reach phones first
+  problems?: DeviceProblem[]
 }
 
 export type MemberDevices = {
@@ -79,7 +80,7 @@ export const seenCheckOf = (devices: MemberDevice[], now = Date.now()): StatusCh
 
 // Anything their phones reported going wrong in the last week, which the backend gives
 const problemsCheckOf = (devices: MemberDevice[]): StatusCheck => {
-  const problems = devices.flatMap((device) => device.problems)
+  const problems = devices.flatMap((device) => device.problems ?? [])
   if (problems.length === 0) return { label: 'No problems in the app', tone: 'good', detail: 'None reported this week' }
 
   const kinds = [...new Set(problems.map((problem) => problemWordsOf(problem.kind)))]

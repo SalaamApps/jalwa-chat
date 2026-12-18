@@ -67,3 +67,5 @@ export const MEMBER_IMPORTS_PER_WORKSPACE = { limit: 5, windowMs: 24 * 60 * 60 *
 export const BUCKETS_PER_CONNECTION_ALERT = 800
 // An organisation storing more than this in a day raises an alert
 export const STORAGE_GROWTH_PER_DAY_ALERT_BYTES = 5 * 1024 * 1024 * 1024 // 5 GB
+// A phone sends its problems as it opens, so this is only reached by one stuck in a loop
+export const DEVICE_PROBLEM_REPORTS_PER_SESSION = { limit: 30, windowMs: 60 * 60 * 1000 } // 30 an hour

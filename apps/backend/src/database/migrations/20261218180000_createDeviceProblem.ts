@@ -14,10 +14,12 @@ export const up = async (db: Kysely<unknown>) => {
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .execute()
 
+  // Unique, so a report sent again after its answer was lost adds nothing
   await db.schema
-    .createIndex('device_problem_device_id_occurred_at')
+    .createIndex('device_problem_device_id_occurred_at_kind')
     .on('app.device_problem')
-    .columns(['device_id', 'occurred_at'])
+    .columns(['device_id', 'occurred_at', 'kind'])
+    .unique()
     .execute()
 }
 
