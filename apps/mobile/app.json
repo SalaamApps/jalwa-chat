@@ -4,7 +4,7 @@
     "slug": "jalwa-chat",
     "owner": "salaam-apps",
     "scheme": "jalwa",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/images/icon.png",
