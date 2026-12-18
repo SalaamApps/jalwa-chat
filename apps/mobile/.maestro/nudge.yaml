@@ -1,0 +1,92 @@
+# Nudge: Mo signs in once, so he is no longer greyed out as never signed in. Tom then nudges him from Message info about
+# a message he hasn't got yet, and Adam sees on Mo's page that his phone reported no problems
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: member@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-Whole school
+    timeout: 30000
+
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: twoschools@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: room-Whole school
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: room-Whole school
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 10000
+- tapOn:
+    id: composer-input
+- inputText: 'Bring a packed lunch on Friday'
+- tapOn:
+    id: composer-send
+# Once it has reached the server, Message info lists who hasn't got it yet
+- extendedWaitUntil:
+    visible: 'You: Bring a packed lunch on Friday.*Sent.*'
+    timeout: 20000
+- longPressOn: '.*Bring a packed lunch on Friday.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-info
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: 'Message info'
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: info-nudge-Mo Rahman
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: help/images/nudge
+- tapOn:
+    id: info-nudge-Mo Rahman
+- extendedWaitUntil:
+    visible: 'Nudged'
+    timeout: 10000
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd
+
+# Mo's page: his phone has reported nothing going wrong this week
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: admin@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-manage-people
+- tapOn:
+    id: people-search
+- inputText: rahman
+- tapOn:
+    id: person-Mo Rahman
+- extendedWaitUntil:
+    visible: 'Has the app'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'No problems in the app'
+    direction: DOWN
+- assertVisible: 'None reported this week'

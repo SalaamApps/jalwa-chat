@@ -120,7 +120,7 @@ From the prototype. Keep this list current when something new bites.
 From the Android pass, for Maestro flows that run on both platforms:
 
 - `hideKeyboard` presses Back on Android when the keyboard is already closed, which leaves the screen. Hide it only where it's open, or only on iOS.
-- A Compose switch row takes a tap anywhere on Android, but a SwiftUI switch flips only from the switch itself on iPhone. Use `subflows/tapSwitch.yaml`, which taps the row's words on Android and a point on iOS. Android keeps the switch's state off its words, so check `checked:` on iOS only.
+- A Compose switch row takes a tap anywhere on Android, but a SwiftUI switch flips only from the switch itself on iPhone. Use `subflows/tapSwitch.yaml`, which taps the row's words on Android, and on iOS the element right of the words whose value is `0` or `1`, which is the switch, wherever the row sits. Android keeps the switch's state off its words, so check `checked:` on iOS only.
 - Android's view tree still holds what's under an overlay, such as the room under room details, and Maestro finds it first, even when the app hides it from screen readers. Tap by place there, or by something only the overlay has.
 - A Compose list reports its rows out of view as visible on Android, so `scrollUntilVisible` doesn't scroll to them; swipe to them first.
 - On iPhone a message is one accessibility element, so a button inside it, such as a voice note's Play, can't be found; tap the message there, and the button on Android.

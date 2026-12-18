@@ -156,7 +156,6 @@ appId: ${APP_ID}
     file: subflows/tapSwitch.yaml
     env:
       LABEL: 'Lock this account'
-      POINT: '84%,19%'
 - extendedWaitUntil:
     visible: 'Type your passcode'
     timeout: 5000

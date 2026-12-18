@@ -52,6 +52,8 @@ To see who has your message and who doesn't, open **Message info**. Someone unde
 
 To get the attention of someone who hasn't read your message, tap **Nudge** beside their name in **Message info**. Their phone buzzes with its own pattern, three short buzzes and a long one, so they know someone is waiting for them. You can nudge each person once every 10 minutes, nobody is nudged in their quiet hours, and admins can see nudges in the activity log. On a computer, click **Nudge** in the same place.
 
+![Nudge in Message info](../images/nudge.png)
+
 ## Reactions
 
 The emoji under a message are reactions. Tap one to add the same, and tap it again to take yours away. Press and hold one to see who reacted.

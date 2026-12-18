@@ -1,4 +1,5 @@
-# Photos and files: a file in a message, sending two photos from the attachment sheet, which upload and open full screen
+# Photos and files: a file in a message, sending two photos from the attachment sheet, one cropped and blurred first, which
+# upload and open full screen
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -56,6 +57,36 @@ appId: ${APP_ID}
       id: send-files-send
     timeout: 10000
 - takeScreenshot: help/images/send-photos
+
+# The pencil edits the photo shown: a crop, a line with the pen taken back with Undo, then a blur
+- tapOn:
+    id: send-files-edit
+- extendedWaitUntil:
+    visible:
+      id: edit-photo-canvas
+    timeout: 15000
+- swipe:
+    start: 25%, 35%
+    end: 75%, 60%
+- tapOn:
+    id: edit-photo-pen
+- swipe:
+    start: 35%, 40%
+    end: 60%, 50%
+- tapOn:
+    id: edit-photo-undo
+- tapOn:
+    id: edit-photo-blur
+- swipe:
+    start: 40%, 42%
+    end: 55%, 52%
+- takeScreenshot: help/images/edit-photo
+- tapOn:
+    id: edit-photo-done
+- extendedWaitUntil:
+    visible:
+      id: send-files-send
+    timeout: 15000
 - tapOn:
     id: send-files-send
 

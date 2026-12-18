@@ -115,7 +115,6 @@ appId: ${APP_ID}
     file: subflows/tapSwitch.yaml
     env:
       LABEL: 'Download photos and videos on Wi-Fi only'
-      POINT: '84%,56%'
 # Android keeps a Compose switch's state off its words, where Maestro can't read it, so only iPhone checks it
 - runFlow:
     when:

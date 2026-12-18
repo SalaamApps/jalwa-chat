@@ -1,5 +1,6 @@
-# Flips the switch on the row named LABEL. On iPhone a SwiftUI switch flips only from the switch itself, at POINT;
-# on Android the whole Compose row takes the tap, wherever it sits
+# Flips the switch on the row named LABEL. On iPhone a SwiftUI switch flips only from the switch itself, the element
+# right of the label whose value is 0 or 1, as the row's own element carries the label too; on Android the whole Compose
+# row takes the tap, wherever it sits
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -7,7 +8,8 @@ appId: ${APP_ID}
       platform: iOS
     commands:
       - tapOn:
-          point: ${POINT}
+          text: '[01]'
+          rightOf: ${LABEL}
 - runFlow:
     when:
       platform: Android

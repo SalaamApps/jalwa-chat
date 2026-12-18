@@ -34,6 +34,8 @@ After picking a photo, tap the pencil at the top of the screen.
 - **Pen**: draw on the photo in red, such as to circle something or cover a name.
 - **Blur**: drag over what to hide, such as a child's face or a name. A blur never covers what you drew with the pen.
 
+![Blurring part of a photo](../images/edit-photo.png)
+
 Tap the undo arrow to take back the last change, then tap **Done**. **Cancel** leaves the photo as it was. A GIF can't be edited, as it would stop moving. An edited photo is sent as a JPEG, so any see-through parts turn white.
 
 ## Take a photo or video

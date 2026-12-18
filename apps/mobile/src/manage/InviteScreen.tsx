@@ -133,7 +133,7 @@ const InviteScreen = () => {
       />
       <ChipChoice
         testID='invite-stays'
-        label={guestUntil ? `A guest until ${formatWhen(guestUntil, new Date())}` : 'How long they stay'}
+        label={guestUntil ? `A guest, leaving ${formatWhen(guestUntil, new Date())}` : 'How long they stay'}
         options={STAYS}
         selectedIds={[stay]}
         onChange={([id]) => {

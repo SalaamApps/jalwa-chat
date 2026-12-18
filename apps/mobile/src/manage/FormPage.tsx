@@ -23,6 +23,8 @@ const FormPage = ({ testID, title, lede, children }: Props) => {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps='handled'
+        // A box of several lines keeps the keyboard up on Return, so dragging the page is how it goes
+        keyboardDismissMode='interactive'
       >
         <Text style={{ color: theme.textMuted, fontSize: 15 }}>{lede}</Text>
         {children}
