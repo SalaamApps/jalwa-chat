@@ -53,7 +53,7 @@ Then for each release:
 
 1. `npx eas-cli build --platform all --profile production`.
 2. Check each build's runtime version, on its page on expo.dev, matches `npx expo-updates runtimeversion:resolve --platform <platform>` run with the same three settings. If they differ, updates never reach that build.
-3. `npx eas-cli submit --platform ios --latest` sends the iPhone build to App Store Connect. Google's API refuses an app's very first upload, so upload the first Android build by hand in Play Console; `npx eas-cli submit --platform android --latest` works after that, with a Play service account's key.
+3. `npx eas-cli submit --platform ios --latest` sends the iPhone build to App Store Connect, to the app whose Apple ID is `submit.production.ios.ascAppId` in `eas.json` (App Store Connect, App Information). Someone running their own server puts their own app's Apple ID there. Google's API refuses an app's very first upload, so upload the first Android build by hand in Play Console; `npx eas-cli submit --platform android --latest` works after that, with a Play service account's key.
 4. If the native code changed, publish the next update with **New store build**.
 5. Tag the commit, as in [Releases](releases.md).
 
