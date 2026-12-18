@@ -118,7 +118,7 @@ export const download = async (
 }
 
 /**
- * Downloads as someone until their device holds what the check asks for, or ten seconds pass, and returns the last
+ * Downloads as someone until their device holds what the check asks for, or 30 seconds pass, and returns the last
  * download for the test to check. Each person's streams catch up on their own, so a row reaching one person's device
  * says nothing about another's.
  */
@@ -128,7 +128,9 @@ export const downloadUntil = async (
   options: Parameters<typeof download>[1] = {},
 ) => {
   let device = await download(sessionToken, options)
-  for (let attempt = 0; attempt < 40 && !isDone(device); attempt++) {
+  // shortcut: 30 s, as ten was now and then too short for an admin's workspace bucket on a CI runner (2 runs in 25) but
+  // never here; if a run still fails after 30 s, the admin's rows are really late and the cause is in PowerSync
+  for (let attempt = 0; attempt < 120 && !isDone(device); attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 250))
     device = await download(sessionToken, options)
   }
