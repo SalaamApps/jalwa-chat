@@ -217,8 +217,8 @@ const RoomDetails = () => {
     const isConfirmed = await confirm({
       title: isQuiet ? `Remove ${member.name ?? 'them'} without trace?` : `Remove ${member.name ?? 'them'}?`,
       description: isQuiet
-        ? 'The room and its messages go from their devices, and the lines saying they joined go from the room. What they wrote stays. The activity log still records it.'
-        : 'The room and its messages go from their devices.',
+        ? 'They won’t see the room any more, unless they run the workspace, and the lines saying they joined go from the room. What they wrote stays. The activity log still records it.'
+        : 'They won’t see the room any more, unless they run the workspace.',
       confirmLabel: 'Remove',
       isDestructive: true,
     })

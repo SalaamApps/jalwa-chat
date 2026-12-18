@@ -45,6 +45,7 @@ const removeRoomMember = async (
     await revokeRoomAccess(trx, { roomId, userIds: [userId], source, isQuiet })
   }
 
+  // revokeRoomAccess holds the room's lock, so a join at the same time waits and writes its line after this
   if (isQuiet) {
     await trx
       .deleteFrom('sync.room_event')

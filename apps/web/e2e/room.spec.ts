@@ -418,13 +418,14 @@ test.describe('a room', () => {
     await expect(member).toContainText('Room admin')
 
     // Taken out without trace, the room loses the line saying they joined, and gets none saying they left
+    // The lines saying the room's maker and the person added joined
     const joinedLines = page.getByTestId('room-messages').getByText(/ joined$/)
-    const joinedBefore = await joinedLines.count()
+    await expect(joinedLines).toHaveCount(2)
     await member.click()
     await page.getByRole('menuitem', { name: 'Remove without trace' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
     await expect(details.getByRole('heading', { name: '1 member' })).toBeVisible()
-    await expect(joinedLines).toHaveCount(joinedBefore - 1)
+    await expect(joinedLines).toHaveCount(1)
     await expect(page.getByTestId('room-messages').getByText(/ left$/)).toHaveCount(0)
 
     await details.getByRole('button', { name: 'Leave room' }).click()

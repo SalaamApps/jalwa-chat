@@ -1,7 +1,7 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import { RoomEventType } from '@jalwa/shared/messages'
 import { RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
-import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
+import { RoomAudience, RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
@@ -354,6 +354,46 @@ describe('removeRoomMember', () => {
     expect(await linesOf(stays.userId)).toEqual([RoomEventType.memberJoined])
     expect(message).toBeDefined()
     expect(theirRoomRows).toEqual([[], []])
+  })
+
+  it('should take away the lines of every earlier stay, and write a fresh one when they come back', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+    // From when they join, so they read the room by period
+    const add = () =>
+      run((trx) =>
+        addRoomMembers(trx, ownerActor, {
+          roomId: room.id,
+          userIds: [member.userId],
+          history: RoomHistory.fromJoining,
+        }),
+      )
+    const linesOf = async () =>
+      (
+        await testDatabase.db
+          .selectFrom('sync.room_event')
+          .select('type')
+          .where('room_id', '=', room.id)
+          .where('user_id', '=', member.userId)
+          .execute()
+      ).map((event) => event.type)
+
+    await add()
+    await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: member.userId }))
+    await add()
+    await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: member.userId, isQuiet: true }))
+    const afterRemoval = await linesOf()
+    const periodsAfterRemoval = await testDatabase.db
+      .selectFrom('sync.member_period')
+      .select('room_period_id')
+      .where('user_id', '=', member.userId)
+      .execute()
+    await add()
+
+    expect(afterRemoval).toEqual([])
+    expect(periodsAfterRemoval).toEqual([])
+    expect(await linesOf()).toEqual([RoomEventType.memberJoined])
   })
 
   it('should refuse to take someone out of a workspace room on their own', async () => {

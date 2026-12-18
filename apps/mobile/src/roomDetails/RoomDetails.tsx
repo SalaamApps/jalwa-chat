@@ -822,7 +822,7 @@ const RoomDetails = ({
                 }
                 Alert.alert(
                   `Remove ${shown.name ?? 'them'}?`,
-                  'The room and its messages go from their devices. Without trace, the lines saying they joined go from the room too, though what they wrote stays.',
+                  'They won’t see the room any more, unless they run the workspace. Without trace, the lines saying they joined go from the room too, though what they wrote stays.',
                   [
                     { text: 'Keep them', style: 'cancel' },
                     {

@@ -121,7 +121,7 @@ Every projection works out what the rows should be and writes only the differenc
 
 `history` is `full` by default.
 
-`DELETE /rooms/:id/members/:userId?quiet=true` removes someone without trace, as the apps call it: no "left" line in the room (`isQuiet`, passed through `revokeRoomAccess` to `reconcileRoomMembers`), and `removeRoomMember` deletes their earlier `member_joined` and `member_left` room events, which devices then drop. Their messages and member row stay, so what they wrote still shows their name. Removal of any kind takes away their `room_reader`, `member_period` and `user_room` rows, so the room and its messages go from their devices. The audit event records that it was quiet.
+`DELETE /rooms/:id/members/:userId?quiet=true` removes someone without trace, as the apps call it: no "left" line in the room (`isQuiet`, passed through `revokeRoomAccess` to `reconcileRoomMembers`), and `removeRoomMember` deletes their earlier `member_joined` and `member_left` room events, which devices then drop. Their messages and member row stay, so what they wrote still shows their name. Removal of any kind takes away their `room_reader`, `member_period` and `user_room` rows, so the room and its messages go from their devices, unless they run the workspace and read every room through `admin_content`. The audit event records that it was quiet.
 
 `GET /rooms/:id/invites` lists the workspace's pending invites that will bring someone into the room when accepted: those naming it, those giving a label for people the room brings in, and for a workspace room all of them. It is for the people who send invites, as it shows email addresses.
 
