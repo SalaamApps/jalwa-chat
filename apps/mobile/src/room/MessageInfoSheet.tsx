@@ -1,5 +1,6 @@
 import readListOf from '@jalwa/client/readListOf'
-import { StyleSheet, Text, View } from 'react-native'
+import { useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import Avatar from '../components/Avatar.tsx'
 import Sheet from '../components/Sheet.tsx'
@@ -13,14 +14,27 @@ type Props = {
   receipts: { user_id: string; read_seq: number | null; received_seq: number | null }[]
   // For an @important message, who has acknowledged it; null for any other
   acknowledgedUserIds: string[] | null
+  // Asks someone who hasn't read it for their attention; resolves to whether the backend took it
+  onNudge: (userId: string) => Promise<boolean>
   onClose: () => void
 }
 
 // Who has read the person's message, who has it on their phone but hasn't read it, and who doesn't have it yet, from how
 // far each member has read and received the room. People who have never signed in are greyed out on their own, since
-// they can't have read it.
-const MessageInfoSheet = ({ message, userId, members, receipts, acknowledgedUserIds, onClose }: Props) => {
+// they can't have read it. Anyone who hasn't read it can be nudged, with a push that buzzes in its own way.
+const MessageInfoSheet = ({ message, userId, members, receipts, acknowledgedUserIds, onNudge, onClose }: Props) => {
   const theme = useTheme()
+  // By message, so another message's info starts with nobody nudged
+  const [nudged, setNudged] = useState<{ messageId: string; userIds: string[] }>({ messageId: '', userIds: [] })
+  const nudgedUserIds = nudged.messageId === message?.id ? nudged.userIds : []
+
+  const handleNudge = async (personId: string) => {
+    if (!message || !(await onNudge(personId))) return
+    setNudged(($nudged) => ({
+      messageId: message.id,
+      userIds: [...($nudged.messageId === message.id ? $nudged.userIds : []), personId],
+    }))
+  }
   const others = members.filter((member) => member.user_id !== userId)
   const seq = message?.seq ?? null
   const { acknowledged, readers, delivered, waiting, neverSignedIn } = readListOf({
@@ -30,7 +44,7 @@ const MessageInfoSheet = ({ message, userId, members, receipts, acknowledgedUser
     acknowledgedUserIds,
   })
 
-  const section = (title: string, people: typeof others, testID: string, isGreyed = false) =>
+  const section = (title: string, people: typeof others, testID: string, { isGreyed = false, canNudge = false } = {}) =>
     people.length > 0 && (
       <View testID={testID}>
         <Text style={[styles.section, { color: theme.textMuted }]}>{title}</Text>
@@ -42,6 +56,20 @@ const MessageInfoSheet = ({ message, userId, members, receipts, acknowledgedUser
             <Text style={[styles.name, { color: isGreyed ? theme.textMuted : theme.text }]}>
               {person.name ?? 'Someone'}
             </Text>
+            {canNudge &&
+              (nudgedUserIds.includes(person.user_id) ? (
+                <Text style={[styles.nudge, { color: theme.textMuted }]}>Nudged</Text>
+              ) : (
+                <Pressable
+                  testID={`info-nudge-${person.name ?? person.user_id}`}
+                  accessibilityRole='button'
+                  accessibilityLabel={`Nudge ${person.name ?? 'them'}`}
+                  hitSlop={8}
+                  onPress={() => void handleNudge(person.user_id)}
+                >
+                  <Text style={[styles.nudge, { color: theme.accent }]}>Nudge</Text>
+                </Pressable>
+              ))}
           </View>
         ))}
       </View>
@@ -60,9 +88,9 @@ const MessageInfoSheet = ({ message, userId, members, receipts, acknowledgedUser
             readers,
             'info-read',
           )}
-          {section('Delivered, not read yet', delivered, 'info-delivered')}
-          {section('Not delivered yet', waiting, 'info-waiting')}
-          {section('Never signed in', neverSignedIn, 'info-never-signed-in', true)}
+          {section('Delivered, not read yet', delivered, 'info-delivered', { canNudge: true })}
+          {section('Not delivered yet', waiting, 'info-waiting', { canNudge: true })}
+          {section('Never signed in', neverSignedIn, 'info-never-signed-in', { isGreyed: true })}
         </>
       )}
     </Sheet>
@@ -75,7 +103,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '700', paddingHorizontal: 8, paddingTop: 6 },
   section: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', paddingHorizontal: 8, paddingTop: 10 },
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 6 },
-  name: { fontSize: 16 },
+  name: { flex: 1, fontSize: 16 },
+  nudge: { fontSize: 16, fontWeight: '600', paddingVertical: 6 },
   greyed: { opacity: 0.4 },
   note: { fontSize: 15, paddingHorizontal: 8 },
 })

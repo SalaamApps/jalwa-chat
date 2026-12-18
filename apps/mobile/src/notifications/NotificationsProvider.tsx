@@ -1,9 +1,10 @@
 import * as Notifications from 'expo-notifications'
 import { useRouter } from 'expo-router'
 import { type ReactNode, useEffect, useRef } from 'react'
-import { AppState, Platform } from 'react-native'
+import { PushKind } from '@jalwa/shared/pushes'
+import { AppState, Platform, Vibration } from 'react-native'
 
-import { ANDROID_PUSH_TASK, CHANNEL_ID, showDataPush } from './androidPushTask.ts'
+import { ANDROID_PUSH_TASK, CHANNEL_ID, NUDGE_CHANNEL_ID, NUDGE_VIBRATION_MS, showDataPush } from './androidPushTask.ts'
 import { registerDevices } from './deviceRegistration.ts'
 import { answerPushAction, setUpPushActions } from './pushActions.ts'
 import { pushDataOfRequest } from './pushData.ts'
@@ -59,16 +60,28 @@ const NotificationsProvider = ({ children }: { children: ReactNode }) => {
     const received = Notifications.addNotificationReceivedListener((notification) => {
       // A data message while the app is open has no notification of its own on Android
       const push = pushDataOfRequest(notification.request)
+      // An iPhone push can't carry a vibration, and Android's channel buzzes only for a notification it shows
+      if (push?.kind === PushKind.nudge && (Platform.OS === 'ios' || isRoomOnScreen(push))) {
+        Vibration.vibrate(NUDGE_VIBRATION_MS)
+      }
       if (Platform.OS !== 'android' || notification.request.content.title || !push || isRoomOnScreen(push)) return
       showDataPush(push).catch((error: unknown) => {
         console.warn('[PUSH] Could not show the notification', error)
       })
     })
     if (Platform.OS === 'android') {
-      Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-        name: 'Messages',
-        importance: Notifications.AndroidImportance.HIGH,
-      })
+      Promise.all([
+        Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+          name: 'Messages',
+          importance: Notifications.AndroidImportance.HIGH,
+        }),
+        Notifications.setNotificationChannelAsync(NUDGE_CHANNEL_ID, {
+          name: 'Nudges',
+          importance: Notifications.AndroidImportance.HIGH,
+          enableVibrate: true,
+          vibrationPattern: NUDGE_VIBRATION_MS,
+        }),
+      ])
         .then(() => Notifications.registerTaskAsync(ANDROID_PUSH_TASK))
         .catch((error: unknown) => {
           console.warn('[PUSH] Could not set up Android notifications', error)

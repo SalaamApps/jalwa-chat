@@ -1,11 +1,17 @@
 import readListOf from '@jalwa/client/readListOf'
 import { cn } from 'cn'
+import { useState } from 'react'
+import { toast } from 'sonner'
 
+import request from '../api/request.ts'
+import messageOf from '../components/messageOf.ts'
 import InitialsAvatar from '../components/InitialsAvatar.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog.tsx'
 import { useRoom } from './RoomContext.tsx'
 
 type Props = {
+  messageId: string
   // The person's own message, by its seq; null while it is still on its way
   seq: number | null
   // For an @important message, who has acknowledged it; null for any other
@@ -15,9 +21,19 @@ type Props = {
 
 // Who has read the person's message, who has it on their device but hasn't read it, and who doesn't have it yet, from
 // how far each member has read and received the room, as on the phone. People who have never signed in are greyed out
-// on their own, since they can't have read it.
-const MessageInfoDialog = ({ seq, acknowledgedUserIds, onClose }: Props) => {
+// on their own, since they can't have read it. Anyone who hasn't read it can be nudged, which buzzes their phone.
+const MessageInfoDialog = ({ messageId, seq, acknowledgedUserIds, onClose }: Props) => {
   const { members, userId, receipts } = useRoom()
+  const [nudgedUserIds, setNudgedUserIds] = useState<string[]>([])
+
+  const handleNudge = async (personId: string) => {
+    try {
+      await request(`/messages/${messageId}/nudges`, { method: 'POST', body: { userId: personId } })
+      setNudgedUserIds((userIds) => [...userIds, personId])
+    } catch (error) {
+      toast.error('Couldn’t nudge them', { description: messageOf(error) })
+    }
+  }
   const others = members.filter((member) => member.user_id !== userId)
   const { acknowledged, readers, delivered, waiting, neverSignedIn } = readListOf({
     others,
@@ -26,7 +42,7 @@ const MessageInfoDialog = ({ seq, acknowledgedUserIds, onClose }: Props) => {
     acknowledgedUserIds,
   })
 
-  const section = (title: string, people: typeof others, testId: string, isGreyed = false) =>
+  const section = (title: string, people: typeof others, testId: string, { isGreyed = false, canNudge = false } = {}) =>
     people.length > 0 && (
       <section data-testid={testId} className='flex flex-col gap-1'>
         <h3 className='text-xs font-semibold text-muted-foreground uppercase'>{title}</h3>
@@ -37,7 +53,20 @@ const MessageInfoDialog = ({ seq, acknowledgedUserIds, onClose }: Props) => {
               className={cn('flex items-center gap-3 py-1.5', isGreyed && 'text-muted-foreground')}
             >
               <InitialsAvatar name={person.name ?? ''} className={cn('size-8 text-xs', isGreyed && 'grayscale')} />
-              <span>{person.name ?? 'Someone'}</span>
+              <span className='flex-1'>{person.name ?? 'Someone'}</span>
+              {canNudge &&
+                (nudgedUserIds.includes(person.user_id) ? (
+                  <span className='text-sm text-muted-foreground'>Nudged</span>
+                ) : (
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    aria-label={`Nudge ${person.name ?? 'them'}`}
+                    onClick={() => void handleNudge(person.user_id)}
+                  >
+                    Nudge
+                  </Button>
+                ))}
             </li>
           ))}
         </ul>
@@ -65,9 +94,9 @@ const MessageInfoDialog = ({ seq, acknowledgedUserIds, onClose }: Props) => {
               readers,
               'info-read',
             )}
-            {section('Delivered, not read yet', delivered, 'info-delivered')}
-            {section('Not delivered yet', waiting, 'info-waiting')}
-            {section('Never signed in', neverSignedIn, 'info-never-signed-in', true)}
+            {section('Delivered, not read yet', delivered, 'info-delivered', { canNudge: true })}
+            {section('Not delivered yet', waiting, 'info-waiting', { canNudge: true })}
+            {section('Never signed in', neverSignedIn, 'info-never-signed-in', { isGreyed: true })}
           </div>
         )}
       </DialogContent>

@@ -69,3 +69,6 @@ export const BUCKETS_PER_CONNECTION_ALERT = 800
 export const STORAGE_GROWTH_PER_DAY_ALERT_BYTES = 5 * 1024 * 1024 * 1024 // 5 GB
 // A phone sends its problems as it opens, so this is only reached by one stuck in a loop
 export const DEVICE_PROBLEM_REPORTS_PER_SESSION = { limit: 30, windowMs: 60 * 60 * 1000 } // 30 an hour
+// One nudge to a person a while, so it keeps meaning something, and a cap on how many someone sends
+export const NUDGES_PER_PERSON = { limit: 1, windowMs: 10 * 60 * 1000 } // 1 every 10 mins
+export const NUDGES_PER_SENDER = { limit: 30, windowMs: 60 * 60 * 1000 } // 30 an hour

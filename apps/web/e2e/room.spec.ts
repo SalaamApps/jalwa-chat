@@ -290,6 +290,9 @@ test.describe('a room', () => {
     await chooseAction(page, 'Bring your laptops', 'Message info')
     await expect(page.getByTestId('info-delivered').getByRole('listitem')).toHaveCount(1, { timeout: 15_000 })
     await expect(page.getByTestId('info-waiting')).toHaveCount(0)
+    // Someone who hasn't read it yet can be nudged, once in a while
+    await page.getByTestId('info-delivered').getByRole('button', { name: /^Nudge / }).click()
+    await expect(page.getByTestId('info-delivered')).toContainText('Nudged')
     await page.keyboard.press('Escape')
 
     await colleague.goto(`/w/${workspaceId}/rooms/${room.id}`)

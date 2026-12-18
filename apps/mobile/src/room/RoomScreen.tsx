@@ -1505,6 +1505,16 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
             ? (extras.acknowledgedByMessage.get(sheet.message.id) ?? []).map((row) => row.user_id)
             : null
         }
+        onNudge={async (nudgedUserId) => {
+          if (sheet?.kind !== 'info') return false
+          try {
+            await request(`/messages/${sheet.message.id}/nudges`, { method: 'POST', body: { userId: nudgedUserId } })
+            return true
+          } catch (error) {
+            Alert.alert('Couldn’t nudge them', error instanceof Error ? error.message : 'Try again.')
+            return false
+          }
+        }}
         onClose={() => {
           setSheet(null)
         }}

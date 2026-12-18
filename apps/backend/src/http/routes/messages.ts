@@ -24,6 +24,7 @@ import createPoll from '../../domains/polls/createPoll.ts'
 import editMessage from '../../domains/messages/editMessage.ts'
 import removeReaction from '../../domains/reactions/removeReaction.ts'
 import setReaction from '../../domains/reactions/setReaction.ts'
+import nudgeAboutMessage from '../../domains/nudges/nudgeAboutMessage.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
 import requireActor, { type ActorEnv } from '../requireActor.ts'
@@ -78,6 +79,14 @@ const ReportMessageSchema = z.object({
 
 const messages = new Hono<ActorEnv>()
   .use(requireSession, requireActor)
+  .post('/:messageId/nudges', async (c) => {
+    const messageId = parseIdParam(c, 'messageId', 'message')
+    const { userId } = await parseJson(c, z.object({ userId: z.uuid() }))
+
+    await nudgeAboutMessage(c.var.db, c.var.actor, { messageId, userId })
+
+    return c.body(null, 204)
+  })
   .post('/:messageId/report', async (c) => {
     const messageId = parseIdParam(c, 'messageId', 'message')
     const { note = null } = await parseJson(c, ReportMessageSchema)

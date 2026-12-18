@@ -930,6 +930,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
       )}
       {sheet?.kind === 'info' && (
         <MessageInfoDialog
+          messageId={sheet.message.id}
           seq={messagesById.get(sheet.message.id)?.seq ?? sheet.message.seq}
           acknowledgedUserIds={
             findMentions(sheet.message.content).important

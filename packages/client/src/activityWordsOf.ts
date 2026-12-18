@@ -64,6 +64,7 @@ const WORDS_BY_ACTION = new Map<string, (subject: string) => string>([
   ['organisation.set_archive_retention', () => 'changed how long the archive keeps messages'],
   ['organisation.make_read_only', () => 'made the organisation read-only'],
   ['organisation.make_writable', () => 'let the organisation be changed again'],
+  ['message.nudge', (subject) => `nudged ${subject} about a message`],
   ['account.delete', () => 'deleted their account'],
   ['account.guest_deleted', () => 'deleted the account of a guest whose time was up'],
   ['account.deletion_scheduled', () => 'asked to delete their account in 30 days'],

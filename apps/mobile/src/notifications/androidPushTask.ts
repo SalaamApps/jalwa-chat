@@ -10,6 +10,12 @@ import { addUnreadRoom, readPushState } from './pushState.ts'
 
 export const ANDROID_PUSH_TASK = 'jalwa-push'
 export const CHANNEL_ID = 'messages'
+// A nudge's own channel, as Android sets a notification's vibration by its channel
+export const NUDGE_CHANNEL_ID = 'nudges'
+// Three short buzzes and a long one, as wait and buzz in turn, so a nudge feels unlike a message
+export const NUDGE_VIBRATION_MS = [0, 120, 80, 120, 80, 120, 200, 500]
+
+const channelOf = (push: PushData) => (push.kind === PushKind.nudge ? NUDGE_CHANNEL_ID : CHANNEL_ID)
 
 // The same data message can reach both the task and, while the app is open, the received listener. Only for a minute, as
 // a message can have several reminders
@@ -58,7 +64,7 @@ export const showDataPush = async (push: PushData) => {
   await schedulePush(push, null, {
     type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
     seconds: FALLBACK_AFTER_SECONDS,
-    channelId: CHANNEL_ID,
+    channelId: channelOf(push),
   })
   const text = await fetchPushText(push).catch((error: unknown) => {
     console.warn('[PUSH] Could not fetch the text of a push', error)
@@ -68,7 +74,7 @@ export const showDataPush = async (push: PushData) => {
   // A later message in the room shows instead
   if (latestMessageIds.get(identifierOf(push)) !== push.messageId) return
   await Notifications.cancelScheduledNotificationAsync(identifierOf(push))
-  await schedulePush(push, text, { channelId: CHANNEL_ID })
+  await schedulePush(push, text, { channelId: channelOf(push) })
 }
 
 // Defined from the app's entry, index.ts, as a push can start the app without any screen
