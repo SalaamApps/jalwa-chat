@@ -1,4 +1,4 @@
-import type { DevicePlatform } from '@jalwa/shared/devices'
+import type { DevicePlatform, DeviceProblemKind } from '@jalwa/shared/devices'
 import type { DigestFrequency, NotificationLevel, RoomSort, SavedSort, TaskSort } from '@jalwa/shared/preferences'
 import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import type { AttachmentKind, MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
@@ -49,6 +49,19 @@ export type DeviceTable = {
 
   created_at: CreatedAt
   last_seen_at: Generated<Date>
+}
+
+// What went wrong on a phone, as it reports it. The newest few are kept for each device.
+export type DeviceProblemTable = {
+  id: Generated<string>
+  device_id: string
+
+  kind: DeviceProblemKind
+  message: string
+  app_version: string
+
+  occurred_at: Date
+  created_at: CreatedAt
 }
 
 export type SessionTable = {
@@ -1142,6 +1155,7 @@ export type Database = {
   'app.message_revision': MessageRevisionTable
   'app.mention': MentionTable
   'app.device': DeviceTable
+  'app.device_problem': DeviceProblemTable
   'app.app_update': AppUpdateTable
   'app.app_update_runtime': AppUpdateRuntimeTable
   'app.digest_sent': DigestSentTable

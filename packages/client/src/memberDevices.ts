@@ -1,5 +1,13 @@
 import { compareAppVersions } from '@jalwa/shared/appVersions'
-import type { DevicePlatform } from '@jalwa/shared/devices'
+import { type DevicePlatform, DeviceProblemKind } from '@jalwa/shared/devices'
+
+// What went wrong on a phone lately, as it reported it
+export type DeviceProblem = {
+  kind: DeviceProblemKind
+  message: string
+  app_version: string
+  occurred_at: string
+}
 
 // An install of the app someone is signed in on, as GET /workspaces/:id/members/:userId/devices gives it, for admins
 export type MemberDevice = {
@@ -10,6 +18,7 @@ export type MemberDevice = {
   has_push_token: boolean
   created_at: string
   last_seen_at: string
+  problems: DeviceProblem[]
 }
 
 export type MemberDevices = {
@@ -36,6 +45,18 @@ const sinceWordsOf = (ms: number) => {
   return `${Math.floor(hours / 24)} days ago`
 }
 
+const PROBLEM_WORDS = {
+  [DeviceProblemKind.crash]: 'The app closed after an error',
+  [DeviceProblemKind.sync]: 'Couldn’t sync',
+  [DeviceProblemKind.pushToken]: 'Couldn’t set up notifications',
+} satisfies Record<DeviceProblemKind, string>
+
+export const problemWordsOf = (kind: DeviceProblemKind) => PROBLEM_WORDS[kind]
+
+// How long ago a problem was, such as "3 hours ago"
+export const problemWhenOf = (problem: DeviceProblem, now = Date.now()) =>
+  sinceWordsOf(now - Date.parse(problem.occurred_at))
+
 const TONE_ORDER = { bad: 0, warning: 1, good: 2 } satisfies Record<StatusCheck['tone'], number>
 
 export const isBehind = (device: MemberDevice, newestVersions: MemberDevices['newestVersions']) => {
@@ -56,10 +77,23 @@ export const seenCheckOf = (devices: MemberDevice[], now = Date.now()): StatusCh
   return { label: 'Seen lately', tone, detail: `Opened Jalwa ${sinceWordsOf(sinceSeenMs)}` }
 }
 
+// Anything their phones reported going wrong in the last week, which the backend gives
+const problemsCheckOf = (devices: MemberDevice[]): StatusCheck => {
+  const problems = devices.flatMap((device) => device.problems)
+  if (problems.length === 0) return { label: 'No problems in the app', tone: 'good', detail: 'None reported this week' }
+
+  const kinds = [...new Set(problems.map((problem) => problemWordsOf(problem.kind)))]
+  return {
+    label: 'No problems in the app',
+    tone: 'warning',
+    detail: `${problems.length === 1 ? '1 problem' : `${problems.length} problems`} this week: ${kinds.join(', ')}`,
+  }
+}
+
 /**
  * Whether someone will get messages, as a list an admin can go down, the most serious problem first: they have the app,
  * notifications are on, a phone opened Jalwa lately (green within 10 hours, orange within 36, red after), the app is up
- * to date, and they have an email address for the daily email of unread messages, a backup to notifications. Someone
+ * to date, nothing went wrong in the app this week, and they have an email address for the daily email of unread messages, a backup to notifications. Someone
  * with no app gets no checks of their phones, as those follow from it.
  */
 export const statusChecklistOf = (
@@ -90,6 +124,7 @@ export const statusChecklistOf = (
           detail:
             behind.length === 1 ? '1 phone runs an older version' : `${behind.length} phones run an older version`,
         },
+    problemsCheckOf(devices),
     email,
   ]
   return checks.sort((first, second) => TONE_ORDER[first.tone] - TONE_ORDER[second.tone])

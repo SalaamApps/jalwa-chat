@@ -1,4 +1,11 @@
-import { isBehind, type MemberDevices, type StatusCheck, statusChecklistOf } from '@jalwa/client/memberDevices'
+import {
+  isBehind,
+  type MemberDevices,
+  problemWhenOf,
+  problemWordsOf,
+  type StatusCheck,
+  statusChecklistOf,
+} from '@jalwa/client/memberDevices'
 import { DevicePlatform } from '@jalwa/shared/devices'
 import { CircleAlert, CircleCheck, CircleX } from 'lucide-react'
 
@@ -26,7 +33,7 @@ type Props = {
   hasEmail: boolean
 }
 
-// Whether someone will get messages, as a checklist, and each phone they are signed in on
+// Whether someone will get messages, as a checklist, each phone they are signed in on, and what went wrong on them
 const PersonStatus = ({ workspaceId, userId, hasEmail }: Props) => {
   const { data, error } = useRequest<MemberDevices>(`/workspaces/${workspaceId}/members/${userId}/devices`)
 
@@ -74,6 +81,25 @@ const PersonStatus = ({ workspaceId, userId, hasEmail }: Props) => {
             ))}
           </tbody>
         </table>
+      )}
+      {data.devices.some((device) => device.problems.length > 0) && (
+        <div className='flex flex-col gap-2'>
+          <h3 className='text-sm font-medium'>Problems this week</h3>
+          <ul className='flex flex-col gap-2 text-sm'>
+            {data.devices.flatMap((device) =>
+              device.problems.map((problem, index) => (
+                <li key={`${device.id}-${index}`}>
+                  {problemWordsOf(problem.kind)}
+                  <span className='text-muted-foreground'>
+                    {' '}
+                    · {PLATFORM_NAMES[device.platform]} {problem.app_version} · {problemWhenOf(problem)}
+                  </span>
+                  <span className='block break-words text-muted-foreground'>{problem.message}</span>
+                </li>
+              )),
+            )}
+          </ul>
+        </div>
       )}
     </div>
   )

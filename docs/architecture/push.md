@@ -22,6 +22,21 @@ PUT /devices/:deviceId
 - An id another person's device already has answers `409`.
 - The row is also the heartbeat member health reads: the app version, the permission and when it was last seen. The app also sends `firstSyncMs`, how long its first sync took, and `databaseBytes`, its database's size, so owners can see when admins' devices hold too much and [limit them](./sync.md#limiting-what-an-admins-device-holds).
 
+### Problems a phone reports
+
+```http
+POST /devices/:deviceId/problems
+{ "appVersion": "1.2.0", "problems": [{ "kind": "sync", "message": "Error: Unauthorized", "occurredAt": "2026-12-18T09:00:00Z" }] }
+```
+
+The app keeps what went wrong, in `src/problems/problemReports.ts`, and sends it after registering, so an admin can see why someone may miss messages. There are three kinds (`DeviceProblemKind` in `@jalwa/shared/devices`):
+
+- `crash`: the error the app went down with. The global error handler writes it to the keychain synchronously, as a file write can't finish before the app closes, and the next launch sends it to every account on the phone.
+- `sync`: a PowerSync download or upload error, for one account, leaving out those whose words say the phone is offline (`reportSyncProblems`).
+- `push_token`: the phone couldn't get its APNs or FCM token.
+
+The same problem again within the hour is left out, as a failing sync reports on every retry. A problem stays on the phone until every account it is for has it. Only the session the device row belongs to may report (`404` otherwise), at most 20 at once, with messages cut to 300 characters. `app.device_problem` keeps the newest 20 for each device, and they go with the device row. `GET /workspaces/:id/members/:userId/devices` gives each device's newest five from the last 7 days, and the person's checklist turns orange with **No problems in the app** while there are any.
+
 ## What is pushed
 
 Posting a message adds a `push_message` job in the same transaction. The job works out who to push to:

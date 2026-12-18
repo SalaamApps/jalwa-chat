@@ -10,6 +10,7 @@ import { SessionProvider, useSession } from '../auth/SessionContext.tsx'
 import { MATERIAL_SYMBOL_FONTS } from '../components/Icon.tsx'
 import { AppLockProvider } from '../lock/AppLockContext.tsx'
 import NotificationsProvider from '../notifications/NotificationsProvider.tsx'
+import { catchCrashes } from '../problems/problemReports.ts'
 import useTheme from '../theme/useTheme.ts'
 import useStartupUpdate from '../updates/useStartupUpdate.ts'
 
@@ -18,6 +19,8 @@ LogBox.ignoreLogs(['Sending `onAnimatedValueUpdate` with no listeners registered
 // End-to-end runs see no warning toasts, which sit over the bottom of the screen and catch Maestro's taps; Metro still
 // prints every warning
 if (process.env.EXPO_PUBLIC_E2E === '1') LogBox.ignoreAllLogs()
+
+catchCrashes()
 
 // Kept up until the stored session is read, so nobody sees the sign-in screen flash before their rooms, and on a first
 // launch until the newest update is in

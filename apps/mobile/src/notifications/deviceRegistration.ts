@@ -1,4 +1,4 @@
-import { DevicePlatform } from '@jalwa/shared/devices'
+import { DevicePlatform, DeviceProblemKind } from '@jalwa/shared/devices'
 import Constants from 'expo-constants'
 import { File, Paths } from 'expo-file-system'
 import * as Notifications from 'expo-notifications'
@@ -7,6 +7,7 @@ import { v4 as uuid } from 'uuid'
 
 import request, { API_URL } from '../api/request.ts'
 import type { Account } from '../auth/sessionStorage.ts'
+import { reportProblem, sendProblems } from '../problems/problemReports.ts'
 import { databaseSizeOf } from '../sync/accountDatabases.ts'
 import { type Install, keepAccounts, shouldSend } from './installEdits.ts'
 import { pushFolder } from './pushState.ts'
@@ -45,6 +46,7 @@ const pushTokenOf = async (allowed: boolean) => {
     return (await Notifications.getDevicePushTokenAsync()).data as string
   } catch (error) {
     console.warn('[PUSH] Could not get the push token', error)
+    reportProblem(DeviceProblemKind.pushToken, error)
     return null
   }
 }
@@ -60,7 +62,7 @@ type RegisterOptions = {
 /**
  * Tells the backend about each account on the phone, as its own device row with the install's push token, so each
  * gets its pushes even while another is open. Only what changed, or once a day as the heartbeat member health reads,
- * unless forced, as when the token changes. Runs one at a time.
+ * unless forced, as when the token changes. Then sends what went wrong in the app since. Runs one at a time.
  */
 export const registerDevices = (accounts: Account[], { force = false, firstSync }: RegisterOptions = {}) => {
   registering = registering.then(async () => {
@@ -98,6 +100,20 @@ export const registerDevices = (accounts: Account[], { force = false, firstSync 
         console.warn('[PUSH] Could not register the device', error)
       }
     }
+
+    // To the device rows the backend has, as it refuses problems for any other
+    const registered = accounts.filter((account) => install.sent[account.userId] && install.deviceIds[account.userId])
+    await sendProblems(
+      registered.map((account) => account.userId),
+      async (userId, problems) => {
+        const account = registered.find(($account) => $account.userId === userId)
+        await request(`/devices/${install.deviceIds[userId]}/problems`, {
+          method: 'POST',
+          body: { appVersion: device.appVersion, problems },
+          token: account?.token,
+        })
+      },
+    )
 
     // Forgets accounts no longer on the phone
     install = keepAccounts(

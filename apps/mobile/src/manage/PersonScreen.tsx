@@ -1,4 +1,10 @@
-import { isBehind, type StatusCheck, statusChecklistOf } from '@jalwa/client/memberDevices'
+import {
+  isBehind,
+  problemWhenOf,
+  problemWordsOf,
+  type StatusCheck,
+  statusChecklistOf,
+} from '@jalwa/client/memberDevices'
 import useActor from '@jalwa/hooks/useActor'
 import useLabels from '@jalwa/hooks/useLabels'
 import { DevicePlatform } from '@jalwa/shared/devices'
@@ -410,6 +416,27 @@ const Person = ({ member, members, reload }: Props) => {
                 `opened ${formatShortWhen(new Date(device.last_seen_at), new Date())}`,
               ].join(' · '),
             })),
+          },
+        ]
+      : []),
+    ...(status && status.devices.some((device) => device.problems.length > 0)
+      ? [
+          {
+            key: 'problems',
+            title: 'Problems this week',
+            footer: 'What went wrong in the app on their phones, as the phones reported it.',
+            rows: status.devices.flatMap((device) =>
+              device.problems.map((problem, index): SettingRow => ({
+                type: 'link',
+                key: `problem-${device.id}-${index}`,
+                icon: 'alert-circle',
+                label: problemWordsOf(problem.kind),
+                detail: [
+                  `${PLATFORM_NAMES[device.platform]} · ${problem.app_version} · ${problemWhenOf(problem)}`,
+                  problem.message,
+                ].join('\n'),
+              })),
+            ),
           },
         ]
       : []),

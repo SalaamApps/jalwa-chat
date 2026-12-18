@@ -6,15 +6,19 @@ import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 
+const PROBLEMS_SHOWN_FOR_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
+const PROBLEMS_SHOWN_PER_DEVICE = 5
+
 type ListMemberDevices = {
   workspaceId: string
   userId: string
 }
 
 /**
- * Each install of the app a person is signed in on, newest seen first, with its version and whether it can be sent
- * notifications, for their page in People. With the newest version of each platform anyone in the workspace has, so
- * the page can say which installs are behind. For those with `member.list`, as listWorkspaceMembers.
+ * Each install of the app a person is signed in on, newest seen first, with its version, whether it can be sent
+ * notifications, and what went wrong on it lately as the phone reported it, for their page in People. With the newest
+ * version of each platform anyone in the workspace has, so the page can say which installs are behind. For those with
+ * `member.list`, as listWorkspaceMembers.
  */
 const listMemberDevices = async (db: DatabaseExecutor, actor: Actor, { workspaceId, userId }: ListMemberDevices) => {
   const member = await db
@@ -57,13 +61,38 @@ const listMemberDevices = async (db: DatabaseExecutor, actor: Actor, { workspace
       .execute(),
   ])
 
+  // The newest few of the last week for each device, the rest being out of date for working out what's wrong now
+  const problems =
+    devices.length === 0
+      ? []
+      : await db
+          .selectFrom('app.device_problem')
+          .select(['device_id', 'kind', 'message', 'app_version', 'occurred_at'])
+          .where(
+            'device_id',
+            'in',
+            devices.map((device) => device.id),
+          )
+          .where('occurred_at', '>', new Date(Date.now() - PROBLEMS_SHOWN_FOR_MS))
+          .orderBy('occurred_at', 'desc')
+          .execute()
+  const problemsByDevice = Object.groupBy(problems, (problem) => problem.device_id)
+
   const newestVersions = Object.fromEntries(
     Object.entries(Object.groupBy(versions, (row) => row.platform)).map(([platform, rows]) => [
       platform,
       newestAppVersionOf(rows.map((row) => row.app_version)),
     ]),
   )
-  return { devices, newestVersions }
+  return {
+    devices: devices.map((device) => ({
+      ...device,
+      problems: (problemsByDevice[device.id] ?? [])
+        .slice(0, PROBLEMS_SHOWN_PER_DEVICE)
+        .map(({ kind, message, app_version, occurred_at }) => ({ kind, message, app_version, occurred_at })),
+    })),
+    newestVersions,
+  }
 }
 
 export default listMemberDevices

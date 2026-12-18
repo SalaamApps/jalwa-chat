@@ -1,7 +1,13 @@
-import { DevicePlatform } from '@jalwa/shared/devices'
+import {
+  DEVICE_PROBLEM_MESSAGE_MAX_LENGTH,
+  DEVICE_PROBLEMS_MAX,
+  DevicePlatform,
+  DeviceProblemKind,
+} from '@jalwa/shared/devices'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import recordDeviceProblems from '../../domains/devices/recordDeviceProblems.ts'
 import registerDevice from '../../domains/devices/registerDevice.ts'
 import parseIdParam from '../parseIdParam.ts'
 import parseJson from '../parseJson.ts'
@@ -21,17 +27,47 @@ const RegisterDeviceSchema = z.object({
   databaseBytes: z.int().min(0).nullable().optional(),
 })
 
-const devices = new Hono<SessionEnv>().use(requireSession).put('/:deviceId', async (c) => {
-  const deviceId = parseIdParam(c, 'deviceId', 'device')
-  const input = await parseJson(c, RegisterDeviceSchema)
-
-  await c.var.db
-    .transaction()
-    .execute((trx) =>
-      registerDevice(trx, { deviceId, userId: c.var.session.userId, sessionId: c.var.session.id, ...input }),
+const ReportProblemsSchema = z.object({
+  appVersion: z.string().trim().min(1).max(50),
+  problems: z
+    .array(
+      z.object({
+        kind: z.enum(DeviceProblemKind),
+        // Cut to length rather than refused, as a long error message is still worth seeing
+        message: z
+          .string()
+          .trim()
+          .min(1)
+          .transform((message) => message.slice(0, DEVICE_PROBLEM_MESSAGE_MAX_LENGTH)),
+        occurredAt: z.iso.datetime().transform((occurredAt) => new Date(occurredAt)),
+      }),
     )
-
-  return c.body(null, 204)
+    .max(DEVICE_PROBLEMS_MAX),
 })
+
+const devices = new Hono<SessionEnv>()
+  .use(requireSession)
+  .put('/:deviceId', async (c) => {
+    const deviceId = parseIdParam(c, 'deviceId', 'device')
+    const input = await parseJson(c, RegisterDeviceSchema)
+
+    await c.var.db
+      .transaction()
+      .execute((trx) =>
+        registerDevice(trx, { deviceId, userId: c.var.session.userId, sessionId: c.var.session.id, ...input }),
+      )
+
+    return c.body(null, 204)
+  })
+  .post('/:deviceId/problems', async (c) => {
+    const deviceId = parseIdParam(c, 'deviceId', 'device')
+    const input = await parseJson(c, ReportProblemsSchema)
+
+    await c.var.db
+      .transaction()
+      .execute((trx) => recordDeviceProblems(trx, { deviceId, sessionId: c.var.session.id, ...input }))
+
+    return c.body(null, 204)
+  })
 
 export default devices

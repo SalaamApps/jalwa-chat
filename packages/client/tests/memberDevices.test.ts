@@ -1,4 +1,4 @@
-import { DevicePlatform } from '@jalwa/shared/devices'
+import { DevicePlatform, DeviceProblemKind } from '@jalwa/shared/devices'
 import { describe, expect, it } from 'vitest'
 
 import { type MemberDevice, statusChecklistOf } from '../src/memberDevices.ts'
@@ -15,6 +15,7 @@ const deviceOf = (overrides: Partial<MemberDevice> = {}): MemberDevice => ({
   has_push_token: true,
   created_at: new Date(NOW - 30 * DAY_MS).toISOString(),
   last_seen_at: new Date(NOW - 60 * 60 * 1000).toISOString(),
+  problems: [],
   ...overrides,
 })
 
@@ -37,6 +38,7 @@ describe('statusChecklistOf', () => {
       'Notifications on': 'good',
       'Seen lately': 'good',
       'App up to date': 'good',
+      'No problems in the app': 'good',
       'Email added': 'good',
     })
   })
@@ -60,6 +62,7 @@ describe('statusChecklistOf', () => {
       'Email added',
       'Has the app',
       'Seen lately',
+      'No problems in the app',
     ])
   })
 
@@ -78,5 +81,28 @@ describe('statusChecklistOf', () => {
     expect(tonesOf([deviceOf({ app_version: '1.3.9' })])['App up to date']).toBe('warning')
     const android = deviceOf({ platform: DevicePlatform.android, app_version: '1.2.0' })
     expect(tonesOf([android], { ios: '1.4.0' })['App up to date']).toBe('good')
+  })
+
+  it('should be orange when a phone reported problems this week, naming each kind once', () => {
+    const problemOf = (kind: DeviceProblemKind) => ({
+      kind,
+      message: 'Error',
+      app_version: '1.4.0',
+      occurred_at: new Date(NOW - HOUR_MS).toISOString(),
+    })
+    const devices = [
+      deviceOf({ problems: [problemOf(DeviceProblemKind.sync), problemOf(DeviceProblemKind.sync)] }),
+      deviceOf({ id: 'other', problems: [problemOf(DeviceProblemKind.crash)] }),
+    ]
+
+    const check = statusChecklistOf({ devices, newestVersions: { ios: '1.4.0' } }, { hasEmail: true, now: NOW }).find(
+      ({ label }) => label === 'No problems in the app',
+    )
+
+    expect(check).toEqual({
+      label: 'No problems in the app',
+      tone: 'warning',
+      detail: '3 problems this week: Couldn’t sync, The app closed after an error',
+    })
   })
 })

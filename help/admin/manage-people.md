@@ -31,9 +31,10 @@ Tap the person. **Status** at the top of their page goes down what they need to 
 - **Notifications on**: at least one of their phones lets Jalwa send notifications.
 - **Seen lately**: green if they opened Jalwa in the last 10 hours, orange within 36 hours, red after that.
 - **App up to date**: each of their phones runs the newest version anyone in the workspace has. If not, ask them to update the app.
+- **No problems in the app**: orange if their phone reported something going wrong in the last week, such as the app closing after an error or failing to sync.
 - **Email added**: they have an email address, so they can get a daily email of unread messages as well as notifications. Someone who signs in with a username counts once they add an address for that email in their settings.
 
-Under it, **Phones** lists each phone they're signed in on, its version, whether notifications are on, and when they last opened Jalwa.
+Under it, **Phones** lists each phone they're signed in on, its version, whether notifications are on, and when they last opened Jalwa. **Problems this week** lists what went wrong on their phones, with the error, which helps if you contact us about it. Updating the app, or signing out and in again, fixes most of them. Jalwa leaves out the time a phone was only offline.
 
 You can also get there from a room: tap someone's name or avatar on one of their messages, or tap them in the room details' members list, then **See their status**.
 

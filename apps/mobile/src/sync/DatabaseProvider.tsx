@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { closeAccountDatabase, openAccountDatabase } from './accountDatabases.ts'
 import firstSyncOf from './firstSyncOf.ts'
 import FirstSyncScreen from './FirstSyncScreen.tsx'
+import reportSyncProblems from './reportSyncProblems.ts'
 import timeFirstSync from './timeFirstSync.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import { registerDevices } from '../notifications/deviceRegistration.ts'
@@ -37,6 +38,7 @@ const DatabaseProvider = ({ children }: { children: ReactNode }) => {
 
     let cancelled = false
     let stopTiming: (() => void) | undefined
+    let stopReporting: (() => void) | undefined
     const start = async () => {
       const database = await openAccountDatabase(userId)
       if (cancelled) return
@@ -44,6 +46,7 @@ const DatabaseProvider = ({ children }: { children: ReactNode }) => {
       stopTiming = timeFirstSync(database, (ms) => {
         void registerDevices(latestAccounts.current, { firstSync: { userId, ms } })
       })
+      stopReporting = reportSyncProblems(database, userId)
       void database.connect(createConnector(request))
       setDb(database)
     }
@@ -55,6 +58,7 @@ const DatabaseProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       cancelled = true
       stopTiming?.()
+      stopReporting?.()
       setDb(null)
       setFailed(false)
       void closeAccountDatabase(userId)

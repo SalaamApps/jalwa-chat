@@ -167,9 +167,25 @@ describe('admin screens over HTTP', () => {
     const jane = await add()
     const sam = await add()
     const device = { platform: 'ios', timeZone: 'UTC', notificationsAllowed: true, pushToken: null }
-    await request('PUT', `/devices/${crypto.randomUUID()}`, {
+    const janeDeviceId = crypto.randomUUID()
+    await request('PUT', `/devices/${janeDeviceId}`, {
       token: jane.token,
       body: { ...device, installId: crypto.randomUUID(), appVersion: '1.9.0' },
+    })
+    await request('POST', `/devices/${janeDeviceId}/problems`, {
+      token: jane.token,
+      body: {
+        appVersion: '1.9.0',
+        problems: [
+          { kind: 'sync', message: 'Unauthorized', occurredAt: new Date().toISOString() },
+          // Too long ago to say anything about now
+          {
+            kind: 'crash',
+            message: 'Old crash',
+            occurredAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
+          },
+        ],
+      },
     })
     await request('PUT', `/devices/${crypto.randomUUID()}`, {
       token: sam.token,
@@ -181,7 +197,15 @@ describe('admin screens over HTTP', () => {
 
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
-      devices: [{ platform: 'ios', app_version: '1.9.0', notifications_allowed: true, has_push_token: false }],
+      devices: [
+        {
+          platform: 'ios',
+          app_version: '1.9.0',
+          notifications_allowed: true,
+          has_push_token: false,
+          problems: [{ kind: 'sync', message: 'Unauthorized', app_version: '1.9.0' }],
+        },
+      ],
       newestVersions: { ios: '1.10.0' },
     })
     expect((await request('GET', devicesPath, { token: sam.token })).status).toBe(403)

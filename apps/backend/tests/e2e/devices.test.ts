@@ -96,4 +96,53 @@ describe('devices over HTTP', () => {
       .execute()
     expect(rows).toEqual([{ id: secondId }])
   })
+
+  it('should keep the newest problems a phone reports, from that phone only', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const janeToken = await signIn('problems-jane@example.com')
+    const otherSessionToken = await signIn('problems-jane@example.com')
+    const deviceId = crypto.randomUUID()
+    await request('PUT', `/devices/${deviceId}`, {
+      token: janeToken,
+      body: { ...device, installId: crypto.randomUUID() },
+    })
+    const problemAt = (minutesAgo: number) => ({
+      kind: 'sync',
+      message: `Sync failed ${minutesAgo} ${'x'.repeat(400)}`,
+      occurredAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+    })
+
+    const first = await request('POST', `/devices/${deviceId}/problems`, {
+      token: janeToken,
+      body: { appVersion: '1.2.0', problems: Array.from({ length: 20 }, (_, index) => problemAt(index + 10)) },
+    })
+    const newer = await request('POST', `/devices/${deviceId}/problems`, {
+      token: janeToken,
+      body: {
+        appVersion: '1.2.1',
+        problems: [{ kind: 'crash', message: 'TypeError: boom', occurredAt: new Date().toISOString() }],
+      },
+    })
+    const fromElsewhere = await request('POST', `/devices/${deviceId}/problems`, {
+      token: otherSessionToken,
+      body: { appVersion: '1.2.0', problems: [problemAt(1)] },
+    })
+    const tooMany = await request('POST', `/devices/${deviceId}/problems`, {
+      token: janeToken,
+      body: { appVersion: '1.2.0', problems: Array.from({ length: 21 }, () => problemAt(1)) },
+    })
+
+    expect([first.status, newer.status, fromElsewhere.status, tooMany.status]).toEqual([204, 204, 404, 422])
+    const rows = await testDatabase.db
+      .selectFrom('app.device_problem')
+      .select(['kind', 'message', 'app_version'])
+      .where('device_id', '=', deviceId)
+      .orderBy('occurred_at', 'desc')
+      .execute()
+    expect(rows).toHaveLength(20)
+    expect(rows[0]).toEqual({ kind: 'crash', message: 'TypeError: boom', app_version: '1.2.1' })
+    // The oldest went, and long messages were cut
+    expect(rows.at(-1)?.message.startsWith('Sync failed 28 ')).toBe(true)
+    expect(rows[1]?.message).toHaveLength(300)
+  })
 })
