@@ -1,5 +1,6 @@
 import {
   healthWordsOf,
+  isOwner,
   isSuspended,
   mainAccountsOf,
   memberNameOf,
@@ -58,7 +59,13 @@ const Person = ({ member, members, reload }: PersonProps) => {
   const target = { type: 'workspace', organisationId: workspace.organisation_id, workspaceId: workspace.id } as const
   const name = member.preferred_name ?? member.name ?? 'them'
   const health = healthWordsOf(member)
-  const canManageAccount = member.managed && can(actor, 'member.manage_accounts', target)
+  const canManageAccounts = can(actor, 'member.manage_accounts', target)
+  const canManageAccount = member.managed && canManageAccounts
+  // Keep in step with updateMemberProfile on the backend, which also leaves people in another organisation to themselves
+  const canRename =
+    canManageAccounts &&
+    (!isOwner(member) ||
+      can(actor, 'organisation.manage_owners', { type: 'organisation', organisationId: workspace.organisation_id }))
   const lookingAfter = members.find(({ id }) => id === member.linked_to_user_id)
 
   // The organisation's other workspaces the admin runs, split by whether the person is in them
@@ -161,11 +168,13 @@ const Person = ({ member, members, reload }: PersonProps) => {
             </section>
           )}
 
-          {canManageAccount && (
+          {canRename && (
             <section className='flex flex-col gap-3'>
-              <h2 className='font-semibold'>Managed account</h2>
+              <h2 className='font-semibold'>Name and title</h2>
               <p className='text-sm text-muted-foreground'>
-                Signs in as {member.username ?? 'their username'}, with the password on their slip.
+                {[member.name, member.preferred_name && `goes by ${member.preferred_name}`, member.title]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
               <div>
                 <Button
@@ -177,6 +186,15 @@ const Person = ({ member, members, reload }: PersonProps) => {
                   Change name and title
                 </Button>
               </div>
+            </section>
+          )}
+
+          {canManageAccount && (
+            <section className='flex flex-col gap-3'>
+              <h2 className='font-semibold'>Managed account</h2>
+              <p className='text-sm text-muted-foreground'>
+                Signs in as {member.username ?? 'their username'}, with the password on their slip.
+              </p>
             </section>
           )}
         </div>

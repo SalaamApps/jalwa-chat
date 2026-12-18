@@ -1,5 +1,5 @@
 # Admin: from the avatar's sheet, the people list with its search and chips, a person with a label change previewed
-# first, an invite sent and withdrawn, a managed account with its slip, and a new room with a person and a label
+# first and their name and title set, an invite sent and withdrawn, a managed account with its slip, and a new room with a person and a label
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -104,6 +104,22 @@ appId: ${APP_ID}
       - extendedWaitUntil:
           visible: 'Needs follow-up'
           timeout: 10000
+
+# Their name and title, set by the admin though they sign in with an email
+- scrollUntilVisible:
+    element: 'Name and title'
+- tapOn: 'Name and title'
+- tapOn:
+    id: person-preferred-name-field
+- inputText: Ustadh Mo
+- tapOn:
+    id: person-title-field
+- inputText: Head of Year 7
+- tapOn:
+    id: person-name-save
+- extendedWaitUntil:
+    visible: '.*goes by Ustadh Mo · Head of Year 7'
+    timeout: 10000
 
 # An admin, then a member again. The alert's button is above the row of the same name
 - scrollUntilVisible:

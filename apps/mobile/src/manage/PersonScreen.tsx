@@ -210,17 +210,12 @@ const Person = ({ member, members, reload }: Props) => {
     })
   }
 
+  // Keep in step with updateMemberProfile on the backend, which also leaves people in another organisation to themselves
+  const canRename =
+    can(actor, 'member.manage_accounts', workspaceTarget) &&
+    (!isOwner(member) || can(actor, 'organisation.manage_owners', organisationTarget))
+
   const accountRows: SettingRow[] = [
-    {
-      type: 'link',
-      key: 'rename',
-      icon: 'create-outline',
-      label: 'Name and title',
-      detail: [member.name, member.title].filter(Boolean).join(' · '),
-      onPress: () => {
-        setRenaming(true)
-      },
-    },
     {
       type: 'link',
       key: 'password',
@@ -436,6 +431,27 @@ const Person = ({ member, members, reload }: Props) => {
           },
         ]
       : []),
+    ...(canRename
+      ? [
+          {
+            key: 'name',
+            rows: [
+              {
+                type: 'link' as const,
+                key: 'rename',
+                icon: 'create-outline' as const,
+                label: 'Name and title',
+                detail: [member.name, member.preferred_name && `goes by ${member.preferred_name}`, member.title]
+                  .filter(Boolean)
+                  .join(' · '),
+                onPress: () => {
+                  setRenaming(true)
+                },
+              },
+            ],
+          },
+        ]
+      : []),
     ...(member.managed && can(actor, 'member.manage_accounts', workspaceTarget)
       ? [
           {
@@ -477,17 +493,19 @@ const Person = ({ member, members, reload }: Props) => {
   return (
     <>
       <SettingsView header={header} sections={sections} />
+      {canRename && (
+        <RenameSheet
+          key={[member.name, member.preferred_name, member.title].join('|')}
+          member={member}
+          visible={isRenaming}
+          onClose={() => {
+            setRenaming(false)
+            void reload()
+          }}
+        />
+      )}
       {member.managed && (
         <>
-          <RenameSheet
-            key={member.name}
-            member={member}
-            visible={isRenaming}
-            onClose={() => {
-              setRenaming(false)
-              void reload()
-            }}
-          />
           <AddToWorkspaceSheet
             name={name}
             mainName={main ? (main.preferred_name ?? main.name) : null}

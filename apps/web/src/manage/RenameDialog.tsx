@@ -17,7 +17,7 @@ type Props = {
   onRenamed: () => void
 }
 
-// A managed account's name and title, which its owner can't change themselves
+// Someone's name and title, which admins set to the organisation's naming conventions
 const RenameDialog = ({ member, onClose, onRenamed }: Props) => {
   const { workspace } = useWorkspace()
   const { register, handleSubmit, formState, setError } = useForm<RenameForm>({
@@ -55,7 +55,7 @@ const RenameDialog = ({ member, onClose, onRenamed }: Props) => {
           <Field>
             <FieldLabel htmlFor='rename-preferred'>Goes by</FieldLabel>
             <Input id='rename-preferred' {...register('preferredName')} />
-            <FieldDescription>What others see, if not their name.</FieldDescription>
+            <FieldDescription>What others see, if not their name, such as Auntie Umm Yusuf.</FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor='rename-title'>Title</FieldLabel>

@@ -1,6 +1,6 @@
 import { expect, test } from './test.ts'
 import { apiOf, workspaceIdOf } from './api.ts'
-import { signUpWithWorkspace } from './signUp.ts'
+import { newEmail, signInWithCode, signUpWithWorkspace } from './signUp.ts'
 
 const unique = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
 
@@ -36,6 +36,32 @@ test.describe('people', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Suspend' }).click()
     await expect(page.getByRole('button', { name: 'Let back in' })).toBeVisible()
     await expect(page.getByText(/suspended/)).toBeVisible()
+  })
+
+  test('should let an admin set the name and title of someone who signs in with an email', async ({
+    page,
+    openOtherPerson,
+  }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'naming')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const colleagueEmail = newEmail('auntie')
+    await api('POST', `/workspaces/${workspaceId}/invites`, { email: colleagueEmail, roomIds: [] })
+    const colleague = await openOtherPerson()
+    await colleague.goto('/sign-in')
+    await signInWithCode(colleague, colleagueEmail)
+    await colleague.getByRole('button', { name: 'Join workspace' }).click()
+    await expect(colleague).toHaveURL(/\/w\/[^/]+/)
+
+    await page.goto(`/w/${workspaceId}/manage/people`)
+    await page.getByRole('link', { name: colleagueEmail }).click()
+    await page.getByRole('button', { name: 'Change name and title' }).click()
+    await page.getByLabel('Name', { exact: true }).fill('Sara Ahmed')
+    await page.getByLabel('Goes by').fill('Auntie Umm Yusuf')
+    await page.getByRole('textbox', { name: 'Title' }).fill('Safeguarding lead')
+    await page.getByRole('button', { name: 'Save' }).click()
+
+    await expect(page.getByText('Sara Ahmed · goes by Auntie Umm Yusuf · Safeguarding lead')).toBeVisible()
   })
 
   test('should ask someone signing in with a slip to choose their own password first', async ({

@@ -1,6 +1,6 @@
 ---
 title: See and manage people
-description: Find someone, see who may be missing messages, give people labels, make someone an admin or owner, and suspend or remove someone.
+description: Find someone, see who may be missing messages, change their name and title, give people labels, make someone an admin or owner, and suspend or remove someone.
 audience: [admins]
 platforms: [ios, android, web]
 related: [admin/make-labels, admin/invite-someone, admin/make-an-account-for-a-child, admin/reported-messages]
@@ -36,6 +36,18 @@ Tap the person. **Status** at the top of their page goes down what they need to 
 Under it, **Phones** lists each phone they're signed in on, its version, whether notifications are on, and when they last opened Jalwa.
 
 You can also get there from a room: tap someone's name or avatar on one of their messages, or tap them in the room details' members list, then **See their status**.
+
+## Change someone's name and title
+
+Organisations often have their own way of naming people, such as Ustadh or Auntie. You can set it for them.
+
+1. Tap the person.
+2. Tap **Name and title**.
+3. Change their **Full name**, the **Name they go by**, or their **Title**, then tap **Save**.
+
+Everyone in their rooms sees the name they go by, or their full name if they have none. Write it the way people should be addressed, such as Auntie Umm Yusuf. The title, such as Safeguarding lead, shows beside their name in room details and when someone types @.
+
+Someone who's in another organisation too keeps their name in their own hands, so Jalwa says they'll need to change it themselves. Only an owner can change an owner's name.
 
 ## Change someone's labels
 
@@ -75,6 +87,6 @@ On the person's page, tap **Suspend** to sign them out and stop them signing in 
 ## On a computer
 
 - Click **Manage** at the top of the list on the left, then **People**. The table shows everyone, admins or guests, filters by label and status, and the menu at the end of each row has the quick changes.
-- Click someone's name for their page, with everything about them.
+- Click someone's name for their page, with everything about them. **Change name and title** is on it.
 - Tick several people to change them all at once, to give or take away labels, or add them to rooms or take them out.
 - **Import and export** adds people from a spreadsheet, or saves everyone to one.
