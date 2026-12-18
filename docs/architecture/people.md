@@ -52,7 +52,7 @@ The response holds a sign-in slip, which the admin prints or passes on:
 { "userId": "...", "slip": { "organisation": "greenfield", "username": "ali.khan", "password": "kq7m-x3dr-ph" } }
 ```
 
-The backend returns the password only this once. It stores an argon2id hash of it in `app.password_credential`, a table apart from `app.user`, so a password hash is never near a row that reaches a device.
+The backend returns the password only this once. It stores an argon2id hash of it in `app.password_credential`, a table apart from `app.user`, so a password hash is never near a row that reaches a device. An account brought from Maktab Chat keeps the scrypt hash Maktab made until it next signs in, when it is stored as argon2id.
 
 - A username is 3 to 32 letters, numbers, dots, dashes and underscores. It is unique within the organisation, not across the server.
 - A password is ten characters with no letters or digits that look alike, such as `0` and `o`.

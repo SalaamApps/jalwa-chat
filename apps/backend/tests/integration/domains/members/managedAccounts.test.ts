@@ -190,6 +190,30 @@ describe('signInWithPassword', () => {
       }),
     ).rejects.toThrow(TooManyRequestsError)
   })
+
+  it('should sign in with a password Maktab Chat hashed, and store it as argon2id from then on', async () => {
+    const { createAccount } = await setUp()
+    const { userId, slip } = await createAccount('from-maktab')
+    // Made by Maktab Chat's hashPassword for the password below
+    await testDatabase.db
+      .updateTable('app.password_credential')
+      .set({ password_hash: 'scrypt$32768$8$3$TCcXKA9fqOQvX6t0koQJ8g==$704uWa4v8MnG5ECE3bnggAndsgnnFGC4XP4KqcrSJks=' })
+      .where('user_id', '=', userId)
+      .execute()
+    const signIn = (password: string) =>
+      signInWithPassword(testDatabase.db, { handle: slip.organisation, username: slip.username, password })
+
+    await expect(signIn('kq7m-x3dr-pX')).rejects.toThrow(InvalidCredentialsError)
+    await expect(signIn('kq7m-x3dr-ph')).resolves.toMatchObject({ userId })
+
+    const credential = await testDatabase.db
+      .selectFrom('app.password_credential')
+      .select('password_hash')
+      .where('user_id', '=', userId)
+      .executeTakeFirstOrThrow()
+    expect(credential.password_hash).toMatch(/^\$argon2id\$/)
+    await expect(signIn('kq7m-x3dr-ph')).resolves.toMatchObject({ userId })
+  })
 })
 
 describe('resetManagedPassword', () => {
