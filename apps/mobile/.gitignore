@@ -3,3 +3,6 @@
 /android/
 .expo/
 expo-env.d.ts
+
+# Signing keys, such as the Android upload keystore
+/credentials/
