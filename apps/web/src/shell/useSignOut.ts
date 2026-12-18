@@ -1,3 +1,4 @@
+import countUnsentChanges from '@jalwa/client/countUnsentChanges'
 import { usePowerSync } from '@powersync/react'
 import { useCallback, useState } from 'react'
 
@@ -19,7 +20,7 @@ const useSignOut = () => {
 
   const requestSignOut = useCallback(async () => {
     try {
-      const { count } = await db.getUploadQueueStats()
+      const count = await countUnsentChanges(db)
       if (count === 0) {
         await signOut()
         return
