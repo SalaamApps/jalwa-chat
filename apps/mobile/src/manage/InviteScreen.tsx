@@ -12,6 +12,7 @@ import { useSession } from '../auth/SessionContext.tsx'
 import Button from '../components/Button.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import { formatWhen } from '@jalwa/client/dateTime'
+import emailListOf from '@jalwa/client/emailListOf'
 import ErrorText from '../components/ErrorText.tsx'
 import TextField from '../components/TextField.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -29,9 +30,15 @@ const HISTORIES = [
   { id: RoomHistory.fromJoining, name: 'From when they join' },
 ]
 
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Try again.')
+
+// Enough for a class's parents at once, well inside what one admin may send in a day
+const INVITES_AT_ONCE_MAX = 50
+
 /**
- * Invites someone by email, as a member or an admin, or as a guest who leaves on a day, into the rooms and with the
- * people labels chosen. They join when they sign in with that address.
+ * Invites people by email, as members or admins, or as guests who leave on a day, into the rooms and with the people
+ * labels chosen. Several addresses can be typed or pasted at once, such as a list copied from an email or a
+ * spreadsheet, and each gets the same invite. They join when they sign in with that address.
  */
 const InviteScreen = () => {
   const router = useRouter()
@@ -39,46 +46,78 @@ const InviteScreen = () => {
   const { workspace } = useWorkspace()
   const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
   const { peopleLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
-  const [email, setEmail] = useState('')
+  const [emailText, setEmailText] = useState('')
   const [role, setRole] = useState(WorkspaceRole.member)
   const [guestUntil, setGuestUntil] = useState<Date | null>(null)
   const [isPickingDay, setPickingDay] = useState(false)
   const [roomIds, setRoomIds] = useState<string[]>([])
   const [history, setHistory] = useState(RoomHistory.full)
   const [labelIds, setLabelIds] = useState<string[]>([])
-  const { run, busy, error } = useAction()
+  const { run, fail, busy, error } = useAction()
+  const { emails, invalid } = emailListOf(emailText)
 
-  const handleInvite = () =>
-    run(async () => {
-      await request(`/workspaces/${workspace.id}/invites`, {
-        method: 'POST',
-        body: {
-          email: email.trim(),
-          role,
-          memberExpiresAt: guestUntil?.toISOString() ?? null,
-          roomIds,
-          roomHistory: history,
-          labelIds,
-        },
-      })
-      router.back()
+  // One at a time, so those that went are known when one is refused, and only the rest stay in the field
+  const handleInvite = async () => {
+    if (invalid.length > 0) {
+      fail(`Check ${invalid.join(', ')}: it isn’t an email address.`)
+      return
+    }
+    if (emails.length > INVITES_AT_ONCE_MAX) {
+      fail(`Invite up to ${INVITES_AT_ONCE_MAX} people at once.`)
+      return
+    }
+
+    await run(async () => {
+      const refused: string[] = []
+      let firstProblem = ''
+      for (const email of emails) {
+        try {
+          await request(`/workspaces/${workspace.id}/invites`, {
+            method: 'POST',
+            body: {
+              email,
+              role,
+              memberExpiresAt: guestUntil?.toISOString() ?? null,
+              roomIds,
+              roomHistory: history,
+              labelIds,
+            },
+          })
+        } catch (caught) {
+          refused.push(email)
+          firstProblem ||= messageOf(caught)
+        }
+      }
+      if (refused.length === 0) {
+        router.back()
+        return
+      }
+
+      setEmailText(refused.join('\n'))
+      const sent = emails.length - refused.length
+      const sentWords = sent > 0 ? `${sent} sent. ` : ''
+      const refusedWords = refused.length === 1 ? refused[0] : `${refused.length} of them`
+      throw new Error(`${sentWords}Couldn’t invite ${refusedWords}: ${firstProblem}`)
     })
+  }
 
   return (
     <FormPage
       testID='invite'
-      title='Invite someone'
+      title='Invite people'
       lede='They get an email, and join when they sign in with that address.'
     >
       <TextField
         testID='invite-email'
-        label='Email'
-        value={email}
+        label='Emails'
+        hint='Type or paste one or more, such as a list copied from an email or a spreadsheet.'
+        value={emailText}
+        multiline
         keyboardType='email-address'
         autoCapitalize='none'
         autoCorrect={false}
         autoComplete='off'
-        onChangeText={setEmail}
+        onChangeText={setEmailText}
       />
       <ChipChoice
         testID='invite-role'
@@ -132,9 +171,9 @@ const InviteScreen = () => {
       <ErrorText message={error} />
       <Button
         testID='invite-send'
-        label='Send invite'
+        label={emails.length > 1 ? `Send ${emails.length} invites` : 'Send invite'}
         busy={busy}
-        disabled={!email.trim()}
+        disabled={emails.length === 0 && invalid.length === 0}
         onPress={() => void handleInvite()}
       />
       <DateTimeSheet

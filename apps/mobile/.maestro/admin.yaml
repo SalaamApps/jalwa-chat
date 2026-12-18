@@ -154,7 +154,7 @@ appId: ${APP_ID}
     id: people-invite
 - tapOn:
     id: invite-email
-- inputText: new.parent@jalwa.test
+- inputText: new.parent@jalwa.test, second.parent@jalwa.test
 - tapOn:
     id: invite-room-7B Science
 - pressKey: Enter
@@ -162,6 +162,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element:
       id: invite-send
+- assertVisible: Send 2 invites
 - tapOn:
     id: invite-send
 - extendedWaitUntil:

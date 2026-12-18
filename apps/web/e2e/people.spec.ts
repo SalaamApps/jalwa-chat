@@ -64,6 +64,25 @@ test.describe('people', () => {
     await expect(page.getByText('Sara Ahmed · goes by Auntie Umm Yusuf · Safeguarding lead')).toBeVisible()
   })
 
+  test('should invite several people pasted at once, and keep back an address that cannot be one', async ({ page }) => {
+    await signUpWithWorkspace(page, 'invites')
+    await page.getByRole('link', { name: 'Manage' }).click()
+    await page.getByRole('button', { name: 'Invite', exact: true }).click()
+
+    const first = newEmail('parent-one')
+    const second = newEmail('parent-two')
+    await page.getByLabel('Emails').fill(`Parent One <${first}>, ${second}; someone@school`)
+    await page.getByRole('button', { name: 'Send 2 invites' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Check someone@school')
+
+    await page.getByLabel('Emails').fill(`Parent One <${first}>, ${second}`)
+    await page.getByRole('button', { name: 'Send 2 invites' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Waiting invites · 2' })).toBeVisible()
+    await expect(page.getByText(first)).toBeVisible()
+    await expect(page.getByText(second)).toBeVisible()
+  })
+
   test('should ask someone signing in with a slip to choose their own password first', async ({
     page,
     openOtherPerson,
