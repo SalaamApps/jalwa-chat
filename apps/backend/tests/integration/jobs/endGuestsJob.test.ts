@@ -58,6 +58,60 @@ describe('endGuestsJob', () => {
     expect(audit).toContainEqual({ action: 'member.guest_ended', actor_user_id: null })
   })
 
+  it('should delete the account of a guest left in no organisation, and keep one in another organisation', async () => {
+    const { organisation, workspace } = await createTestOrganisation(testDatabase.db)
+    const other = await createTestOrganisation(testDatabase.db)
+    const onlyHere = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    const alsoElsewhere = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: other.organisation.id,
+      workspaceId: other.workspace.id,
+      userId: alsoElsewhere.userId,
+    })
+    await testDatabase.db
+      .updateTable('sync.workspace_member')
+      .set({ expires_at: new Date(Date.now() - 1000) })
+      .where('workspace_id', '=', workspace.id)
+      .where('expires_at', 'is not', null)
+      .execute()
+
+    await endGuestsJob.run(
+      {
+        db: testDatabase.db,
+        mailer: createRecordingMailer(),
+        storage: createTestStorage(),
+        push: createRecordingPushSender().push,
+      },
+      {},
+    )
+
+    const users = await testDatabase.db
+      .selectFrom('app.user')
+      .select(['id', 'deleted_at', 'email'])
+      .where('id', 'in', [onlyHere.userId, alsoElsewhere.userId])
+      .execute()
+    const deleted = users.find((user) => user.id === onlyHere.userId)
+    expect(deleted?.deleted_at).not.toBeNull()
+    expect(deleted?.email).toBeNull()
+    expect(users.find((user) => user.id === alsoElsewhere.userId)?.deleted_at).toBeNull()
+    expect((await loadActor(testDatabase.db, alsoElsewhere.userId)).workspaces.has(other.workspace.id)).toBe(true)
+    const audit = await testDatabase.db
+      .selectFrom('app.audit_event')
+      .select(['action', 'subject_id'])
+      .where('action', '=', 'account.guest_deleted')
+      .where('organisation_id', '=', organisation.id)
+      .execute()
+    expect(audit).toEqual([{ action: 'account.guest_deleted', subject_id: onlyHere.userId }])
+  })
+
   it('should clear a backlog bigger than one batch over the runs after it', async () => {
     const { organisation, workspace } = await createTestOrganisation(testDatabase.db)
     const guests: { userId: string }[] = []

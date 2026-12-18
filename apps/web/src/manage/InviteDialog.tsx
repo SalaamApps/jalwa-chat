@@ -1,4 +1,5 @@
 import emailListOf from '@jalwa/client/emailListOf'
+import { GUEST_DAY_CHOICES, guestDaysWordsOf, guestEndOf } from '@jalwa/client/guestDays'
 import { emailListProblemOf, inviteEach, refusalWordsOf } from '@jalwa/client/inviteEach'
 import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomHistory } from '@jalwa/shared/rooms'
@@ -128,6 +129,22 @@ const InviteDialog = ({ onClose, onInvited }: Props) => {
             <Field>
               <FieldLabel htmlFor='invite-guest-until'>Guest until</FieldLabel>
               <Input id='invite-guest-until' type='date' {...register('guestUntil')} />
+              <div className='flex gap-1'>
+                {GUEST_DAY_CHOICES.map((days) => (
+                  <Button
+                    key={days}
+                    type='button'
+                    variant='outline'
+                    size='xs'
+                    onClick={() => {
+                      // The local day, as the date field holds it
+                      setValue('guestUntil', guestEndOf(days, new Date()).toLocaleDateString('en-CA'))
+                    }}
+                  >
+                    {guestDaysWordsOf(days)}
+                  </Button>
+                ))}
+              </div>
               <FieldDescription>Empty for someone who stays.</FieldDescription>
             </Field>
           </div>

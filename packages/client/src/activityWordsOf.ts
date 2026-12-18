@@ -65,6 +65,7 @@ const WORDS_BY_ACTION = new Map<string, (subject: string) => string>([
   ['organisation.make_read_only', () => 'made the organisation read-only'],
   ['organisation.make_writable', () => 'let the organisation be changed again'],
   ['account.delete', () => 'deleted their account'],
+  ['account.guest_deleted', () => 'deleted the account of a guest whose time was up'],
   ['account.deletion_scheduled', () => 'asked to delete their account in 30 days'],
   ['account.deletion_cancelled', () => 'kept their account, which they had asked to delete'],
 ])

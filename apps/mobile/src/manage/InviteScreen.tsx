@@ -14,6 +14,7 @@ import Button from '../components/Button.tsx'
 import DateTimeSheet from '../components/DateTimeSheet.tsx'
 import { formatWhen } from '@jalwa/client/dateTime'
 import emailListOf from '@jalwa/client/emailListOf'
+import { GUEST_DAY_CHOICES, guestDaysWordsOf, guestEndOf } from '@jalwa/client/guestDays'
 import { emailListProblemOf, inviteEach, refusalWordsOf } from '@jalwa/client/inviteEach'
 import ErrorText from '../components/ErrorText.tsx'
 import TextField from '../components/TextField.tsx'
@@ -25,7 +26,8 @@ const ROLES = [
 ]
 const STAYS = [
   { id: 'stays', name: 'Stays' },
-  { id: 'guest', name: 'Guest until a day' },
+  ...GUEST_DAY_CHOICES.map((days) => ({ id: String(days), name: guestDaysWordsOf(days) })),
+  { id: 'another', name: 'Another day' },
 ]
 const HISTORIES = [
   { id: RoomHistory.full, name: 'The whole history' },
@@ -48,6 +50,7 @@ const InviteScreen = () => {
   const [emailText, setEmailText] = useState('')
   const [role, setRole] = useState(WorkspaceRole.member)
   const [guestUntil, setGuestUntil] = useState<Date | null>(null)
+  const [stay, setStay] = useState('stays')
   const [isPickingDay, setPickingDay] = useState(false)
   const [roomIds, setRoomIds] = useState<string[]>([])
   const [history, setHistory] = useState(RoomHistory.full)
@@ -132,10 +135,15 @@ const InviteScreen = () => {
         testID='invite-stays'
         label={guestUntil ? `A guest until ${formatWhen(guestUntil, new Date())}` : 'How long they stay'}
         options={STAYS}
-        selectedIds={[guestUntil ? 'guest' : 'stays']}
+        selectedIds={[stay]}
         onChange={([id]) => {
-          if (id === 'guest') setPickingDay(true)
-          else setGuestUntil(null)
+          if (!id || id === 'another') {
+            setPickingDay(id === 'another')
+            return
+          }
+
+          setStay(id)
+          setGuestUntil(id === 'stays' ? null : guestEndOf(Number(id), new Date()))
         }}
       />
       <ChipChoice
@@ -181,6 +189,7 @@ const InviteScreen = () => {
         title='A guest until'
         verb='Until'
         onPick={(time) => {
+          setStay('another')
           setGuestUntil(time)
           setPickingDay(false)
         }}

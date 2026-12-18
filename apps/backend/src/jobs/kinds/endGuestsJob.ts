@@ -2,6 +2,8 @@ import type { Kysely } from 'kysely'
 import { z } from 'zod'
 
 import type { Database } from '../../database/types.ts'
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
+import deleteAccount from '../../domains/accounts/deleteAccount.ts'
 import removeFromWorkspace from '../../domains/members/removeFromWorkspace.ts'
 import defineJobKind from '../JobKind.ts'
 
@@ -9,10 +11,11 @@ import defineJobKind from '../JobKind.ts'
 const BATCH_SIZE = 100
 
 /**
- * Every 10 seconds: takes guests whose end date has passed out of their workspace. HTTP permission checks refuse them from
- * that moment, but their devices keep receiving rooms until this removes the projected rows the streams read. Each
- * guest is their own transaction, and one that fails is logged and left for the next run, so it cannot hold up the
- * others.
+ * Every 10 seconds: takes guests whose end date has passed out of their workspace. HTTP permission checks refuse them
+ * from that moment, but their devices keep receiving rooms until this removes the projected rows the streams read. A
+ * guest left in no organisation had the account only for this, so it is deleted too; one in another organisation
+ * keeps theirs. Each guest is their own transaction, and one that fails is logged and left for the next run, so it
+ * cannot hold up the others.
  */
 const endGuestsJob = defineJobKind({
   name: 'end_guests',
@@ -64,6 +67,23 @@ const endGuest = (db: Kysely<Database>, guest: Guest) =>
       userId: guest.user_id,
       removedByUserId: null,
       reason: 'guest_ended',
+    })
+
+    const elsewhere = await trx
+      .selectFrom('sync.organisation_member')
+      .select('id')
+      .where('user_id', '=', guest.user_id)
+      .executeTakeFirst()
+    if (elsewhere) return
+
+    await deleteAccount(trx, { userId: guest.user_id })
+    await recordAuditEvent(trx, {
+      organisationId: guest.organisation_id,
+      workspaceId: guest.workspace_id,
+      actorUserId: null,
+      action: 'account.guest_deleted',
+      subjectType: 'user',
+      subjectId: guest.user_id,
     })
   })
 

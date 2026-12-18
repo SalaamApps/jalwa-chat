@@ -14,7 +14,7 @@ Workspace admins can do this.
 2. Tap **Invite**.
 3. Type their email address. To invite several people, type or paste all their addresses, such as a list copied from an email or a column from a spreadsheet. Names and commas around the addresses don't matter.
 4. Choose **Member** or **Admin**.
-5. To let them in for a while only, such as a visiting coach, tap **Guest until a day** and pick the day. They leave on their own then.
+5. To let them in for a while only, such as a visiting coach, tap **1 day**, **3 days** or **7 days**, or **Another day** to pick one. They leave on their own at the end of that day. If they aren't in any other organisation on Jalwa, their account is deleted then too, and their messages stay, from "Deleted user".
 6. Tap the rooms they should be in. Choose whether the rooms show **The whole history** or only messages **From when they join**.
 7. Tap any labels they should have. A label adds them to the label's rooms too.
 8. Tap **Send invite**, or **Send 5 invites** for five people. Everyone gets the same role, rooms and labels.
@@ -28,6 +28,6 @@ Jalwa checks the addresses before sending anything, and says which one isn't an 
 ## On a computer
 
 1. Click **Manage** at the top of the list on the left, then **People**.
-2. Click **Invite**. The box takes several addresses here too.
+2. Click **Invite**. The box takes several addresses here too. For a guest, pick a day under **Guest until**, or click **1 day**, **3 days** or **7 days** below it.
 
 To add many people with their names, labels and rooms each, use **Import and export** in the same list, which reads a spreadsheet.
