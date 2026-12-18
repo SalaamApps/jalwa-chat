@@ -58,6 +58,8 @@ test.describe('tasks', () => {
     page,
     openOtherPerson,
   }) => {
+    // Two people's browsers, each change going up from one and down to the other
+    test.slow()
     const { apiUrl } = await signUpWithWorkspace(page, 'hand-in')
     const api = await apiOf(page, apiUrl)
     const workspaceId = workspaceIdOf(page)
