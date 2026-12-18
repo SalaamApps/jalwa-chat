@@ -48,8 +48,8 @@ const endGuestsJob = defineJobKind({
 
 type Guest = { organisation_id: string; workspace_id: string; user_id: string }
 
-const endGuest = (db: Kysely<Database>, guest: Guest) =>
-  db.transaction().execute(async (trx) => {
+const endGuest = async (db: Kysely<Database>, guest: Guest) => {
+  const ending = await db.transaction().execute(async (trx) => {
     // Taken again under a lock, since the guest may have been given a new end date since
     const stillEnded = await trx
       .selectFrom('sync.workspace_member')
@@ -59,7 +59,15 @@ const endGuest = (db: Kysely<Database>, guest: Guest) =>
       .where('expires_at', '<=', new Date())
       .forUpdate()
       .executeTakeFirst()
-    if (!stillEnded) return
+    if (!stillEnded) return null
+
+    // Read before the removal, which can take their organisation membership with it
+    const membership = await trx
+      .selectFrom('sync.organisation_member')
+      .select('managed')
+      .where('organisation_id', '=', guest.organisation_id)
+      .where('user_id', '=', guest.user_id)
+      .executeTakeFirst()
 
     await removeFromWorkspace(trx, {
       organisationId: guest.organisation_id,
@@ -68,6 +76,26 @@ const endGuest = (db: Kysely<Database>, guest: Guest) =>
       removedByUserId: null,
       reason: 'guest_ended',
     })
+    return { isManaged: membership?.managed ?? false }
+  })
+  // A managed account belongs to its organisation, which may want it again, so only email accounts go
+  if (!ending || ending.isManaged) return
+
+  // Apart from the removal, so a delete that fails can never leave the guest with their rooms. It is logged and not
+  // tried again, as the guest is gone from the list this job reads, so the account stays as it was.
+  await deleteIfInNoOrganisation(db, guest)
+}
+
+const deleteIfInNoOrganisation = (db: Kysely<Database>, guest: Guest) =>
+  db.transaction().execute(async (trx) => {
+    const user = await trx
+      .selectFrom('app.user')
+      .select('id')
+      .where('id', '=', guest.user_id)
+      .where('deleted_at', 'is', null)
+      .forUpdate()
+      .executeTakeFirst()
+    if (!user) return
 
     const elsewhere = await trx
       .selectFrom('sync.organisation_member')

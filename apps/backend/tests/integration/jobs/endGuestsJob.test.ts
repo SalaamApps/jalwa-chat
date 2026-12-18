@@ -58,7 +58,7 @@ describe('endGuestsJob', () => {
     expect(audit).toContainEqual({ action: 'member.guest_ended', actor_user_id: null })
   })
 
-  it('should delete the account of a guest left in no organisation, and keep one in another organisation', async () => {
+  it('should delete the account of a guest left in no organisation, and keep one elsewhere or managed', async () => {
     const { organisation, workspace } = await createTestOrganisation(testDatabase.db)
     const other = await createTestOrganisation(testDatabase.db)
     const onlyHere = await addTestWorkspaceMember(testDatabase.db, {
@@ -76,6 +76,16 @@ describe('endGuestsJob', () => {
       workspaceId: other.workspace.id,
       userId: alsoElsewhere.userId,
     })
+    const managed = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    await testDatabase.db
+      .updateTable('sync.organisation_member')
+      .set({ managed: true, username: 'visiting.pupil' })
+      .where('user_id', '=', managed.userId)
+      .execute()
     await testDatabase.db
       .updateTable('sync.workspace_member')
       .set({ expires_at: new Date(Date.now() - 1000) })
@@ -96,12 +106,13 @@ describe('endGuestsJob', () => {
     const users = await testDatabase.db
       .selectFrom('app.user')
       .select(['id', 'deleted_at', 'email'])
-      .where('id', 'in', [onlyHere.userId, alsoElsewhere.userId])
+      .where('id', 'in', [onlyHere.userId, alsoElsewhere.userId, managed.userId])
       .execute()
     const deleted = users.find((user) => user.id === onlyHere.userId)
     expect(deleted?.deleted_at).not.toBeNull()
     expect(deleted?.email).toBeNull()
     expect(users.find((user) => user.id === alsoElsewhere.userId)?.deleted_at).toBeNull()
+    expect(users.find((user) => user.id === managed.userId)?.deleted_at).toBeNull()
     expect((await loadActor(testDatabase.db, alsoElsewhere.userId)).workspaces.has(other.workspace.id)).toBe(true)
     const audit = await testDatabase.db
       .selectFrom('app.audit_event')
