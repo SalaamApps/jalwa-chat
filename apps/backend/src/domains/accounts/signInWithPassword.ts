@@ -10,6 +10,7 @@ import { PASSWORD_SIGN_INS_PER_ACCOUNT } from '../../limits.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import createSession from './createSession.ts'
 import normaliseUsername from './normaliseUsername.ts'
+import verifyScryptPassword from './verifyScryptPassword.ts'
 
 type SignInWithPassword = {
   handle: string
@@ -43,10 +44,23 @@ const signInWithPassword = async (db: Kysely<Database>, { handle, username, pass
     .where('app.user.deleted_at', 'is', null)
     .executeTakeFirst()
 
-  const passwordMatches = await verify(account?.password_hash ?? (await DUMMY_HASH), password).catch(() => false)
+  const stored = account?.password_hash ?? (await DUMMY_HASH)
+  const isScrypt = stored.startsWith('scrypt$')
+  const passwordMatches = isScrypt
+    ? await verifyScryptPassword(stored, password)
+    : await verify(stored, password).catch(() => false)
 
   if (!account || !passwordMatches) throw new InvalidCredentialsError()
   if (account.status !== MemberStatus.active) throw new InvalidCredentialsError()
+
+  // An account brought from Maktab Chat moves to argon2id the first time it signs in
+  if (isScrypt) {
+    await db
+      .updateTable('app.password_credential')
+      .set({ password_hash: await hash(password), updated_at: new Date() })
+      .where('user_id', '=', account.id)
+      .execute()
+  }
 
   const token = await createSession(db, account.id)
   return { token, userId: account.id }
