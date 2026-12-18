@@ -7,11 +7,10 @@ import NotFoundError from '../../errors/NotFoundError.ts'
 import enqueue from '../../jobs/enqueue.ts'
 import nudgeJob from '../../jobs/kinds/nudgeJob.ts'
 import { NUDGES_PER_PERSON, NUDGES_PER_SENDER } from '../../limits.ts'
-import loadActor from '../../permissions/loadActor.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import assertCanPost from '../messages/assertCanPost.ts'
-import canReadMessage from '../messages/canReadMessage.ts'
 import findRoomTargetOrFail from '../rooms/findRoomTargetOrFail.ts'
+import canBeNudged from './canBeNudged.ts'
 
 type NudgeAboutMessage = {
   messageId: string
@@ -20,7 +19,7 @@ type NudgeAboutMessage = {
 
 /**
  * Asks someone for their attention on a message the actor sent, with a push that has its own vibration. Only about
- * one's own message, to someone who can read it, in a room the actor may post in. One to the same person every 10
+ * one's own message, in a room the actor may post in, to someone who may be nudged (see canBeNudged). One to the same person every 10
  * minutes, and it goes in the activity log, so it can't be used to pester anyone unseen.
  */
 const nudgeAboutMessage = async (db: Kysely<Database>, actor: Actor, { messageId, userId }: NudgeAboutMessage) => {
@@ -34,14 +33,14 @@ const nudgeAboutMessage = async (db: Kysely<Database>, actor: Actor, { messageId
   const { room, target } = await findRoomTargetOrFail(db, message.room_id)
   assertCanPost(actor, room, target)
 
-  if (userId === actor.userId) throw new NotFoundError('member')
-  const recipient = await loadActor(db, userId)
-  if (!(await canReadMessage(db, recipient, message, target))) throw new NotFoundError('member')
-
-  await consumeRateLimit(db, `nudge:sender:${actor.userId}`, NUDGES_PER_SENDER)
-  await consumeRateLimit(db, `nudge:person:${actor.userId}:${userId}`, NUDGES_PER_PERSON)
+  // The same answer as for a stranger, so it tells the sender nothing, such as that they were hidden
+  if (!(await canBeNudged(db, message, target, userId))) throw new NotFoundError('member')
 
   await db.transaction().execute(async (trx) => {
+    // Counted with the nudge, so a refused or failed one counts for nothing. The person first, so tapping the same
+    // name again doesn't use up the sender's hour
+    await consumeRateLimit(trx, `nudge:person:${actor.userId}:${userId}`, NUDGES_PER_PERSON)
+    await consumeRateLimit(trx, `nudge:sender:${actor.userId}`, NUDGES_PER_SENDER)
     await enqueue(trx, nudgeJob, { messageId, userId })
     await recordAuditEvent(trx, {
       organisationId: room.organisation_id,

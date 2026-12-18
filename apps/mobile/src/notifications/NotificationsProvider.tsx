@@ -70,7 +70,8 @@ const NotificationsProvider = ({ children }: { children: ReactNode }) => {
       })
     })
     if (Platform.OS === 'android') {
-      Promise.all([
+      // Settled, so a nudges channel that can't be made never stops every push
+      Promise.allSettled([
         Notifications.setNotificationChannelAsync(CHANNEL_ID, {
           name: 'Messages',
           importance: Notifications.AndroidImportance.HIGH,

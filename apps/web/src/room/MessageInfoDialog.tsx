@@ -26,11 +26,13 @@ const MessageInfoDialog = ({ messageId, seq, acknowledgedUserIds, onClose }: Pro
   const { members, userId, receipts } = useRoom()
   const [nudgedUserIds, setNudgedUserIds] = useState<string[]>([])
 
+  // Shown as nudged at once, so a second click can't send another, and taken back if it fails
   const handleNudge = async (personId: string) => {
+    setNudgedUserIds((userIds) => [...userIds, personId])
     try {
       await request(`/messages/${messageId}/nudges`, { method: 'POST', body: { userId: personId } })
-      setNudgedUserIds((userIds) => [...userIds, personId])
     } catch (error) {
+      setNudgedUserIds((userIds) => userIds.filter((id) => id !== personId))
       toast.error('Couldn’t nudge them', { description: messageOf(error) })
     }
   }

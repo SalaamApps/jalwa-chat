@@ -28,12 +28,16 @@ const MessageInfoSheet = ({ message, userId, members, receipts, acknowledgedUser
   const [nudged, setNudged] = useState<{ messageId: string; userIds: string[] }>({ messageId: '', userIds: [] })
   const nudgedUserIds = nudged.messageId === message?.id ? nudged.userIds : []
 
+  // Shown as nudged at once, so a second tap can't send another, and taken back if it fails
   const handleNudge = async (personId: string) => {
-    if (!message || !(await onNudge(personId))) return
+    if (!message) return
     setNudged(($nudged) => ({
       messageId: message.id,
       userIds: [...($nudged.messageId === message.id ? $nudged.userIds : []), personId],
     }))
+    if (await onNudge(personId)) return
+
+    setNudged(($nudged) => ({ ...$nudged, userIds: $nudged.userIds.filter((id) => id !== personId) }))
   }
   const others = members.filter((member) => member.user_id !== userId)
   const seq = message?.seq ?? null
