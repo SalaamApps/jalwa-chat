@@ -22,6 +22,7 @@ import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceM
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
+import readAuditEvents from '../../../harness/readAuditEvents.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -285,6 +286,25 @@ describe('retractVote', () => {
     await run((trx) => retractVote(trx, jane, { pollId: poll.id }))
 
     expect(await readVotes()).toEqual([{ userId: sam.userId, optionIds: ['b'] }])
+  })
+})
+
+describe('the audit log', () => {
+  it('should log a changed vote, a vote taken back and a close, but not a first vote or the same vote again', async () => {
+    const { ownerActor, jane, poll, vote } = await setUp()
+
+    await vote(jane, ['a'], new Date(Date.now() - 3000))
+    await vote(jane, ['a'], new Date(Date.now() - 2000))
+    await vote(jane, ['b'], new Date(Date.now() - 1000))
+    await run((trx) => retractVote(trx, jane, { pollId: poll.id }))
+    await run((trx) => closePoll(trx, ownerActor, { pollId: poll.id }))
+    await run((trx) => closePoll(trx, ownerActor, { pollId: poll.id }))
+
+    expect(await readAuditEvents(testDatabase.db, poll.id)).toMatchObject([
+      { action: 'poll.change_vote', actor_user_id: jane.userId, details: { from: ['a'], to: ['b'] } },
+      { action: 'poll.retract_vote', actor_user_id: jane.userId, details: { optionIds: ['b'] } },
+      { action: 'poll.close', actor_user_id: ownerActor.userId },
+    ])
   })
 })
 

@@ -2,6 +2,7 @@ import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
 
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import assertCan from '../../permissions/assertCan.ts'
 
@@ -33,6 +34,16 @@ const unpinMessage = async (
   )
 
   await trx.deleteFrom('sync.message_pin').where('id', '=', pin.id).execute()
+
+  await recordAuditEvent(trx, {
+    organisationId: pin.organisation_id,
+    workspaceId: pin.workspace_id,
+    actorUserId: actor.userId,
+    action: 'message.unpin',
+    subjectType: 'message',
+    subjectId: messageId,
+    details: { roomId: pin.room_id },
+  })
 }
 
 export default unpinMessage

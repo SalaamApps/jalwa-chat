@@ -1,5 +1,6 @@
 import type { Kysely } from 'kysely'
 
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import AppError from '../../errors/AppError.ts'
 import enqueue from '../../jobs/enqueue.ts'
@@ -84,4 +85,19 @@ const rejectScheduledMessage = (db: Kysely<Database>, scheduledMessageId: string
       )
       .execute()
     await trx.deleteFrom('sync.scheduled_message').where('id', '=', scheduled.id).execute()
+
+    const room = await trx
+      .selectFrom('app.room')
+      .select('organisation_id')
+      .where('id', '=', scheduled.room_id)
+      .executeTakeFirstOrThrow()
+    await recordAuditEvent(trx, {
+      organisationId: room.organisation_id,
+      workspaceId: scheduled.workspace_id,
+      actorUserId: null,
+      action: 'scheduled_message.reject',
+      subjectType: 'scheduled_message',
+      subjectId: scheduled.id,
+      details: { roomId: scheduled.room_id, authorUserId: scheduled.user_id, reasonCode: error.code },
+    })
   })

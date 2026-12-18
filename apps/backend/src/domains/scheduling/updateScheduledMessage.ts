@@ -1,6 +1,7 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { Transaction } from 'kysely'
 
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import enqueue from '../../jobs/enqueue.ts'
@@ -26,7 +27,13 @@ const updateScheduledMessage = async (
   const scheduled = await trx
     .selectFrom('sync.scheduled_message')
     .innerJoin('app.room', 'app.room.id', 'sync.scheduled_message.room_id')
-    .select(['sync.scheduled_message.id', 'app.room.organisation_id'])
+    .select([
+      'sync.scheduled_message.id',
+      'sync.scheduled_message.room_id',
+      'sync.scheduled_message.workspace_id',
+      'sync.scheduled_message.send_at',
+      'app.room.organisation_id',
+    ])
     .where('sync.scheduled_message.id', '=', id)
     .where('sync.scheduled_message.user_id', '=', actor.userId)
     .forUpdate()
@@ -52,6 +59,18 @@ const updateScheduledMessage = async (
       { scheduledMessageId: id },
       { dueAt: sendAt, key: `send_scheduled_message:${id}` },
     )
+  }
+
+  if (sendAt && sendAt.getTime() !== scheduled.send_at.getTime()) {
+    await recordAuditEvent(trx, {
+      organisationId: scheduled.organisation_id,
+      workspaceId: scheduled.workspace_id,
+      actorUserId: actor.userId,
+      action: 'scheduled_message.reschedule',
+      subjectType: 'scheduled_message',
+      subjectId: id,
+      details: { roomId: scheduled.room_id, from: scheduled.send_at, to: sendAt },
+    })
   }
 }
 

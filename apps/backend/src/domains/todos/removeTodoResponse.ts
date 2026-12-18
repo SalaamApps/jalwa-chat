@@ -2,6 +2,7 @@ import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
 
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import TodoClosedError from '../../errors/TodoClosedError.ts'
@@ -30,6 +31,16 @@ const removeTodoResponse = async (
   if (todo.closed_at) throw new TodoClosedError()
 
   await trx.deleteFrom('sync.todo_response').where('id', '=', id).execute()
+
+  await recordAuditEvent(trx, {
+    organisationId: target.organisationId,
+    workspaceId: target.workspaceId,
+    actorUserId: actor.userId,
+    action: 'todo.remove_response',
+    subjectType: 'user',
+    subjectId: response.thread_user_id,
+    details: { roomId: todo.room_id, todoId: todo.id },
+  })
 }
 
 export default removeTodoResponse

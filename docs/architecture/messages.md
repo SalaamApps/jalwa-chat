@@ -46,7 +46,8 @@ Only the author may edit, while they may still post in the room. The edit carrie
 Deleting keeps the row and blanks its text, so what it said leaves every device, and its replies still point at a row. The archive keeps what it said.
 
 - The author may delete their own message, even after leaving the room.
-- The room's admins and the workspace's admins may delete anyone's. The audit log records it.
+- The room's admins and the workspace's admins may delete anyone's.
+- The audit log records each delete, as `message.delete` by the author and `message.delete_any` by an admin.
 - `deleted_by_user_id` syncs who deleted it, and its line names them when they weren't its author (`deletedLineOf`), so an admin's deletion is never mistaken for the author's. Messages deleted before the column took it from the archive.
 - Deleting twice changes nothing.
 
@@ -179,6 +180,24 @@ A pin is a row of its own, so pinning never writes to the message. The room's ad
 | `DELETE /messages/:id/pin` | Unpins       |
 
 Deleting a message removes its poll, the poll's votes and its pin, and its task with everything about it. See [Tasks](./tasks.md).
+
+## The audit log
+
+The audit log records what changes or takes back something in a room, since the row no longer shows it afterwards. A message sent, a first reaction or a first vote is its own record, and is not logged again. Saved messages, reminders, preferences and read cursors are the person's own, and are never logged.
+
+| Action                         | When                                                        |
+| ------------------------------ | ----------------------------------------------------------- |
+| `message.pin`, `message.unpin` | A message pinned or unpinned, once however often it is sent |
+| `reaction.change`              | A reaction changed to another emoji, `from` and `to`        |
+| `reaction.remove`              | A reaction taken off, with its `emoji`                      |
+| `poll.change_vote`             | A vote changed, the option ids `from` and `to`              |
+| `poll.retract_vote`            | A vote taken back, with its `optionIds`                     |
+| `poll.close`                   | A poll closed by hand                                       |
+| `scheduled_message.reschedule` | A scheduled message given a new time, `from` and `to`       |
+| `scheduled_message.cancel`     | A scheduled message cancelled                               |
+| `scheduled_message.reject`     | One the app could not send, with its `reasonCode`; no actor |
+
+Tasks add their own; see [Tasks](./tasks.md#done-and-reviewed).
 
 ## Reading
 

@@ -58,6 +58,8 @@ A task that needs handing in is done only by handing it in: writing the response
 
 Deleting a task's message deletes the task, who it asked, the responses and the reviews. The private replies stay, like any thread's.
 
+The audit log records `todo.set_due` with the due date `from` and `to`, `todo.close`, `todo.review` with its `verdict`, and `todo.remove_response`. A review and a response taken back have the person as their subject. Marking a task done is its own record, and is not logged.
+
 ## How threads reach devices
 
 Room content leaves private replies out. Three streams send them, each keyed by a projected row:

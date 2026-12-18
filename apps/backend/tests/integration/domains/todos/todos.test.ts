@@ -18,6 +18,7 @@ import openRoom from '../../../../src/domains/rooms/openRoom.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
 import createTodo from '../../../../src/domains/todos/createTodo.ts'
+import removeTodoResponse from '../../../../src/domains/todos/removeTodoResponse.ts'
 import setTodoResponse from '../../../../src/domains/todos/setTodoResponse.ts'
 import setTodoReview from '../../../../src/domains/todos/setTodoReview.ts'
 import updateTodo from '../../../../src/domains/todos/updateTodo.ts'
@@ -36,6 +37,7 @@ import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceM
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
+import readAuditEvents from '../../../harness/readAuditEvents.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -434,6 +436,39 @@ describe('responses and reviews', () => {
       .where('todo_id', '=', todo.id)
       .executeTakeFirstOrThrow()
     expect(row.verdict).toBe(TodoReviewVerdict.returned)
+  })
+
+  it('should log a new due date, a review, a response taken back and a close, once each', async () => {
+    const { tess, sam, sendTask } = await setUp()
+    const { todo } = await sendTask(tess)
+    const dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000) // a day
+    const responseId = makeKeyedId('todo_response', todo.id, sam.userId)
+
+    await run((trx) => updateTodo(trx, tess, { todoId: todo.id, dueAt }))
+    await run((trx) => updateTodo(trx, tess, { todoId: todo.id, dueAt }))
+    await respond(sam, { todoId: todo.id, threadUserId: sam.userId })
+    await run((trx) =>
+      setTodoReview(trx, tess, {
+        id: makeKeyedId('todo_review', todo.id, sam.userId),
+        todoId: todo.id,
+        threadUserId: sam.userId,
+        verdict: TodoReviewVerdict.returned,
+        reviewedAt: new Date(),
+      }),
+    )
+    await run((trx) => removeTodoResponse(trx, sam, { id: responseId }))
+    await run((trx) => removeTodoResponse(trx, sam, { id: responseId }))
+    await run((trx) => updateTodo(trx, tess, { todoId: todo.id, close: true }))
+
+    expect(await readAuditEvents(testDatabase.db, todo.id)).toMatchObject([
+      { action: 'todo.set_due', actor_user_id: tess.userId, details: { from: null, to: dueAt.toISOString() } },
+      { action: 'todo.close', actor_user_id: tess.userId },
+    ])
+    const aboutSam = await readAuditEvents(testDatabase.db, sam.userId)
+    expect(aboutSam.filter((event) => event.action.startsWith('todo.'))).toMatchObject([
+      { action: 'todo.review', actor_user_id: tess.userId, details: { todoId: todo.id, verdict: 'returned' } },
+      { action: 'todo.remove_response', actor_user_id: sam.userId, details: { todoId: todo.id } },
+    ])
   })
 
   it('should remove the task with everything about it when its message is deleted', async () => {

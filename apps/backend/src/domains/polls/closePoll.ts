@@ -2,6 +2,7 @@ import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { CanOptions } from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
 
+import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import findPollOrFail from './findPollOrFail.ts'
@@ -31,12 +32,23 @@ const closePoll = async (
 
   if (poll.closed_at) return poll
 
-  return trx
+  const closed = await trx
     .updateTable('sync.poll')
     .set({ closed_at: new Date(), closed_by_user_id: actor.userId })
     .where('id', '=', pollId)
     .returningAll()
     .executeTakeFirstOrThrow()
+
+  await recordAuditEvent(trx, {
+    organisationId: target.organisationId,
+    workspaceId: target.workspaceId,
+    actorUserId: actor.userId,
+    action: 'poll.close',
+    subjectType: 'poll',
+    subjectId: pollId,
+    details: { roomId: poll.room_id, messageId: poll.message_id },
+  })
+  return closed
 }
 
 export default closePoll

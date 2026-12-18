@@ -24,6 +24,7 @@ import createTestOrganisation from '../../../harness/factories/createTestOrganis
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
 import readRoomState from '../../../harness/readRoomState.ts'
+import readAuditEvents from '../../../harness/readAuditEvents.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -537,5 +538,8 @@ describe('deleteMessage', () => {
       .where('message_id', '=', message.id)
       .execute()
     expect(revisions).toHaveLength(1)
+    expect(await readAuditEvents(testDatabase.db, message.id)).toMatchObject([
+      { action: 'message.delete', actor_user_id: jane.userId },
+    ])
   })
 })

@@ -54,17 +54,15 @@ const deleteMessage = async (
     if (copyMessage && !copyMessage.deleted_at) await blankMessage(trx, copyMessage, { deletedByUserId: actor.userId })
   }
 
-  if (message.author_user_id !== actor.userId) {
-    await recordAuditEvent(trx, {
-      organisationId: room.organisation_id,
-      workspaceId: room.workspace_id,
-      actorUserId: actor.userId,
-      action: 'message.delete_any',
-      subjectType: 'message',
-      subjectId: messageId,
-      details: { roomId: room.id, authorUserId: message.author_user_id, copiesDeleted: copies.length },
-    })
-  }
+  await recordAuditEvent(trx, {
+    organisationId: room.organisation_id,
+    workspaceId: room.workspace_id,
+    actorUserId: actor.userId,
+    action: message.author_user_id === actor.userId ? 'message.delete' : 'message.delete_any',
+    subjectType: 'message',
+    subjectId: messageId,
+    details: { roomId: room.id, authorUserId: message.author_user_id, copiesDeleted: copies.length },
+  })
 
   return deleted
 }
