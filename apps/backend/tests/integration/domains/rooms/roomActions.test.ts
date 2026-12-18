@@ -21,6 +21,7 @@ import loadActor from '../../../../src/permissions/loadActor.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
+import postTestMessage from '../../../harness/factories/postTestMessage.ts'
 import readRoomState from '../../../harness/readRoomState.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 
@@ -311,6 +312,48 @@ describe('removeRoomMember', () => {
     expect(await leftLinesOf(loud.userId)).toBe(1)
     expect(await leftLinesOf(quiet.userId)).toBe(0)
     expect((await readRoomState(testDatabase.db, room.id)).leftMemberIds).toContain(quiet.userId)
+  })
+
+  it('should take away the lines saying someone joined when they are removed without trace, and keep what they wrote', async () => {
+    const { workspace, ownerActor, addMember } = await setUp()
+    const [stays, goes] = await Promise.all([addMember(), addMember()])
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [stays.userId, goes.userId],
+    })
+    await postTestMessage(testDatabase.db, await loadActor(testDatabase.db, goes.userId), { roomId: room.id })
+    const linesOf = async (userId: string) =>
+      (
+        await testDatabase.db
+          .selectFrom('sync.room_event')
+          .select('type')
+          .where('room_id', '=', room.id)
+          .where('user_id', '=', userId)
+          .execute()
+      ).map((event) => event.type)
+
+    await run((trx) => removeRoomMember(trx, ownerActor, { roomId: room.id, userId: goes.userId, isQuiet: true }))
+
+    const message = await testDatabase.db
+      .selectFrom('sync.message')
+      .select('id')
+      .where('room_id', '=', room.id)
+      .where('author_user_id', '=', goes.userId)
+      .executeTakeFirst()
+    const theirRoomRows = await Promise.all(
+      (['sync.room_reader', 'sync.user_room'] as const).map(async (table) =>
+        testDatabase.db
+          .selectFrom(table)
+          .select('room_id')
+          .where('room_id', '=', room.id)
+          .where('user_id', '=', goes.userId)
+          .execute(),
+      ),
+    )
+    expect(await linesOf(goes.userId)).toEqual([])
+    expect(await linesOf(stays.userId)).toEqual([RoomEventType.memberJoined])
+    expect(message).toBeDefined()
+    expect(theirRoomRows).toEqual([[], []])
   })
 
   it('should refuse to take someone out of a workspace room on their own', async () => {

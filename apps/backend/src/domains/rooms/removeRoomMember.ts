@@ -1,3 +1,4 @@
+import { RoomEventType } from '@jalwa/shared/messages'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { Transaction } from 'kysely'
 
@@ -12,13 +13,14 @@ import revokeRoomAccess from './revokeRoomAccess.ts'
 type RemoveRoomMember = {
   roomId: string
   userId: string
-  // Leaves no "left" line in the room, so nobody there is told
+  // Without trace: no "left" line, and their earlier "joined" lines go too, as if they had never been in the room
   isQuiet?: boolean
 }
 
 /**
- * Takes someone added to a room out of it. Quietly, the room shows no line saying they left; the activity log still
- * records it for the admins.
+ * Takes someone added to a room out of it, and the room off their devices, messages and all. Without trace, the room
+ * also loses the lines saying they joined and left, though what they wrote stays; the activity log still records it
+ * for the admins.
  */
 const removeRoomMember = async (
   trx: Transaction<Database>,
@@ -41,6 +43,15 @@ const removeRoomMember = async (
 
   for (const source of PERSONAL_SOURCES) {
     await revokeRoomAccess(trx, { roomId, userIds: [userId], source, isQuiet })
+  }
+
+  if (isQuiet) {
+    await trx
+      .deleteFrom('sync.room_event')
+      .where('room_id', '=', roomId)
+      .where('user_id', '=', userId)
+      .where('type', 'in', [RoomEventType.memberJoined, RoomEventType.memberLeft])
+      .execute()
   }
 
   await recordAuditEvent(trx, {
