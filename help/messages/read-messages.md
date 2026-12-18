@@ -50,6 +50,8 @@ On a computer, click a phone number for Call, WhatsApp or Copy. Call opens the a
 
 To see who has your message and who doesn't, open **Message info**. Someone under **Not delivered yet** may have their phone off, or the app not working: if it matters, contact them another way.
 
+To get the attention of someone who hasn't read your message, tap **Nudge** beside their name in **Message info**. Their phone buzzes with its own pattern, three short buzzes and a long one, so they know someone is waiting for them. You can nudge each person once every 10 minutes, nobody is nudged in their quiet hours, and admins can see nudges in the activity log. On a computer, click **Nudge** in the same place.
+
 ## Reactions
 
 The emoji under a message are reactions. Tap one to add the same, and tap it again to take yours away. Press and hold one to see who reacted.
