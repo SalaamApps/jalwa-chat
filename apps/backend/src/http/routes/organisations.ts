@@ -5,7 +5,7 @@ import { z } from 'zod'
 import listContentReports from '../../domains/support/listContentReports.ts'
 import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
 import setMemberSuspended from '../../domains/members/setMemberSuspended.ts'
-import updateManagedProfile from '../../domains/members/updateManagedProfile.ts'
+import updateMemberProfile from '../../domains/members/updateMemberProfile.ts'
 import addOwner from '../../domains/organisations/addOwner.ts'
 import removeOwner from '../../domains/organisations/removeOwner.ts'
 import updateOrganisation from '../../domains/organisations/updateOrganisation.ts'
@@ -130,7 +130,7 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
 
     await c.var.db
       .transaction()
-      .execute((trx) => updateManagedProfile(trx, c.var.actor, { organisationId, userId, ...changes }))
+      .execute((trx) => updateMemberProfile(trx, c.var.actor, { organisationId, userId, ...changes }))
 
     return c.body(null, 204)
   })
