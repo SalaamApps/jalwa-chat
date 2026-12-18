@@ -1,10 +1,9 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import can from '@jalwa/shared/permissions/can'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
-import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import assertMayManageAccounts from './assertMayManageAccounts.ts'
 
 type FindManagedAccountOrFail = {
   organisationId: string
@@ -27,16 +26,7 @@ const findManagedAccountOrFail = async (
     .executeTakeFirst()
   if (!account?.username) throw new NotFoundError('account')
 
-  const workspaces = await trx
-    .selectFrom('sync.workspace_member')
-    .select('workspace_id')
-    .where('organisation_id', '=', organisationId)
-    .where('user_id', '=', userId)
-    .execute()
-  const mayManage = workspaces.some((workspace) =>
-    can(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId: workspace.workspace_id }),
-  )
-  if (!mayManage) throw new ForbiddenError()
+  await assertMayManageAccounts(trx, actor, { organisationId, userId })
 
   return { username: account.username, handle: account.handle }
 }

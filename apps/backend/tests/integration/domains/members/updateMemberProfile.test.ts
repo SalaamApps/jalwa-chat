@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
 import createManagedAccount from '../../../../src/domains/members/createManagedAccount.ts'
+import addOwner from '../../../../src/domains/organisations/addOwner.ts'
 import updateMemberProfile from '../../../../src/domains/members/updateMemberProfile.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import OtherOrganisationError from '../../../../src/errors/OtherOrganisationError.ts'
@@ -11,6 +12,7 @@ import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceM
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
+import loadActor from '../../../../src/permissions/loadActor.ts'
 
 const testDatabase = setupTestDatabase()
 
@@ -115,6 +117,55 @@ describe('updateMemberProfile', () => {
     await expect(
       run((trx) =>
         updateMemberProfile(trx, member.actor, { organisationId: organisation.id, userId: admin.userId, name: 'X' }),
+      ),
+    ).rejects.toThrow(ForbiddenError)
+  })
+
+  it('should let an owner rename another owner', async () => {
+    const { organisation, workspace, owner, ownerActor } = await createTestOrganisation(testDatabase.db)
+    const other = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+    await run((trx) => addOwner(trx, ownerActor, { organisationId: organisation.id, userId: other.userId }))
+    const otherOwner = await loadActor(testDatabase.db, other.userId)
+
+    await run((trx) =>
+      updateMemberProfile(trx, otherOwner, { organisationId: organisation.id, userId: owner.id, name: 'Olivia Hart' }),
+    )
+
+    const user = await testDatabase.db
+      .selectFrom('app.user')
+      .select('name')
+      .where('id', '=', owner.id)
+      .executeTakeFirst()
+    expect(user?.name).toBe('Olivia Hart')
+  })
+
+  it('should refuse an admin of a workspace the person is not in', async () => {
+    const { organisation, workspace } = await createTestOrganisation(testDatabase.db)
+    const member = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+    const otherWorkspace = await testDatabase.db
+      .insertInto('app.workspace')
+      .values({ organisation_id: organisation.id, name: 'Other', time_zone: 'UTC' })
+      .returning('id')
+      .executeTakeFirstOrThrow()
+    const otherAdmin = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: otherWorkspace.id,
+      role: WorkspaceRole.admin,
+    })
+
+    await expect(
+      run((trx) =>
+        updateMemberProfile(trx, otherAdmin.actor, {
+          organisationId: organisation.id,
+          userId: member.userId,
+          name: 'X',
+        }),
       ),
     ).rejects.toThrow(ForbiddenError)
   })

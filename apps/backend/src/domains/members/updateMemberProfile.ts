@@ -9,6 +9,7 @@ import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import OtherOrganisationError from '../../errors/OtherOrganisationError.ts'
 import writeProfile, { type UpdateProfilePayload } from '../accounts/writeProfile.ts'
+import assertMayManageAccounts from './assertMayManageAccounts.ts'
 import updateManagedProfile from './updateManagedProfile.ts'
 
 type UpdateMemberProfile = UpdateProfilePayload & {
@@ -18,8 +19,8 @@ type UpdateMemberProfile = UpdateProfilePayload & {
 
 /**
  * Changes the name, preferred name or title of someone in the organisation, so admins can follow its naming
- * conventions. An admin of any workspace they are in may, and only an owner renames an owner. A name is the person's own across organisations, so an
- * account with an email that is in another organisation too is left to its owner.
+ * conventions. An admin of any workspace they are in may, and only an owner renames an owner. A name is the person's
+ * own across organisations, so an account with an email that is in another organisation too is left to its owner.
  */
 const updateMemberProfile = async (
   trx: Transaction<Database>,
@@ -35,22 +36,15 @@ const updateMemberProfile = async (
   if (!member) throw new NotFoundError('account')
   if (member.managed) return updateManagedProfile(trx, actor, { organisationId, userId, ...changes })
 
-  const workspaces = await trx
-    .selectFrom('sync.workspace_member')
-    .select('workspace_id')
-    .where('organisation_id', '=', organisationId)
-    .where('user_id', '=', userId)
-    .execute()
-  const mayManage = workspaces.some((workspace) =>
-    can(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId: workspace.workspace_id }),
-  )
-  if (!mayManage) throw new ForbiddenError()
+  await assertMayManageAccounts(trx, actor, { organisationId, userId })
   // A workspace admin runs only their workspaces, so the organisation's owners stay in charge of their own names
   const isOwner = getOrganisationRolesAllowing('organisation.manage_owners').includes(member.role)
   if (isOwner && !can(actor, 'organisation.manage_owners', { type: 'organisation', organisationId })) {
     throw new ForbiddenError()
   }
 
+  // shortcut: a plain read, so someone joining a second organisation at that moment can still be renamed; lock the
+  // user row here and when joining if that ever matters
   const elsewhere = await trx
     .selectFrom('sync.organisation_member')
     .select('id')
