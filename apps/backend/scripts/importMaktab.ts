@@ -28,7 +28,9 @@ import getWeek from '../src/domains/messages/getWeek.ts'
 import projectRoomReceipts from '../src/domains/reading/projectRoomReceipts.ts'
 import repairOrganisation from '../src/domains/repair/repairOrganisation.ts'
 import enqueue from '../src/jobs/enqueue.ts'
+import { enqueuePollVoteReminder } from '../src/jobs/kinds/remindPollVoteJob.ts'
 import { enqueueSavedReminder } from '../src/jobs/kinds/remindSavedMessageJob.ts'
+import { enqueueTodoDueReminder } from '../src/jobs/kinds/remindTodoDueJob.ts'
 import sendScheduledMessageJob from '../src/jobs/kinds/sendScheduledMessageJob.ts'
 
 const { values: args } = parseArgs({
@@ -189,6 +191,7 @@ type MaktabUser = {
   username: string | null
   password_hash: string | null
   managed_organisation_id: Id | null
+  digest_email: string | null
   email_notifications_enabled: boolean
   created_at: Date
   updated_at: Date
@@ -204,6 +207,7 @@ type MaktabMessage = {
   created_at: Date
   device_created_at: Date
   deleted_at: Date | null
+  deleted_by: Id | null
   reply_to_message_id: Id | null
   pinned_at: Date | null
   pinned_by: Id | null
@@ -249,6 +253,7 @@ const [
   inviteGroups,
   revisions,
   auditEvents,
+  firstSignIns,
 ] = await Promise.all([
   load<MaktabUser>(`SELECT * FROM "user"`),
   load<{ id: Id; name: string; code: string; created_at: Date }>(
@@ -377,6 +382,14 @@ const [
     target_user_id: Id | null
     details: Record<string, unknown> | null
   }>(`SELECT * FROM internal.audit_event ORDER BY id`),
+  // Expired sessions are deleted, so a device or a message they wrote shows they signed in too
+  load<{ user_id: Id; at: Date }>(
+    `SELECT user_id, min(created_at) AS at FROM (
+      SELECT user_id, created_at FROM session
+      UNION ALL SELECT user_id, created_at FROM device
+      UNION ALL SELECT user_id, created_at FROM message WHERE kind IS NULL
+    ) sign_ins GROUP BY user_id`,
+  ),
 ])
 
 // People. Anyone with a Jalwa account under the same email keeps it. Only people the import names are brought in.
@@ -384,7 +397,11 @@ const emailOf = (user: MaktabUser) => (user.deleted_at ? null : (user.email?.toL
 const emails = users.flatMap((user) => emailOf(user) ?? [])
 const existingUsers =
   emails.length > 0
-    ? await db.selectFrom('app.user').select(['id', 'email']).where('email', 'in', emails).execute()
+    ? await db
+        .selectFrom('app.user')
+        .select(['id', 'email', 'first_signed_in_at'])
+        .where('email', 'in', emails)
+        .execute()
     : []
 const jalwaIdByEmail = new Map(existingUsers.map((user) => [user.email, user.id]))
 const userIds = new Map(users.map((user) => [user.id, jalwaIdByEmail.get(emailOf(user)) ?? user.id]))
@@ -394,6 +411,11 @@ const u = (id: Id) => {
   return userIds.get(id) ?? id
 }
 const usersById = new Map(users.map((user) => [user.id, user]))
+const firstSignInOf = new Map(firstSignIns.map((row) => [row.user_id, row.at]))
+const signedInUserIds = new Set([
+  ...firstSignIns.map((row) => userIds.get(row.user_id) ?? row.user_id),
+  ...existingUsers.flatMap((user) => (user.first_signed_in_at ? [user.id] : [])),
+])
 
 const handleOf = (code: string) => code.replace(/-+$/, '')
 const organisationIds = new Set(organisations.map((organisation) => organisation.id))
@@ -705,6 +727,7 @@ const addRoomMembers = (
       role,
       runs_workspace: runsWorkspace(workspaceId, userId),
       ...nameOf(userId),
+      has_signed_in: signedInUserIds.has(u(userId)),
       joined_at: earlier?.joined_at ?? earlier?.created_at,
     })
   }
@@ -718,6 +741,7 @@ const addRoomMembers = (
       user_id: u(userId),
       role: RoomRole.member,
       ...nameOf(userId),
+      has_signed_in: signedInUserIds.has(u(userId)),
       joined_at: earlier?.joined_at ?? earlier?.created_at,
       left_at: earlier?.deleted_at ?? now,
     })
@@ -916,25 +940,61 @@ for (const message of messages) {
     created_at: message.created_at,
     edited_at: deleted ? null : (editedAt.get(message.id) ?? null),
     deleted_at: message.deleted_at,
+    deleted_by_user_id: message.deleted_at && message.deleted_by ? u(message.deleted_by) : null,
     expires_at: message.expires_at,
   })
   // A deleted message's files are kept with its archived versions, below
   if (deleted) continue
 
+  const todo = json(message.todo) as {
+    everyone: boolean
+    user_ids: Id[]
+    groups: { id: Id }[]
+    done_by?: string
+  } | null
+  // Jalwa's tasks name people, so a group is the people in it now
+  const chosen =
+    todo && !todo.everyone
+      ? [
+          ...new Set(
+            [
+              ...todo.user_ids,
+              ...todo.groups.flatMap((group) => (groupMembersByGroup.get(group.id) ?? []).map((row) => row.user_id)),
+            ].map(u),
+          ),
+        ]
+      : null
+
   if (poll) {
     const closed = message.poll_closed_at !== null && message.poll_closed_at <= now
-    pollRows.push({
+    const base = {
       id: message.id,
       message_id: message.id,
       ...placeOf(message.id),
       question: text,
       options: JSON.stringify(poll.options),
       allows_multiple: poll.multiple,
-      closes_at: closed ? null : message.poll_closed_at,
-      closed_at: closed ? message.poll_closed_at : null,
-      closed_by_user_id: closed && message.poll_closed_by ? u(message.poll_closed_by) : null,
       created_at: message.created_at,
-    })
+    }
+    // A poll that asks people to vote was a task too in Maktab: closed as one, and due rather than closing. One past
+    // its due date stays open, as it was
+    pollRows.push(
+      todo
+        ? {
+            ...base,
+            asks_votes: true,
+            chosen_user_ids: chosen ? JSON.stringify(chosen) : null,
+            closes_at: message.todo_due_at && message.todo_due_at > now ? message.todo_due_at : null,
+            closed_at: message.todo_closed_at,
+            closed_by_user_id: message.todo_closed_by ? u(message.todo_closed_by) : null,
+          }
+        : {
+            ...base,
+            closes_at: closed ? null : message.poll_closed_at,
+            closed_at: closed ? message.poll_closed_at : null,
+            closed_by_user_id: closed && message.poll_closed_by ? u(message.poll_closed_by) : null,
+          },
+    )
   }
   if (message.pinned_at) {
     pinRows.push({
@@ -945,18 +1005,7 @@ for (const message of messages) {
       pinned_at: message.pinned_at,
     })
   }
-  const todo = json(message.todo) as {
-    everyone: boolean
-    user_ids: Id[]
-    groups: { id: Id }[]
-    done_by?: string
-  } | null
-  if (todo) {
-    // Jalwa's tasks name people, so a group is the people in it now
-    const groupPeople = todo.groups.flatMap((group) =>
-      (groupMembersByGroup.get(group.id) ?? []).map((row) => row.user_id),
-    )
-    const chosen = todo.everyone ? null : [...new Set([...todo.user_ids, ...groupPeople].map(u))]
+  if (todo && !poll) {
     todoRows.push({
       id: message.id,
       message_id: message.id,
@@ -1180,6 +1229,7 @@ const JALWA_ACTIONS: Record<string, [action: string, subject: AuditSubject] | un
   member_unlinked: ['member.unlink_account', 'user'],
   account_created: ['member.create_managed_account', 'user'],
   account_password_reset: ['member.reset_password', 'user'],
+  account_updated: ['member.update_profile', 'user'],
   members_bulk_changed: ['member.bulk_change', 'workspace'],
   room_created: ['room.create', 'room'],
   room_updated: ['room.update', 'room'],
@@ -1235,6 +1285,10 @@ const jalwaActionOf = (event: (typeof auditEvents)[number]) => {
     return [role.to === 'admin' ? 'room.add_admin' : 'room.remove_admin', 'user'] as const
   }
   if (event.kind === 'member_updated' && role) return ['member.set_role', 'user'] as const
+  // A poll's task is the poll asking people to vote, which only closing logs
+  if (event.kind.startsWith('todo_') && event.message_id && messagesById.get(event.message_id)?.poll) {
+    return event.kind === 'todo_closed' ? (['poll.close', 'poll'] as const) : undefined
+  }
   return JALWA_ACTIONS[event.kind]
 }
 
@@ -1257,7 +1311,7 @@ const auditRows = auditEvents.flatMap((event): Insertable<Database['app.audit_ev
     const name = key === NEW_VALUE_DETAILS[event.kind] ? 'to' : (DETAIL_NAMES[key] ?? camelCase(key))
     details[name] = key === 'linked_to_user_id' && typeof value === 'string' ? userId(value) : value
   }
-  if (event.kind.startsWith('todo_')) details.todoId = event.message_id
+  if (jalwaAction[0].startsWith('todo.')) details.todoId = event.message_id
   if (details.verdict === 'done') details.verdict = TodoReviewVerdict.approved
 
   const role = event.details?.role as { from: string; to: string } | undefined
@@ -1315,17 +1369,27 @@ try {
         name: user.name,
         preferred_name: user.preferred_name,
         title: user.title,
+        digest_email: user.deleted_at ? null : user.digest_email,
+        first_signed_in_at: firstSignInOf.get(user.id) ?? null,
         created_at: user.created_at,
         updated_at: user.updated_at,
         deleted_at: user.deleted_at,
       })),
     )
-    // Maktab's scrypt hashes, which Jalwa's sign-in has to learn to check before managed accounts can sign in
+    // Maktab's scrypt hashes, which sign-in rehashes. A managed account that never signed in still has its slip's password
     await insertAll(
       trx,
       'app.password_credential',
       importedUsers.flatMap((user) =>
-        user.password_hash && !user.deleted_at ? [{ user_id: user.id, password_hash: user.password_hash }] : [],
+        user.password_hash && !user.deleted_at
+          ? [
+              {
+                user_id: user.id,
+                password_hash: user.password_hash,
+                must_change: user.managed_organisation_id !== null && !firstSignInOf.has(user.id),
+              },
+            ]
+          : [],
       ),
     )
     await insertAll(
@@ -1336,7 +1400,10 @@ try {
         .map((user) => ({
           id: makeKeyedId('user_preference', user.id),
           user_id: user.id,
-          digest: user.email_notifications_enabled && user.email ? DigestFrequency.daily : DigestFrequency.off,
+          digest:
+            user.email_notifications_enabled && (user.email || user.digest_email)
+              ? DigestFrequency.daily
+              : DigestFrequency.off,
           updated_at: now,
         })),
     )
@@ -1413,6 +1480,18 @@ try {
         { scheduledMessageId: row.id },
         { dueAt: row.scheduled_for, key: `send_scheduled_message:${row.id}` },
       )
+    }
+    for (const todo of todoRows) {
+      if (!todo.closed_at) await enqueueTodoDueReminder(trx, { todoId: todo.id, dueAt: todo.due_at ?? null })
+    }
+    for (const poll of pollRows) {
+      if (!poll.asks_votes) continue
+      await enqueuePollVoteReminder(trx, {
+        id: poll.id,
+        created_at: must(poll.created_at, `created_at of poll ${poll.id}`),
+        closes_at: poll.closes_at ?? null,
+        closed_at: poll.closed_at ?? null,
+      })
     }
     for (const row of pendingReminders) {
       await enqueueSavedReminder(trx, {
