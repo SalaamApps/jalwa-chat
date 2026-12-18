@@ -245,6 +245,58 @@ test.describe('a room', () => {
     await expect(page.getByRole('region', { name: 'Blue' })).toContainText('Blue · 0 votes')
   })
 
+  test('should crop, draw on and blur a photo before sending it, with undo', async ({ page }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'photo-editor')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Trips' })
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 400
+      canvas.height = 200
+      const context = canvas.getContext('2d')
+      if (context) {
+        context.fillStyle = '#4dabf7'
+        context.fillRect(0, 0, 400, 200)
+      }
+      return canvas.toDataURL('image/png').split(',')[1] ?? ''
+    })
+    await page
+      .locator('input[type=file]')
+      .first()
+      .setInputFiles([{ name: 'coach.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }])
+
+    await page.getByRole('button', { name: 'Edit coach.png' }).click()
+    const editor = page.getByRole('dialog', { name: 'Edit photo' })
+    const photo = editor.getByLabel('Photo to edit')
+    const box = await photo.boundingBox()
+    if (!box) throw new Error('The photo to edit has no size')
+    const drag = async (from: [number, number], to: [number, number]) => {
+      await page.mouse.move(box.x + box.width * from[0], box.y + box.height * from[1])
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width * to[0], box.y + box.height * to[1], { steps: 5 })
+      await page.mouse.up()
+    }
+    await drag([0.1, 0.1], [0.6, 0.9])
+    await editor.getByRole('button', { name: 'Pen' }).click()
+    await drag([0.2, 0.2], [0.4, 0.5])
+    await editor.getByRole('button', { name: 'Blur' }).click()
+    await drag([0.3, 0.3], [0.5, 0.6])
+    await editor.getByRole('button', { name: 'Undo' }).click()
+    await editor.getByRole('button', { name: 'Done' }).click()
+    await expect(editor).toHaveCount(0)
+
+    // Cropped to about half the width, and a JPEG now
+    const edited = page.getByRole('list', { name: 'Files to send' }).getByRole('img', { name: 'coach.jpg' })
+    const widthOf = () => edited.evaluate((image: HTMLImageElement) => image.naturalWidth)
+    await expect.poll(widthOf).toBeGreaterThan(180)
+    expect(await widthOf()).toBeLessThan(220)
+    await page.getByLabel('Message Trips').fill('Our coach')
+    await page.getByRole('button', { name: 'Send', exact: true }).click()
+    await expect(bubble(page, 'Our coach').getByRole('button', { name: 'Open coach.jpg' })).toBeVisible()
+  })
+
   test('should grey out who never signed in, tick a message once read, mark it unread, show replies in a thread, say who deleted it, and acknowledge an important one', async ({
     page,
     openOtherPerson,

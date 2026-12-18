@@ -26,6 +26,16 @@ Photos are made smaller so they send quickly. To send them at full size, tap **H
 
 If Jalwa can see only some of your photos, tap **Manage** to choose more. On an iPhone, you can change this in Settings, Jalwa, Photos.
 
+## Edit a photo before sending
+
+After picking a photo, tap the pencil at the top of the screen.
+
+- **Crop**: drag over the part of the photo to keep.
+- **Pen**: draw on the photo in red, such as to circle something or cover a name.
+- **Blur**: drag over what to hide, such as a child's face or a name.
+
+Tap the undo arrow to take back the last change, then tap **Done**. **Cancel** leaves the photo as it was. A GIF can't be edited, as it would stop moving.
+
 ## Take a photo or video
 
 Tap the camera next to where you write. Tap the round button for a photo, or hold it to record a video, and let go to stop. A video can be up to 10 minutes. Tap the arrows to switch between the front and back camera. With a screen reader, swipe up or down on the round button to start and stop a video.
@@ -51,4 +61,5 @@ With a screen reader, the photos and files are actions on the message: swipe up 
 
 - Click **+** beside the message box, then **Photos or files**.
 - Or paste a picture into the message box, or drag files into the room.
+- To edit a photo before sending, click the pencil on it below the message box. The same Crop, Pen and Blur are there.
 - Click a photo or video to see it bigger. Other files download.

@@ -2,7 +2,7 @@ import attachmentKindOf from '@jalwa/client/attachmentKindOf'
 import { AttachmentKind } from '@jalwa/shared/messages'
 import { Image } from 'expo-image'
 import { useVideoPlayer, VideoView } from 'expo-video'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -20,7 +20,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { formatSize } from '@jalwa/client/fileSizes'
 import pickedProblemOf from '@jalwa/client/pickedProblemOf'
-import type { PickedFile } from './pickedFiles.ts'
+import ImageEditor from './ImageEditor.tsx'
+import { isShownImage, type PickedFile } from './pickedFiles.ts'
 import { FileProblemError } from './sendFiles.ts'
 import Icon from '../components/Icon.tsx'
 import useTheme from '../theme/useTheme.ts'
@@ -61,8 +62,8 @@ const Preview = ({ file }: { file: PickedFile }) => {
 }
 
 /**
- * What goes before sending photos, videos or files: each to look at, remove any, a caption, and HD, which sends
- * photos at full size rather than 1600 px on the long side.
+ * What goes before sending photos, videos or files: each to look at, edit a photo (crop, pen or blur), remove any, a
+ * caption, and HD, which sends photos at full size rather than 1600 px on the long side.
  */
 const SendFilesScreen = ({
   files,
@@ -79,14 +80,22 @@ const SendFilesScreen = ({
   const [caption, setCaption] = useState(initialCaption)
   const [isHd, setHd] = useState(initialHd)
   const [isSending, setSending] = useState(false)
+  const [isEditing, setEditing] = useState(false)
   // Held at once, so a second tap before the screen redraws sends nothing twice
   const isSendingNow = useRef(false)
   const current = files[Math.min(index, files.length - 1)]
   const hasPhotos = files.some((file) => attachmentKindOf(file.contentType) === AttachmentKind.image)
+  // A GIF would stop moving, and an image no phone shows goes as a file
+  const canEdit = current !== undefined && isShownImage(current.contentType) && current.contentType !== 'image/gif'
 
   useEffect(() => {
     onChangeDraft?.(caption, isHd)
   }, [caption, isHd, onChangeDraft])
+
+  // Stable, as the editor reopens the photo whenever it changes
+  const handleCloseEditor = useCallback(() => {
+    setEditing(false)
+  }, [])
 
   const handleSend = async () => {
     const problem = pickedProblemOf(files)
@@ -125,20 +134,35 @@ const SendFilesScreen = ({
           >
             <Icon name='close' size={26} color='#ffffff' />
           </Pressable>
-          {hasPhotos && (
-            <Pressable
-              testID='send-files-hd'
-              accessibilityRole='switch'
-              accessibilityLabel='Send photos in HD'
-              accessibilityState={{ checked: isHd }}
-              style={[styles.hd, isHd && { backgroundColor: '#ffffff' }]}
-              onPress={() => {
-                setHd((current) => !current)
-              }}
-            >
-              <Text style={[styles.hdText, { color: isHd ? '#000000' : '#ffffff' }]}>HD</Text>
-            </Pressable>
-          )}
+          <View style={styles.barEnd}>
+            {canEdit && (
+              <Pressable
+                testID='send-files-edit'
+                accessibilityRole='button'
+                accessibilityLabel={`Edit ${current.name}`}
+                hitSlop={10}
+                onPress={() => {
+                  setEditing(true)
+                }}
+              >
+                <Icon name='create-outline' size={24} color='#ffffff' />
+              </Pressable>
+            )}
+            {hasPhotos && (
+              <Pressable
+                testID='send-files-hd'
+                accessibilityRole='switch'
+                accessibilityLabel='Send photos in HD'
+                accessibilityState={{ checked: isHd }}
+                style={[styles.hd, isHd && { backgroundColor: '#ffffff' }]}
+                onPress={() => {
+                  setHd((current) => !current)
+                }}
+              >
+                <Text style={[styles.hdText, { color: isHd ? '#000000' : '#ffffff' }]}>HD</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
         <View style={styles.body}>{current && <Preview file={current} />}</View>
         {files.length > 1 && (
@@ -204,6 +228,16 @@ const SendFilesScreen = ({
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      {isEditing && current && (
+        <ImageEditor
+          file={current}
+          onDone={(edited) => {
+            onChangeFiles(files.map((file) => (file === current ? edited : file)))
+            setEditing(false)
+          }}
+          onClose={handleCloseEditor}
+        />
+      )}
     </Modal>
   )
 }
@@ -219,6 +253,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
+  barEnd: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   hd: { borderWidth: 1.5, borderColor: '#ffffff', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
   hdText: { fontWeight: '800', fontSize: 14 },
   body: { flex: 1 },

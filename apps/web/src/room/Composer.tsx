@@ -62,6 +62,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popove
 import { useTyping } from '../data/TypingContext.tsx'
 import lineOf from './lineOf.ts'
 import EventDialog from './EventDialog.tsx'
+import ImageEditorDialog from './ImageEditorDialog.tsx'
 import PollDialog from './PollDialog.tsx'
 import { useRoom } from './RoomContext.tsx'
 import ScheduleDialog from './ScheduleDialog.tsx'
@@ -82,6 +83,9 @@ type Props = {
 }
 
 type Staged = { id: string; file: File; previewUrl: string | null }
+
+// A GIF would stop moving, so only still photos can be edited
+const isEditableImage = (type: string) => ['image/jpeg', 'image/png', 'image/webp'].includes(type)
 
 // Saving the draft waits for a pause in typing
 const DRAFT_SAVE_MS = 400
@@ -126,6 +130,11 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
   const [cursor, setCursor] = useState(0)
   const [hasLoadedDraft, setLoadedDraft] = useState(false)
   const [files, setFiles] = useState<Staged[]>([])
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const editingPhoto = files.find((staged) => staged.id === editingId)
+  const handleCloseEditor = useCallback(() => {
+    setEditingId(null)
+  }, [])
   const [problem, setProblem] = useState<string | null>(null)
   const [isSending, setSending] = useState(false)
   const [dialog, setDialog] = useState<'poll' | 'task' | 'event' | 'schedule' | null>(null)
@@ -281,6 +290,16 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
       })),
     ])
     field.current?.focus()
+  }
+
+  const replaceFile = (id: string, edited: File) => {
+    setFiles((current) =>
+      current.map((staged) => {
+        if (staged.id !== id) return staged
+        if (staged.previewUrl) URL.revokeObjectURL(staged.previewUrl)
+        return { id, file: edited, previewUrl: URL.createObjectURL(edited) }
+      }),
+    )
   }
 
   const removeFile = (id: string) => {
@@ -643,6 +662,18 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
                     <span className='line-clamp-2 break-all'>{staged.file.name}</span>
                   </span>
                 )}
+                {staged.previewUrl && isEditableImage(staged.file.type) && (
+                  <button
+                    type='button'
+                    aria-label={`Edit ${staged.file.name}`}
+                    className='absolute -bottom-1.5 -left-1.5 flex size-6 items-center justify-center rounded-full bg-foreground text-background'
+                    onClick={() => {
+                      setEditingId(staged.id)
+                    }}
+                  >
+                    <Pencil className='size-3' />
+                  </button>
+                )}
                 <button
                   type='button'
                   aria-label={`Remove ${staged.file.name}`}
@@ -866,6 +897,16 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
           onClose={() => {
             setDialog(null)
           }}
+        />
+      )}
+      {editingPhoto && (
+        <ImageEditorDialog
+          file={editingPhoto.file}
+          onDone={(edited) => {
+            replaceFile(editingPhoto.id, edited)
+            setEditingId(null)
+          }}
+          onClose={handleCloseEditor}
         />
       )}
       {dialog === 'schedule' && (
