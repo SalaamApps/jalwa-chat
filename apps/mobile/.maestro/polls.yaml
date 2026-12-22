@@ -48,12 +48,21 @@ appId: ${APP_ID}
 - tapOn:
     id: poll-question
 - inputText: 'Coach or train?'
-# The sheet rises with the keyboard, so it goes down before the next box is tapped
-- pressKey: Enter
+# On iPhone the sheet rises with the keyboard, so it goes down before the next box is tapped. Android's Enter
+# closes the sheet
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
 - tapOn:
     id: poll-answer-1
 - inputText: 'Coach'
-- pressKey: Enter
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
 - tapOn:
     id: poll-answer-2
 - inputText: 'Train'

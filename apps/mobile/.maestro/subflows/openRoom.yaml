@@ -5,8 +5,10 @@ appId: ${APP_ID}
 - retry:
     maxRetries: 2
     commands:
+      # iPhone only, as Android still holds a closed room's Back under the list, where it would count as visible
       - runFlow:
           when:
+            platform: iOS
             visible:
               id: room-back
           commands:

@@ -71,6 +71,8 @@ appId: ${APP_ID}
 - eraseText
 - inputText: Elm
 - pressKey: Enter
+# The form settles as the keyboard goes, which would move the choice from under the tap
+- waitForAnimationToEnd
 - tapOn:
     id: label-audience-Admins only
 - tapOn:
@@ -78,10 +80,14 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Elm'
     timeout: 10000
-- assertVisible: 'Admins only'
 
-# Archived, it moves to the end, where it can be deleted as nothing uses it
+# Opened again, it kept who can see it. Archived, it moves to the end, where it can be deleted as nothing uses it
 - tapOn: 'Elm'
+- extendedWaitUntil:
+    visible:
+      id: label-audience-Admins only
+      selected: true
+    timeout: 5000
 - scrollUntilVisible:
     element:
       id: label-archive

@@ -259,6 +259,12 @@ appId: ${APP_ID}
 - tapOn:
     id: new-room-find-people
 - inputText: tara
+# Android's keyboard covers the people found
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: new-room-people-Tara Thompson
 - pressKey: Enter
@@ -278,12 +284,35 @@ appId: ${APP_ID}
 - assertVisible: Chess club
 - tapOn:
     id: room-details
+# Android counts the members below the screen as visible, so scrollUntilVisible alone stays put
+# Two swipes suit the seeded room on a phone-sized screen
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - repeat:
+          times: 2
+          commands:
+            - swipe:
+                start: '50%,80%'
+                end: '50%,20%'
+            - waitForAnimationToEnd
 - scrollUntilVisible:
     element: '2 members'
     direction: DOWN
 
-# Tara taken out again without trace, so the room shows no line that she joined or left
-- tapOn: 'Tara Thompson.*'
+# Tara taken out again without trace, so the room shows no line that she joined or left. On iOS her row reads as
+# her name and details together; Android keeps the room underneath, whose 'Tara Thompson joined' the pattern matches
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 'Tara Thompson.*'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: 'Tara Thompson'
 - extendedWaitUntil:
     visible:
       id: details-member-remove

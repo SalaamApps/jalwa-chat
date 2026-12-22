@@ -84,15 +84,17 @@ appId: ${APP_ID}
     direction: RIGHT
 - tapOn:
     id: 'saved-row-@Mo Rahman could you bring the spare goggles.-done'
+# Ticking off offers Undo for a few seconds, in place of asking first
+- extendedWaitUntil:
+    visible: 'Marked done.'
+    timeout: 3000
+- tapOn:
+    id: undo-close
+- assertNotVisible: 'Marked done.'
 - extendedWaitUntil:
     visible:
       id: 'saved-row-@Mo Rahman could you bring the spare goggles.'
     timeout: 5000
-# Ticking off offers Undo for a few seconds, in place of asking first
-- assertVisible: 'Marked done.'
-- tapOn:
-    id: undo-close
-- assertNotVisible: 'Marked done.'
 # Swipe left to snooze the poll until tomorrow morning
 - swipe:
     from:
@@ -127,7 +129,7 @@ appId: ${APP_ID}
     id: 'saved-row-Can someone explain question 2.-unsave'
 - assertNotVisible:
     id: 'saved-row-Can someone explain question 2.'
-# Undo puts it back, and the offer goes after a few seconds
+# Undo puts it back, and the offer goes by itself, after 30 seconds in Android E2E runs
 - tapOn:
     id: undo
 - extendedWaitUntil:
@@ -142,7 +144,7 @@ appId: ${APP_ID}
     id: 'saved-row-Can someone explain question 2.-unsave'
 - extendedWaitUntil:
     notVisible: 'Unsaved.'
-    timeout: 10000
+    timeout: 40000
 - assertNotVisible:
     id: 'saved-row-Can someone explain question 2.'
 # A reminder from a long-press moves it to Reminders

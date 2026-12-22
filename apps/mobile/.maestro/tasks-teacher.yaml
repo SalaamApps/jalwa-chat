@@ -105,12 +105,28 @@ appId: ${APP_ID}
 - tapOn:
     point: '50%,25%'
 - waitForAnimationToEnd
-- scrollUntilVisible:
-    element: '.*Can someone explain question 2.*'
-    direction: UP
-    centerElement: true
-    visibilityPercentage: 50
-    timeout: 20000
+# Sam asked after the volcano task was set. Closing its progress leaves the room at its newest message on iPhone, but
+# where it was on Android, so the question is above on one and below on the other
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: '.*Can someone explain question 2.*'
+          direction: UP
+          centerElement: true
+          visibilityPercentage: 50
+          timeout: 20000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: '.*Can someone explain question 2.*'
+          direction: DOWN
+          centerElement: true
+          visibilityPercentage: 50
+          timeout: 20000
 - longPressOn: '.*Can someone explain question 2.*'
 - waitForAnimationToEnd
 - tapOn:

@@ -12,8 +12,21 @@ appId: ${APP_ID}
       id: account-name
     timeout: 10000
 - assertVisible: ${NAME}
-# An owner's sheet has enough rows to hide it under the bottom of its list, which Maestro still counts as visible
-- scroll
+# On iPhone an owner's sheet has enough rows to hide it under the bottom of its list, which Maestro still counts as
+# visible. On Android a scroll closes the sheet, and scrollUntilVisible works
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scroll
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: account-sign-out
+          direction: DOWN
 - tapOn:
     id: account-sign-out
 - extendedWaitUntil:

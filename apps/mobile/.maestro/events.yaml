@@ -26,14 +26,19 @@ appId: ${APP_ID}
 - takeScreenshot: help/images/events-card
 
 # Add to calendar opens the phone's own new event, filled in
-- tapOn:
-    id: event-calendar
-- extendedWaitUntil:
-    visible: 'Cancel'
-    timeout: 10000
-- takeScreenshot: help/images/events-add-to-calendar
-- tapOn: 'Cancel'
-- waitForAnimationToEnd
+# iPhone only: Android hands the event to the calendar app, which on an emulator first asks to sign in to Google
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: event-calendar
+      - extendedWaitUntil:
+          visible: 'Cancel'
+          timeout: 10000
+      - takeScreenshot: help/images/events-add-to-calendar
+      - tapOn: 'Cancel'
+      - waitForAnimationToEnd
 
 # Its author changes where it is
 - tapOn:

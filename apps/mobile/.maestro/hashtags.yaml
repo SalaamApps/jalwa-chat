@@ -74,7 +74,12 @@ appId: ${APP_ID}
     id: room-back
 - tapOn:
     id: search-clear
-- hideKeyboard
+# Android leaves the keyboard closed here, where hiding it would press Back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - hideKeyboard
 - scrollUntilVisible:
     element:
       id: search-tag-volcano

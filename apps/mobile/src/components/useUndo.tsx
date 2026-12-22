@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native'
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import Icon from './Icon.tsx'
 
-const UNDO_SECONDS = 5
+// Android E2E runs keep it longer, as a tap there waits out the changing countdown for about 10 seconds. iPhone runs
+// keep the real 5 seconds
+const UNDO_SECONDS = process.env.EXPO_PUBLIC_E2E === '1' && Platform.OS === 'android' ? 30 : 5
 
 type Offer = { id: number; text: string; onUndo: () => void }
 

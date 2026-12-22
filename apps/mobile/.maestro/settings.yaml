@@ -63,7 +63,10 @@ appId: ${APP_ID}
     visible: 'Name, A to Z'
     timeout: 5000
 - assertVisible: 'Newest saved first'
-- assertVisible: 'Due soonest'
+# Below the screen on a phone, where only scrolling brings it into view
+- scrollUntilVisible:
+    element: 'Due soonest'
+    direction: DOWN
 - tapOn: 'Sort rooms'
 - tapOn: 'Most recent'
 - extendedWaitUntil:
