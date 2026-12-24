@@ -1,6 +1,6 @@
 # Jalwa
 
-A local-first messaging app for schools and other organisations.
+Jalwa Chat is a local-first group messaging app for teams, clubs, schools and businesses, on iPhone, Android and computers. Read about it at [jalwachat.com](https://jalwachat.com), or get it on the [App Store](https://apps.apple.com/us/app/jalwa-group-messaging/id6844571087) or [Google Play](https://play.google.com/store/apps/details?id=com.jalwachat.android).
 
 The source is available under the [Functional Source License](LICENSE.md).
 
