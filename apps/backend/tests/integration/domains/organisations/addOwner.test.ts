@@ -179,7 +179,7 @@ describe('addOwner', () => {
     }
   })
 
-  it('should refuse a managed account, which never runs a workspace', async () => {
+  it('should refuse a managed account, whose password admins can reset', async () => {
     const { organisation, workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
     const { userId } = await testDatabase.db
       .transaction()

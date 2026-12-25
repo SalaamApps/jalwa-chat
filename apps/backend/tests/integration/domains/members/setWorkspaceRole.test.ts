@@ -104,7 +104,7 @@ describe('setWorkspaceRole', () => {
     await expect(setRole(owner.id, member, adam.actor)).rejects.toThrow(CannotChangeOwnerRoleError)
   })
 
-  it('should refuse to make a managed or linked account an admin', async () => {
+  it('should make a managed account an admin, and refuse a linked one', async () => {
     const { workspace, ownerActor, addMember, setRole, roleOf } = await setUp()
     const { userId: ali } = await run((trx) =>
       createManagedAccount(trx, ownerActor, { workspaceId: workspace.id, name: 'Ali', username: 'ali' }),
@@ -119,8 +119,9 @@ describe('setWorkspaceRole', () => {
       }),
     )
 
-    await expect(setRole(ali, admin)).rejects.toThrow(CannotRunWorkspaceError)
+    await setRole(ali, admin)
     await expect(setRole(linked.userId, admin)).rejects.toThrow(CannotRunWorkspaceError)
+    expect(await roleOf(ali)).toBe(admin)
     expect(await roleOf(linked.userId)).toBe(member)
   })
 

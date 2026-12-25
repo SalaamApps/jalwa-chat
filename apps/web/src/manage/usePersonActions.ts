@@ -1,4 +1,5 @@
 import {
+  canBeOwner,
   canBeRemoved,
   canBeSuspended,
   canRunWorkspace,
@@ -109,18 +110,26 @@ const usePersonActions = (member: WorkspaceMember, { onChanged, onSlips, onRemov
       key: 'admin',
       label: isPromoting ? 'Make admin' : 'Remove as admin',
       run: async () => {
-        await askThenChange(
-          {
-            title: isPromoting ? `Make ${name} an admin?` : `Stop ${name} being an admin?`,
-            description: isPromoting
-              ? `Admins of ${workspace.name} read every room in it, and can add and remove people.`
-              : `They stay in ${workspace.name} and in the rooms they joined.`,
-            confirmLabel: isPromoting ? 'Make admin' : 'Remove as admin',
-          },
-          'change their role',
-          `/workspaces/${workspace.id}/members/${member.id}/role`,
-          { method: 'PUT', body: { role: isPromoting ? WorkspaceRole.admin : WorkspaceRole.member } },
-        )
+        const isConfirmed = await confirm({
+          title: isPromoting ? `Make ${name} an admin?` : `Stop ${name} being an admin?`,
+          description: isPromoting
+            ? `Admins of ${workspace.name} read every room in it, and can add and remove people.${member.managed ? ' Their password changes too, so you get a new slip to give them.' : ''}`
+            : `They stay in ${workspace.name} and in the rooms they joined.`,
+          confirmLabel: isPromoting ? 'Make admin' : 'Remove as admin',
+        })
+        if (!isConfirmed) return
+        try {
+          // A managed account made an admin gets a new password, on a slip
+          const result = await request<{ slip: Slip } | null>(`/workspaces/${workspace.id}/members/${member.id}/role`, {
+            method: 'PUT',
+            body: { role: isPromoting ? WorkspaceRole.admin : WorkspaceRole.member },
+          })
+          if (result) onSlips([{ ...result.slip, name: member.name ?? result.slip.username }])
+        } catch (error) {
+          toast.error('Couldn’t change their role', { description: messageOf(error) })
+        } finally {
+          onChanged()
+        }
       },
     })
   }
@@ -143,7 +152,7 @@ const usePersonActions = (member: WorkspaceMember, { onChanged, onSlips, onRemov
           )
         },
       })
-    } else if (canRunWorkspace(member)) {
+    } else if (canBeOwner(member)) {
       actions.push({
         key: 'owner',
         label: 'Make owner',

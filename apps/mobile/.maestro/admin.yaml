@@ -1,6 +1,6 @@
 # Admin: from the avatar's sheet, the people list with its search and chips, a person with a label change previewed
-# first and their name and title set, guest invites for three days, one withdrawn, a managed account with its slip, and a new room with a
-# person and a label, who is then removed without trace
+# first and their name and title set, guest invites for three days, one withdrawn, a managed account with its slip, made an
+# admin and given an email, and a new room with a person and a label, who is then removed without trace
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -243,6 +243,44 @@ appId: ${APP_ID}
     visible:
       id: person-Zara Malik
     timeout: 10000
+
+# The managed account made an admin, then given an email it signs in with from then on
+- tapOn:
+    id: person-Zara Malik
+- scrollUntilVisible:
+    element: 'Make admin'
+- tapOn: 'Make admin'
+- extendedWaitUntil:
+    visible: 'Make Zara Malik an admin\?'
+    timeout: 10000
+- tapOn:
+    text: 'Make admin'
+    index: 0
+# Its password changes, as other admins could have known the old one
+- extendedWaitUntil:
+    visible:
+      id: slip-password
+    timeout: 10000
+- tapOn:
+    id: slip-done
+- extendedWaitUntil:
+    visible: 'Remove as admin'
+    timeout: 10000
+- assertNotVisible: 'Make owner'
+- scrollUntilVisible:
+    element: 'Add an email address'
+- tapOn: 'Add an email address'
+- tapOn:
+    id: person-email-field
+- inputText: zara.malik@jalwa.test
+- tapOn:
+    id: person-email-save
+- extendedWaitUntil:
+    visible: 'zara.malik@jalwa.test'
+    timeout: 10000
+- assertNotVisible: 'Managed account'
+- tapOn:
+    id: person-back
 - tapOn:
     id: people-back
 

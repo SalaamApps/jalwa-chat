@@ -54,21 +54,21 @@ Checked against the person's role in the organisation.
 
 Checked against the person's role in the workspace.
 
-| Action                   | What it allows                                                                              | Workspace admin | Workspace member |
-| ------------------------ | ------------------------------------------------------------------------------------------- | --------------- | ---------------- |
-| `workspace.edit`         | Set quiet hours and how everyone's room list is grouped by default                          | ✓               |                  |
-| `room.create`            | Make rooms                                                                                  | ✓               |                  |
-| `member.list`            | See and export the workspace's people, with their member health                             | ✓               |                  |
-| `member.invite`          | Invite or import people, and see and revoke invites                                         | ✓               |                  |
-| `member.manage_accounts` | Make managed accounts, reset their passwords, rename them and add them to another workspace | ✓               |                  |
-| `member.link`            | Link a managed account to the person who looks after it, or unlink it                       | ✓               |                  |
-| `member.remove`          | Take someone out of the workspace                                                           | ✓               |                  |
-| `member.set_role`        | Make a member of the workspace an admin, or an admin a member                               | ✓               |                  |
-| `label.manage`           | Make and change the workspace's labels, put them on people and fill rooms with them         | ✓               |                  |
-| `support.open`           | Message the workspace's admins                                                              | ✓               | ✓                |
-| `archive.read`           | Read the archive of edited, deleted and expired messages                                    | ✓               |                  |
-| `room.list`              | See every room of the workspace with its members, labels and newest message                 | ✓               |                  |
-| `activity.read`          | Read who changed what in the workspace and to its people                                    | ✓               |                  |
+| Action                   | What it allows                                                                                                  | Workspace admin | Workspace member |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------- | ---------------- |
+| `workspace.edit`         | Set quiet hours and how everyone's room list is grouped by default                                              | ✓               |                  |
+| `room.create`            | Make rooms                                                                                                      | ✓               |                  |
+| `member.list`            | See and export the workspace's people, with their member health                                                 | ✓               |                  |
+| `member.invite`          | Invite or import people, and see and revoke invites                                                             | ✓               |                  |
+| `member.manage_accounts` | Make managed accounts, reset their passwords, rename them, give them an email and add them to another workspace | ✓               |                  |
+| `member.link`            | Link a managed account to the person who looks after it, or unlink it                                           | ✓               |                  |
+| `member.remove`          | Take someone out of the workspace                                                                               | ✓               |                  |
+| `member.set_role`        | Make a member of the workspace an admin, or an admin a member                                                   | ✓               |                  |
+| `label.manage`           | Make and change the workspace's labels, put them on people and fill rooms with them                             | ✓               |                  |
+| `support.open`           | Message the workspace's admins                                                                                  | ✓               | ✓                |
+| `archive.read`           | Read the archive of edited, deleted and expired messages                                                        | ✓               |                  |
+| `room.list`              | See every room of the workspace with its members, labels and newest message                                     | ✓               |                  |
+| `activity.read`          | Read who changed what in the workspace and to its people                                                        | ✓               |                  |
 
 ### A room
 

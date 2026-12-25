@@ -15,12 +15,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native'
 
+import AddEmailSheet from './AddEmailSheet.tsx'
 import AddToWorkspaceSheet from './AddToWorkspaceSheet.tsx'
 import RenameSheet from './RenameSheet.tsx'
 import SlipSheet, { type Slip } from './SlipSheet.tsx'
 import usePersonStatus from './usePersonStatus.ts'
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
 import {
+  canBeOwner,
   canBeRemoved,
   canBeSuspended,
   canRunWorkspace,
@@ -79,6 +81,7 @@ const Person = ({ member, members, reload }: Props) => {
   const actor = useActor(session?.userId ?? '')
   const { peopleLabels, groups } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const [isRenaming, setRenaming] = useState(false)
+  const [isAddingEmail, setAddingEmail] = useState(false)
   const [isAddingToWorkspace, setAddingToWorkspace] = useState(false)
   const [slip, setSlip] = useState<Slip | null>(null)
   const [isResetting, setResetting] = useState(false)
@@ -221,6 +224,26 @@ const Person = ({ member, members, reload }: Props) => {
     can(actor, 'member.manage_accounts', workspaceTarget) &&
     (!isOwner(member) || can(actor, 'organisation.manage_owners', organisationTarget))
 
+  // An account given an email keeps its link, so whoever runs the workspace can still change it
+  const lookedAfterRows: SettingRow[] = can(actor, 'member.link', workspaceTarget)
+    ? [
+        {
+          type: 'picker',
+          key: 'looked-after-by',
+          icon: 'people-outline',
+          label: 'Looked after by',
+          value: member.linked_to_user_id ?? NOBODY,
+          options: [
+            { label: 'Nobody', value: NOBODY },
+            ...mainAccountsOf(members, member).map((each) => ({ label: each.name ?? 'Someone', value: each.id })),
+          ],
+          onChange: (value: string) => {
+            void handleLookedAfterBy(value)
+          },
+        },
+      ]
+    : []
+
   const accountRows: SettingRow[] = [
     {
       type: 'link',
@@ -230,24 +253,17 @@ const Person = ({ member, members, reload }: Props) => {
       detail: 'Gives you a new sign-in slip',
       onPress: handleResetPassword,
     },
-    ...(can(actor, 'member.link', workspaceTarget)
-      ? [
-          {
-            type: 'picker' as const,
-            key: 'looked-after-by',
-            icon: 'people-outline' as const,
-            label: 'Looked after by',
-            value: member.linked_to_user_id ?? NOBODY,
-            options: [
-              { label: 'Nobody', value: NOBODY },
-              ...mainAccountsOf(members, member).map((each) => ({ label: each.name ?? 'Someone', value: each.id })),
-            ],
-            onChange: (value: string) => {
-              void handleLookedAfterBy(value)
-            },
-          },
-        ]
-      : []),
+    {
+      type: 'link',
+      key: 'email',
+      icon: 'mail-outline',
+      label: 'Add an email address',
+      detail: 'They sign in with it from then on',
+      onPress: () => {
+        setAddingEmail(true)
+      },
+    },
+    ...lookedAfterRows,
     ...(canBeAddedTo.length > 0
       ? [
           {
@@ -268,14 +284,23 @@ const Person = ({ member, members, reload }: Props) => {
     confirm(
       isPromoting ? `Make ${name} an admin?` : `Stop ${name} being an admin?`,
       isPromoting
-        ? `Admins of ${workspace.name} read every room in it, and can add and remove people.`
+        ? `Admins of ${workspace.name} read every room in it, and can add and remove people.${member.managed ? ' Their password changes too, so you get a new slip to give them.' : ''}`
         : `They stay in ${workspace.name} and in the rooms they joined.`,
       isPromoting ? 'Make admin' : 'Remove as admin',
-      () =>
-        change('change their role', `/workspaces/${workspace.id}/members/${member.id}/role`, {
-          method: 'PUT',
-          body: { role },
-        }),
+      async () => {
+        try {
+          // A managed account made an admin gets a new password, on a slip
+          const result = await request<{ slip: Slip } | null>(`/workspaces/${workspace.id}/members/${member.id}/role`, {
+            method: 'PUT',
+            body: { role },
+          })
+          if (result) setSlip(result.slip)
+        } catch (error) {
+          Alert.alert('Couldn’t change their role', messageOf(error))
+        } finally {
+          await reload()
+        }
+      },
     )
   }
 
@@ -320,10 +345,7 @@ const Person = ({ member, members, reload }: Props) => {
           },
         ]
       : []),
-    ...(!isMe &&
-    !isOwner(member) &&
-    canRunWorkspace(member) &&
-    can(actor, 'organisation.manage_owners', organisationTarget)
+    ...(!isMe && !isOwner(member) && canBeOwner(member) && can(actor, 'organisation.manage_owners', organisationTarget)
       ? [
           {
             type: 'link' as const,
@@ -489,6 +511,9 @@ const Person = ({ member, members, reload }: Props) => {
           },
         ]
       : []),
+    ...(!member.managed && member.linked_to_user_id && lookedAfterRows.length > 0
+      ? [{ key: 'looked-after-by', rows: lookedAfterRows }]
+      : []),
     ...(actionRows.length > 0 ? [{ key: 'actions', rows: actionRows }] : []),
   ]
 
@@ -533,6 +558,17 @@ const Person = ({ member, members, reload }: Props) => {
       )}
       {member.managed && (
         <>
+          <AddEmailSheet
+            member={member}
+            visible={isAddingEmail}
+            onClose={() => {
+              setAddingEmail(false)
+            }}
+            onAdded={() => {
+              setAddingEmail(false)
+              void reload()
+            }}
+          />
           <AddToWorkspaceSheet
             name={name}
             mainName={main ? (main.preferred_name ?? main.name) : null}

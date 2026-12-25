@@ -1,8 +1,10 @@
 import can from '@jalwa/shared/permissions/can'
+import { EMAIL_MAX_LENGTH } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import listContentReports from '../../domains/support/listContentReports.ts'
+import addEmailToManagedAccount from '../../domains/members/addEmailToManagedAccount.ts'
 import resetManagedPassword from '../../domains/members/resetManagedPassword.ts'
 import setMemberSuspended from '../../domains/members/setMemberSuspended.ts'
 import updateMemberProfile from '../../domains/members/updateMemberProfile.ts'
@@ -42,6 +44,10 @@ const CreateOrganisationSchema = z.object({
 
 const AddOwnerSchema = z.object({
   userId: IdSchema,
+})
+
+const AddEmailSchema = z.object({
+  email: z.email().max(EMAIL_MAX_LENGTH),
 })
 
 const UpdateOrganisationSchema = z.object({
@@ -121,6 +127,18 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
       .execute((trx) => resetManagedPassword(trx, c.var.actor, { organisationId, userId }))
 
     return c.json(result)
+  })
+
+  organisations.put('/:organisationId/members/:userId/email', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    const userId = parseIdParam(c, 'userId', 'account')
+    const { email } = await parseJson(c, AddEmailSchema)
+
+    await c.var.db
+      .transaction()
+      .execute((trx) => addEmailToManagedAccount(trx, c.var.actor, { organisationId, userId, email }))
+
+    return c.body(null, 204)
   })
 
   organisations.put('/:organisationId/members/:userId/profile', async (c) => {

@@ -4,6 +4,7 @@ import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
+import CannotRunWorkspaceError from '../../errors/CannotRunWorkspaceError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import assertCanRunWorkspace from '../members/assertCanRunWorkspace.ts'
@@ -27,8 +28,11 @@ const addOwner = async (trx: Transaction<Database>, actor: Actor, { organisation
     .where('organisation_id', '=', organisationId)
     .where('user_id', '=', userId)
     .where('status', '=', MemberStatus.active)
+    .returning('managed')
     .executeTakeFirst()
-  if (updated.numUpdatedRows === 0n) throw new NotFoundError('member')
+  if (!updated) throw new NotFoundError('member')
+  // Admins of a workspace a managed account is in can reset its password, so they could take over an owner's
+  if (updated.managed) throw new CannotRunWorkspaceError('An account your organisation manages can’t be an owner.')
   await assertCanRunWorkspace(trx, { organisationId, userId })
 
   const workspaces = await trx

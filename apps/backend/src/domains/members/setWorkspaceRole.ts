@@ -14,6 +14,7 @@ import lockRoom from '../rooms/lockRoom.ts'
 import reconcileRoomMembers from '../rooms/reconcileRoomMembers.ts'
 import refreshWorkspaceAccess from '../workspaces/refreshWorkspaceAccess.ts'
 import assertCanRunWorkspace from './assertCanRunWorkspace.ts'
+import resetManagedPassword from './resetManagedPassword.ts'
 
 type SetWorkspaceRole = {
   workspaceId: string
@@ -27,6 +28,10 @@ type SetWorkspaceRole = {
  *
  * Someone who stops being an admin keeps the rooms they joined. They leave those they only wrote in as an admin, such
  * as other people's private conversations with the admins.
+ *
+ * Any admin of a workspace a managed account is in could have reset its password and know it, so a managed account
+ * made an admin gets a new password, and the actor has to manage accounts in every workspace it runs. Returns the
+ * new slip then.
  */
 const setWorkspaceRole = async (
   trx: Transaction<Database>,
@@ -85,6 +90,15 @@ const setWorkspaceRole = async (
     subjectId: userId,
     details: { from: member.role, to: role },
   })
+
+  if (!runsWorkspace) return
+  const organisationMember = await trx
+    .selectFrom('sync.organisation_member')
+    .select('managed')
+    .where('organisation_id', '=', organisationId)
+    .where('user_id', '=', userId)
+    .executeTakeFirst()
+  if (organisationMember?.managed) return resetManagedPassword(trx, actor, { organisationId, userId })
 }
 
 export default setWorkspaceRole

@@ -115,6 +115,41 @@ test.describe('people', () => {
     await expect(pupil).toHaveURL(/\/w\/[^/]+/)
   })
 
+  test('should make a managed account an admin, then give it an email it signs in with', async ({
+    page,
+    openOtherPerson,
+  }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'managed-admin')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { userId } = await api<{ userId: string }>('POST', `/workspaces/${workspaceId}/managed-accounts`, {
+      name: 'Bilal Teacher',
+      username: `bilal${unique()}`,
+    })
+
+    await page.goto(`/w/${workspaceId}/manage/people/${userId}`)
+    await page.getByRole('button', { name: 'Make admin' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Make admin' }).click()
+    // Their password changes, as other admins could have known the old one
+    await expect(page.getByRole('heading', { name: 'Sign-in slip' })).toBeVisible()
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Close' }).click()
+    await expect(page.getByRole('button', { name: 'Remove as admin' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Make owner' })).toHaveCount(0)
+
+    const email = newEmail('bilal')
+    await page.getByRole('button', { name: 'Add an email address' }).click()
+    await page.getByLabel('Email address').fill(email)
+    await page.getByRole('dialog').getByRole('button', { name: 'Add email address' }).click()
+    await expect(page.getByText(email)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Managed account' })).toHaveCount(0)
+
+    const teacher = await openOtherPerson()
+    await teacher.goto('/sign-in')
+    await signInWithCode(teacher, email)
+    await expect(teacher).toHaveURL(new RegExp(`/w/${workspaceId}`))
+  })
+
   test('should open someone’s status from a room they are in, with what may stop them getting messages', async ({
     page,
   }) => {

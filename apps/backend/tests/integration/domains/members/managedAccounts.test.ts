@@ -5,12 +5,18 @@ import { describe, expect, it } from 'vitest'
 import type { Database } from '../../../../src/database/types.ts'
 import hashSecret from '../../../../src/domains/accounts/hashSecret.ts'
 import signInWithPassword from '../../../../src/domains/accounts/signInWithPassword.ts'
+import addEmailToManagedAccount from '../../../../src/domains/members/addEmailToManagedAccount.ts'
+import addManagedAccountToWorkspace from '../../../../src/domains/members/addManagedAccountToWorkspace.ts'
 import createManagedAccount from '../../../../src/domains/members/createManagedAccount.ts'
 import resetManagedPassword from '../../../../src/domains/members/resetManagedPassword.ts'
+import setWorkspaceRole from '../../../../src/domains/members/setWorkspaceRole.ts'
 import updateManagedProfile from '../../../../src/domains/members/updateManagedProfile.ts'
+import createWorkspace from '../../../../src/domains/workspaces/createWorkspace.ts'
+import EmailTakenError from '../../../../src/errors/EmailTakenError.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import InvalidCredentialsError from '../../../../src/errors/InvalidCredentialsError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
+import loadActor from '../../../../src/permissions/loadActor.ts'
 import TooManyRequestsError from '../../../../src/errors/TooManyRequestsError.ts'
 import UsernameTakenError from '../../../../src/errors/UsernameTakenError.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
@@ -35,6 +41,27 @@ const setUp = async () => {
       }),
     )
   return { ...created, createAccount }
+}
+
+// Ali is a member of North and an admin of South, and Nadia is an admin of North only
+const setUpManagedAdmin = async () => {
+  const created = await setUp()
+  const { organisation, workspace: north, owner, ownerActor, createAccount } = created
+  const south = await run((trx) =>
+    createWorkspace(trx, ownerActor, { organisationId: organisation.id, name: 'South', timeZone: 'UTC' }),
+  )
+  const actor = await loadActor(testDatabase.db, owner.id)
+  const { userId: ali } = await createAccount('ali.admin')
+  await run((trx) =>
+    addManagedAccountToWorkspace(trx, actor, { workspaceId: south.id, userId: ali, fromWorkspaceId: north.id }),
+  )
+  await run((trx) => setWorkspaceRole(trx, actor, { workspaceId: south.id, userId: ali, role: WorkspaceRole.admin }))
+  const nadia = await addTestWorkspaceMember(testDatabase.db, {
+    organisationId: organisation.id,
+    workspaceId: north.id,
+    role: WorkspaceRole.admin,
+  })
+  return { ...created, ali, nadia, actor }
 }
 
 describe('createManagedAccount', () => {
@@ -273,6 +300,56 @@ describe('resetManagedPassword', () => {
   })
 })
 
+describe('setWorkspaceRole of a managed account', () => {
+  it('should give it a new password, so nobody who knew the old one signs in as an admin', async () => {
+    const { organisation, workspace, ownerActor, createAccount } = await setUp()
+    const { userId, slip } = await createAccount('promoted')
+
+    const result = await run((trx) =>
+      setWorkspaceRole(trx, ownerActor, { workspaceId: workspace.id, userId, role: WorkspaceRole.admin }),
+    )
+
+    await expect(
+      signInWithPassword(testDatabase.db, {
+        handle: slip.organisation,
+        username: slip.username,
+        password: slip.password,
+      }),
+    ).rejects.toThrow(InvalidCredentialsError)
+    await expect(
+      signInWithPassword(testDatabase.db, {
+        handle: organisation.handle,
+        username: 'promoted',
+        password: result?.slip.password ?? '',
+      }),
+    ).resolves.toMatchObject({ userId })
+  })
+
+  it('should refuse an admin who does not run every workspace it runs', async () => {
+    const { organisation, workspace: north, ali, nadia } = await setUpManagedAdmin()
+    expect(organisation).toBeDefined()
+
+    await expect(
+      run((trx) =>
+        setWorkspaceRole(trx, nadia.actor, { workspaceId: north.id, userId: ali, role: WorkspaceRole.admin }),
+      ),
+    ).rejects.toThrow(ForbiddenError)
+  })
+})
+
+describe('resetManagedPassword of a managed admin', () => {
+  it('should refuse an admin who does not run every workspace the account runs, and let one who does', async () => {
+    const { organisation, ali, nadia, actor } = await setUpManagedAdmin()
+
+    await expect(
+      run((trx) => resetManagedPassword(trx, nadia.actor, { organisationId: organisation.id, userId: ali })),
+    ).rejects.toThrow(ForbiddenError)
+    await expect(
+      run((trx) => resetManagedPassword(trx, actor, { organisationId: organisation.id, userId: ali })),
+    ).resolves.toBeDefined()
+  })
+})
+
 describe('updateManagedProfile', () => {
   it('should change the name others see in every room, and record who changed it', async () => {
     const { organisation, workspace, ownerActor, createAccount } = await setUp()
@@ -337,5 +414,99 @@ describe('updateManagedProfile', () => {
         updateManagedProfile(trx, ownerActor, { organisationId: organisation.id, userId: member.userId, name: 'X' }),
       ),
     ).rejects.toThrow(NotFoundError)
+  })
+})
+
+describe('addEmailToManagedAccount', () => {
+  it('should turn it into an account that signs in with the address, keeping its rooms', async () => {
+    const { organisation, workspace, ownerActor, createAccount } = await setUp()
+    const room = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id })
+    const { userId, slip } = await createAccount('gets-email', [room.id])
+    const { token } = await signInWithPassword(testDatabase.db, {
+      handle: slip.organisation,
+      username: slip.username,
+      password: slip.password,
+    })
+
+    await run((trx) =>
+      addEmailToManagedAccount(trx, ownerActor, { organisationId: organisation.id, userId, email: 'Ali@Example.com' }),
+    )
+
+    const user = await testDatabase.db
+      .selectFrom('app.user')
+      .select(['email', 'digest_email'])
+      .where('id', '=', userId)
+      .executeTakeFirstOrThrow()
+    const membership = await testDatabase.db
+      .selectFrom('sync.organisation_member')
+      .select(['managed', 'username'])
+      .where('organisation_id', '=', organisation.id)
+      .where('user_id', '=', userId)
+      .executeTakeFirstOrThrow()
+    const session = await testDatabase.db
+      .selectFrom('app.session')
+      .select('revoked_at')
+      .where('token_hash', '=', hashSecret(token))
+      .executeTakeFirstOrThrow()
+    const emails = await testDatabase.db
+      .selectFrom('app.job')
+      .select('id')
+      .where('kind', '=', 'send_email')
+      .where('payload', '@>', JSON.stringify({ to: 'ali@example.com' }))
+      .execute()
+    const audit = await testDatabase.db
+      .selectFrom('app.audit_event')
+      .select('actor_user_id')
+      .where('action', '=', 'member.add_email')
+      .where('subject_id', '=', userId)
+      .executeTakeFirstOrThrow()
+    expect(audit.actor_user_id).toBe(ownerActor.userId)
+    expect(user).toEqual({ email: 'ali@example.com', digest_email: null })
+    expect(membership).toEqual({ managed: false, username: null })
+    expect(session.revoked_at).not.toBeNull()
+    expect(emails).toHaveLength(1)
+    expect((await readRoomState(testDatabase.db, room.id)).activeMemberIds).toContain(userId)
+    await expect(
+      signInWithPassword(testDatabase.db, {
+        handle: slip.organisation,
+        username: slip.username,
+        password: slip.password,
+      }),
+    ).rejects.toThrow(InvalidCredentialsError)
+  })
+
+  it('should refuse an address another account has, and an account that is not managed', async () => {
+    const { organisation, workspace, ownerActor, createAccount } = await setUp()
+    const { userId } = await createAccount('taken-email')
+    const member = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+    const { email } = await testDatabase.db
+      .selectFrom('app.user')
+      .select('email')
+      .where('id', '=', member.userId)
+      .executeTakeFirstOrThrow()
+    const addEmail = (to: string, $userId = userId) =>
+      run((trx) =>
+        addEmailToManagedAccount(trx, ownerActor, { organisationId: organisation.id, userId: $userId, email: to }),
+      )
+
+    await expect(addEmail(email ?? '')).rejects.toThrow(EmailTakenError)
+    await expect(addEmail('new@example.com', member.userId)).rejects.toThrow(NotFoundError)
+  })
+
+  it('should refuse an admin who does not run every workspace a managed admin runs', async () => {
+    const { organisation, ali, nadia } = await setUpManagedAdmin()
+
+    await expect(
+      run((trx) =>
+        addEmailToManagedAccount(trx, nadia.actor, {
+          organisationId: organisation.id,
+          userId: ali,
+          email: 'n@example.com',
+        }),
+      ),
+    ).rejects.toThrow(ForbiddenError)
   })
 })
