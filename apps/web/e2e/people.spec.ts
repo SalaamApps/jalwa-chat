@@ -139,7 +139,7 @@ test.describe('people', () => {
 
     const email = newEmail('bilal')
     await page.getByRole('button', { name: 'Add an email address' }).click()
-    await page.getByLabel('Email address').fill(email)
+    await page.getByRole('textbox', { name: 'Email address' }).fill(email)
     await page.getByRole('dialog').getByRole('button', { name: 'Add email address' }).click()
     await expect(page.getByText(email)).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Managed account' })).toHaveCount(0)
