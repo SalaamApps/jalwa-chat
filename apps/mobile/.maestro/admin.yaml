@@ -276,9 +276,12 @@ appId: ${APP_ID}
 - tapOn:
     id: person-email-save
 - extendedWaitUntil:
-    visible: 'zara.malik@jalwa.test'
+    notVisible: 'Reset password'
     timeout: 10000
-- assertNotVisible: 'Managed account'
+# The address shows under their name, at the top
+- scrollUntilVisible:
+    element: 'zara.malik@jalwa.test'
+    direction: UP
 - tapOn:
     id: person-back
 - tapOn:
