@@ -61,7 +61,7 @@ The backend returns the password only this once. It stores an argon2id hash of i
 - An account allows 10 attempts every 15 minutes, and a client address 30. Every attempt counts, right or wrong, so parallel guesses cannot get past the limit. The cost is that someone who knows an organisation's handle and a username can lock that account out for 15 minutes at a time.
 - A suspended account cannot sign in.
 
-`POST /organisations/:id/members/:userId/password-reset` gives the account a new password and signs it out on every device. An admin of any workspace the account is in may reset it.
+`POST /organisations/:id/members/:userId/password-reset` gives the account a new password and signs it out on every device. An admin of any workspace the account is in may reset it. If the account is an admin itself, only someone who manages accounts in every workspace it runs may, so an admin of one workspace can't sign in as an admin of another. Renaming a person and giving a managed account an email check the same, in `assertMayManageAccounts`.
 
 A slip's password is one the admin has seen, so the account replaces it at its first sign-in. Making the account and resetting its password set `must_change` on `app.password_credential`. `GET /me` then answers `user.mustChangePassword: true`, and both apps show only **Choose your password** until `PUT /me/password` with `{ "password" }` sets a new one, of 8 to 200 characters.
 
@@ -70,6 +70,17 @@ A slip's password is one the admin has seen, so the account replaces it at its f
 - Once it is clear, the route answers `403`, as nobody changes their password another way yet.
 
 `PUT /organisations/:id/members/:userId/profile` with `{ "name", "preferredName", "title" }` changes the name the account goes by, the same way [changing a name](authentication.md#changing-a-name) does for anyone else. The same admins may do it. The account cannot change its own name.
+
+### Giving it an email
+
+`PUT /organisations/:id/members/:userId/email` with `{ "email" }` turns a managed account into one of the person's own, which signs in with codes sent to the address. The same admins may do it.
+
+- `app.user.email` is set and the digest-only address cleared, `managed` and `username` on the organisation membership are cleared, and the password credential is deleted, so the username and password stop working.
+- Every session is revoked, so only whoever has the address signs in from then on. The address gets an email saying so.
+- Rooms, messages, labels, role and links stay. Both apps keep **Looked after by** on the page of an account that is still linked, so the link can be changed or ended. Invites already sent to the address show for the account.
+- An address another account has answers `409` with `email_taken`, and an account that isn't managed `404`.
+- It can't be undone, as the account is the person's now: they can change their name, address, and delete it.
+- The audit log records it as `member.add_email`.
 
 ### In more than one workspace
 
@@ -119,7 +130,9 @@ The triggers are `room_member_linked_account_has_main` and `workspace_member_lin
 
 - Nobody can change their own role, and that gets `403`.
 - Owners are admins of every workspace, so changing one answers `409` with the code `cannot_change_owner_role`. As an organisation always has an owner, a workspace always has an admin.
-- A managed account, or one linked in that workspace, stays a member, since an admin reads every room. Trying answers `409` with the code `cannot_run_workspace`. The same goes for making one an owner.
+- An account linked in that workspace stays a member, since an admin reads every room and it would read rooms without its main account. Trying answers `409` with the code `cannot_run_workspace`. The same goes for making one an owner.
+- A managed account can be an admin, but not an owner, as admins can reset its password. Making one an owner answers `409` with `cannot_run_workspace` too.
+- Any admin of a workspace a managed account is in could have reset its password and know it. So making one an admin also resets its password and signs it out, and the answer is `200` with `{ "slip" }` in place of `204`. The caller needs `member.manage_accounts` in every workspace the account runs then, or gets `403`.
 - Someone who stops being an admin keeps the rooms they joined. They leave the ones they only wrote in as an admin, which have the source `posted`. These include other people's [private conversations with the admins](support.md).
 - The audit log records it as `member.set_role`, with the role before and after.
 

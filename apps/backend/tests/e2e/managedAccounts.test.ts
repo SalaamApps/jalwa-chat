@@ -70,6 +70,38 @@ describe('managed accounts over HTTP', () => {
     })
   })
 
+  it('should let an admin give the account an email, which it then signs in with', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const ownerToken = await signIn('email-admin@example.com')
+    const created = (await (
+      await request('POST', '/organisations', {
+        token: ownerToken,
+        body: { name: 'School', handle: 'email-school', workspace: { name: 'Main', timeZone: 'UTC' } },
+      })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const { userId } = (await (
+      await request('POST', `/workspaces/${created.workspace.id}/managed-accounts`, {
+        token: ownerToken,
+        body: { name: 'Ali Khan', username: 'ali' },
+      })
+    ).json()) as { userId: string }
+
+    const badResponse = await request('PUT', `/organisations/${created.organisation.id}/members/${userId}/email`, {
+      token: ownerToken,
+      body: { email: 'not an address' },
+    })
+    const response = await request('PUT', `/organisations/${created.organisation.id}/members/${userId}/email`, {
+      token: ownerToken,
+      body: { email: 'ali.khan@example.com' },
+    })
+    const token = await signIn('ali.khan@example.com')
+    const me = (await (await request('GET', '/me', { token })).json()) as { user: { id: string } }
+
+    expect(badResponse.status).toBe(422)
+    expect(response.status).toBe(204)
+    expect(me.user.id).toBe(userId)
+  })
+
   it('should answer 401 to a wrong password', async () => {
     const { request } = createTestApp(testDatabase)
 

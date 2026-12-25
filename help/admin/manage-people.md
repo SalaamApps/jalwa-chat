@@ -71,7 +71,7 @@ To undo it, tap **Remove as admin**. They stay in the workspace and in the rooms
 
 ![Someone who is now an admin](../images/admin-change-role.png)
 
-You can't change your own role. An account made for someone without an email address, such as a child's, can't be an admin. Nor can one that someone else looks after.
+You can't change your own role. An account that someone else looks after can't be an admin. An account made for someone without an email address can be an admin, but not an owner. Making one an admin changes its password, as other admins could have known the old one, so you get a new sign-in slip to give them.
 
 ## Make someone an owner
 

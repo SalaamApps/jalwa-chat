@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   bulkChangeWordsOf,
+  canBeOwner,
   canBeRemoved,
   canBeSuspended,
   canRunWorkspace,
@@ -143,10 +144,11 @@ describe('canBeSuspended and canBeRemoved', () => {
   })
 })
 
-describe('canRunWorkspace', () => {
-  it('should refuse managed, linked and suspended people, as the backend does', () => {
+describe('canRunWorkspace and canBeOwner', () => {
+  it('should refuse linked and suspended people, and managed accounts as owners, as the backend does', () => {
     const people = [mo, { ...mo, managed: true }, { ...mo, linked_to_user_id: 'priya' }, { ...mo, status: 'suspended' }]
-    expect(people.map(canRunWorkspace)).toEqual([true, false, false, false])
+    expect(people.map(canRunWorkspace)).toEqual([true, true, false, false])
+    expect(people.map(canBeOwner)).toEqual([true, false, false, false])
   })
 })
 

@@ -23,6 +23,7 @@ const WORDS_BY_ACTION = new Map<string, (subject: string) => string>([
   ['member.import', () => 'imported people from a file'],
   ['member.bulk_change', () => 'changed several people at once'],
   ['member.reset_password', (subject) => `reset the password of ${subject}`],
+  ['member.add_email', (subject) => `gave ${subject} an email address to sign in with`],
   ['member.update_profile', (subject) => `renamed ${subject}`],
   ['member.link_account', (subject) => `linked ${subject} to the person who looks after it`],
   ['member.unlink_account', (subject) => `unlinked ${subject} from the person who looked after it`],

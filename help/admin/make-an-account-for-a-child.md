@@ -30,6 +30,15 @@ The slip is shown only once: if you swipe it away, Jalwa asks first. Tap **Share
 
 On the people list, tap them, then **Reset password**. Their old password stops working, they're signed out everywhere, and you get a new slip. They choose their own password again when they sign in with it.
 
+## Give them an email address
+
+When they get an email address, such as a pupil who becomes a teacher, the account can become theirs.
+
+1. On the people list, tap them, then **Add an email address**.
+2. Type the address, then tap **Add email address**.
+
+They're signed out, and sign in with the address from then on, with a code Jalwa emails them. Their username and password stop working. They keep their rooms, messages and labels. This can't be undone, as the account is theirs now.
+
 ## Link them to a parent
 
 Tap them, then **Looked after by**, and choose the parent. The parent can then read the child's rooms. Choose **Nobody** to unlink them.
@@ -54,4 +63,4 @@ To move a child, add them to the new workspace first. Then remove them from the 
 1. Click **Manage** at the top of the list on the left, then **People**.
 2. Click **New managed account**.
 
-**Reset password**, on the person's page or the menu at the end of their row, gives them a new sign-in slip. **Import and export** makes many accounts from a spreadsheet.
+**Reset password**, on the person's page or the menu at the end of their row, gives them a new sign-in slip. **Add an email address** is on their page. **Import and export** makes many accounts from a spreadsheet.

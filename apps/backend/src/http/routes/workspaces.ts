@@ -212,9 +212,12 @@ const workspaces = new Hono<ActorEnv>()
     const userId = parseIdParam(c, 'userId', 'member')
     const { role } = await parseJson(c, SetWorkspaceRoleSchema)
 
-    await c.var.db.transaction().execute((trx) => setWorkspaceRole(trx, c.var.actor, { workspaceId, userId, role }))
+    const result = await c.var.db
+      .transaction()
+      .execute((trx) => setWorkspaceRole(trx, c.var.actor, { workspaceId, userId, role }))
 
-    return c.body(null, 204)
+    // A managed account made an admin gets a new password, on a slip for whoever made it one
+    return result ? c.json(result) : c.body(null, 204)
   })
   .put('/:workspaceId/members/:userId/labels', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

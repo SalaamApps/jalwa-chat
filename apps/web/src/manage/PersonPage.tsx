@@ -24,6 +24,7 @@ import ManagePage from './ManagePage.tsx'
 import messageOf from '../components/messageOf.ts'
 import PersonLabels from './PersonLabels.tsx'
 import PersonStatus from './PersonStatus.tsx'
+import AddEmailDialog from './AddEmailDialog.tsx'
 import RenameDialog from './RenameDialog.tsx'
 import SlipsDialog, { type NamedSlip } from './SlipsDialog.tsx'
 import usePersonActions from './usePersonActions.ts'
@@ -48,6 +49,7 @@ const Person = ({ member, members, reload }: PersonProps) => {
   const { actor, workspace, me } = useWorkspace()
   const navigate = useNavigate()
   const [isRenaming, setIsRenaming] = useState(false)
+  const [isAddingEmail, setIsAddingEmail] = useState(false)
   const [slips, setSlips] = useState<NamedSlip[]>([])
   const actions = usePersonActions(member, {
     onChanged: reload,
@@ -67,6 +69,8 @@ const Person = ({ member, members, reload }: PersonProps) => {
     (!isOwner(member) ||
       can(actor, 'organisation.manage_owners', { type: 'organisation', organisationId: workspace.organisation_id }))
   const lookingAfter = members.find(({ id }) => id === member.linked_to_user_id)
+  // An account given an email keeps its link, so whoever runs the workspace can still change it
+  const canChangeLink = (member.managed || member.linked_to_user_id !== null) && can(actor, 'member.link', target)
 
   // The organisation's other workspaces the admin runs, split by whether the person is in them
   const otherWorkspaces = me.workspaces.filter(
@@ -195,6 +199,16 @@ const Person = ({ member, members, reload }: PersonProps) => {
               <p className='text-sm text-muted-foreground'>
                 Signs in as {member.username ?? 'their username'}, with the password on their slip.
               </p>
+              <div>
+                <Button
+                  variant='outline'
+                  onClick={() => {
+                    setIsAddingEmail(true)
+                  }}
+                >
+                  Add an email address
+                </Button>
+              </div>
             </section>
           )}
         </div>
@@ -208,7 +222,7 @@ const Person = ({ member, members, reload }: PersonProps) => {
               )}
             </Fact>
             {member.expires_at && <Fact label='Guest until'>{formatTime(member.expires_at)}</Fact>}
-            {canManageAccount && can(actor, 'member.link', target) && (
+            {canChangeLink && (
               <Fact label='Looked after by'>
                 <Select
                   value={member.linked_to_user_id ?? NOBODY}
@@ -228,7 +242,7 @@ const Person = ({ member, members, reload }: PersonProps) => {
                 </Select>
               </Fact>
             )}
-            {!canManageAccount && lookingAfter && <Fact label='Looked after by'>{lookingAfter.name}</Fact>}
+            {!canChangeLink && lookingAfter && <Fact label='Looked after by'>{lookingAfter.name}</Fact>}
             {canManageAccount && otherWorkspaces.length > 0 && (
               <Fact label='Also in'>
                 {alsoIn.length > 0 ? alsoIn.map(({ name: $name }) => $name).join(', ') : 'No other workspace'}
@@ -274,6 +288,19 @@ const Person = ({ member, members, reload }: PersonProps) => {
           }}
           onRenamed={() => {
             setIsRenaming(false)
+            reload()
+          }}
+        />
+      )}
+      {isAddingEmail && (
+        <AddEmailDialog
+          member={member}
+          onClose={() => {
+            setIsAddingEmail(false)
+          }}
+          onAdded={() => {
+            setIsAddingEmail(false)
+            toast.success(`${name} signs in with their email now`)
             reload()
           }}
         />
