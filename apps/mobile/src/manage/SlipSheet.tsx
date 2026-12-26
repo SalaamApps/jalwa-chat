@@ -13,7 +13,7 @@ export type Slip = SignInSlip
 export const slipTextOf = (name: string, slip: Slip) =>
   [
     `Jalwa sign-in for ${name}`,
-    `Organisation: ${slip.organisation}`,
+    `Organisation handle: ${slip.organisation}`,
     `Username: ${slip.username}`,
     `Password: ${slip.password}`,
     'In the Jalwa app, tap “Sign in with a username and password” and type these in, or open this link on the phone:',
@@ -74,7 +74,7 @@ const SlipSheet = ({ name, slip, onClose }: Props) => {
           <Text style={[styles.title, { color: theme.text }]}>Sign-in slip for {name}</Text>
           <Text style={{ color: theme.textMuted }}>Share or print it now. It’s shown only once.</Text>
           <View style={[styles.card, { backgroundColor: theme.surface }]}>
-            <Text style={{ color: theme.textMuted }}>Organisation</Text>
+            <Text style={{ color: theme.textMuted }}>Organisation handle</Text>
             <Text testID='slip-organisation' style={[styles.value, { color: theme.text }]} selectable>
               {slip.organisation}
             </Text>

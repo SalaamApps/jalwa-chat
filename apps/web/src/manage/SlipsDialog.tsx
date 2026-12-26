@@ -27,7 +27,7 @@ const SlipCard = ({ slip }: { slip: NamedSlip }) => (
     />
     <dl className='grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm'>
       <dt className='col-span-2 text-base font-semibold'>{slip.name}</dt>
-      <dt className='text-muted-foreground'>Organisation</dt>
+      <dt className='text-muted-foreground'>Organisation handle</dt>
       <dd className='font-mono'>{slip.organisation}</dd>
       <dt className='text-muted-foreground'>Username</dt>
       <dd className='font-mono'>{slip.username}</dd>

@@ -133,7 +133,7 @@ const PasswordSignIn = ({ slip, onSignedIn }: Props) => {
           <FieldDescription>These come from a sign-in slip. Check they are yours, then sign in.</FieldDescription>
         )}
         <Field>
-          <FieldLabel htmlFor='organisation'>Organisation</FieldLabel>
+          <FieldLabel htmlFor='organisation'>Organisation handle</FieldLabel>
           <Input id='organisation' required autoCapitalize='none' {...register('organisation')} />
           <FieldDescription>The short name your school gave you, such as greenfield.</FieldDescription>
         </Field>

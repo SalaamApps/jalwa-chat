@@ -1,5 +1,5 @@
 # The archive and the organisation's settings: an admin reads what messages said before they were edited or deleted,
-# and an owner sets how long the archive keeps them, blocks words, makes and
+# and an owner sets how long the archive keeps them, blocks words, changes the organisation's name, makes and
 # renames a workspace, puts a child's account in a second one, and makes someone an owner and stops it again
 appId: ${APP_ID}
 ---
@@ -58,6 +58,8 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: '2 years'
     timeout: 10000
+- scrollUntilVisible:
+    element: 'Block words'
 - tapOn: 'Block words'
 - tapOn:
     id: blocked-words-field
@@ -75,6 +77,46 @@ appId: ${APP_ID}
     notVisible: 'silly'
     timeout: 10000
 - assertVisible: 'rude'
+
+# The name and handle: a new handle asks first, as every slip with the old one stops working. The name changes and
+# goes back, so the other flows still find Greenfield School
+- scrollUntilVisible:
+    element: 'Handle'
+    direction: UP
+- tapOn: 'Handle'
+- tapOn:
+    id: organisation-handle-field
+- eraseText: 20
+- inputText: 'greenfield-north'
+- tapOn:
+    id: organisation-name-save
+- extendedWaitUntil:
+    visible: 'Change the handle to greenfield-north?'
+    timeout: 10000
+- tapOn: 'Cancel'
+- tapOn:
+    id: organisation-handle-field
+- eraseText: 20
+- inputText: 'greenfield'
+- tapOn:
+    id: organisation-name-field
+- eraseText: 30
+- inputText: 'Greenfield Academy'
+- tapOn:
+    id: organisation-name-save
+- scrollUntilVisible:
+    element: 'Greenfield Academy'
+    direction: UP
+- tapOn: 'Name'
+- tapOn:
+    id: organisation-name-field
+- eraseText: 30
+- inputText: 'Greenfield School'
+- tapOn:
+    id: organisation-name-save
+- scrollUntilVisible:
+    element: 'Greenfield School'
+    direction: UP
 
 # A workspace, which opens once it's made, then renamed
 - tapOn: 'New workspace'
