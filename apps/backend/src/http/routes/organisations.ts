@@ -1,4 +1,6 @@
 import can from '@jalwa/shared/permissions/can'
+import { OWNER_WORKSPACE_ACTIONS } from '@jalwa/shared/permissions/roleActions'
+import { RoleReach } from '@jalwa/shared/roles'
 import { EMAIL_MAX_LENGTH } from '@jalwa/shared/limits'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -13,6 +15,10 @@ import removeOwner from '../../domains/organisations/removeOwner.ts'
 import updateOrganisation from '../../domains/organisations/updateOrganisation.ts'
 import setBlockedWords from '../../domains/safety/setBlockedWords.ts'
 import setArchiveRetention from '../../domains/archive/setArchiveRetention.ts'
+import createRole from '../../domains/roles/createRole.ts'
+import deleteRole from '../../domains/roles/deleteRole.ts'
+import listOrganisationRoles from '../../domains/roles/listOrganisationRoles.ts'
+import updateRole from '../../domains/roles/updateRole.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import createOrganisation from '../../domains/organisations/createOrganisation.ts'
@@ -68,6 +74,22 @@ const SetBlockedWordsSchema = z.object({
     )
     .max(BLOCKED_WORDS_MAX_COUNT),
 })
+
+const ROLE_ACTIONS: ReadonlySet<string> = new Set(OWNER_WORKSPACE_ACTIONS)
+
+// Owners give any role, so a role holds only actions an owner has in a workspace, never the organisation's own
+const RoleSchema = z
+  .object({
+    name: NameSchema,
+    actions: z
+      .array(z.string().refine((action) => ROLE_ACTIONS.has(action), 'A role can’t allow that'))
+      .transform((actions) => [...new Set(actions)]),
+    reach: z.enum(RoleReach),
+  })
+  .refine((role) => role.reach === RoleReach.workspace || !role.actions.includes('room.read_all'), {
+    message: 'A role that reads every room reaches everyone in the workspace.',
+    path: ['reach'],
+  })
 
 type OrganisationRoutesOptions = {
   signup: 'open' | 'closed'
@@ -238,6 +260,44 @@ const createOrganisationRoutes = ({ signup }: OrganisationRoutesOptions) => {
       .execute((trx) => setBlockedWords(trx, c.var.actor, { organisationId, words }))
 
     return c.json({ words: saved })
+  })
+
+  organisations.get('/:organisationId/roles', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+
+    return c.json({ roles: await listOrganisationRoles(c.var.db, c.var.actor, { organisationId }) })
+  })
+
+  organisations.post('/:organisationId/roles', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    const input = await parseJson(c, RoleSchema)
+
+    const role = await c.var.db
+      .transaction()
+      .execute((trx) => createRole(trx, c.var.actor, { organisationId, ...input }))
+
+    return c.json({ role }, 201)
+  })
+
+  organisations.put('/:organisationId/roles/:roleId', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    const roleId = parseIdParam(c, 'roleId', 'role')
+    const input = await parseJson(c, RoleSchema)
+
+    const role = await c.var.db
+      .transaction()
+      .execute((trx) => updateRole(trx, c.var.actor, { organisationId, roleId, ...input }))
+
+    return c.json({ role })
+  })
+
+  organisations.delete('/:organisationId/roles/:roleId', async (c) => {
+    const organisationId = parseIdParam(c, 'organisationId', 'organisation')
+    const roleId = parseIdParam(c, 'roleId', 'role')
+
+    await c.var.db.transaction().execute((trx) => deleteRole(trx, c.var.actor, { organisationId, roleId }))
+
+    return c.body(null, 204)
   })
 
   return organisations

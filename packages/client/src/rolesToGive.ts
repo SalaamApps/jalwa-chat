@@ -1,18 +1,32 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import mayGiveRole from '@jalwa/shared/permissions/mayGiveRole'
 import reachesFurther from '@jalwa/shared/permissions/reachesFurther'
+import { BUILT_IN_ROLE_ACTIONS, BUILT_IN_ROLE_DEFAULTS } from '@jalwa/shared/permissions/roleActions'
+import { BuiltInRole } from '@jalwa/shared/roles'
 
 import { canRunWorkspace, type Role, type WorkspaceMember } from './workspaceMembers.ts'
 
-// What each built-in role starts with, in a line. The organisation's own roles go without.
-const BUILT_IN_DESCRIPTIONS: Partial<Record<string, string>> = {
-  admin: 'Reads every room, and adds and removes people.',
-  manager: 'Runs the rooms they’re in, and sees only the people in them.',
-  member: 'Uses the rooms they’re in.',
+// What each built-in role starts with, in a line
+const BUILT_IN_DESCRIPTIONS: Record<BuiltInRole, string> = {
+  [BuiltInRole.admin]: 'Reads every room, and adds and removes people.',
+  [BuiltInRole.manager]: 'Runs the rooms they’re in, and sees only the people in them.',
+  [BuiltInRole.member]: 'Uses the rooms they’re in.',
 }
 
-export const roleDescriptionOf = (role: Role): string | null =>
-  role.built_in ? (BUILT_IN_DESCRIPTIONS[role.built_in] ?? null) : null
+const isBuiltIn = (builtIn: string | null): builtIn is BuiltInRole =>
+  Object.values<string | null>(BuiltInRole).includes(builtIn)
+
+// A built-in role's line while it still allows what it starts with. The organisation's own roles, and built-ins its
+// owners changed, go without.
+export const roleDescriptionOf = (role: Role): string | null => {
+  if (!isBuiltIn(role.built_in)) return null
+  const defaults: readonly string[] = BUILT_IN_ROLE_ACTIONS[role.built_in]
+  const isUnchanged =
+    role.reach === BUILT_IN_ROLE_DEFAULTS[role.built_in].reach &&
+    role.actions.length === defaults.length &&
+    defaults.every((action) => role.actions.includes(action))
+  return isUnchanged ? BUILT_IN_DESCRIPTIONS[role.built_in] : null
+}
 
 // The roles the actor may give a newcomer, such as in an invite
 export const givableRolesOf = (actor: Actor, workspaceId: string, roles: Role[]) =>

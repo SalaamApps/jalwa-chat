@@ -7,10 +7,10 @@ sidebar_position: 3
 
 A person belongs to an organisation, then to some of its workspaces, then to rooms in those workspaces.
 
-| Level        | Roles                                                                                                              | Table                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| Organisation | `owner`, `member`                                                                                                  | `sync.organisation_member` |
-| Workspace    | The organisation's roles in `app.role`, starting with Admin and Standard user. A guest is anyone with an end date. | `sync.workspace_member`    |
+| Level        | Roles                                                                                                                                                                                | Table                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| Organisation | `owner`, `member`                                                                                                                                                                    | `sync.organisation_member` |
+| Workspace    | The organisation's roles in `app.role`: Admin, Manager, Standard user and any its owners make ([Changing roles](permissions.md#changing-roles)). A guest is anyone with an end date. | `sync.workspace_member`    |
 
 ## Owners
 

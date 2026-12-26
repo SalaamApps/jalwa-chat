@@ -353,4 +353,40 @@ describe('roles over HTTP', () => {
     expect((await request('PUT', rolePath, { token, body: {} })).status).toBe(422)
     expect((await request('PUT', rolePath, { token, body: { roleId: randomUUID() } })).status).toBe(404)
   })
+
+  it('should let an owner make, change and delete a role, refusing an action no role holds or a reach too narrow', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('custom-roles-owner@example.com')
+    const { organisation, workspace } = (await (
+      await request('POST', '/organisations', { token, body: createBody('custom-roles-school') })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const member = await addTestMemberOverHttp({
+      signIn,
+      testDatabase,
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+    const rolesPath = `/organisations/${organisation.id}/roles`
+    const body = { name: 'Head of Year', actions: ['member.list', 'room.create'], reach: 'shared_rooms' }
+
+    const created = await request('POST', rolesPath, { token, body })
+    expect(created.status).toBe(201)
+    const { role } = (await created.json()) as { role: { id: string } }
+    expect((await request('POST', rolesPath, { token, body: { ...body, name: 'HEAD OF YEAR' } })).status).toBe(409)
+    expect((await request('POST', rolesPath, { token, body: { ...body, actions: ['role.manage'] } })).status).toBe(422)
+    expect((await request('POST', rolesPath, { token, body: { ...body, actions: ['room.read_all'] } })).status).toBe(
+      422,
+    )
+    expect((await request('GET', rolesPath, { token: member.token })).status).toBe(403)
+
+    const changed = await request('PUT', `${rolesPath}/${role.id}`, { token, body: { ...body, name: 'Year lead' } })
+    expect(await changed.json()).toMatchObject({ role: { name: 'Year lead' } })
+    const { roles } = (await (await request('GET', rolesPath, { token })).json()) as {
+      roles: { name: string; people_count: number }[]
+    }
+    expect(roles.at(-1)).toMatchObject({ name: 'Year lead', people_count: 0 })
+
+    expect((await request('DELETE', `${rolesPath}/${role.id}`, { token })).status).toBe(204)
+    expect((await request('DELETE', `${rolesPath}/${role.id}`, { token })).status).toBe(404)
+  })
 })

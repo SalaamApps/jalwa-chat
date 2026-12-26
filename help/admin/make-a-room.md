@@ -8,7 +8,7 @@ related: [rooms/room-details, admin/manage-people, admin/roles]
 
 # Make a room
 
-Admins and managers can do this. A manager can add only the people they share a room with, and owners, so they don't see **Everyone in the workspace** or **Bring in everyone with**. See [roles](roles.md).
+Admins and managers can do this, and anyone else whose role lets them. A manager can add only the people they share a room with, and owners, so they don't see **Everyone in the workspace** or **Bring in everyone with**. See [roles](roles.md).
 
 1. Tap your picture at the top right. In a workspace with no rooms yet, you can tap **New room** on the Rooms tab instead.
 2. Tap **New room**.

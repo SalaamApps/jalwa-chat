@@ -34,4 +34,31 @@ test.describe('organisation', () => {
     await page.getByRole('link', { name: 'Reported messages', exact: true }).click()
     await expect(page.getByText('Nothing reported.')).toBeVisible()
   })
+
+  test('should make a role, change the manager’s, and delete the new one', async ({ page }) => {
+    await signUpWithWorkspace(page, 'roles')
+    await page.getByRole('link', { name: 'Manage' }).click()
+    await page.getByRole('link', { name: 'Organisation', exact: true }).click()
+    await expect(page.getByText('Runs the rooms they’re in, and sees only the people in them.')).toBeVisible()
+
+    await page.getByRole('button', { name: 'New role' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Name').fill('Head of Year')
+    await dialog.getByLabel('See the people list').check()
+    await dialog.getByLabel('Read every room').check()
+    // Reading every room shows everyone, so the narrower reach can't be chosen
+    await expect(dialog.getByRole('radio', { name: /Only people they share a room with/ })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Make role' }).click()
+    await expect(page.getByText('Head of Year')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Change Manager' }).click()
+    await dialog.getByLabel('Delete anyone’s messages').uncheck()
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    // Its line describes what it starts with, which it no longer is
+    await expect(page.getByText('Runs the rooms they’re in, and sees only the people in them.')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Delete Head of Year' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete role' }).click()
+    await expect(page.getByText('Head of Year')).toHaveCount(0)
+  })
 })

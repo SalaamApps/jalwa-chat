@@ -1,10 +1,11 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import actionsOf from '@jalwa/shared/permissions/actionsOf'
-import { BUILT_IN_ROLE_ACTIONS } from '@jalwa/shared/permissions/roleActions'
+import { BUILT_IN_ROLE_ACTIONS, OWNER_WORKSPACE_ACTIONS } from '@jalwa/shared/permissions/roleActions'
 import { MemberStatus, OrganisationRole, RoleReach } from '@jalwa/shared/roles'
 import { describe, expect, it } from 'vitest'
 
-import { changesPasswordOf, rolesToGiveOf } from '../src/rolesToGive.ts'
+import { ROLE_ACTION_GROUPS } from '../src/roleActionGroups.ts'
+import { changesPasswordOf, roleDescriptionOf, rolesToGiveOf } from '../src/rolesToGive.ts'
 import type { Role, WorkspaceMember } from '../src/workspaceMembers.ts'
 
 const roleOf = (builtIn: 'admin' | 'manager' | 'member', reach: RoleReach): Role => ({
@@ -80,5 +81,22 @@ describe('changesPasswordOf', () => {
     expect(changesPasswordOf(memberWith(MANAGER, { managed: true }), { ...MANAGER, reach: RoleReach.workspace })).toBe(
       true,
     )
+  })
+})
+
+describe('roleDescriptionOf', () => {
+  it('should describe a built-in role only while it allows what it starts with', () => {
+    expect(roleDescriptionOf(MANAGER)).toBe('Runs the rooms they’re in, and sees only the people in them.')
+    expect(roleDescriptionOf({ ...MANAGER, actions: MANAGER.actions.slice(1) })).toBeNull()
+    expect(roleDescriptionOf({ ...MANAGER, reach: RoleReach.workspace })).toBeNull()
+    expect(roleDescriptionOf({ ...MANAGER, built_in: null })).toBeNull()
+  })
+})
+
+describe('ROLE_ACTION_GROUPS', () => {
+  it('should offer every action a role may hold, once', () => {
+    const offered = ROLE_ACTION_GROUPS.flatMap((group) => group.actions.map(({ action }) => action))
+
+    expect(offered.toSorted()).toEqual([...OWNER_WORKSPACE_ACTIONS].toSorted())
   })
 })

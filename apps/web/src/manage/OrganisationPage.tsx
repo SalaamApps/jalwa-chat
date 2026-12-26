@@ -21,6 +21,7 @@ import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { BILLING_URL } from '../settings.ts'
 import { useConfirm } from '../components/ConfirmContext.tsx'
 import ManagePage from './ManagePage.tsx'
+import RolesSection from './RolesSection.tsx'
 import messageOf from '../components/messageOf.ts'
 import SettingsSection from './SettingsSection.tsx'
 import TimeZoneSelect from './TimeZoneSelect.tsx'
@@ -392,7 +393,7 @@ const BlockedWords = () => {
 }
 
 /**
- * The organisation's own settings, for owners: its name and handle, its workspaces and owners, how long the archive
+ * The organisation's own settings, for owners: its name and handle, its workspaces, owners and roles, how long the archive
  * keeps messages and the words blocked everywhere, with the subscription link where the server has one.
  */
 const OrganisationPage = () => {
@@ -423,6 +424,7 @@ const OrganisationPage = () => {
           <NameAndHandle settings={settings} onSaved={reload} />
           <Workspaces />
           <Owners />
+          <RolesSection />
           <ArchiveRetention settings={settings} onSaved={reload} />
           <BlockedWords />
         </>

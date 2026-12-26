@@ -8,7 +8,7 @@ related: [admin/manage-people, admin/roles, getting-started/join-your-organisati
 
 # Invite people to your organisation
 
-Workspace admins can do this.
+Workspace admins can do this, and anyone else whose [role](roles.md) lets them.
 
 1. Tap your picture at the top right, then **Manage people**.
 2. Tap **Invite**.

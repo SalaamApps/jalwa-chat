@@ -8,7 +8,7 @@ related: [admin/manage-people, admin/read-the-message-archive]
 
 # See the activity log
 
-Workspace admins and owners can do this.
+Workspace admins and owners can do this, and anyone else whose [role](roles.md) lets them.
 
 Jalwa keeps a record of what the people who run the workspace change, and when, so there's always a trail. Nobody can change or delete it.
 
