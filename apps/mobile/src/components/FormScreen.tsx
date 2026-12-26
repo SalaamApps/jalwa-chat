@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import markImage from '../../assets/images/mark.png'
@@ -13,17 +13,16 @@ type Props = {
 }
 
 // A screen of one short form with the logo above it, as when signing in or starting out. Scrolls above the keyboard
+// by its insets, which iOS sets back when the keyboard goes, where a padded KeyboardAvoidingView could stay shrunk
 const FormScreen = ({ titleTestID, title, lede, children }: Props) => {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.screen, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps='handled'
       >
         <View style={styles.header}>
@@ -39,7 +38,7 @@ const FormScreen = ({ titleTestID, title, lede, children }: Props) => {
         </View>
         {children}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   )
 }
 

@@ -1,7 +1,7 @@
 import { ACCOUNT_DELETION_DELAY_DAYS } from '@jalwa/shared/limits'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import useAction from '../api/useAction.ts'
@@ -39,13 +39,11 @@ const DeleteAccountScreen = () => {
     })
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.screen, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScreenBar testID='delete-account-back' title='Delete your account' onBack={router.back} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps='handled'
       >
         <Text style={{ color: theme.text }}>
@@ -86,7 +84,7 @@ const DeleteAccountScreen = () => {
           </>
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   )
 }
 
