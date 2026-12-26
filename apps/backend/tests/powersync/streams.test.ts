@@ -309,8 +309,10 @@ describe('the streams against PowerSync', () => {
       subscriptions: [{ stream: 'room_receipts', parameters: { room_id: roomId } }],
     })
     expect(samDevice.rows.get('room_receipt')?.size ?? 0).toBe(0)
-    // Ada joined the broadcast as a member, so only running the workspace lets her see its receipts
-    expect(adaReader.sees_receipts).toBe(false)
+    // Ada's workspace role counts in the broadcast she joined as a member, and running the workspace reaches the room
+    // she isn't in
+    expect(adaReader.sees_receipts).toBe(true)
     expect((await receiptsOf(ada, news)).size).toBeGreaterThan(0)
+    expect((await receiptsOf(ada, roomId)).size).toBeGreaterThan(0)
   })
 })
