@@ -1,7 +1,7 @@
 import useIsManagedAccount from '@jalwa/hooks/useIsManagedAccount'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import useAction from '../api/useAction.ts'
@@ -48,13 +48,11 @@ const Profile = ({ me }: { me: Me }) => {
     })
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.screen, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScreenBar testID='profile-back' title='Profile and email' onBack={router.back} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps='handled'
       >
         <Text style={[styles.section, { color: theme.textMuted }]} accessibilityRole='header'>
@@ -155,7 +153,7 @@ const Profile = ({ me }: { me: Me }) => {
           </View>
         ))}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   )
 }
 
