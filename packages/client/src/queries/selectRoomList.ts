@@ -55,8 +55,13 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
           eb(
             'last.id',
             '=',
-            sql<string>`(SELECT id FROM message WHERE ${visibleMessagesIn(roomId)}
-            ORDER BY coalesce(message.seq, 9e15) DESC, message.client_created_at DESC LIMIT 1)`,
+            // One still sending, which has no seq yet, else the newest by seq: two lookups the room index answers
+            // from its newest end, where one sort by coalesce(seq) would read the room's whole history
+            sql<string>`coalesce(
+              (SELECT id FROM message WHERE ${visibleMessagesIn(roomId)} AND message.seq IS NULL
+                ORDER BY message.client_created_at DESC LIMIT 1),
+              (SELECT id FROM message WHERE ${visibleMessagesIn(roomId)} AND message.seq IS NOT NULL
+                ORDER BY message.seq DESC LIMIT 1))`,
           ),
         ),
       )
@@ -83,15 +88,17 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         countUnread(roomId, userId).as('unread'),
         // Replies the person hasn't read in threads they wrote in, which the room's own count leaves out
         sql<number>`(SELECT count(*) FROM message AS reply
-          WHERE reply.room_id = ${roomId} AND reply.deleted_at IS NULL AND reply.author_user_id != ${userId}
+          WHERE reply.room_id = ${roomId} AND reply.thread_id IS NOT NULL
+          AND reply.deleted_at IS NULL AND reply.author_user_id != ${userId}
           -- shortcut: private task threads are left out until the app opens them, with the tasks step
           AND reply.thread_user_id IS NULL
           AND NOT EXISTS (SELECT 1 FROM hidden_person WHERE hidden_person.hidden_user_id = reply.author_user_id)
-          -- The threads the person wrote in, found once for the room: ones they started and ones they replied in
-          AND reply.thread_id IN (
-            SELECT id FROM message WHERE room_id = ${roomId} AND author_user_id = ${userId} AND thread_id IS NULL
-            UNION SELECT thread_id FROM message
-              WHERE room_id = ${roomId} AND author_user_id = ${userId} AND thread_id IS NOT NULL)
+          -- In a thread the person started or replied in, each looked up by its index from the reply, as finding
+          -- those threads first reads the room's whole history
+          AND (EXISTS (SELECT 1 FROM message AS root WHERE root.id = reply.thread_id AND root.room_id = ${roomId}
+              AND root.author_user_id = ${userId} AND root.thread_id IS NULL)
+            OR EXISTS (SELECT 1 FROM message AS mine WHERE mine.thread_id = reply.thread_id
+              AND mine.room_id = ${roomId} AND mine.author_user_id = ${userId}))
           AND reply.seq > coalesce((SELECT read_seq FROM read_cursor
             WHERE read_cursor.room_id = ${roomId} AND read_cursor.thread_id = reply.thread_id
               AND read_cursor.thread_user_id IS NULL), 0))`.as('new_thread_replies'),
@@ -111,7 +118,9 @@ const selectRoomList = (db: Kysely<Database>, { userId, workspaceId }: SelectRoo
         // The backend's time, as the list is sorted by
         sql<string | null>`coalesce(last.created_at, last.client_created_at)`.as('last_created_at'),
         // What marking the room read reads up to: the newest message the backend has, as one still on its way has no seq
-        sql<number | null>`(SELECT max(seq) FROM message WHERE ${visibleMessagesIn(roomId)})`.as('newest_seq'),
+        // Read from the room index's newest end, as max() reads every row once the hidden people are left out
+        sql<number | null>`(SELECT seq FROM message WHERE ${visibleMessagesIn(roomId)} AND message.seq IS NOT NULL
+          ORDER BY message.seq DESC LIMIT 1)`.as('newest_seq'),
         ...previewColumnsOf(sql`last.id`, 'last_'),
       ])
       .where('user_room.workspace_id', '=', workspaceId)
