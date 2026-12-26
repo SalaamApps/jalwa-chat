@@ -8,6 +8,7 @@ import type { Database } from '../../database/types.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import projectWorkspaceRoles from '../projections/projectWorkspaceRoles.ts'
 import lockOrganisation from './lockOrganisation.ts'
 
 type RemoveOwner = {
@@ -47,6 +48,7 @@ const removeOwner = async (trx: Transaction<Database>, actor: Actor, { organisat
     .where('organisation_id', '=', organisationId)
     .where('user_id', '=', userId)
     .execute()
+  await projectWorkspaceRoles(trx, { organisationId, userIds: [userId] })
 
   await recordAuditEvent(trx, {
     organisationId,

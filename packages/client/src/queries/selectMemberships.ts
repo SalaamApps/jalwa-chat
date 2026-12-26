@@ -1,4 +1,4 @@
-import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
+import type { MemberStatus, OrganisationRole, RoleReach, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import type { Kysely, NotNull } from 'kysely'
 
 import type { Database } from '../schema.ts'
@@ -15,9 +15,23 @@ export const selectOrganisationMemberships = (db: Kysely<Database>, { userId }: 
 export const selectWorkspaceMemberships = (db: Kysely<Database>, { userId }: { userId: string }) =>
   db
     .selectFrom('workspace_member')
-    .select(['id', 'workspace_id', 'organisation_id', 'role', 'expires_at', 'support_enabled'])
+    .select([
+      'id',
+      'workspace_id',
+      'organisation_id',
+      'role',
+      'role_actions',
+      'role_reach',
+      'expires_at',
+      'support_enabled',
+    ])
     .where('user_id', '=', userId)
-    .$narrowType<{ workspace_id: NotNull; organisation_id: NotNull; role: WorkspaceRole }>()
+    .$narrowType<{
+      workspace_id: NotNull
+      organisation_id: NotNull
+      role: WorkspaceRole
+      role_reach: RoleReach | null
+    }>()
 
 // The person's memberships of rooms they have not left
 export const selectRoomMemberships = (db: Kysely<Database>, { userId }: { userId: string }) =>

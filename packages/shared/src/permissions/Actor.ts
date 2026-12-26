@@ -1,4 +1,5 @@
-import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '../roles.ts'
+import type { MemberStatus, OrganisationRole, RoleReach, RoomRole } from '../roles.ts'
+import type { Action } from './actions.ts'
 
 export type ActorOrganisation = {
   role: OrganisationRole
@@ -8,7 +9,9 @@ export type ActorOrganisation = {
 
 export type ActorWorkspace = {
   organisationId: string
-  role: WorkspaceRole
+  // What their role in the workspace allows, and whom its actions on people reach
+  actions: ReadonlySet<Action>
+  reach: RoleReach
   expiresAt: Date | null
   // Off, nobody in the workspace starts a conversation with its admins
   supportEnabled: boolean

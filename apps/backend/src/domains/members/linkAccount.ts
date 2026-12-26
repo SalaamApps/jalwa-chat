@@ -1,5 +1,5 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import { getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import actionsOf from '@jalwa/shared/permissions/actionsOf'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
@@ -40,7 +40,7 @@ const linkAccount = async (
 
   const members = await trx
     .selectFrom('sync.workspace_member')
-    .select(['user_id', 'role', 'linked_to_user_id'])
+    .select(['user_id', 'role_actions', 'linked_to_user_id'])
     .where('workspace_id', '=', workspaceId)
     .where('user_id', 'in', [linkedUserId, mainUserId])
     .forUpdate()
@@ -52,7 +52,7 @@ const linkAccount = async (
   if (linked?.linked_to_user_id === mainUserId) return
   if (linked?.linked_to_user_id || main?.linked_to_user_id) throw new InvalidLinkError()
   // Someone who runs the workspace reads every room, so as a linked account they would read rooms without their main
-  if (linked && getWorkspaceRolesAllowing('room.read_all').includes(linked.role)) throw new InvalidLinkError()
+  if (linked && actionsOf(linked.role_actions).has('room.read_all')) throw new InvalidLinkError()
 
   const linkedHasLinkedAccounts = await trx
     .selectFrom('sync.workspace_member')

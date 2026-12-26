@@ -1,6 +1,13 @@
 import type { DevicePlatform, DeviceProblemKind } from '@jalwa/shared/devices'
 import type { DigestFrequency, NotificationLevel, RoomSort, SavedSort, TaskSort } from '@jalwa/shared/preferences'
-import type { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
+import type {
+  BuiltInRole,
+  MemberStatus,
+  OrganisationRole,
+  RoleReach,
+  RoomRole,
+  WorkspaceRole,
+} from '@jalwa/shared/roles'
 import type { AttachmentKind, MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
 import type { RoomAudience, RoomKind, RoomMemberSource, RoomPostPermission } from '@jalwa/shared/rooms'
 import type { LabelAppliesTo, LabelAudience, LabelSelection, ViewSharedWith } from '@jalwa/shared/labels'
@@ -156,12 +163,32 @@ export type WorkspaceTable = {
   deleted_at: Date | null
 }
 
+// A workspace role of an organisation, which its owners may change. See packages/shared/src/permissions.
+export type RoleTable = {
+  id: Generated<string>
+  organisation_id: string
+
+  built_in: BuiltInRole | null
+  name: string
+  actions: string[]
+  reach: Generated<RoleReach>
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+  deleted_at: Date | null
+}
+
 export type WorkspaceMemberTable = {
   id: Generated<string>
   workspace_id: string
   organisation_id: string
   user_id: string
 
+  role_id: string
+  // The role's actions and reach, copied on by projectWorkspaceRoles, so checks and projections read them from here
+  role_actions: ColumnType<string[], string | undefined, string>
+  role_reach: Generated<RoleReach>
+  // Kept in step with role_id for app versions from before roles were rows: admin when the role reads every room
   role: WorkspaceRole
   // Owners are admins of every workspace through rows flagged with this
   via_ownership: Generated<boolean>
@@ -1134,6 +1161,7 @@ export type Database = {
   'app.sign_in_code': SignInCodeTable
   'app.rate_limit': RateLimitTable
   'app.organisation': OrganisationTable
+  'app.role': RoleTable
   'sync.organisation_member': OrganisationMemberTable
   'app.workspace': WorkspaceTable
   'sync.workspace_member': WorkspaceMemberTable

@@ -1,8 +1,8 @@
-import { getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import { MemberStatus } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import membershipAllows from '../../permissions/membershipAllows.ts'
 
 /**
  * Recomputes the admin_workspace rows of one workspace: one for each active member whose role reads every room. A
@@ -27,7 +27,7 @@ const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId 
     )
     .select(['sync.workspace_member.user_id', 'sync.workspace_member.organisation_id'])
     .where('sync.workspace_member.workspace_id', '=', workspaceId)
-    .where('sync.workspace_member.role', 'in', getWorkspaceRolesAllowing('room.read_all'))
+    .where(membershipAllows('sync.workspace_member.role_actions', 'room.read_all'))
     .where('sync.organisation_member.status', '=', MemberStatus.active)
     .where((eb) =>
       eb.or([

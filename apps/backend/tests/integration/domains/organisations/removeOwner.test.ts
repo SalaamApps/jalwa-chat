@@ -48,7 +48,7 @@ describe('removeOwner', () => {
 
     expect(await ownersOf()).toEqual([olivia.userId])
     const after = await loadActor(testDatabase.db, omar.userId)
-    expect(after.workspaces.get(workspace.id)?.role).toBe(WorkspaceRole.admin)
+    expect(after.workspaces.get(workspace.id)?.actions.has('room.read_all')).toBe(true)
 
     await run((trx) =>
       setWorkspaceRole(trx, olivia, { workspaceId: workspace.id, userId: omar.userId, role: WorkspaceRole.member }),

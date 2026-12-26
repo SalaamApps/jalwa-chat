@@ -1,9 +1,10 @@
 import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
-import { WorkspaceRole } from '@jalwa/shared/roles'
+import { BuiltInRole, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomMemberSource } from '@jalwa/shared/rooms'
 import { sql, type Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import builtInRoleId from '../roles/builtInRoleId.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
 import refreshWorkspaceAccess from './refreshWorkspaceAccess.ts'
 
@@ -38,15 +39,20 @@ const addOwnersToWorkspace = async (
           organisation_id: organisationId,
           user_id: owner.user_id,
           role: WorkspaceRole.admin,
+          role_id: builtInRoleId(organisationId, BuiltInRole.admin),
           via_ownership: true,
           default_grouping: sql<string>`(SELECT default_grouping FROM app.workspace WHERE id = ${workspaceId})`,
           support_enabled: sql<boolean>`(SELECT support_enabled FROM app.workspace WHERE id = ${workspaceId})`,
         })),
       )
       .onConflict((conflict) =>
-        conflict
-          .columns(['workspace_id', 'user_id'])
-          .doUpdateSet({ role: WorkspaceRole.admin, via_ownership: true, expires_at: null, updated_at: new Date() }),
+        conflict.columns(['workspace_id', 'user_id']).doUpdateSet({
+          role: WorkspaceRole.admin,
+          role_id: builtInRoleId(organisationId, BuiltInRole.admin),
+          via_ownership: true,
+          expires_at: null,
+          updated_at: new Date(),
+        }),
       )
       .execute()
   }

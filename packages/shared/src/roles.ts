@@ -5,9 +5,23 @@ export enum OrganisationRole {
   member = 'member',
 }
 
+// The role column every workspace membership kept from before roles were rows: admin for a role that reads every room,
+// member for any other. App versions from before custom roles decide what to show from it.
 export enum WorkspaceRole {
   admin = 'admin',
   member = 'member',
+}
+
+// The roles every organisation has, which its owners may change. Their defaults are in permissions/roleActions.ts.
+export enum BuiltInRole {
+  admin = 'admin',
+  member = 'member',
+}
+
+// Whom a role's actions on people reach: everyone in the workspace, or only people they share a room with, and owners
+export enum RoleReach {
+  workspace = 'workspace',
+  sharedRooms = 'shared_rooms',
 }
 
 export enum RoomRole {

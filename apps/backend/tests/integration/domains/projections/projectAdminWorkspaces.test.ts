@@ -1,7 +1,9 @@
-import { MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
+import { BuiltInRole, MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
 import { describe, expect, it } from 'vitest'
 
 import projectAdminWorkspaces from '../../../../src/domains/projections/projectAdminWorkspaces.ts'
+import projectWorkspaceRoles from '../../../../src/domains/projections/projectWorkspaceRoles.ts'
+import builtInRoleId from '../../../../src/domains/roles/builtInRoleId.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
@@ -58,10 +60,13 @@ describe('projectAdminWorkspaces', () => {
 
     await testDatabase.db
       .updateTable('sync.workspace_member')
-      .set({ role: WorkspaceRole.member })
+      .set({ role_id: builtInRoleId(organisation.id, BuiltInRole.member) })
       .where('user_id', '=', admin.userId)
       .execute()
-    await testDatabase.db.transaction().execute((trx) => projectAdminWorkspaces(trx, { workspaceId: workspace.id }))
+    await testDatabase.db.transaction().execute(async (trx) => {
+      await projectWorkspaceRoles(trx, { organisationId: organisation.id })
+      await projectAdminWorkspaces(trx, { workspaceId: workspace.id })
+    })
 
     expect(await getAdminUserIds(workspace.id)).toEqual([owner.id])
   })

@@ -1,5 +1,5 @@
 import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
-import { getRoomRolesAllowing, getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import { getRoomRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { Transaction } from 'kysely'
 
@@ -7,6 +7,7 @@ import type { Database } from '../../database/types.ts'
 import CannotHideAdminError from '../../errors/CannotHideAdminError.ts'
 import InvalidIdError from '../../errors/InvalidIdError.ts'
 import ValidationError from '../../errors/ValidationError.ts'
+import membershipAllows from '../../permissions/membershipAllows.ts'
 
 /**
  * Hides a person for the actor: their name and messages show as "Hidden person", and nothing they post notifies the
@@ -33,7 +34,7 @@ const hidePerson = async (
       .select('id')
       .where('user_id', '=', hiddenUserId)
       .where('workspace_id', 'in', actorWorkspaceIds)
-      .where('role', 'in', getWorkspaceRolesAllowing('room.read_all'))
+      .where(membershipAllows('role_actions', 'room.read_all'))
       .executeTakeFirst())
 
   const runsSharedRoom =

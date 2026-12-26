@@ -9,14 +9,23 @@ Every check names an action, such as `room.edit`, and asks `can(actor, action, t
 
 ## Where it lives
 
-| File                                                  | What it holds                                           |
-| ----------------------------------------------------- | ------------------------------------------------------- |
-| `packages/shared/src/permissions/actions.ts`          | Every action, and the type of target it applies to.     |
-| `packages/shared/src/permissions/roleActions.ts`      | What each role may do, as data.                         |
-| `packages/shared/src/permissions/can.ts`              | The check. A pure function, shared with the app.        |
-| `packages/shared/src/permissions/getRolesAllowing.ts` | The roles whose table includes an action, for queries.  |
-| `apps/backend/src/permissions/loadActor.ts`           | Loads the facts `can` needs about a person.             |
-| `apps/backend/src/permissions/assertCan.ts`           | Throws `ForbiddenError` unless `can` allows the action. |
+| File                                                  | What it holds                                                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `packages/shared/src/permissions/actions.ts`          | Every action, and the type of target it applies to.                                                      |
+| `packages/shared/src/permissions/roleActions.ts`      | What each role may do, as data. For workspace roles, what each organisation's built-in roles start with. |
+| `packages/shared/src/permissions/can.ts`              | The check. A pure function, shared with the app.                                                         |
+| `packages/shared/src/permissions/getRolesAllowing.ts` | The organisation and room roles whose table includes an action, for queries.                             |
+| `apps/backend/src/permissions/membershipAllows.ts`    | Whether a workspace membership's role allows an action, for queries.                                     |
+| `apps/backend/src/permissions/loadActor.ts`           | Loads the facts `can` needs about a person.                                                              |
+| `apps/backend/src/permissions/assertCan.ts`           | Throws `ForbiddenError` unless `can` allows the action.                                                  |
+
+## Workspace roles are rows
+
+Organisation and room roles are fixed, as the tables below say. Workspace roles are rows of `app.role`, which belong to an organisation and are given per workspace. Every organisation has the built-in roles, Admin and Standard user, made from `BUILT_IN_ROLE_ACTIONS` when the organisation is. Each row holds its name, the workspace and room actions it allows, and its reach.
+
+A workspace membership names its role in `role_id`. `projectWorkspaceRoles` copies what the role allows onto the membership as `role_actions` and `role_reach`, so the backend's checks, its projections and the phones read one row. An owner's membership allows everything an admin starts with (`OWNER_WORKSPACE_ACTIONS`), whatever its role says. `refreshWorkspaceAccess` runs it first, so every change of role or ownership goes through it.
+
+The membership also keeps the old `role` column, `admin` for a role that reads every room and `member` otherwise, for app versions from before roles were rows. Those compute permissions from it. The backend checks every action against the role's actions, so an older app can only show too little or too much, never allow it. `actionsOf` drops action names it doesn't know, so a newer role never gives an older app an action it misreads.
 
 The app imports the same `can`, so what it shows and what the server allows cannot disagree. The server's check is the one that counts.
 
@@ -30,7 +39,7 @@ A room action also needs the person to be able to read the room, as a member of 
 
 ## Who may do what
 
-These tables are `roleActions.ts` written out. A test in `apps/backend/tests/unit/docs/permissionsDoc.test.ts` fails when they disagree.
+These tables are `roleActions.ts` written out, with the workspace columns being what the built-in roles start with. A test in `apps/backend/tests/unit/docs/permissionsDoc.test.ts` fails when they disagree.
 
 Every owner is also an admin of every workspace in the organisation, so owners hold everything a workspace admin does as well. A workspace role's room actions apply to every room in the workspace. A workspace member holds no room actions through their workspace role, only through their role in each room.
 
@@ -106,4 +115,4 @@ Allowed when either the person's workspace role or their role in the room allows
 
 ## Queries that depend on a role
 
-A projected table sometimes has to know who holds a role, such as every admin of a workspace. Such a query filters by `getWorkspaceRolesAllowing('room.read_all')` rather than naming `admin`, so it follows the role table.
+A projected table sometimes has to know who holds a role, such as every admin of a workspace. Such a query asks what the role allows rather than naming `admin`. For a workspace role it filters by `membershipAllows('sync.workspace_member.role_actions', 'room.read_all')`, or in TypeScript `actionsOf(row.role_actions).has('room.read_all')`. For an organisation or room role it filters by `getRoomRolesAllowing(...)` or `getOrganisationRolesAllowing(...)`, so it follows the role table.

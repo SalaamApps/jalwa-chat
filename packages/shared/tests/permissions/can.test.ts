@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { Actor, ActorOrganisation, ActorRoom, ActorWorkspace, Target } from '../../src/permissions/Actor.ts'
 import { ACTION_TARGETS, type Action } from '../../src/permissions/actions.ts'
 import can from '../../src/permissions/can.ts'
-import { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '../../src/roles.ts'
+import { BUILT_IN_ROLE_ACTIONS } from '../../src/permissions/roleActions.ts'
+import { BuiltInRole, MemberStatus, OrganisationRole, RoleReach, RoomRole } from '../../src/roles.ts'
 
 const ORGANISATION_ID = 'organisation-1'
 const WORKSPACE_ID = 'workspace-1'
@@ -40,7 +41,8 @@ const buildActor = ({ organisation = {}, workspace = {}, room = null }: ActorOve
             WORKSPACE_ID,
             {
               organisationId: ORGANISATION_ID,
-              role: WorkspaceRole.member,
+              actions: new Set(BUILT_IN_ROLE_ACTIONS[BuiltInRole.member]),
+              reach: RoleReach.workspace,
               expiresAt: null,
               supportEnabled: true,
               ...workspace,
@@ -56,9 +58,9 @@ const buildActor = ({ organisation = {}, workspace = {}, room = null }: ActorOve
 
 const OWNER = buildActor({
   organisation: { role: OrganisationRole.owner },
-  workspace: { role: WorkspaceRole.admin },
+  workspace: { actions: new Set(BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin]) },
 })
-const WORKSPACE_ADMIN = buildActor({ workspace: { role: WorkspaceRole.admin } })
+const WORKSPACE_ADMIN = buildActor({ workspace: { actions: new Set(BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin]) } })
 const ROOM_ADMIN = buildActor({ room: { role: RoomRole.admin } })
 const ROOM_MEMBER = buildActor({ room: {} })
 const WORKSPACE_MEMBER_OUTSIDE_ROOM = buildActor()
@@ -178,7 +180,7 @@ describe('can', () => {
   it('should refuse a suspended member, even an owner', () => {
     const actor = buildActor({
       organisation: { role: OrganisationRole.owner, status: MemberStatus.suspended },
-      workspace: { role: WorkspaceRole.admin },
+      workspace: { actions: new Set(BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin]) },
     })
 
     expect(can(actor, 'organisation.edit', ORGANISATION, { now: NOW })).toBe(false)
@@ -211,14 +213,19 @@ describe('can', () => {
   })
 
   it('should refuse a workspace that belongs to another organisation', () => {
-    const actor = buildActor({ workspace: { organisationId: 'organisation-2', role: WorkspaceRole.admin } })
+    const actor = buildActor({
+      workspace: { organisationId: 'organisation-2', actions: new Set(BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin]) },
+    })
 
     expect(can(actor, 'room.create', WORKSPACE, { now: NOW })).toBe(false)
   })
 
   describe('a read-only organisation', () => {
     const readOnlyAt = new Date(NOW.getTime() - ONE_DAY_MS)
-    const actor = buildActor({ organisation: { readOnlyAt }, workspace: { role: WorkspaceRole.admin } })
+    const actor = buildActor({
+      organisation: { readOnlyAt },
+      workspace: { actions: new Set(BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin]) },
+    })
 
     it('should refuse a write over HTTP at once', () => {
       expect(can(actor, 'room.create', WORKSPACE, { now: NOW, via: 'http' })).toBe(false)

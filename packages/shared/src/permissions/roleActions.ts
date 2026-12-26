@@ -1,7 +1,8 @@
-import { OrganisationRole, RoomRole, WorkspaceRole } from '../roles.ts'
+import { BuiltInRole, OrganisationRole, RoleReach, RoomRole } from '../roles.ts'
 import type { Action } from './actions.ts'
 
-// What each role may do. Custom roles would replace these constants with rows, without touching any caller.
+// What each role may do. Organisation and room roles are fixed. Workspace roles are rows of app.role, which each
+// organisation's owners may change; these are what its built-in roles start with.
 
 export const ORGANISATION_ROLE_ACTIONS = {
   [OrganisationRole.owner]: [
@@ -18,9 +19,10 @@ export const ORGANISATION_ROLE_ACTIONS = {
   [OrganisationRole.member]: ['message.delete_own', 'file.upload'],
 } as const satisfies Record<OrganisationRole, readonly Action[]>
 
-// A workspace role's room actions apply to every room in the workspace
-export const WORKSPACE_ROLE_ACTIONS = {
-  [WorkspaceRole.admin]: [
+// A workspace role's room actions apply to every room in the workspace when it reads every room, and otherwise to the
+// rooms the person is in
+export const BUILT_IN_ROLE_ACTIONS = {
+  [BuiltInRole.admin]: [
     'workspace.edit',
     'room.create',
     'member.list',
@@ -53,8 +55,17 @@ export const WORKSPACE_ROLE_ACTIONS = {
     'todo.respond',
     'todo.review_any',
   ],
-  [WorkspaceRole.member]: ['support.open'],
-} as const satisfies Record<WorkspaceRole, readonly Action[]>
+  [BuiltInRole.member]: ['support.open'],
+} as const satisfies Record<BuiltInRole, readonly Action[]>
+
+// What each organisation's built-in roles are called and reach to start with, beside their actions above
+export const BUILT_IN_ROLE_DEFAULTS = {
+  [BuiltInRole.admin]: { name: 'Admin', reach: RoleReach.workspace },
+  [BuiltInRole.member]: { name: 'Standard user', reach: RoleReach.workspace },
+} as const satisfies Record<BuiltInRole, { name: string; reach: RoleReach }>
+
+// Owners are admins of every workspace, with everything the admin role starts with, whatever it has been changed to
+export const OWNER_WORKSPACE_ACTIONS: readonly Action[] = BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin]
 
 // A room role's actions apply to that room only
 export const ROOM_ROLE_ACTIONS = {

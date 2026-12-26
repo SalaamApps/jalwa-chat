@@ -1,6 +1,6 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import { getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
-import type { WorkspaceRole } from '@jalwa/shared/roles'
+import actionsOf from '@jalwa/shared/permissions/actionsOf'
+import { BuiltInRole, type WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
@@ -10,6 +10,7 @@ import CannotChangeOwnerRoleError from '../../errors/CannotChangeOwnerRoleError.
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import projectWorkspaceRoles from '../projections/projectWorkspaceRoles.ts'
 import lockRoom from '../rooms/lockRoom.ts'
 import reconcileRoomMembers from '../rooms/reconcileRoomMembers.ts'
 import refreshWorkspaceAccess from '../workspaces/refreshWorkspaceAccess.ts'
@@ -52,17 +53,25 @@ const setWorkspaceRole = async (
   if (userId === actor.userId) throw new ForbiddenError()
   if (member.via_ownership) throw new CannotChangeOwnerRoleError()
 
-  const runsWorkspace = getWorkspaceRolesAllowing('room.read_all').includes(role)
+  const newRole = await trx
+    .selectFrom('app.role')
+    .select(['id', 'actions'])
+    .where('organisation_id', '=', organisationId)
+    .where('built_in', '=', BuiltInRole[role])
+    .executeTakeFirstOrThrow()
+  const runsWorkspace = actionsOf(newRole.actions).has('room.read_all')
   if (runsWorkspace) await assertCanRunWorkspace(trx, { organisationId, userId, workspaceId })
 
   const updated = await trx
     .updateTable('sync.workspace_member')
-    .set({ role, updated_at: new Date() })
+    .set({ role_id: newRole.id, updated_at: new Date() })
     .where('workspace_id', '=', workspaceId)
     .where('user_id', '=', userId)
-    .where('role', '!=', role)
+    .where('role_id', '!=', newRole.id)
     .executeTakeFirst()
   if (updated.numUpdatedRows === 0n) return
+  // Before the rooms are reconciled, which read what the membership allows
+  await projectWorkspaceRoles(trx, { organisationId, workspaceId, userIds: [userId] })
 
   if (!runsWorkspace) {
     const left = await trx

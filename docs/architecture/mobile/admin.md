@@ -22,7 +22,7 @@ Members never see them. The sheet scrolls, as an owner's entries are taller than
 
 The people list, invites and reports are read with `request` rather than from the database on the phone, as the web does. They are only for admins, and syncing every person's email, health and labels to every admin's phone would cost more than it saves. `useWorkspaceMembers` reads `GET /workspaces/:id/members` (and `GET /workspaces/:id/invites` for someone who can invite) each time the screen comes into view, so a change made on a person's screen shows when you go back. Only the latest answer counts. Rooms and labels for the forms come from the synced database (`useWorkspaceRooms`, `useLabels`), so they work offline and stay live.
 
-Screens never compare a role, as the lint rule says. `workspaceMembers.ts` asks the permissions module which roles can do what (`getWorkspaceRolesAllowing('member.list')` for admins, `getOrganisationRolesAllowing('organisation.manage_owners')` for owners), and the pure helpers there are tested in `tests/workspaceMembers.test.ts`: `peopleOf` for the search and chips, `roleWordsOf`, `healthWordsOf` and `labelChangeWordsOf`.
+Screens never compare a role, as the lint rule says. `workspaceMembers.ts` asks what each person's role allows (`role_actions` including `member.list` for admins, `getOrganisationRolesAllowing('organisation.manage_owners')` for owners), and the pure helpers there are tested in `tests/workspaceMembers.test.ts`: `peopleOf` for the search and chips, `roleWordsOf`, `healthWordsOf` and `labelChangeWordsOf`.
 
 ## People
 

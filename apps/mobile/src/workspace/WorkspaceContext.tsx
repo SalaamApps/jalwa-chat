@@ -1,6 +1,5 @@
 import useActor from '@jalwa/hooks/useActor'
 import useWorkspaceUnread, { type WorkspaceUnread } from '@jalwa/hooks/useWorkspaceUnread'
-import type { WorkspaceRole } from '@jalwa/shared/roles'
 import * as SecureStore from 'expo-secure-store'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
@@ -12,7 +11,8 @@ export type Workspace = {
   name: string
   organisationId: string
   organisationName: string
-  role: WorkspaceRole
+  // The role's name as /me gives it, empty until /me answers
+  role: string
 }
 
 type WorkspaceContextValue = {
@@ -66,7 +66,7 @@ export const WorkspaceProvider = ({ userId, children }: { userId: string; childr
         name: named.get(id)?.name ?? 'Workspace',
         organisationId: membership.organisationId,
         organisationName: organisationNames.get(membership.organisationId) ?? '',
-        role: membership.role,
+        role: named.get(id)?.role ?? '',
       }))
       .sort(
         (first, second) =>
