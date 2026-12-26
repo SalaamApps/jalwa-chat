@@ -97,7 +97,7 @@ test.describe('people', () => {
     const pupil = await openOtherPerson()
     await pupil.goto('/sign-in')
     await pupil.getByRole('button', { name: 'Sign in with a username and password' }).click()
-    await pupil.getByLabel('Organisation').fill(slip.organisation)
+    await pupil.getByLabel('Organisation handle').fill(slip.organisation)
     await pupil.getByLabel('Username').fill(slip.username)
     await pupil.getByLabel('Password').fill(slip.password)
     await pupil.getByLabel('Password').press('Enter')

@@ -29,10 +29,10 @@ If your email address has no account yet, signing in makes one. Ask an admin of 
 
 ## With a sign-in slip
 
-Admins make these accounts for people without an email address, such as children. The slip has three things on it: the organisation, the username and the password.
+Admins make these accounts for people without an email address, such as children. The slip has three things on it: the organisation handle, the username and the password.
 
 1. Open Jalwa and tap **Sign in with a username and password**.
-2. Type the organisation, such as `greenfield`, then the username and the password, exactly as they are on the slip.
+2. Type the organisation handle, such as `greenfield`, then the username and the password, exactly as they are on the slip.
 3. Tap **Sign in**.
 
 If your slip has a QR code, you can scan it instead of typing: point the phone's camera at it and tap the link, or in Jalwa tap **Sign in with a username and password**, then **Scan the QR on your slip**. Jalwa fills in the details for you to check. Then tap **Sign in**.

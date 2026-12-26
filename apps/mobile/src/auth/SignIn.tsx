@@ -211,7 +211,7 @@ const PasswordSignIn = ({ onSignedIn, slip }: FormProps & { slip: SignInSlip | n
         render={({ field }) => (
           <TextField
             testID='sign-in-organisation'
-            label='Organisation'
+            label='Organisation handle'
             hint='As it is on your sign-in slip, such as greenfield.'
             value={field.value}
             autoCapitalize='none'

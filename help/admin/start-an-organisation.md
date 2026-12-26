@@ -24,6 +24,7 @@ Your new workspace opens. You are its admin, and its organisation's owner.
 
 - **Not every Jalwa server allows this.** If you don't see **Start a new organisation**, organisations on your server are set up for you. Ask whoever runs it.
 - **A handle is unique.** If someone else has yours, Jalwa says so. Pick another.
+- **Owners can change the name and handle later.** Tap your picture at the top right, then **Organisation**, then **Name** or **Handle**. On a computer, it's under **Manage**, then **Organisation**. A new handle stops every sign-in slip handed out with the old one, so you'd hand out new slips.
 - **You can add more workspaces later**, one for each site or branch. See [Add another workspace](add-a-workspace.md).
 
 ## On a computer
