@@ -1,9 +1,10 @@
-import { MemberStatus, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
+import { BuiltInRole, MemberStatus, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomMemberSource } from '@jalwa/shared/rooms'
 import { describe, expect, it } from 'vitest'
 
 import projectRoomReaders from '../../../../src/domains/projections/projectRoomReaders.ts'
 import projectUserRooms from '../../../../src/domains/projections/projectUserRooms.ts'
+import builtInRoleId from '../../../../src/domains/roles/builtInRoleId.ts'
 import grantRoomAccess from '../../../../src/domains/rooms/grantRoomAccess.ts'
 import lockRoom from '../../../../src/domains/rooms/lockRoom.ts'
 import reconcileRoomMembers from '../../../../src/domains/rooms/reconcileRoomMembers.ts'
@@ -237,14 +238,14 @@ describe('reconcileRoomMembers', () => {
 
 describe('refreshWorkspaceAccess', () => {
   it('should swap a promoted member reader rows for the workspace bucket, and every room on their list', async () => {
-    const { room, addMember, workspace, ownerActor } = await setUp()
+    const { room, addMember, organisation, workspace, ownerActor } = await setUp()
     const otherRoom = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id, name: 'Year 8' })
     const member = await addMember()
     await grant(room.id, [member.userId])
 
     await testDatabase.db
       .updateTable('sync.workspace_member')
-      .set({ role: WorkspaceRole.admin })
+      .set({ role_id: builtInRoleId(organisation.id, BuiltInRole.admin) })
       .where('user_id', '=', member.userId)
       .execute()
     await testDatabase.db
@@ -259,14 +260,14 @@ describe('refreshWorkspaceAccess', () => {
   })
 
   it('should give a demoted admin reader rows back, and take away rooms they are not in', async () => {
-    const { room, addMember, workspace, ownerActor } = await setUp()
+    const { room, addMember, organisation, workspace, ownerActor } = await setUp()
     const otherRoom = await createTestRoom(testDatabase.db, ownerActor, { workspaceId: workspace.id, name: 'Year 8' })
     const admin = await addMember({ role: WorkspaceRole.admin })
     await grant(room.id, [admin.userId])
 
     await testDatabase.db
       .updateTable('sync.workspace_member')
-      .set({ role: WorkspaceRole.member })
+      .set({ role_id: builtInRoleId(organisation.id, BuiltInRole.member) })
       .where('user_id', '=', admin.userId)
       .execute()
     await testDatabase.db

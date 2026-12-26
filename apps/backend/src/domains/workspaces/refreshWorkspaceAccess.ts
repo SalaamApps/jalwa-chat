@@ -4,6 +4,7 @@ import type { Database } from '../../database/types.ts'
 import projectAdminPersonLabels from '../labels/projectAdminPersonLabels.ts'
 import projectAdminWorkspaces from '../projections/projectAdminWorkspaces.ts'
 import projectMemberVisibility from '../projections/projectMemberVisibility.ts'
+import projectWorkspaceRoles from '../projections/projectWorkspaceRoles.ts'
 import projectRoomReaders from '../projections/projectRoomReaders.ts'
 import projectTaskAccess from '../projections/projectTaskAccess.ts'
 import projectThreadReaders from '../projections/projectThreadReaders.ts'
@@ -18,13 +19,19 @@ type RefreshWorkspaceAccess = {
 
 /**
  * Brings what people can read in a workspace in step after they join or leave it, are suspended, or their workspace
- * role changes. Someone who starts running
- * the workspace gets every room on their list and loses their reader rows, since the workspace's bucket carries every
- * room. Someone who stops gets them back for the rooms they are in.
+ * role changes. Copies the role onto the membership first. Someone who starts running the workspace gets every room on
+ * their list and loses their reader rows, since the workspace's bucket carries every room. Someone who stops gets them
+ * back for the rooms they are in.
  */
 const refreshWorkspaceAccess = async (trx: Transaction<Database>, { workspaceId, userIds }: RefreshWorkspaceAccess) => {
   if (userIds.length === 0) return
 
+  const workspace = await trx
+    .selectFrom('app.workspace')
+    .select('organisation_id')
+    .where('id', '=', workspaceId)
+    .executeTakeFirstOrThrow()
+  await projectWorkspaceRoles(trx, { organisationId: workspace.organisation_id, workspaceId, userIds })
   await projectAdminWorkspaces(trx, { workspaceId })
 
   // Only rows whose flag changes, since every write is downloaded again
@@ -51,11 +58,6 @@ const refreshWorkspaceAccess = async (trx: Transaction<Database>, { workspaceId,
   await projectPollRecipients(trx, { workspaceId, userIds })
   await projectThreadReaders(trx, { workspaceId, userIds })
 
-  const workspace = await trx
-    .selectFrom('app.workspace')
-    .select('organisation_id')
-    .where('id', '=', workspaceId)
-    .executeTakeFirstOrThrow()
   await projectAdminPersonLabels(trx, { organisationId: workspace.organisation_id, userIds })
   await projectUserRooms(trx, { workspaceId, userIds })
 }

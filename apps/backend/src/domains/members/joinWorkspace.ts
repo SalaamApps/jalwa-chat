@@ -1,4 +1,4 @@
-import { MemberStatus, OrganisationRole, type WorkspaceRole } from '@jalwa/shared/roles'
+import { BuiltInRole, MemberStatus, OrganisationRole, type WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomHistory, RoomMemberSource } from '@jalwa/shared/rooms'
 import { sql, type Transaction } from 'kysely'
 
@@ -7,6 +7,7 @@ import AlreadyMemberError from '../../errors/AlreadyMemberError.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import syncPersonLabelRooms from '../labels/syncPersonLabelRooms.ts'
+import builtInRoleId from '../roles/builtInRoleId.ts'
 import grantRoomAccess from '../rooms/grantRoomAccess.ts'
 import refreshWorkspaceAccess from '../workspaces/refreshWorkspaceAccess.ts'
 
@@ -61,6 +62,7 @@ const joinWorkspace = async (
       organisation_id: organisationId,
       user_id: userId,
       role,
+      role_id: builtInRoleId(organisationId, BuiltInRole[role]),
       expires_at: expiresAt,
       default_grouping: sql<string>`(SELECT default_grouping FROM app.workspace WHERE id = ${workspaceId})`,
       support_enabled: sql<boolean>`(SELECT support_enabled FROM app.workspace WHERE id = ${workspaceId})`,

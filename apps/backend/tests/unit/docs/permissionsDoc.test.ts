@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest'
 
 import { ACTION_TARGETS, type Action } from '@jalwa/shared/permissions/actions'
 import {
+  BUILT_IN_ROLE_ACTIONS,
   ORGANISATION_ROLE_ACTIONS,
   ROOM_ROLE_ACTIONS,
-  WORKSPACE_ROLE_ACTIONS,
 } from '@jalwa/shared/permissions/roleActions'
-import { OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
+import { BuiltInRole, OrganisationRole, RoomRole } from '@jalwa/shared/roles'
 
 const DOC_PATH = new URL('../../../../../docs/architecture/permissions.md', import.meta.url)
 
@@ -16,8 +16,8 @@ const DOC_PATH = new URL('../../../../../docs/architecture/permissions.md', impo
 const ACTIONS_BY_COLUMN: Record<string, readonly Action[]> = {
   Owner: ORGANISATION_ROLE_ACTIONS[OrganisationRole.owner],
   'Organisation member': ORGANISATION_ROLE_ACTIONS[OrganisationRole.member],
-  'Workspace admin': WORKSPACE_ROLE_ACTIONS[WorkspaceRole.admin],
-  'Workspace member': WORKSPACE_ROLE_ACTIONS[WorkspaceRole.member],
+  'Workspace admin': BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin],
+  'Workspace member': BUILT_IN_ROLE_ACTIONS[BuiltInRole.member],
   'Room admin': ROOM_ROLE_ACTIONS[RoomRole.admin],
   'Room member': ROOM_ROLE_ACTIONS[RoomRole.member],
 }

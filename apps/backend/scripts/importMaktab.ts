@@ -14,7 +14,12 @@ import makeReadCursorId from '@jalwa/shared/ids/makeReadCursorId'
 import { LabelAppliesTo, LabelAudience, LabelSelection } from '@jalwa/shared/labels'
 import { AttachmentKind, MessageRevisionReason, RoomEventType } from '@jalwa/shared/messages'
 import { DigestFrequency, NotificationLevel } from '@jalwa/shared/preferences'
-import { MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
+import {
+  BUILT_IN_ROLE_ACTIONS,
+  BUILT_IN_ROLE_DEFAULTS,
+  OWNER_WORKSPACE_ACTIONS,
+} from '@jalwa/shared/permissions/roleActions'
+import { BuiltInRole, MemberStatus, OrganisationRole, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomKind, RoomMemberSource, RoomPostPermission } from '@jalwa/shared/rooms'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import { type Insertable, sql, type Transaction } from 'kysely'
@@ -498,6 +503,7 @@ const groupMembersByGroup = Map.groupBy(groupMembers, (row) => row.group_id)
 const roomGroupsById = new Map(roomGroups.map((row) => [row.id, row]))
 
 const organisationRows: Insertable<Database['app.organisation']>[] = []
+const roleRows: (Insertable<Database['app.role']> & { id: string })[] = []
 const organisationMemberRows = new Map<string, Insertable<Database['sync.organisation_member']>>()
 const workspaceRows: Insertable<Database['app.workspace']>[] = []
 const workspaceMemberRows: Insertable<Database['sync.workspace_member']>[] = []
@@ -517,7 +523,22 @@ for (const organisation of organisations) {
     archive_retention_days: Math.max(30, Math.min(3650, Math.ceil(Math.max(0, ...hours) / 24))),
     created_at: organisation.created_at,
   })
+  for (const builtIn of Object.values(BuiltInRole)) {
+    roleRows.push({
+      id: randomUUID(),
+      organisation_id: organisation.id,
+      built_in: builtIn,
+      name: BUILT_IN_ROLE_DEFAULTS[builtIn].name,
+      actions: [...BUILT_IN_ROLE_ACTIONS[builtIn]],
+      reach: BUILT_IN_ROLE_DEFAULTS[builtIn].reach,
+    })
+  }
 }
+const roleIdOf = (organisationId: string, builtIn: BuiltInRole) =>
+  must(
+    roleRows.find((role) => role.organisation_id === organisationId && role.built_in === builtIn),
+    `role ${builtIn} of ${organisationId}`,
+  ).id
 
 for (const workspace of liveWorkspaces) {
   const base = { organisation_id: workspace.organisation_id, workspace_id: workspace.id }
@@ -648,12 +669,15 @@ for (const workspace of liveWorkspaces) {
   for (const userId of people) {
     const member = memberOf.get(`${workspace.id}:${userId}`)
     const owner = ownerIds.has(userId)
+    const role = owner ? WorkspaceRole.admin : must(member, `member ${userId}`).role
     workspaceMemberRows.push({
       id: member?.id,
       workspace_id: workspace.id,
       organisation_id: workspace.organisation_id,
       user_id: u(userId),
-      role: owner ? WorkspaceRole.admin : must(member, `member ${userId}`).role,
+      role,
+      role_id: roleIdOf(workspace.organisation_id, BuiltInRole[role]),
+      role_actions: JSON.stringify(owner ? OWNER_WORKSPACE_ACTIONS : BUILT_IN_ROLE_ACTIONS[BuiltInRole[role]]),
       via_ownership: owner,
       linked_to_user_id: member?.linked_to_user_id ? u(member.linked_to_user_id) : null,
       default_grouping: grouping,
@@ -1408,6 +1432,7 @@ try {
         })),
     )
     await insertAll(trx, 'app.organisation', organisationRows)
+    await insertAll(trx, 'app.role', roleRows)
     await insertAll(trx, 'sync.organisation_member', [...organisationMemberRows.values()])
     await insertAll(trx, 'app.workspace', workspaceRows)
     await insertAll(trx, 'sync.workspace_member', workspaceMemberRows)

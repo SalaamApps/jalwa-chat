@@ -1,7 +1,8 @@
-import { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/roles'
+import { BuiltInRole, MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/roles'
 import type { Kysely } from 'kysely'
 
 import type { Database } from '../../../src/database/types.ts'
+import builtInRoleId from '../../../src/domains/roles/builtInRoleId.ts'
 import refreshWorkspaceAccess from '../../../src/domains/workspaces/refreshWorkspaceAccess.ts'
 import loadActor from '../../../src/permissions/loadActor.ts'
 import createTestUser from './createTestUser.ts'
@@ -45,6 +46,7 @@ const addTestWorkspaceMember = async (
         organisation_id: organisationId,
         user_id: user.id,
         role,
+        role_id: builtInRoleId(organisationId, BuiltInRole[role]),
         expires_at: expiresAt,
       })
       .execute()

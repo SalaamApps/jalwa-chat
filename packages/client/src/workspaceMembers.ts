@@ -1,4 +1,5 @@
-import { getOrganisationRolesAllowing, getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import { BUILT_IN_ROLE_ACTIONS } from '@jalwa/shared/permissions/roleActions'
 import { LabelSelection } from '@jalwa/shared/labels'
 
 // A person in the workspace as GET /workspaces/:id/members gives them, for admins. Read over HTTP, never synced
@@ -11,6 +12,9 @@ export type WorkspaceMember = {
   // A managed account added an address for the email of unread messages. Missing from an older backend's answer
   has_digest_email?: boolean
   role: string
+  // What their role allows. Missing from a backend from before roles were rows, where role says it
+  role_id?: string
+  role_actions?: string[]
   via_ownership: boolean
   linked_to_user_id: string | null
   expires_at: string | null
@@ -43,11 +47,15 @@ export type Invite = {
 export type PeopleFilter = 'everyone' | 'invites' | 'admins' | 'guests' | 'suspended' | `label:${string}`
 
 // Who runs the workspace, by what their roles allow rather than by name
-const ADMIN_ROLES: ReadonlySet<string> = new Set(getWorkspaceRolesAllowing('member.list'))
 const OWNER_ROLES: ReadonlySet<string> = new Set(getOrganisationRolesAllowing('organisation.manage_owners'))
 
+const BUILT_IN_ACTIONS_BY_NAME: Partial<Record<string, readonly string[]>> = BUILT_IN_ROLE_ACTIONS
+
+const roleActionsOf = (member: WorkspaceMember): readonly string[] =>
+  member.role_actions ?? BUILT_IN_ACTIONS_BY_NAME[member.role] ?? []
+
 export const isOwner = (member: WorkspaceMember) => OWNER_ROLES.has(member.organisation_role)
-export const isAdmin = (member: WorkspaceMember) => isOwner(member) || ADMIN_ROLES.has(member.role)
+export const isAdmin = (member: WorkspaceMember) => isOwner(member) || roleActionsOf(member).includes('member.list')
 export const isSuspended = (member: WorkspaceMember) => member.status === 'suspended'
 
 const matches = (member: WorkspaceMember, words: string[]) => {

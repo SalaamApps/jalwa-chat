@@ -178,7 +178,7 @@ describe('acceptInvite', () => {
 
     const actor = await loadActor(testDatabase.db, invitee.id)
     expect(actor.organisations.has(organisation.id)).toBe(true)
-    expect(actor.workspaces.get(workspace.id)?.role).toBe(WorkspaceRole.member)
+    expect(actor.workspaces.get(workspace.id)?.actions.has('member.list')).toBe(false)
     expect((await readRoomState(testDatabase.db, namedRoom.id)).activeMemberIds).toContain(invitee.id)
     expect((await readRoomState(testDatabase.db, everyoneRoom.id)).activeMemberIds).toContain(invitee.id)
     expect((await readRoomState(testDatabase.db, otherRoom.id)).activeMemberIds).not.toContain(invitee.id)

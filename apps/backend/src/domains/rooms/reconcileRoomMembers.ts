@@ -1,4 +1,4 @@
-import { getWorkspaceRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import actionsOf from '@jalwa/shared/permissions/actionsOf'
 import { RoomEventType } from '@jalwa/shared/messages'
 import { MemberStatus } from '@jalwa/shared/roles'
 import { RoomMemberSource } from '@jalwa/shared/rooms'
@@ -93,7 +93,7 @@ const reconcileRoomMembers = async (
       'app.user.preferred_name',
       'app.user.title',
       'app.user.deleted_at',
-      'sync.workspace_member.role as workspace_role',
+      'sync.workspace_member.role_actions as workspace_role_actions',
       'sync.workspace_member.expires_at',
       'sync.workspace_member.linked_to_user_id',
       'sync.organisation_member.status',
@@ -104,11 +104,10 @@ const reconcileRoomMembers = async (
   const getShownLabelIds = await findShownLabelIds(trx, { organisationId: room.organisation_id, userIds: peopleIds })
 
   const now = Date.now()
-  const workspaceRolesThatRun = new Set(getWorkspaceRolesAllowing('room.read_all'))
 
   const isAllowedInWorkspace = (person: (typeof people)[number]): boolean =>
     !person.deleted_at &&
-    person.workspace_role !== null &&
+    person.workspace_role_actions !== null &&
     person.status === MemberStatus.active &&
     (!person.expires_at || person.expires_at.getTime() > now)
 
@@ -129,7 +128,8 @@ const reconcileRoomMembers = async (
     people.map((person) => ({
       userId: person.id,
       eligible: isEligible(person),
-      runsWorkspace: person.workspace_role !== null && workspaceRolesThatRun.has(person.workspace_role),
+      runsWorkspace:
+        person.workspace_role_actions !== null && actionsOf(person.workspace_role_actions).has('room.read_all'),
       name: person.preferred_name ?? person.name,
       title: person.title,
       labelIds: getShownLabelIds(person.id, room.workspace_id),

@@ -1,6 +1,6 @@
 import { ACTION_TARGETS, type Action, READ_ACTIONS } from './actions.ts'
 import type { Actor, ActorOrganisation, Target } from './Actor.ts'
-import { ORGANISATION_ROLE_ACTIONS, ROOM_ROLE_ACTIONS, WORKSPACE_ROLE_ACTIONS } from './roleActions.ts'
+import { ORGANISATION_ROLE_ACTIONS, ROOM_ROLE_ACTIONS } from './roleActions.ts'
 import { MemberStatus } from '../roles.ts'
 
 export const READ_ONLY_UPLOAD_GRACE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
@@ -13,7 +13,8 @@ export type CanOptions = {
   via?: 'http' | 'upload' | 'scheduled'
 }
 
-const roleAllows = (actions: readonly Action[], action: Action): boolean => actions.includes(action)
+const roleAllows = (actions: readonly Action[] | ReadonlySet<Action>, action: Action): boolean =>
+  'has' in actions ? actions.has(action) : actions.includes(action)
 
 const isOrganisationWritable = (organisation: ActorOrganisation, { now, via }: Required<CanOptions>): boolean => {
   if (!organisation.readOnlyAt) return true
@@ -51,7 +52,7 @@ const can = (actor: Actor, action: Action, target: Target, options: CanOptions =
   if (workspace.organisationId !== target.organisationId) return false
   if (workspace.expiresAt && workspace.expiresAt.getTime() <= resolvedOptions.now.getTime()) return false
 
-  const workspaceActions = WORKSPACE_ROLE_ACTIONS[workspace.role]
+  const workspaceActions = workspace.actions
   if (action === 'support.open' && !workspace.supportEnabled) return false
   if (target.type === 'workspace') return roleAllows(workspaceActions, action)
 

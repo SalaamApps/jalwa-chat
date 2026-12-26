@@ -1,4 +1,5 @@
-import { MemberStatus, OrganisationRole, WorkspaceRole } from '@jalwa/shared/roles'
+import { OWNER_WORKSPACE_ACTIONS } from '@jalwa/shared/permissions/roleActions'
+import { MemberStatus, OrganisationRole, RoleReach } from '@jalwa/shared/roles'
 import { describe, expect, it } from 'vitest'
 
 import loadActor from '../../../src/permissions/loadActor.ts'
@@ -21,7 +22,8 @@ describe('loadActor', () => {
     })
     expect(actor.workspaces.get(workspace.id)).toEqual({
       organisationId: organisation.id,
-      role: WorkspaceRole.admin,
+      actions: new Set(OWNER_WORKSPACE_ACTIONS),
+      reach: RoleReach.workspace,
       expiresAt: null,
       supportEnabled: true,
     })

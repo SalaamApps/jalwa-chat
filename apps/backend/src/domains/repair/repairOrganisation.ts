@@ -6,6 +6,7 @@ import projectAdminPersonLabels from '../labels/projectAdminPersonLabels.ts'
 import projectMemberLabelIds from '../labels/projectMemberLabelIds.ts'
 import projectPendingInvites from '../members/projectPendingInvites.ts'
 import projectRoomSummary from '../projections/projectRoomSummary.ts'
+import projectWorkspaceRoles from '../projections/projectWorkspaceRoles.ts'
 import lockRoom from '../rooms/lockRoom.ts'
 import reconcileRoomMembers from '../rooms/reconcileRoomMembers.ts'
 import projectSupportConversation from '../support/projectSupportConversation.ts'
@@ -38,6 +39,9 @@ const repairOrganisation = async (db: Kysely<Database>, organisationId: string) 
     .where('deleted_at', 'is', null)
     .orderBy('id')
     .execute()
+
+  // Rooms decide who runs them from the role on each membership, so roles come first
+  await step((trx) => projectWorkspaceRoles(trx, { organisationId }))
 
   for (const workspace of workspaces) {
     const rooms = await db

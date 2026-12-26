@@ -1,6 +1,7 @@
-import { WorkspaceRole } from '@jalwa/shared/roles'
+import { BuiltInRole, WorkspaceRole } from '@jalwa/shared/roles'
 import { describe, expect, it } from 'vitest'
 
+import builtInRoleId from '../../../src/domains/roles/builtInRoleId.ts'
 import createTestOrganisation from '../../harness/factories/createTestOrganisation.ts'
 import createTestUser from '../../harness/factories/createTestUser.ts'
 import setupTestDatabase from '../../harness/setupTestDatabase.ts'
@@ -21,6 +22,7 @@ describe('tenancy constraints', () => {
           organisation_id: other.organisation.id,
           user_id: user.id,
           role: WorkspaceRole.admin,
+          role_id: builtInRoleId(other.organisation.id, BuiltInRole.admin),
         })
         .execute(),
     ).rejects.toThrow(/workspace_member_workspace_organisation_fkey/)

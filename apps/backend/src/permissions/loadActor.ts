@@ -1,4 +1,5 @@
 import type { Actor, ActorOrganisation, ActorRoom, ActorWorkspace } from '@jalwa/shared/permissions/Actor'
+import actionsOf from '@jalwa/shared/permissions/actionsOf'
 import type { Kysely, Transaction } from 'kysely'
 
 import type { Database } from '../database/types.ts'
@@ -27,7 +28,8 @@ const loadActor = async (db: Kysely<Database> | Transaction<Database>, userId: s
       .select([
         'sync.workspace_member.workspace_id',
         'sync.workspace_member.organisation_id',
-        'sync.workspace_member.role',
+        'sync.workspace_member.role_actions',
+        'sync.workspace_member.role_reach',
         'sync.workspace_member.expires_at',
         'sync.workspace_member.support_enabled',
       ])
@@ -56,7 +58,8 @@ const loadActor = async (db: Kysely<Database> | Transaction<Database>, userId: s
       row.workspace_id,
       {
         organisationId: row.organisation_id,
-        role: row.role,
+        actions: actionsOf(row.role_actions),
+        reach: row.role_reach,
         expiresAt: row.expires_at,
         supportEnabled: row.support_enabled,
       },

@@ -6,6 +6,7 @@ import isUniqueViolation from '../../database/isUniqueViolation.ts'
 import type { Database } from '../../database/types.ts'
 import ExternalIdTakenError from '../../errors/ExternalIdTakenError.ts'
 import HandleTakenError from '../../errors/HandleTakenError.ts'
+import createBuiltInRoles from '../roles/createBuiltInRoles.ts'
 import loadActor from '../../permissions/loadActor.ts'
 import createWorkspace from '../workspaces/createWorkspace.ts'
 
@@ -47,6 +48,7 @@ const createOrganisation = async (
       throw error
     })
 
+  await createBuiltInRoles(trx, organisation.id)
   await trx
     .insertInto('sync.organisation_member')
     .values({ organisation_id: organisation.id, user_id: ownerUserId, role: OrganisationRole.owner })

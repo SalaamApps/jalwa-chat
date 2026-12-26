@@ -12,7 +12,6 @@ import openSupportConversation from '../../../../src/domains/support/openSupport
 import CannotChangeOwnerRoleError from '../../../../src/errors/CannotChangeOwnerRoleError.ts'
 import CannotRunWorkspaceError from '../../../../src/errors/CannotRunWorkspaceError.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
-import loadActor from '../../../../src/permissions/loadActor.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
@@ -32,7 +31,16 @@ const setUp = async () => {
     addTestWorkspaceMember(testDatabase.db, { organisationId: organisation.id, workspaceId: workspace.id, role })
   const setRole = (userId: string, role: WorkspaceRole, as = ownerActor) =>
     run((trx) => setWorkspaceRole(trx, as, { workspaceId: workspace.id, userId, role }))
-  const roleOf = async (userId: string) => (await loadActor(testDatabase.db, userId)).workspaces.get(workspace.id)?.role
+  // The role column apps from before roles were rows read, which follows the role
+  const roleOf = async (userId: string) =>
+    (
+      await testDatabase.db
+        .selectFrom('sync.workspace_member')
+        .select('role')
+        .where('workspace_id', '=', workspace.id)
+        .where('user_id', '=', userId)
+        .executeTakeFirst()
+    )?.role
   const runsWorkspace = async (userId: string) =>
     (await testDatabase.db
       .selectFrom('sync.admin_workspace')

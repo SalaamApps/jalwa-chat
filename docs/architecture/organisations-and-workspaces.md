@@ -7,14 +7,14 @@ sidebar_position: 3
 
 A person belongs to an organisation, then to some of its workspaces, then to rooms in those workspaces.
 
-| Level        | Roles                                                    | Table                      |
-| ------------ | -------------------------------------------------------- | -------------------------- |
-| Organisation | `owner`, `member`                                        | `sync.organisation_member` |
-| Workspace    | `admin`, `member`. A guest is a member with an end date. | `sync.workspace_member`    |
+| Level        | Roles                                                                                                              | Table                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| Organisation | `owner`, `member`                                                                                                  | `sync.organisation_member` |
+| Workspace    | The organisation's roles in `app.role`, starting with Admin and Standard user. A guest is anyone with an end date. | `sync.workspace_member`    |
 
 ## Owners
 
-An owner is an admin of every workspace in the organisation. The backend writes this as a real `workspace_member` row with `role = admin` and `via_ownership = true` in each workspace. Making a workspace adds a row for every owner. Making someone an owner adds a row in every workspace.
+An owner is an admin of every workspace in the organisation. The backend writes this as a real `workspace_member` row with the built-in Admin role and `via_ownership = true` in each workspace. An owner's row allows everything an admin starts with, whatever its role says ([Permissions](permissions.md#workspace-roles-are-rows)). Making a workspace adds a row for every owner. Making someone an owner adds a row in every workspace.
 
 An owner can make an owner a member again with `DELETE /organisations/:id/owners/:userId`. They stay an admin of each workspace, where [their role](people.md#changing-someones-role) can then be changed. Nobody can do it to themselves, so there is always an owner. Removing an owner locks the organisation's row, and so does an owner deleting their account, so two at once can't leave it with none.
 
