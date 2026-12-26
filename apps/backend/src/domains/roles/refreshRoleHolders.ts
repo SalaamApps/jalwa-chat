@@ -16,7 +16,7 @@ const BATCH_SIZE = 200
 const refreshRoleHolders = async (db: Kysely<Database>, roleId: string) => {
   const holders = await db
     .selectFrom('sync.workspace_member')
-    .select(['workspace_id', 'user_id', 'via_ownership'])
+    .select(['workspace_id', 'user_id'])
     .where('role_id', '=', roleId)
     .orderBy('workspace_id')
     .orderBy('user_id')
@@ -27,18 +27,27 @@ const refreshRoleHolders = async (db: Kysely<Database>, roleId: string) => {
       const batch = members.slice(start, start + BATCH_SIZE)
       const userIds = batch.map((member) => member.user_id)
       await db.transaction().execute(async (trx) => {
-        // Read in each batch, as the role may change again while this runs, and that change runs this again
+        // Read and held in each batch, as the role may change again while this runs, and that change runs this again
         const role = await trx
           .selectFrom('app.role')
           .select(['organisation_id', 'actions'])
           .where('id', '=', roleId)
+          .forShare()
           .executeTakeFirstOrThrow()
         // Before the rooms are reconciled, which read what the membership allows
         await projectWorkspaceRoles(trx, { organisationId: role.organisation_id, workspaceId, userIds })
-        // Owners run every workspace whatever their role says
+        // Owners run every workspace whatever their role says, so they keep their rooms
         if (!role.actions.includes('room.read_all')) {
-          const nonOwners = batch.filter((member) => !member.via_ownership).map((member) => member.user_id)
-          await leavePostedRooms(trx, { workspaceId, userIds: nonOwners })
+          // Only those who still have it, as someone may have been given another role since
+          const stillHolding = await trx
+            .selectFrom('sync.workspace_member')
+            .select('user_id')
+            .where('workspace_id', '=', workspaceId)
+            .where('user_id', 'in', userIds)
+            .where('role_id', '=', roleId)
+            .where('via_ownership', '=', false)
+            .execute()
+          await leavePostedRooms(trx, { workspaceId, userIds: stillHolding.map((member) => member.user_id) })
         }
         await refreshWorkspaceAccess(trx, { workspaceId, userIds })
       })

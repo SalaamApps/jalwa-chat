@@ -10,6 +10,8 @@ type ProjectWorkspaceRoles = {
   workspaceId?: string
   // Leave out for everyone
   userIds?: string[]
+  // Only those with this role
+  roleId?: string
 }
 
 /**
@@ -20,7 +22,7 @@ type ProjectWorkspaceRoles = {
  */
 const projectWorkspaceRoles = async (
   trx: Transaction<Database>,
-  { organisationId, workspaceId, userIds }: ProjectWorkspaceRoles,
+  { organisationId, workspaceId, userIds, roleId }: ProjectWorkspaceRoles,
 ) => {
   if (userIds?.length === 0) return
 
@@ -41,6 +43,7 @@ const projectWorkspaceRoles = async (
     .where('member.organisation_id', '=', organisationId)
     .$if(workspaceId !== undefined, (query) => query.where('member.workspace_id', '=', workspaceId ?? ''))
     .$if(userIds !== undefined, (query) => query.where('member.user_id', 'in', userIds ?? []))
+    .$if(roleId !== undefined, (query) => query.where('member.role_id', '=', roleId ?? ''))
     .where(
       sql<boolean>`(member.role_actions, member.role_reach, member.role) IS DISTINCT FROM (${actions}, ${reach}, ${legacyRole})`,
     )

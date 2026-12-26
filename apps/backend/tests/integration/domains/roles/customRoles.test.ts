@@ -68,7 +68,7 @@ describe('custom roles', () => {
     )
   })
 
-  it('should bring everyone with a role in step after it changes, and stop them running the workspace when it stops reading every room', async () => {
+  it('should change what everyone with a role may do at once, and stop them running the workspace in the job when it stops reading every room', async () => {
     const { organisationId, workspace, add, change, membershipOf } = await setUp()
     const admin = await add(BuiltInRole.admin)
     const adminRole = await testDatabase.db
@@ -86,15 +86,21 @@ describe('custom roles', () => {
       .where('kind', '=', 'refresh_role_holders')
       .executeTakeFirstOrThrow()
     expect(job.payload).toEqual({ roleId: adminRole.id })
-    // Not yet: the job brings them in step
-    expect(await membershipOf(admin.userId)).toMatchObject({ role: WorkspaceRole.admin })
-
-    await refreshRoleHolders(testDatabase.db, adminRole.id)
+    // What they may do changes at once, as the backend checks it from the membership
     expect(await membershipOf(admin.userId)).toEqual({
       role: WorkspaceRole.member,
       role_actions: actions,
       role_reach: RoleReach.workspace,
     })
+    const runsWorkspaceBefore = await testDatabase.db
+      .selectFrom('sync.admin_workspace')
+      .select('user_id')
+      .where('workspace_id', '=', workspace.id)
+      .execute()
+    // What they read follows in the job
+    expect(runsWorkspaceBefore).toHaveLength(2)
+
+    await refreshRoleHolders(testDatabase.db, adminRole.id)
     const runsWorkspace = await testDatabase.db
       .selectFrom('sync.admin_workspace')
       .select('user_id')

@@ -9,6 +9,13 @@ export const up = async (db: Kysely<unknown>) => {
   await sql`
     CREATE UNIQUE INDEX role_name_unique ON app.role (organisation_id, lower(name)) WHERE deleted_at IS NULL
   `.execute(db)
+  // Invites the version from before roles were given wrote while it was rolling out, which no version still serving
+  // writes now
+  await sql`
+    UPDATE app.invite SET role_id = role.id
+    FROM app.role role
+    WHERE invite.role_id IS NULL AND role.organisation_id = invite.organisation_id AND role.built_in = invite.role::text
+  `.execute(db)
   // A role can't be deleted while a waiting invite names it, nor changed without bringing those invites in step
   await db.schema.createIndex('invite_role_id').on('app.invite').column('role_id').execute()
 }
