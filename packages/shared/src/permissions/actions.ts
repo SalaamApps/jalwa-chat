@@ -10,6 +10,8 @@ export const ACTION_TARGETS = {
   'file.upload': 'organisation',
   'member.suspend': 'organisation',
   'label.manage_organisation': 'organisation',
+  // Making, changing and deleting the organisation's workspace roles
+  'role.manage': 'organisation',
 
   'workspace.edit': 'workspace',
   'room.create': 'workspace',

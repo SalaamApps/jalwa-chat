@@ -17,6 +17,7 @@ import nudgeJob from './kinds/nudgeJob.ts'
 import remindPollVoteJob from './kinds/remindPollVoteJob.ts'
 import remindTodoDueJob from './kinds/remindTodoDueJob.ts'
 import refreshLabelCopiesJob from './kinds/refreshLabelCopiesJob.ts'
+import refreshRoleHoldersJob from './kinds/refreshRoleHoldersJob.ts'
 import repairJob from './kinds/repairJob.ts'
 import removeExpiredMessagesJob from './kinds/removeExpiredMessagesJob.ts'
 import removeRoomContentJob from './kinds/removeRoomContentJob.ts'
@@ -52,6 +53,7 @@ const JOB_KINDS = new Map<string, JobKind>(
     bulkChangeJob,
     expireRoomOpensJob,
     repairJob,
+    refreshRoleHoldersJob,
   ].map((kind) => [kind.name, kind]),
 )
 

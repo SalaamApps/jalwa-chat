@@ -72,7 +72,7 @@ Owners see reports about messages from the people who run a workspace (`GET /org
 
 ## Organisation
 
-`OrganisationScreen`, for owners, is drawn through `SettingsView`. It reads `GET /organisations/:id` and `GET /organisations/:id/blocked-words` each time it comes into view.
+`OrganisationScreen`, for owners, is drawn through `SettingsView`. Roles are changed on the web only, as they aren't needed on the go; the phone shows and gives them. It reads `GET /organisations/:id` and `GET /organisations/:id/blocked-words` each time it comes into view.
 
 - **Workspaces** lists the organisation's workspaces, from `useWorkspace()`. **New workspace** (`workspace.create`) and tapping one to rename it (`workspace.manage`) open `WorkspaceScreen` (`/manage/workspace`, with `workspaceId` to rename). A new one takes the phone's time zone. It opens once the owner's membership has synced, and its name comes from `/me`, asked again after either change. As with a new room, the screen stops waiting after ten seconds (`useIsWaitOver`).
 - **Keep for** is a picker of how long the archive keeps messages (`retentionOptionsOf` in `@jalwa/client/organisationSettings`: 30 and 90 days, 6 months, then 1, 2, 5 and 10 years, with the current number of days among them if it's none of those). It saves with `PATCH /organisations/:id` and `archiveRetentionDays`. A shorter time asks first, as the hourly `expire_archive` job then removes what's older, for good.

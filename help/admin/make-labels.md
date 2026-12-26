@@ -8,7 +8,7 @@ related: [admin/manage-people, rooms/room-details, rooms/find-a-room, admin/make
 
 # Make and change labels
 
-Workspace admins can do this. Members don't see it.
+Workspace admins can do this, and anyone else whose [role](roles.md) lets them. Standard users don't see it.
 
 There are two kinds of label:
 

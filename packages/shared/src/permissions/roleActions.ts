@@ -12,6 +12,7 @@ export const ORGANISATION_ROLE_ACTIONS = {
     'workspace.manage',
     'member.suspend',
     'label.manage_organisation',
+    'role.manage',
     'message.delete_own',
     'blocked_word.manage',
     'file.upload',
@@ -89,7 +90,8 @@ export const BUILT_IN_ROLE_DEFAULTS = {
   [BuiltInRole.member]: { name: 'Standard user', reach: RoleReach.workspace },
 } as const satisfies Record<BuiltInRole, { name: string; reach: RoleReach }>
 
-// Owners are admins of every workspace, with everything the admin role starts with, whatever it has been changed to
+// Owners are admins of every workspace, with everything the admin role starts with, whatever it has been changed to.
+// These are also every action a role may hold, so owners can give any role.
 export const OWNER_WORKSPACE_ACTIONS: readonly Action[] = BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin]
 
 // A room role's actions apply to that room only

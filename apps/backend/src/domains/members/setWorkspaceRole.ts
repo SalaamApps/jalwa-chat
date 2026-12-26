@@ -2,7 +2,6 @@ import type { Actor } from '@jalwa/shared/permissions/Actor'
 import mayGiveRole from '@jalwa/shared/permissions/mayGiveRole'
 import reachesFurther from '@jalwa/shared/permissions/reachesFurther'
 import type { WorkspaceRole } from '@jalwa/shared/roles'
-import { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
@@ -14,10 +13,9 @@ import assertReachesPerson from '../../permissions/assertReachesPerson.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import projectWorkspaceRoles from '../projections/projectWorkspaceRoles.ts'
 import findGivableRole from '../roles/findGivableRole.ts'
-import lockRoom from '../rooms/lockRoom.ts'
-import reconcileRoomMembers from '../rooms/reconcileRoomMembers.ts'
 import refreshWorkspaceAccess from '../workspaces/refreshWorkspaceAccess.ts'
 import assertCanRunWorkspace from './assertCanRunWorkspace.ts'
+import leavePostedRooms from './leavePostedRooms.ts'
 import resetManagedPassword from './resetManagedPassword.ts'
 
 type SetWorkspaceRole = {
@@ -78,21 +76,7 @@ const setWorkspaceRole = async (
   // Before the rooms are reconciled, which read what the membership allows
   await projectWorkspaceRoles(trx, { organisationId, workspaceId, userIds: [userId] })
 
-  if (!runsWorkspace) {
-    const left = await trx
-      .deleteFrom('app.room_member_source')
-      .where('user_id', '=', userId)
-      .where('source', '=', RoomMemberSource.posted)
-      .where('room_id', 'in', (eb) => eb.selectFrom('app.room').select('id').where('workspace_id', '=', workspaceId))
-      .returning('room_id')
-      .execute()
-
-    // In order of id, so two of these running at once never wait on each other in a circle
-    for (const roomId of left.map((source) => source.room_id).toSorted()) {
-      const room = await lockRoom(trx, roomId)
-      await reconcileRoomMembers(trx, room, { userIds: [userId] })
-    }
-  }
+  if (!runsWorkspace) await leavePostedRooms(trx, { workspaceId, userIds: [userId] })
   await refreshWorkspaceAccess(trx, { workspaceId, userIds: [userId] })
 
   await recordAuditEvent(trx, {

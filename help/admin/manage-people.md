@@ -9,7 +9,7 @@ related:
 
 # See and manage people
 
-Admins can do this. Managers see the people they share a room with, and owners, and each person's status. Standard users don't see it. See [roles](roles.md).
+Admins can do this, and anyone else whose role lets them. Managers see the people they share a room with, and owners, and each person's status. Standard users don't see it. See [roles](roles.md).
 
 1. Tap your picture at the top right.
 2. Tap **Manage people**.
@@ -73,7 +73,7 @@ Someone whose new role doesn't read every room stays in the workspace and in the
 
 ![Someone who is now a manager](../images/admin-change-role.png)
 
-You can only give, and take away, a role that can't do anything yours can't, so a manager can't make someone an admin. You can't change your own role, or an owner's. An account that someone else looks after can't be an admin. An account made for someone without an email address can have any other role, but can't be an owner. Giving one a role that can do more than its old one changes its password, as other admins could have known the old one, so you get a new sign-in slip to give them.
+You can only give, and take away, a role that can't do anything yours can't, so a manager can't make someone an admin. You can't change your own role, or an owner's. An account that someone else looks after can't have a role that reads every room, such as admin. An account made for someone without an email address can have any other role, but can't be an owner. Giving one a role that can do more than its old one changes its password, as other admins could have known the old one, so you get a new sign-in slip to give them.
 
 ## Make someone an owner
 

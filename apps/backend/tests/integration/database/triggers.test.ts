@@ -9,7 +9,7 @@ import setupTestDatabase from '../../harness/setupTestDatabase.ts'
 const testDatabase = setupTestDatabase()
 
 // Written into the migration that adds it, as the next migration drops it once a deploy has rolled out
-const DEPLOY_TRIGGERS = ['workspace_member_fill_role']
+const DEPLOY_TRIGGERS: string[] = []
 
 describe('triggers', () => {
   it('should hold exactly the triggers in src/database/triggers', async () => {

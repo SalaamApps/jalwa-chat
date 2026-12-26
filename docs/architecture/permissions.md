@@ -22,13 +22,21 @@ Every check names an action, such as `room.edit`, and asks `can(actor, action, t
 
 ## Workspace roles are rows
 
-Organisation and room roles are fixed, as the tables below say. Workspace roles are rows of `app.role`, which belong to an organisation and are given per workspace. Every organisation has the built-in roles, Admin and Standard user, made from `BUILT_IN_ROLE_ACTIONS` when the organisation is. Each row holds its name, the workspace and room actions it allows, and its reach.
+Organisation and room roles are fixed, as the tables below say. Workspace roles are rows of `app.role`, which belong to an organisation and are given per workspace. Every organisation has the built-in roles, Admin, Manager and Standard user, made from `BUILT_IN_ROLE_ACTIONS` when the organisation is. Each row holds its name, the workspace and room actions it allows, and its reach.
 
 A workspace membership names its role in `role_id`. `projectWorkspaceRoles` copies what the role allows onto the membership as `role_actions` and `role_reach`, so the backend's checks, its projections and the phones read one row. An owner's membership allows everything an admin starts with (`OWNER_WORKSPACE_ACTIONS`), whatever its role says. `refreshWorkspaceAccess` runs it first, so every change of role or ownership goes through it.
 
 The membership also keeps the old `role` column, `admin` for a role that reads every room and `member` otherwise, for app versions from before roles were rows. Those compute permissions from it. The backend checks every action against the role's actions, so an older app can only show too little or too much, never allow it. `actionsOf` drops action names it doesn't know, so a newer role never gives an older app an action it misreads.
 
 The app imports the same `can`, so what it shows and what the server allows cannot disagree. The server's check is the one that counts.
+
+## Changing roles
+
+Owners change roles with `role.manage`, on the web's Organisation page, through `POST`, `PUT` and `DELETE /organisations/:id/roles`. They can rename a built-in role and change what it allows, but not delete it. A role holds only actions in `OWNER_WORKSPACE_ACTIONS`, never the organisation's own, so owners can give any role. A role with `room.read_all` reaches the whole workspace, as reading every room shows everyone; the route refuses one that doesn't. Names are unique in an organisation ignoring case (`role_name_unique`), as an import reads roles by name.
+
+A change to what a role allows, or whom it reaches, queues `refresh_role_holders`, which runs `refreshWorkspaceAccess` for everyone who has it, one batch of one workspace per transaction. Until it runs, their memberships keep the old copy, so what they may do follows a few moments behind. Someone whose role stops reading every room leaves the rooms they only wrote in as an admin (`leavePostedRooms`), as when they're given another role. A role a linked account has can't start reading every room, as a linked account can't run a workspace. A renamed role's name reaches waiting invites at once.
+
+A role someone has, or a waiting invite gives, can't be deleted. Giving a role holds its row (`FOR SHARE` in `findGivableRole`), and deleting it waits on that, so a role is never given as it goes. Changing a role leaves the passwords of managed accounts with it as they are: only an owner changes a role, and owners can reset any of them.
 
 ## Giving roles
 
@@ -82,6 +90,7 @@ Checked against the person's role in the organisation.
 | `member.suspend`             | Suspend someone in the organisation, or lift it                                                           | ✓     |                     |
 | `label.manage_organisation`  | Make and change the organisation's labels and groups                                                      | ✓     |                     |
 | `blocked_word.manage`        | Set the words starred out of every message                                                                | ✓     |                     |
+| `role.manage`                | Make, change and delete the organisation's [workspace roles](#changing-roles)                             | ✓     |                     |
 | `message.delete_own`         | Delete your own messages                                                                                  | ✓     | ✓                   |
 | `file.upload`                | Upload files                                                                                              | ✓     | ✓                   |
 

@@ -30,6 +30,8 @@ const findGivableRole = async (
     .where('deleted_at', 'is', null)
     .$if(roleId !== undefined, (query) => query.where('id', '=', roleId ?? ''))
     .$if(roleId === undefined, (query) => query.where('built_in', '=', role ? BuiltInRole[role] : BuiltInRole.member))
+    // Held, so it isn't deleted while it is given
+    .forShare()
     .executeTakeFirst()
   if (!found) throw new NotFoundError('role')
   if (!mayGiveRole(actor, workspaceId, found)) throw new ForbiddenError()

@@ -8,7 +8,7 @@ related: [admin/block-words, admin/reported-messages, admin/see-the-activity-log
 
 # Read the message archive
 
-Admins and owners can do this. Managers can too, for the rooms they're in, including what was said there before they joined.
+Admins and owners can do this. Managers can too, for the rooms they're in, including what was said there before they joined, and anyone else whose [role](roles.md) lets them.
 
 When someone edits or deletes a message, Jalwa keeps what it said, and its files, in the archive. Messages that expire, and messages in a deleted room, go there too. Only the people who run the workspace can read it, and managers the messages of their own rooms. Nobody can change it.
 
