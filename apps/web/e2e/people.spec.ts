@@ -115,7 +115,7 @@ test.describe('people', () => {
     await expect(pupil).toHaveURL(/\/w\/[^/]+/)
   })
 
-  test('should make a managed account an admin, then give it an email it signs in with', async ({
+  test('should make a managed account an admin from the role dialog, then give it an email it signs in with', async ({
     page,
     openOtherPerson,
   }) => {
@@ -128,13 +128,17 @@ test.describe('people', () => {
     })
 
     await page.goto(`/w/${workspaceId}/manage/people/${userId}`)
-    await page.getByRole('button', { name: 'Make admin' }).click()
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Make admin' }).click()
+    await page.getByRole('button', { name: 'Change role…' }).click()
+    const roleDialog = page.getByRole('dialog', { name: 'Change Bilal Teacher’s role' })
+    await expect(roleDialog.getByRole('radio', { name: /Standard user/ })).toBeChecked()
+    await roleDialog.getByRole('radio', { name: /Admin/ }).click()
     // Their password changes, as other admins could have known the old one
+    await expect(roleDialog.getByText('Their password changes too, so you get a new slip to give them.')).toBeVisible()
+    await roleDialog.getByRole('button', { name: 'Change role' }).click()
     await expect(page.getByRole('heading', { name: 'Sign-in slip' })).toBeVisible()
     await page.getByRole('button', { name: 'Done' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Close' }).click()
-    await expect(page.getByRole('button', { name: 'Remove as admin' })).toBeVisible()
+    await expect(page.getByText(/^Admin · managed account/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Make owner' })).toHaveCount(0)
 
     const email = newEmail('bilal')
