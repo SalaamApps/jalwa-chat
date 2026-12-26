@@ -103,7 +103,7 @@ PUT /workspaces/:workspaceId/managed-accounts/:userId
 
 ## Linked accounts
 
-A linked account is linked to one main account, such as a pupil's account to a parent's. The main account is in every room the linked account is in, so a parent can always see what their child sees.
+A linked account is linked to one main account, such as a pupil's account to a parent's. The main account can be a managed account too, for a parent without an email address. The main account is in every room the linked account is in, so a parent can always see what their child sees.
 
 This is a safeguarding rule. A linked account is never in a room without its main account. Code keeps it true, and two database triggers refuse any commit where it is not.
 
@@ -204,7 +204,7 @@ Delivery receipts come from the same devices: the notification service extension
 
 ## CSV import and export
 
-`GET /workspaces/:id/members.csv` downloads everyone in the workspace, for roles with `member.list`, in the columns an import reads, which `MEMBER_CSV_COLUMNS` in `@jalwa/shared/memberCsv` lists: `name`, `email`, `username`, `role`, `guest_until`, `labels`, `rooms`, `looked_after_by` and `owner`. Labels and rooms are named and separated by `;`. `rooms` holds only the rooms someone was added to themselves, as their labels and linked accounts bring the rest again. `looked_after_by` is the email of whoever looks after a managed account. Owners are in it, with `owner` set to `yes`, which an import reads past. A field that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so a spreadsheet does not run it as a formula.
+`GET /workspaces/:id/members.csv` downloads everyone in the workspace, for roles with `member.list`, in the columns an import reads, which `MEMBER_CSV_COLUMNS` in `@jalwa/shared/memberCsv` lists: `name`, `email`, `username`, `role`, `guest_until`, `labels`, `rooms`, `looked_after_by` and `owner`. Labels and rooms are named and separated by `;`. `rooms` holds only the rooms someone was added to themselves, as their labels and linked accounts bring the rest again. `looked_after_by` is the email of whoever looks after a managed account, or the username of a parent with a managed account of their own. Owners are in it, with `owner` set to `yes`, which an import reads past. A field that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so a spreadsheet does not run it as a formula.
 
 An import takes the same columns, in any order, with `name` required, and up to 1,000 people:
 
@@ -216,7 +216,7 @@ An import takes the same columns, in any order, with `name` required, and up to 
 | `GET /workspaces/:id/imports`           | The latest 20 imports: who ran each, when, and how many rows went in or were refused. Never their slips.     |
 
 - `role` holds a role's name, ignoring case, or `admin` or `member` from a file made before roles had names. Empty is a standard user. A role the admin may not give is a problem on that line, and so is any role but a standard user's for a managed account, whose role changes on its page afterwards, with its new password. The export writes each person's role by name.
-- A row with an email sends an invite. A row with a username makes a managed account, or adds one already in another of the organisation's workspaces, from one the admin runs, with no new slip, giving it the row's labels and rooms in the same step. A row of a managed account can name in `looked_after_by` the email of someone in the workspace with their own sign-in, and is linked to them once it is in. Labels and rooms are found by name, ignoring case, `;` between them. Names need not be unique, so a name two rooms or two labels share is a problem on that line, never a guess.
+- A row with an email sends an invite. A row with a username makes a managed account, or adds one already in another of the organisation's workspaces, from one the admin runs, with no new slip, giving it the row's labels and rooms in the same step. A row of a managed account can name in `looked_after_by` the email or username of someone already in the workspace, and is linked to them once it is in. Labels and rooms are found by name, ignoring case, `;` between them. Names need not be unique, so a name two rooms or two labels share is a problem on that line, never a guess.
 - The `import_members` job does one row per transaction, saving each result with it, so a run that stops picks up at the next row and nothing holds the workspace.
 - Invites from an import do not count towards the daily invite limits of the workspace and the inviter. Instead a workspace can start 5 imports a day. The limit of 5 invites a day to one address still applies.
 - A row refused while importing, such as a username taken since the preview, is recorded with why, and the rest carry on. Each row acts as the admin who started it, as they can act then.

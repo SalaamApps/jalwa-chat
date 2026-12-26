@@ -173,7 +173,7 @@ describe('canRunWorkspace and canBeOwner', () => {
 })
 
 describe('mainAccountsOf', () => {
-  it('should offer people with their own sign-in who are not linked or suspended, and the current one', () => {
+  it('should offer anyone not linked or suspended, managed accounts too, and the current one', () => {
     const maya = memberOf('maya', 'Maya Khan', { managed: true, linked_to_user_id: 'sid' })
     const linkedParent = memberOf('lp', 'Linked Parent', { linked_to_user_id: 'tara' })
 
@@ -183,6 +183,7 @@ describe('mainAccountsOf', () => {
       'Gina Garcia',
       'Sid Shah',
       'Olivia Owen',
+      'Ali Khan',
     ])
   })
 })

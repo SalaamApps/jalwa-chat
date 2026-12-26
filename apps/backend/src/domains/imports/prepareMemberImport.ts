@@ -25,11 +25,13 @@ export type PreparedRow = MemberImportRow & {
   problems: string[]
 }
 
+const NO_MAIN_ACCOUNT = 'Nobody in this workspace signs in with the looked-after-by email or username.'
+
 /**
  * Reads a member CSV and checks every row without changing anything, for the preview and before an import. Each row
  * has an email, which sends an invite, or a username, which makes a managed account, or adds one already in another
  * workspace the admin runs. Labels and rooms are found by name among the workspace's and the organisation's. A
- * managed account can name, by email, someone in the workspace who looks after it. Each row says how many rooms the
+ * managed account can name, by email or username, someone in the workspace who looks after it. Each row says how many rooms the
  * person will join, and what is wrong with it, if anything.
  */
 const prepareMemberImport = async (
@@ -134,6 +136,9 @@ const prepareMemberImport = async (
   const membersByEmail = new Map(
     existing.flatMap((row) => (row.email && row.workspace_member_id ? [[row.email, row] as const] : [])),
   )
+  const membersByUsername = new Map(
+    existing.flatMap((row) => (row.username && row.workspace_member_id ? [[row.username, row] as const] : [])),
+  )
   // By name, then by the built-in words files from before roles had names use, such as member, where no role has
   // that name
   const rolesByName = new Map([
@@ -196,16 +201,21 @@ const prepareMemberImport = async (
     }
 
     const lookedAfterBy = cell('looked_after_by')
-    const main = lookedAfterBy ? membersByEmail.get(normaliseEmail(lookedAfterBy)) : undefined
+    // An email, or the username of a parent with a managed account of their own
+    const lookedAfterByUsername =
+      lookedAfterBy && !lookedAfterBy.includes('@') ? lookedAfterBy.trim().toLowerCase() : null
+    const main = lookedAfterByUsername
+      ? membersByUsername.get(lookedAfterByUsername)
+      : membersByEmail.get(normaliseEmail(lookedAfterBy))
     if (lookedAfterBy) {
       if (!normalisedUsername) problems.push('Only a managed account is looked after by someone.')
-      else if (!main) problems.push('Nobody in this workspace signs in with the looked-after-by email.')
-      else if (main.managed || main.status !== MemberStatus.active || main.linked_to_user_id) {
+      else if (!main) problems.push(NO_MAIN_ACCOUNT)
+      else if (main.status !== MemberStatus.active || main.linked_to_user_id) {
         problems.push('That person can’t look after an account.')
       }
       if (!can(actor, 'member.link', target)) problems.push('You cannot link accounts here.')
       else if (main && reachedIds && !reachedIds.has(main.user_id)) {
-        problems.push('Nobody in this workspace signs in with the looked-after-by email.')
+        problems.push(NO_MAIN_ACCOUNT)
       }
       if (account && accountWorkspaces.some((row) => row.linked_to_user_id)) {
         problems.push('Someone looks after this account already, in its other workspace.')

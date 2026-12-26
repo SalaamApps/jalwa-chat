@@ -45,6 +45,8 @@ They're signed out, and sign in with the address from then on, with a code Jalwa
 
 Tap them, then **Looked after by**, and choose the parent. The parent can then read the child's rooms. Choose **Nobody** to unlink them.
 
+A parent without an email address can have an account you make, as a child does, and look after their child's from it.
+
 ## Add the account to another workspace
 
 You need to be an admin of both workspaces.

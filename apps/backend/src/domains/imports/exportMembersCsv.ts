@@ -17,7 +17,7 @@ const OWNER_ROLES = getOrganisationRolesAllowing('organisation.manage_owners')
 
 /**
  * Everyone in a workspace as a CSV, in the columns an import reads: name, email, username, role, guest end date,
- * labels for people and the rooms they were added to themselves, by name, and the email of whoever looks after a
+ * labels for people and the rooms they were added to themselves, by name, and the email, or username, of whoever looks after a
  * managed account. Rooms their labels or a linked account bring are left out, as the labels bring them again. Owners
  * are in it too, marked, though an import reads past that.
  */
@@ -52,7 +52,13 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
       (eb) =>
         eb
           .selectFrom('app.user as main')
-          .select('main.email')
+          .innerJoin('sync.organisation_member as main_member', (join) =>
+            join
+              .onRef('main_member.user_id', '=', 'main.id')
+              .onRef('main_member.organisation_id', '=', 'sync.workspace_member.organisation_id'),
+          )
+          // The username of a parent with a managed account of their own
+          .select(sql<string | null>`coalesce(main.email, main_member.username)`.as('looked_after_by'))
           .whereRef('main.id', '=', 'sync.workspace_member.linked_to_user_id')
           .as('looked_after_by'),
       (eb) =>

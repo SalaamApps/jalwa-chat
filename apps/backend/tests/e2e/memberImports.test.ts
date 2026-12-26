@@ -152,6 +152,26 @@ describe('member CSV over HTTP', () => {
     ])
   })
 
+  it('should let a parent with a managed account look after a child’s, named by username both ways', async () => {
+    const { request, ownerToken, workspacePath, runDueJobs } = await setUp('csv-managed-parent')
+    const made = await request('POST', `${workspacePath}/managed-accounts`, {
+      token: ownerToken,
+      body: { name: 'Parent Kid', username: 'parent.managed' },
+    })
+    const { userId: parentId } = (await made.json()) as { userId: string }
+    const csv = ['name,email,username,looked_after_by', 'Child Kid,,child.managed,Parent.Managed'].join('\n')
+
+    await request('POST', `${workspacePath}/imports`, { token: ownerToken, body: { csv } })
+    await runDueJobs()
+    const { members } = (await (await request('GET', `${workspacePath}/members`, { token: ownerToken })).json()) as {
+      members: { username: string | null; linked_to_user_id: string | null }[]
+    }
+    const exported = await (await request('GET', `${workspacePath}/members.csv`, { token: ownerToken })).text()
+
+    expect(members.find((member) => member.username === 'child.managed')?.linked_to_user_id).toBe(parentId)
+    expect(exported.split('\r\n')).toContain('Child Kid,,child.managed,Standard user,,,,parent.managed,')
+  })
+
   it('should refuse who looks after an account when they can’t', async () => {
     const { request, ownerToken, workspacePath } = await setUp('csv-badlinks')
     const csv = [
@@ -165,7 +185,7 @@ describe('member CSV over HTTP', () => {
 
     expect(rows.map((row) => row.problems)).toEqual([
       ['Only a managed account is looked after by someone.'],
-      ['Nobody in this workspace signs in with the looked-after-by email.'],
+      ['Nobody in this workspace signs in with the looked-after-by email or username.'],
     ])
   })
 
