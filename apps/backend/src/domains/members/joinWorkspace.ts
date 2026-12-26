@@ -15,7 +15,9 @@ type JoinWorkspace = {
   organisationId: string
   workspaceId: string
   userId: string
+  // A built-in role, or one of the organisation's roles by id, which wins
   role: WorkspaceRole
+  roleId?: string
   expiresAt: Date | null
   roomIds: string[]
   // Of the rooms above. Rooms for the whole workspace always come in full.
@@ -35,6 +37,7 @@ const joinWorkspace = async (
     workspaceId,
     userId,
     role,
+    roleId,
     expiresAt,
     roomIds,
     roomHistory = RoomHistory.full,
@@ -61,8 +64,9 @@ const joinWorkspace = async (
       workspace_id: workspaceId,
       organisation_id: organisationId,
       user_id: userId,
+      // Brought in step with role_id by refreshWorkspaceAccess below
       role,
-      role_id: builtInRoleId(organisationId, BuiltInRole[role]),
+      role_id: roleId ?? builtInRoleId(organisationId, BuiltInRole[role]),
       expires_at: expiresAt,
       default_grouping: sql<string>`(SELECT default_grouping FROM app.workspace WHERE id = ${workspaceId})`,
       support_enabled: sql<boolean>`(SELECT support_enabled FROM app.workspace WHERE id = ${workspaceId})`,

@@ -1,7 +1,7 @@
 import emailListOf from '@jalwa/client/emailListOf'
 import { GUEST_DAY_CHOICES, guestDaysWordsOf, guestEndOf } from '@jalwa/client/guestDays'
 import { emailListProblemOf, inviteEach, refusalWordsOf } from '@jalwa/client/inviteEach'
-import { WorkspaceRole } from '@jalwa/shared/roles'
+import { givableRolesOf } from '@jalwa/client/rolesToGive'
 import { RoomHistory } from '@jalwa/shared/rooms'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -24,10 +24,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import messageOf from '../components/messageOf.ts'
 import PeoplePickers from './PeoplePickers.tsx'
+import { useWorkspaceRoles } from './useWorkspaceMembers.ts'
 
 type InviteForm = {
   emailText: string
-  role: WorkspaceRole
+  // Empty for the default one
+  roleId: string
   guestUntil: string
   roomIds: string[]
   labelIds: string[]
@@ -43,13 +45,17 @@ type Props = {
  * once, and each gets the same invite. A guest leaves on the day chosen.
  */
 const InviteDialog = ({ onClose, onInvited }: Props) => {
-  const { workspace } = useWorkspace()
+  const { actor, workspace } = useWorkspace()
+  const { roles } = useWorkspaceRoles(workspace.id)
+  const givable = roles ? givableRolesOf(actor, workspace.id, roles) : []
+  // A standard user's when the admin may give it, as the backend gives one without a role
+  const defaultRoleId = (givable.find((role) => role.built_in === 'member') ?? givable[0])?.id ?? ''
   const { register, control, handleSubmit, formState, setError, setValue, watch } = useForm<InviteForm>({
-    defaultValues: { emailText: '', role: WorkspaceRole.member, guestUntil: '', roomIds: [], labelIds: [] },
+    defaultValues: { emailText: '', roleId: '', guestUntil: '', roomIds: [], labelIds: [] },
   })
   const { emails } = emailListOf(watch('emailText'))
 
-  const handleInvite = handleSubmit(async ({ emailText, guestUntil, ...values }) => {
+  const handleInvite = handleSubmit(async ({ emailText, guestUntil, roleId, ...values }) => {
     const list = emailListOf(emailText)
     const problem = emailListProblemOf(list)
     if (problem) {
@@ -63,6 +69,7 @@ const InviteDialog = ({ onClose, onInvited }: Props) => {
         body: {
           ...values,
           email,
+          ...((roleId || defaultRoleId) && { roleId: roleId || defaultRoleId }),
           roomHistory: RoomHistory.full,
           // The end of the day chosen, in the admin's time
           memberExpiresAt: guestUntil ? new Date(`${guestUntil}T23:59:59`).toISOString() : null,
@@ -112,15 +119,18 @@ const InviteDialog = ({ onClose, onInvited }: Props) => {
               <FieldLabel htmlFor='invite-role'>Role</FieldLabel>
               <Controller
                 control={control}
-                name='role'
+                name='roleId'
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select value={field.value || defaultRoleId} onValueChange={field.onChange}>
                     <SelectTrigger id='invite-role' className='w-full'>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={WorkspaceRole.member}>Member</SelectItem>
-                      <SelectItem value={WorkspaceRole.admin}>Admin</SelectItem>
+                      {givable.map((role) => (
+                        <SelectItem key={role.id} value={role.id}>
+                          {role.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}

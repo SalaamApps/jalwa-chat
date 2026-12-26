@@ -52,6 +52,7 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
       'sync.workspace_member.role',
       'sync.workspace_member.role_id',
       'sync.workspace_member.role_actions',
+      'sync.workspace_member.role_reach',
       (eb) =>
         eb
           .selectFrom('app.role')

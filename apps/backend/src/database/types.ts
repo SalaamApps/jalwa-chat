@@ -367,6 +367,9 @@ export type InviteTable = {
   workspace_id: string
 
   email: string
+  // Null on an invite the version from before roles were given wrote, which gives the built-in role names
+  role_id: string | null
+  // Kept in step for that version: admin for a role that reads every room
   role: WorkspaceRole
   // Makes the person a guest, who leaves the workspace at this time
   member_expires_at: Date | null
@@ -465,6 +468,8 @@ export type MemberImportRow = {
   email: string | null
   username: string | null
   role: WorkspaceRole
+  // Left out by the version from before roles were given, which gives the built-in role names
+  roleId?: string
   memberExpiresAt: string | null
   labelIds: string[]
   roomIds: string[]
@@ -845,6 +850,8 @@ export type PendingInviteTable = {
   organisation_name: string
   workspace_name: string
   role: WorkspaceRole
+  // Null on a row written by the version from before roles were given
+  role_name: string | null
   member_expires_at: Date | null
 
   expires_at: Date

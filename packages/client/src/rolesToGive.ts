@@ -1,0 +1,47 @@
+import type { Actor } from '@jalwa/shared/permissions/Actor'
+import mayGiveRole from '@jalwa/shared/permissions/mayGiveRole'
+import reachesFurther from '@jalwa/shared/permissions/reachesFurther'
+
+import { canRunWorkspace, type Role, type WorkspaceMember } from './workspaceMembers.ts'
+
+// What each built-in role starts with, in a line. The organisation's own roles go without.
+const BUILT_IN_DESCRIPTIONS: Partial<Record<string, string>> = {
+  admin: 'Reads every room, and adds and removes people.',
+  manager: 'Runs the rooms they’re in, and sees only the people in them.',
+  member: 'Uses the rooms they’re in.',
+}
+
+export const roleDescriptionOf = (role: Role): string | null =>
+  role.built_in ? (BUILT_IN_DESCRIPTIONS[role.built_in] ?? null) : null
+
+// The roles the actor may give a newcomer, such as in an invite
+export const givableRolesOf = (actor: Actor, workspaceId: string, roles: Role[]) =>
+  roles.filter((role) => mayGiveRole(actor, workspaceId, role))
+
+/**
+ * The roles to offer for someone: those the actor may give, as their own role holds all they allow, and the one they
+ * have. A linked or suspended account can't take one that reads every room. Nothing when the actor may not change
+ * their role at all.
+ */
+export const rolesToGiveOf = (
+  actor: Actor,
+  workspaceId: string,
+  roles: Role[],
+  member: WorkspaceMember,
+): { role: Role; isCurrent: boolean; isDisabled: boolean }[] => {
+  const current = roles.find((role) => role.id === member.role_id)
+  if (!current || !mayGiveRole(actor, workspaceId, current)) return []
+  return roles
+    .filter((role) => role.id === current.id || mayGiveRole(actor, workspaceId, role))
+    .map((role) => ({
+      role,
+      isCurrent: role.id === current.id,
+      isDisabled: role.actions.includes('room.read_all') && !canRunWorkspace(member),
+    }))
+}
+
+// A managed account gets a new password when its new role allows anything its old one didn't, or reaches further
+export const changesPasswordOf = (member: WorkspaceMember, role: Role) =>
+  member.managed &&
+  ((member.role_reach !== undefined && reachesFurther(role, { reach: member.role_reach })) ||
+    role.actions.some((action) => !(member.role_actions ?? []).includes(action)))

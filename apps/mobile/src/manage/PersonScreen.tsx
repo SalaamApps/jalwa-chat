@@ -10,7 +10,6 @@ import useLabels from '@jalwa/hooks/useLabels'
 import { DevicePlatform } from '@jalwa/shared/devices'
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import can from '@jalwa/shared/permissions/can'
-import { WorkspaceRole } from '@jalwa/shared/roles'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native'
@@ -21,13 +20,12 @@ import RenameSheet from './RenameSheet.tsx'
 import SlipSheet, { type Slip } from './SlipSheet.tsx'
 import usePersonStatus from './usePersonStatus.ts'
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
+import useWorkspaceRoles from './useWorkspaceRoles.ts'
 import {
   canBeOwner,
   canBeRemoved,
   canBeSuspended,
-  canRunWorkspace,
   healthWordsOf,
-  isAdmin,
   isOwner,
   isSuspended,
   labelChangeWordsOf,
@@ -36,6 +34,7 @@ import {
   roleWordsOf,
   type WorkspaceMember,
 } from '@jalwa/client/workspaceMembers'
+import { changesPasswordOf, roleDescriptionOf, rolesToGiveOf } from '@jalwa/client/rolesToGive'
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import { formatShortWhen } from '@jalwa/client/dateTime'
@@ -100,6 +99,7 @@ const Person = ({ member, members, reload }: Props) => {
     string
   >
   const main = members.find(({ id }) => id === member.linked_to_user_id)
+  const roles = useWorkspaceRoles(workspace.id)
 
   // The organisation's other workspaces the admin runs, split by whether the person is in them
   const otherWorkspaces = workspaces.filter(
@@ -279,20 +279,29 @@ const Person = ({ member, members, reload }: Props) => {
       : []),
   ]
 
-  const handleRole = (role: WorkspaceRole) => {
-    const isPromoting = role === WorkspaceRole.admin
+  const roleChoices =
+    !isMe && !isOwner(member) && roles && can(actor, 'member.set_role', workspaceTarget)
+      ? rolesToGiveOf(actor, workspace.id, roles, member).filter(({ isDisabled }) => !isDisabled)
+      : []
+
+  const handleRole = (roleId: string) => {
+    const role = roles?.find((each) => each.id === roleId)
+    if (!role || roleId === member.role_id) return
     confirm(
-      isPromoting ? `Make ${name} an admin?` : `Stop ${name} being an admin?`,
-      isPromoting
-        ? `Admins of ${workspace.name} read every room in it, and can add and remove people.${member.managed ? ' Their password changes too, so you get a new slip to give them.' : ''}`
-        : `They stay in ${workspace.name} and in the rooms they joined.`,
-      isPromoting ? 'Make admin' : 'Remove as admin',
+      `Make ${name} ${role.name}?`,
+      [
+        roleDescriptionOf(role),
+        changesPasswordOf(member, role) && 'Their password changes too, so you get a new slip to give them.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+      'Change role',
       async () => {
         try {
-          // A managed account made an admin gets a new password, on a slip
+          // A managed account given a role that allows more gets a new password, on a slip
           const result = await request<{ slip: Slip } | null>(`/workspaces/${workspace.id}/members/${member.id}/role`, {
             method: 'PUT',
-            body: { role },
+            body: { roleId },
           })
           if (result) setSlip(result.slip)
         } catch (error) {
@@ -318,19 +327,16 @@ const Person = ({ member, members, reload }: Props) => {
 
   const suspensionPath = `/organisations/${workspace.organisationId}/members/${member.id}/suspension`
   const actionRows: SettingRow[] = [
-    ...(!isMe &&
-    !isOwner(member) &&
-    (isAdmin(member) || canRunWorkspace(member)) &&
-    can(actor, 'member.set_role', workspaceTarget)
+    ...(roleChoices.length > 1
       ? [
           {
-            type: 'link' as const,
-            key: 'admin',
+            type: 'picker' as const,
+            key: 'role',
             icon: 'people-circle-outline' as const,
-            label: isAdmin(member) ? 'Remove as admin' : 'Make admin',
-            onPress: () => {
-              handleRole(isAdmin(member) ? WorkspaceRole.member : WorkspaceRole.admin)
-            },
+            label: 'Role',
+            value: member.role_id ?? '',
+            options: roleChoices.map(({ role }) => ({ label: role.name, value: role.id })),
+            onChange: handleRole,
           },
         ]
       : []),
@@ -598,8 +604,8 @@ const Person = ({ member, members, reload }: Props) => {
 /**
  * A person in the workspace, for its admins: their role and whether they get messages, then what an admin can change:
  * their people labels, each change saying first what it does to their rooms; a managed account's name, password, who
- * looks after it and which workspaces it is in; and making them an admin or an owner or stopping that, suspending them
- * or removing them, where the backend allows it.
+ * looks after it and which workspaces it is in; and giving them another role, making them an owner or stopping that,
+ * suspending them or removing them, where the backend allows it.
  */
 const PersonScreen = () => {
   const theme = useTheme()

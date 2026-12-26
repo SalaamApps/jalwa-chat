@@ -1,6 +1,7 @@
 import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import { BUILT_IN_ROLE_ACTIONS } from '@jalwa/shared/permissions/roleActions'
 import { LabelSelection } from '@jalwa/shared/labels'
+import type { RoleReach } from '@jalwa/shared/roles'
 
 // A person in the workspace as GET /workspaces/:id/members gives them, for admins. Read over HTTP, never synced
 export type WorkspaceMember = {
@@ -15,6 +16,7 @@ export type WorkspaceMember = {
   // What their role allows. Missing from a backend from before roles were rows, where role says it
   role_id?: string
   role_actions?: string[]
+  role_reach?: RoleReach
   role_name?: string | null
   via_ownership: boolean
   linked_to_user_id: string | null
@@ -39,13 +41,25 @@ export type Invite = {
   id: string
   email: string
   role: string
+  // The role it gives. Missing from a backend from before roles were given, where role says it
+  role_id?: string | null
+  role_name?: string | null
   member_expires_at: string | null
   expires_at: string
   created_at: string
 }
 
-// What the chips above the people list narrow it to; a label chip is `label:<id>`
-export type PeopleFilter = 'everyone' | 'invites' | 'admins' | 'guests' | 'suspended' | `label:${string}`
+// One of the organisation's roles, as GET /workspaces/:id/roles gives them, for choosing whom to give it
+export type Role = {
+  id: string
+  name: string
+  built_in: string | null
+  actions: string[]
+  reach: RoleReach
+}
+
+// What the chips above the people list narrow it to; a role chip is `role:<id>`, a label chip `label:<id>`
+export type PeopleFilter = 'everyone' | 'invites' | 'guests' | 'suspended' | `role:${string}` | `label:${string}`
 
 // Who runs the workspace, by what their roles allow rather than by name
 const OWNER_ROLES: ReadonlySet<string> = new Set(getOrganisationRolesAllowing('organisation.manage_owners'))
@@ -81,7 +95,7 @@ export const peopleOf = (
     .filter((member) => {
       if (filter === 'suspended') return isSuspended(member)
       if (isSuspended(member)) return false
-      if (filter === 'admins') return isAdmin(member)
+      if (filter.startsWith('role:')) return roleKeyOf(member) === filter.slice('role:'.length)
       if (filter === 'guests') return member.expires_at !== null
       if (filter.startsWith('label:')) return member.label_ids.includes(filter.slice('label:'.length))
       return true
@@ -102,6 +116,18 @@ const HEALTH_WORDS: Record<string, string> = {
 
 // Why someone may miss messages, for the chip on their row; nothing when they get them
 export const healthWordsOf = (member: WorkspaceMember): string | null => HEALTH_WORDS[member.health.status] ?? null
+
+// Their role's id, or its name from a backend from before roles were rows
+const roleKeyOf = (member: WorkspaceMember) => member.role_id ?? member.role
+
+/**
+ * A chip for each role someone in the list has, by name, which puts the built-ins in the order Admin, Manager,
+ * Standard user. Owners count under the role their membership names.
+ */
+export const roleChipsOf = (members: WorkspaceMember[]): { filter: PeopleFilter; label: string }[] =>
+  [...new Map(members.map((member) => [roleKeyOf(member), member.role_name ?? (isAdmin(member) ? 'Admin' : 'Member')]))]
+    .map(([key, name]) => ({ filter: `role:${key}` as const, label: name }))
+    .sort((first, second) => first.label.localeCompare(second.label))
 
 // Their role and anything an admin should know at a glance, such as "Admin · managed account · guest"
 const roleOf = (member: WorkspaceMember) => {

@@ -27,6 +27,7 @@ import PersonStatus from './PersonStatus.tsx'
 import AddEmailDialog from './AddEmailDialog.tsx'
 import RenameDialog from './RenameDialog.tsx'
 import SlipsDialog, { type NamedSlip } from './SlipsDialog.tsx'
+import RoleDialog from './RoleDialog.tsx'
 import usePersonActions from './usePersonActions.ts'
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
 
@@ -51,9 +52,13 @@ const Person = ({ member, members, reload }: PersonProps) => {
   const [isRenaming, setIsRenaming] = useState(false)
   const [isAddingEmail, setIsAddingEmail] = useState(false)
   const [slips, setSlips] = useState<NamedSlip[]>([])
+  const [isChangingRole, setIsChangingRole] = useState(false)
   const actions = usePersonActions(member, {
     onChanged: reload,
     onSlips: setSlips,
+    onChangeRole: () => {
+      setIsChangingRole(true)
+    },
     onRemoved: () => {
       void navigate({ to: '/w/$workspaceId/manage/people', params: { workspaceId: workspace.id } })
     },
@@ -290,6 +295,16 @@ const Person = ({ member, members, reload }: PersonProps) => {
             setIsRenaming(false)
             reload()
           }}
+        />
+      )}
+      {isChangingRole && (
+        <RoleDialog
+          member={member}
+          onClose={() => {
+            setIsChangingRole(false)
+          }}
+          onChanged={reload}
+          onSlips={setSlips}
         />
       )}
       {isAddingEmail && (

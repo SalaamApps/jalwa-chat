@@ -14,7 +14,8 @@ import SignOutDialog from './SignOutDialog.tsx'
 import useSignOut from './useSignOut.ts'
 import handleOf from './handleOf.ts'
 
-const ROLE_WORDS = { [WorkspaceRole.admin]: 'an admin', [WorkspaceRole.member]: 'a member' } satisfies Record<
+// For a row from a backend from before roles were given, which has only the role's name
+const ROLE_NAMES = { [WorkspaceRole.admin]: 'Admin', [WorkspaceRole.member]: 'Standard user' } satisfies Record<
   WorkspaceRole,
   string
 >
@@ -229,7 +230,8 @@ const StartPage = () => {
                       {invite.workspace_name} in {invite.organisation_name}
                     </span>
                     <span className='truncate text-xs text-muted-foreground'>
-                      As {ROLE_WORDS[invite.role]}. Ends {formatWhen(new Date(invite.expires_at), now)}.
+                      {invite.role_name ?? ROLE_NAMES[invite.role]} role. Ends{' '}
+                      {formatWhen(new Date(invite.expires_at), now)}.
                     </span>
                   </div>
                   <Button size='sm' disabled={joiningId !== null} onClick={() => void handleJoin(invite.id)}>

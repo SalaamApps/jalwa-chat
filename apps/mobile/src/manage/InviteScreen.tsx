@@ -1,6 +1,5 @@
 import useLabels from '@jalwa/hooks/useLabels'
 import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
-import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomHistory, RoomKind } from '@jalwa/shared/rooms'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -16,14 +15,13 @@ import { formatWhen } from '@jalwa/client/dateTime'
 import emailListOf from '@jalwa/client/emailListOf'
 import { GUEST_DAY_CHOICES, guestDaysWordsOf, guestEndOf } from '@jalwa/client/guestDays'
 import { emailListProblemOf, inviteEach, refusalWordsOf } from '@jalwa/client/inviteEach'
+import { givableRolesOf } from '@jalwa/client/rolesToGive'
+import useActor from '@jalwa/hooks/useActor'
 import ErrorText from '../components/ErrorText.tsx'
 import TextField from '../components/TextField.tsx'
+import useWorkspaceRoles from './useWorkspaceRoles.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
-const ROLES = [
-  { id: WorkspaceRole.member, name: 'Member' },
-  { id: WorkspaceRole.admin, name: 'Admin' },
-]
 const STAYS = [
   { id: 'stays', name: 'Stays' },
   ...GUEST_DAY_CHOICES.map((days) => ({ id: String(days), name: guestDaysWordsOf(days) })),
@@ -37,18 +35,24 @@ const HISTORIES = [
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Try again.')
 
 /**
- * Invites people by email, as members or admins, or as guests who leave on a day, into the rooms and with the people
+ * Invites people by email, with a role the admin's own role holds everything of, or as guests who leave on a day, into the rooms and with the people
  * labels chosen. Several addresses can be typed or pasted at once, such as a list copied from an email or a
  * spreadsheet, and each gets the same invite. They join when they sign in with that address.
  */
 const InviteScreen = () => {
   const router = useRouter()
-  const { request } = useSession()
+  const { session, request } = useSession()
   const { workspace } = useWorkspace()
+  const actor = useActor(session?.userId ?? '')
+  const roles = useWorkspaceRoles(workspace.id)
+  const givable = roles ? givableRolesOf(actor, workspace.id, roles) : []
+  // A standard user's when the admin may give it, as the backend gives one without a role
+  const defaultRoleId = (givable.find((role) => role.built_in === 'member') ?? givable[0])?.id ?? ''
   const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id, kind: RoomKind.room })
   const { peopleLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const [emailText, setEmailText] = useState('')
-  const [role, setRole] = useState(WorkspaceRole.member)
+  // Empty for the default one
+  const [roleId, setRoleId] = useState('')
   const [guestUntil, setGuestUntil] = useState<Date | null>(null)
   const [stay, setStay] = useState('stays')
   const [isPickingDay, setPickingDay] = useState(false)
@@ -79,7 +83,7 @@ const InviteScreen = () => {
           method: 'POST',
           body: {
             email,
-            role,
+            ...((roleId || defaultRoleId) && { roleId: roleId || defaultRoleId }),
             memberExpiresAt: guestUntil?.toISOString() ?? null,
             roomIds,
             roomHistory: history,
@@ -122,15 +126,17 @@ const InviteScreen = () => {
         autoComplete='off'
         onChangeText={setEmailText}
       />
-      <ChipChoice
-        testID='invite-role'
-        label='Role'
-        options={ROLES}
-        selectedIds={[role]}
-        onChange={([id]) => {
-          setRole(id === WorkspaceRole.admin ? WorkspaceRole.admin : WorkspaceRole.member)
-        }}
-      />
+      {givable.length > 1 && (
+        <ChipChoice
+          testID='invite-role'
+          label='Role'
+          options={givable}
+          selectedIds={[roleId || defaultRoleId]}
+          onChange={([id]) => {
+            setRoleId(id ?? '')
+          }}
+        />
+      )}
       <ChipChoice
         testID='invite-stays'
         label={guestUntil ? `A guest, leaving ${formatWhen(guestUntil, new Date())}` : 'How long they stay'}

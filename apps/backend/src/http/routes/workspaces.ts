@@ -6,6 +6,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import listWorkspaceInvites from '../../domains/admin/listWorkspaceInvites.ts'
+import listWorkspaceRoles from '../../domains/roles/listWorkspaceRoles.ts'
 import listWorkspaceActivity from '../../domains/admin/listWorkspaceActivity.ts'
 import listMemberDevices from '../../domains/admin/listMemberDevices.ts'
 import listWorkspaceMembers from '../../domains/admin/listWorkspaceMembers.ts'
@@ -63,7 +64,9 @@ const CreateRoomSchema = z.object({
 
 const InviteMemberSchema = z.object({
   email: z.email().max(EMAIL_MAX_LENGTH),
-  role: z.enum(WorkspaceRole).default(WorkspaceRole.member),
+  // A role of the organisation, or the built-in an app from before roles were given names; a standard user's without
+  roleId: IdSchema.optional(),
+  role: z.enum(WorkspaceRole).optional(),
   memberExpiresAt: z.coerce.date().nullable().optional(),
   roomIds: z.array(IdSchema).max(500).default([]),
   roomHistory: z.enum(RoomHistory).default(RoomHistory.full),
@@ -81,9 +84,10 @@ const AddManagedAccountSchema = z.object({
   fromWorkspaceId: IdSchema,
 })
 
-const SetWorkspaceRoleSchema = z.object({
-  role: z.enum(WorkspaceRole),
-})
+// A role of the organisation, or the built-in an app from before roles were given names
+const SetWorkspaceRoleSchema = z
+  .object({ roleId: IdSchema.optional(), role: z.enum(WorkspaceRole).optional() })
+  .refine((body) => Object.keys(body).length === 1, { message: 'Give a role.' })
 
 const SetLabelsSchema = z.object({
   labelIds: z.array(IdSchema).max(100),
@@ -158,7 +162,15 @@ const workspaces = new Hono<ActorEnv>()
       )
 
     return c.json(
-      { invite: { id: invite.id, email: invite.email, role: invite.role, expiresAt: invite.expires_at } },
+      {
+        invite: {
+          id: invite.id,
+          email: invite.email,
+          role: invite.role,
+          roleId: invite.role_id,
+          expiresAt: invite.expires_at,
+        },
+      },
       201,
     )
   })
@@ -210,11 +222,11 @@ const workspaces = new Hono<ActorEnv>()
   .put('/:workspaceId/members/:userId/role', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
     const userId = parseIdParam(c, 'userId', 'member')
-    const { role } = await parseJson(c, SetWorkspaceRoleSchema)
+    const { roleId, role } = await parseJson(c, SetWorkspaceRoleSchema)
 
     const result = await c.var.db
       .transaction()
-      .execute((trx) => setWorkspaceRole(trx, c.var.actor, { workspaceId, userId, role }))
+      .execute((trx) => setWorkspaceRole(trx, c.var.actor, { workspaceId, userId, roleId, role }))
 
     // A managed account made an admin gets a new password, on a slip for whoever made it one
     return result ? c.json(result) : c.body(null, 204)
@@ -355,6 +367,11 @@ const workspaces = new Hono<ActorEnv>()
     const importId = parseIdParam(c, 'importId', 'import')
 
     return c.json({ import: await readMemberImport(c.var.db, c.var.actor, { workspaceId, importId }) })
+  })
+  .get('/:workspaceId/roles', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+
+    return c.json({ roles: await listWorkspaceRoles(c.var.db, c.var.actor, { workspaceId }) })
   })
   .get('/:workspaceId/invites', async (c) => {
     const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')

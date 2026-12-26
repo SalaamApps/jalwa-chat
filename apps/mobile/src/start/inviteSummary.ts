@@ -1,11 +1,12 @@
 import { WorkspaceRole } from '@jalwa/shared/roles'
 
+// For a row from a backend from before roles were given, which has only the role's name
 const ROLE_NAMES = {
-  [WorkspaceRole.admin]: 'an admin',
-  [WorkspaceRole.member]: 'a member',
+  [WorkspaceRole.admin]: 'Admin',
+  [WorkspaceRole.member]: 'Standard user',
 } satisfies Record<WorkspaceRole, string>
 
-type Invite = { role: WorkspaceRole; expires_at: string; member_expires_at: string | null }
+type Invite = { role: WorkspaceRole; role_name?: string | null; expires_at: string; member_expires_at: string | null }
 
 const dayOf = (iso: string, now: Date) => {
   const date = new Date(iso)
@@ -21,7 +22,7 @@ const dayOf = (iso: string, now: Date) => {
  * membership ends, too.
  */
 const inviteSummary = (invite: Invite, now: Date): string => {
-  const parts = [`As ${ROLE_NAMES[invite.role]}`]
+  const parts = [`${invite.role_name ?? ROLE_NAMES[invite.role]} role`]
   if (invite.member_expires_at) parts.push(`until ${dayOf(invite.member_expires_at, now)}`)
   parts.push(`Join by ${dayOf(invite.expires_at, now)}`)
   return parts.join(' · ')

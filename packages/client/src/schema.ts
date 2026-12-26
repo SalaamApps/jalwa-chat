@@ -65,6 +65,8 @@ const schema = new Schema({
     organisation_name: text,
     workspace_name: text,
     role: text,
+    // Null on a row from a backend from before roles were given
+    role_name: text,
     member_expires_at: text,
     expires_at: text,
   }),

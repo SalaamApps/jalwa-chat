@@ -50,6 +50,7 @@ const importMembersJob = defineJobKind({
             const invite = await inviteMember(trx, actor, {
               workspaceId: memberImport.workspace_id,
               email: row.email,
+              roleId: row.roleId,
               role: row.role,
               memberExpiresAt: row.memberExpiresAt ? new Date(row.memberExpiresAt) : null,
               roomIds: row.roomIds,

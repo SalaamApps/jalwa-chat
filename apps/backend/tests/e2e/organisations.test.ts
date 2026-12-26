@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 
 import createTestApp from '../harness/createTestApp.ts'
@@ -325,5 +326,31 @@ describe('roles over HTTP', () => {
     expect(await rolesOf()).toEqual(['member', 'member'])
 
     expect((await request('PUT', rolePath, { token, body: { role: 'king' } })).status).toBe(422)
+  })
+
+  it('should give a role by id, list the roles, and refuse a body naming both or neither, or a role elsewhere', async () => {
+    const { request, signIn } = createTestApp(testDatabase)
+    const token = await signIn('role-ids-owner@example.com')
+    const { organisation, workspace } = (await (
+      await request('POST', '/organisations', { token, body: createBody('role-ids-school') })
+    ).json()) as { organisation: { id: string }; workspace: { id: string } }
+    const member = await addTestMemberOverHttp({
+      signIn,
+      testDatabase,
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+    })
+    const rolePath = `/workspaces/${workspace.id}/members/${member.userId}/role`
+    const { roles } = (await (await request('GET', `/workspaces/${workspace.id}/roles`, { token })).json()) as {
+      roles: { id: string; name: string }[]
+    }
+    const managerId = roles.find((role) => role.name === 'Manager')?.id ?? ''
+    // A standard user lists nobody, so has no roles to give
+    expect((await request('GET', `/workspaces/${workspace.id}/roles`, { token: member.token })).status).toBe(403)
+
+    expect((await request('PUT', rolePath, { token, body: { roleId: managerId } })).status).toBe(204)
+    expect((await request('PUT', rolePath, { token, body: { roleId: managerId, role: 'admin' } })).status).toBe(422)
+    expect((await request('PUT', rolePath, { token, body: {} })).status).toBe(422)
+    expect((await request('PUT', rolePath, { token, body: { roleId: randomUUID() } })).status).toBe(404)
   })
 })

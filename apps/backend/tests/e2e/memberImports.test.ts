@@ -93,8 +93,8 @@ describe('member CSV over HTTP', () => {
     expect(member).toEqual({ left_at: null })
     const exportedLines = exported.split('\r\n')
     expect(exportedLines[0]).toBe('name,email,username,role,guest_until,labels,rooms,looked_after_by,owner')
-    expect(exportedLines).toContain('"Kid, Sam",,sam.kid,member,,Choir,Year 7,,')
-    expect(exportedLines).toContain(',csv-school-owner@example.com,,admin,,,Year 7,,yes')
+    expect(exportedLines).toContain('"Kid, Sam",,sam.kid,Standard user,,Choir,Year 7,,')
+    expect(exportedLines).toContain(',csv-school-owner@example.com,,Admin,,,Year 7,,yes')
   })
 
   it('should link a managed account to who looks after it, and add one from another workspace', async () => {

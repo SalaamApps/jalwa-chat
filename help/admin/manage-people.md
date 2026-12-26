@@ -1,6 +1,6 @@
 ---
 title: See and manage people
-description: Find someone, see who may be missing messages, change their name and title, give people labels, make someone an admin or owner, and suspend or remove someone.
+description: Find someone, see who may be missing messages, change their name and title, give people labels, change someone's role, make someone an owner, and suspend or remove someone.
 audience: [admins]
 platforms: [ios, android, web]
 related:
@@ -16,7 +16,7 @@ Admins can do this. Managers see the people they share a room with, and owners, 
 
 ![The people list](../images/admin-people.png)
 
-Search by name, title, email or username. The chips along the top narrow the list to **Admins**, **Guests**, **Suspended** people, or everyone with a label. **Invites** shows the invites still waiting, with **Withdraw** to cancel one.
+Search by name, title, email or username. The chips along the top narrow the list to **Guests**, **Suspended** people, everyone with a role, such as **Manager**, or everyone with a label. Swipe the chips to see them all. **Invites** shows the invites still waiting, with **Withdraw** to cancel one.
 
 A red note beside someone means they may miss messages:
 
@@ -61,24 +61,25 @@ Someone who's in another organisation too keeps their name in their own hands, s
 
 They join or leave those rooms. They aren't told about the label itself. To make a label first, see [Make and change labels](make-labels.md).
 
-## Make someone an admin
+## Change someone's role
 
-Admins of a workspace read every room in it, and can add and remove people.
+Their role says what they can do in the workspace, such as an admin who runs it all or a manager who runs the rooms they're in. See [roles](roles.md).
 
-1. On the person's page, tap **Make admin**.
-2. Tap **Make admin** again to confirm.
+1. On the person's page, tap **Role**.
+2. Choose their new role.
+3. Tap **Change role** to confirm.
 
-To undo it, tap **Remove as admin**. They stay in the workspace and in the rooms they joined.
+Someone whose new role doesn't read every room stays in the workspace and in the rooms they joined.
 
-![Someone who is now an admin](../images/admin-change-role.png)
+![Someone who is now a manager](../images/admin-change-role.png)
 
-You can't change your own role. An account that someone else looks after can't be an admin. An account made for someone without an email address can be an admin, but not an owner. Making one an admin changes its password, as other admins could have known the old one, so you get a new sign-in slip to give them.
+You can only give, and take away, a role that can't do anything yours can't, so a manager can't make someone an admin. You can't change your own role, or an owner's. An account that someone else looks after can't be an admin. An account made for someone without an email address can have any other role, but can't be an owner. Giving one a role that can do more than its old one changes its password, as other admins could have known the old one, so you get a new sign-in slip to give them.
 
 ## Make someone an owner
 
 Owners run the whole organisation and every workspace in it. Only an owner can do this.
 
-On the person's page, tap **Make owner**. To undo it, tap **Remove as owner**. They're still an admin of every workspace. To change that too, open their page in each workspace and tap **Remove as admin**.
+On the person's page, tap **Make owner**. To undo it, tap **Remove as owner**. They're still an admin of every workspace. To change that too, open their page in each workspace and change their **Role**.
 
 You can't remove yourself as an owner, so your organisation always has one. Ask another owner to do it.
 
@@ -88,7 +89,7 @@ On the person's page, tap **Suspend** to sign them out and stop them signing in 
 
 ## On a computer
 
-- Click **Manage** at the top of the list on the left, then **People**. The table shows everyone, admins or guests, filters by label and status, and the menu at the end of each row has the quick changes.
+- Click **Manage** at the top of the list on the left, then **People**. The table shows everyone, or guests, suspended people or one role, filters by label and status, and the menu at the end of each row has the quick changes, such as **Change role…**.
 - Click someone's name for their page, with everything about them. **Change name and title** is on it.
 - Tick several people to change them all at once, to give or take away labels, or add them to rooms or take them out.
 - **Import and export** adds people from a spreadsheet, or saves everyone to one.

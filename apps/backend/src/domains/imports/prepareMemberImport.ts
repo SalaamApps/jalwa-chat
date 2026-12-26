@@ -3,7 +3,8 @@ import { MEMBER_CSV_COLUMNS, MEMBER_CSV_LIST_SEPARATOR } from '@jalwa/shared/mem
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import can from '@jalwa/shared/permissions/can'
-import { MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
+import mayGiveRole from '@jalwa/shared/permissions/mayGiveRole'
+import { BuiltInRole, MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { z } from 'zod'
 import reachedUserIds from '../../permissions/reachedUserIds.ts'
@@ -61,7 +62,14 @@ const prepareMemberImport = async (
     throw new ValidationError([{ path: 'csv', message: `Import 1 to ${MEMBER_IMPORT_ROWS_MAX} people at a time.` }])
   }
 
-  const [labels, rooms, labelRooms, existing] = await Promise.all([
+  const [roles, labels, rooms, labelRooms, existing] = await Promise.all([
+    db
+      .selectFrom('app.role')
+      .select(['id', 'name', 'built_in', 'actions', 'reach'])
+      .where('organisation_id', '=', organisationId)
+      .where('deleted_at', 'is', null)
+      .orderBy('name')
+      .execute(),
     db
       .selectFrom('sync.label')
       .select(['id', 'name'])
@@ -126,6 +134,13 @@ const prepareMemberImport = async (
   const membersByEmail = new Map(
     existing.flatMap((row) => (row.email && row.workspace_member_id ? [[row.email, row] as const] : [])),
   )
+  // By name, then by the built-in words files from before roles had names use, such as member, where no role has
+  // that name
+  const rolesByName = new Map([
+    ...roles.flatMap((role) => (role.built_in ? [[role.built_in, role] as const] : [])),
+    ...roles.map((role) => [role.name.trim().toLowerCase(), role] as const),
+  ])
+  const standardRole = roles.find((role) => role.built_in === BuiltInRole.member)
   const seen = new Set<string>()
   // A role that reaches only some people links only those, and brings in no account from elsewhere
   const reached = reachedUserIds(db, actor, { organisationId, workspaceId })
@@ -200,10 +215,13 @@ const prepareMemberImport = async (
     if (seen.has(key)) problems.push('This person is on an earlier line too.')
     seen.add(key)
 
-    const parsedRole = z.enum(WorkspaceRole).safeParse(cell('role') || WorkspaceRole.member)
-    const role = parsedRole.success ? parsedRole.data : WorkspaceRole.member
-    if (!parsedRole.success) problems.push('The role is admin or member.')
-    if (role === WorkspaceRole.admin && normalisedUsername) problems.push('A managed account is a member.')
+    const roleName = cell('role').trim().toLowerCase()
+    const role = roleName ? rolesByName.get(roleName) : standardRole
+    if (!role) problems.push(`The role is one of ${roles.map((each) => each.name).join(', ')}.`)
+    else if (!mayGiveRole(actor, workspaceId, role)) problems.push('You cannot give that role.')
+    if (role && role.id !== standardRole?.id && normalisedUsername) {
+      problems.push('A managed account starts as a standard user. Change its role on its page.')
+    }
 
     const guestUntil = cell('guest_until')
     const memberExpiresAt = guestUntil ? new Date(guestUntil) : null
@@ -237,7 +255,8 @@ const prepareMemberImport = async (
       name: name.success ? name.data : '',
       email: normalisedEmail,
       username: normalisedUsername,
-      role,
+      role: role?.actions.includes('room.read_all') ? WorkspaceRole.admin : WorkspaceRole.member,
+      ...(role ? { roleId: role.id } : {}),
       memberExpiresAt:
         memberExpiresAt && !Number.isNaN(memberExpiresAt.getTime()) ? memberExpiresAt.toISOString() : null,
       labelIds: [...new Set(labelIds)],

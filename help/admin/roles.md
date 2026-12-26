@@ -10,6 +10,8 @@ related: [admin/manage-people, admin/make-a-room, admin/read-the-message-archive
 
 Everyone in a workspace has a role, which says what they can do there. Someone can have one role in one workspace and another somewhere else, such as a manager in North and a standard user in South.
 
+You choose someone's role when you invite them, and change it on their page. See [change someone's role](manage-people.md#change-someones-role). You can give the roles that can't do anything yours can't.
+
 ## Owner
 
 Owners run the whole organisation. They can do everything an admin can in every workspace, and they also change the organisation's settings, make workspaces, choose other owners and suspend people. Whoever starts the organisation is its first owner.

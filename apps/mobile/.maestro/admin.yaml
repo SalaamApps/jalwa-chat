@@ -34,6 +34,27 @@ appId: ${APP_ID}
     id: person-Mo Rahman
 - tapOn:
     id: people-filter-suspended
+# A chip for each role, after the fixed ones
+- swipe:
+    from:
+      id: people-filter-suspended
+    direction: LEFT
+- waitForAnimationToEnd
+- tapOn:
+    text: 'Manager'
+    index: 0
+- assertVisible:
+    id: person-Hana Hughes
+- assertNotVisible:
+    id: person-Mo Rahman
+- tapOn:
+    text: 'Manager'
+    index: 0
+- swipe:
+    from:
+      id: people-filter-role:.*
+    direction: RIGHT
+- waitForAnimationToEnd
 - tapOn:
     id: people-search
 - inputText: rahman
@@ -132,31 +153,31 @@ appId: ${APP_ID}
     visible: '.*goes by Ustadh Mo · Head of Year 7'
     timeout: 10000
 
-# An admin, then a member again
+# A manager, then a standard user again, from the Role row's menu
 - scrollUntilVisible:
-    element: 'Make admin'
-- tapOn: 'Make admin'
+    element: 'Role'
+- tapOn: 'Role'
+- tapOn: 'Manager'
 - extendedWaitUntil:
-    visible: 'Make Ustadh Mo an admin\?'
+    visible: 'Make Ustadh Mo Manager\?'
     timeout: 10000
-# The alert's button: Maestro counts from the top, and scrolling to the page's own row of that name left it below
-- tapOn:
-    text: 'Make admin'
-    index: 0
+- tapOn: 'Change role'
 - extendedWaitUntil:
-    visible: 'Remove as admin'
+    notVisible: 'Make Ustadh Mo Manager\?'
+    timeout: 10000
+- extendedWaitUntil:
+    visible: 'Manager'
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: help/images/admin-change-role
-- tapOn: 'Remove as admin'
+- tapOn: 'Role'
+- tapOn: 'Standard user'
 - extendedWaitUntil:
-    visible: 'Stop Ustadh Mo being an admin\?'
+    visible: 'Make Ustadh Mo Standard user\?'
     timeout: 10000
-- tapOn:
-    text: 'Remove as admin'
-    index: 0
+- tapOn: 'Change role'
 - extendedWaitUntil:
-    visible: 'Make admin'
+    notVisible: 'Manager'
     timeout: 10000
 - tapOn:
     id: person-back
@@ -248,14 +269,13 @@ appId: ${APP_ID}
 - tapOn:
     id: person-Zara Malik
 - scrollUntilVisible:
-    element: 'Make admin'
-- tapOn: 'Make admin'
+    element: 'Role'
+- tapOn: 'Role'
+- tapOn: 'Admin'
 - extendedWaitUntil:
-    visible: 'Make Zara Malik an admin\?'
+    visible: 'Make Zara Malik Admin\?'
     timeout: 10000
-- tapOn:
-    text: 'Make admin'
-    index: 0
+- tapOn: 'Change role'
 # Its password changes, as other admins could have known the old one
 - extendedWaitUntil:
     visible:
@@ -264,7 +284,7 @@ appId: ${APP_ID}
 - tapOn:
     id: slip-done
 - extendedWaitUntil:
-    visible: 'Remove as admin'
+    visible: 'Admin'
     timeout: 10000
 - assertNotVisible: 'Make owner'
 - scrollUntilVisible:

@@ -9,6 +9,7 @@ import NotFoundError from '../../errors/NotFoundError.ts'
 import projectAdminPersonLabels from '../labels/projectAdminPersonLabels.ts'
 import projectMemberLabelIds from '../labels/projectMemberLabelIds.ts'
 import syncPersonLabelRooms from '../labels/syncPersonLabelRooms.ts'
+import inviteRoleId from '../roles/inviteRoleId.ts'
 import joinWorkspace from './joinWorkspace.ts'
 import projectPendingInvites from './projectPendingInvites.ts'
 
@@ -33,6 +34,7 @@ const acceptInvite = async (trx: Transaction<Database>, { userId, inviteId }: Ac
   const invite = await trx
     .selectFrom('app.invite')
     .selectAll()
+    .select(inviteRoleId.as('given_role_id'))
     .where('id', '=', inviteId)
     .forUpdate()
     .executeTakeFirst()
@@ -99,6 +101,7 @@ const acceptInvite = async (trx: Transaction<Database>, { userId, inviteId }: Ac
     workspaceId: invite.workspace_id,
     userId,
     role: invite.role,
+    roleId: invite.given_role_id,
     expiresAt: invite.member_expires_at,
     roomIds: roomRows.map((row) => row.room_id),
     roomHistory: invite.rooms_from_joining ? RoomHistory.fromJoining : RoomHistory.full,

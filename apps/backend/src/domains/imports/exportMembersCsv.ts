@@ -41,11 +41,12 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
         .onRef('sync.organisation_member.user_id', '=', 'sync.workspace_member.user_id')
         .onRef('sync.organisation_member.organisation_id', '=', 'sync.workspace_member.organisation_id'),
     )
+    .innerJoin('app.role', 'app.role.id', 'sync.workspace_member.role_id')
     .select([
       'app.user.name',
       'app.user.email',
       'sync.organisation_member.username',
-      'sync.workspace_member.role',
+      'app.role.name as role_name',
       'sync.workspace_member.expires_at',
       'sync.organisation_member.role as organisation_role',
       (eb) =>
@@ -99,7 +100,7 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
       member.name ?? '',
       member.email ?? '',
       member.username ?? '',
-      member.role,
+      member.role_name,
       member.expires_at?.toISOString().slice(0, 10) ?? '',
       member.labels ?? '',
       member.rooms ?? '',

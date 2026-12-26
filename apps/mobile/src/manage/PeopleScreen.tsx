@@ -8,7 +8,14 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import useWorkspaceMembers from './useWorkspaceMembers.ts'
-import { healthWordsOf, type Invite, type PeopleFilter, peopleOf, roleWordsOf } from '@jalwa/client/workspaceMembers'
+import {
+  healthWordsOf,
+  type Invite,
+  type PeopleFilter,
+  peopleOf,
+  roleChipsOf,
+  roleWordsOf,
+} from '@jalwa/client/workspaceMembers'
 import { useSession } from '../auth/SessionContext.tsx'
 import Avatar from '../components/Avatar.tsx'
 import Button from '../components/Button.tsx'
@@ -20,7 +27,8 @@ import { Chip } from '../rooms/RoomFilters.tsx'
 import useTheme from '../theme/useTheme.ts'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
 
-const INVITE_ROLES: Record<string, string> = { admin: 'Admin', member: 'Member' }
+// For an invite from a backend from before roles were given, which has only the role's name
+const INVITE_ROLES: Record<string, string> = { admin: 'Admin', member: 'Standard user' }
 
 const InviteRow = ({ invite, onWithdraw }: { invite: Invite; onWithdraw: () => void }) => {
   const theme = useTheme()
@@ -34,7 +42,7 @@ const InviteRow = ({ invite, onWithdraw }: { invite: Invite; onWithdraw: () => v
           {invite.email}
         </Text>
         <Text style={{ color: theme.textMuted }} numberOfLines={1}>
-          {INVITE_ROLES[invite.role] ?? 'Member'} · waiting until{' '}
+          {invite.role_name ?? INVITE_ROLES[invite.role] ?? 'Standard user'} · waiting until{' '}
           {formatShortWhen(new Date(invite.expires_at), new Date())}
         </Text>
       </View>
@@ -52,7 +60,7 @@ const InviteRow = ({ invite, onWithdraw }: { invite: Invite; onWithdraw: () => v
 }
 
 /**
- * Everyone in the workspace, for its admins: a search, chips for invites, admins, guests, suspended people and each
+ * Everyone in the workspace, for its admins: a search, chips for invites, guests, suspended people, each role and each
  * people label, and a row each with their role and a chip when they may miss messages. A row opens the person.
  */
 const PeopleScreen = () => {
@@ -77,9 +85,9 @@ const PeopleScreen = () => {
     ...(canInvite
       ? [{ filter: 'invites' as const, label: invites.length > 0 ? `Invites ${invites.length}` : 'Invites' }]
       : []),
-    { filter: 'admins', label: 'Admins' },
     { filter: 'guests', label: 'Guests' },
     { filter: 'suspended', label: 'Suspended' },
+    ...roleChipsOf(members ?? []),
     ...peopleLabels.map((label) => ({ filter: `label:${label.id}` as const, label: label.name })),
   ]
 

@@ -24,6 +24,8 @@ The slip has a QR code too. Scanning it with the phone the account will be used 
 
 The first time they sign in with it, they choose their own password, so the one on the slip stops working. If they're too young to keep a password, help them choose one and keep it somewhere safe.
 
+A new account is a standard user. To give it another role, such as a teaching assistant made a manager, see [change someone's role](manage-people.md#change-someones-role). A role that can do more gives it a new password, and you a new slip.
+
 The slip is shown only once: if you swipe it away, Jalwa asks first. Tap **Share or print** to print it, AirDrop it, or send it to whoever looks after them. They sign in by tapping **Sign in with a username and password** in the app.
 
 ## They lost their slip

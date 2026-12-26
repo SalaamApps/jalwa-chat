@@ -16,13 +16,14 @@ type Props = {
   member: WorkspaceMember
   canLabel: boolean
   onLabels: () => void
+  onChangeRole: () => void
   onChanged: () => void
   onSlips: (slips: NamedSlip[]) => void
 }
 
 // The menu's items, only made while it is open, so a long table doesn't work out every row's actions
-const PersonMenuItems = ({ member, canLabel, onLabels, onChanged, onSlips }: Props) => {
-  const actions = usePersonActions(member, { onChanged, onSlips })
+const PersonMenuItems = ({ member, canLabel, onLabels, onChangeRole, onChanged, onSlips }: Props) => {
+  const actions = usePersonActions(member, { onChanged, onSlips, onChangeRole })
   const safe = actions.filter((action) => !action.isDestructive)
   const destructive = actions.filter((action) => action.isDestructive)
 

@@ -13,6 +13,7 @@ import {
   mainAccountsOf,
   nextLabelIdsOf,
   peopleOf,
+  roleChipsOf,
   roleWordsOf,
   type WorkspaceMember,
 } from '../src/workspaceMembers.ts'
@@ -37,11 +38,12 @@ const memberOf = (id: string, name: string, changes: Partial<WorkspaceMember> = 
   ...changes,
 })
 
-const tara = memberOf('tara', 'Tara Thompson', { role: 'admin', title: 'Head of Science', label_ids: ['staff'] })
-const mo = memberOf('mo', 'Mo Rahman', { label_ids: ['year7'] })
+const ADMIN = { role: 'admin', role_id: 'r-admin', role_name: 'Admin' }
+const tara = memberOf('tara', 'Tara Thompson', { ...ADMIN, title: 'Head of Science', label_ids: ['staff'] })
+const mo = memberOf('mo', 'Mo Rahman', { label_ids: ['year7'], role_id: 'r-member', role_name: 'Standard user' })
 const gina = memberOf('gina', 'Gina Garcia', { expires_at: '2026-12-31T00:00:00Z' })
 const sid = memberOf('sid', 'Sid Shah', { status: 'suspended' })
-const olivia = memberOf('olivia', 'Olivia Owen', { organisation_role: 'owner' })
+const olivia = memberOf('olivia', 'Olivia Owen', { ...ADMIN, organisation_role: 'owner' })
 const ali = memberOf('ali', 'Ali Khan', { managed: true, username: 'ali.khan', email: null })
 const everyone = [tara, mo, gina, sid, olivia, ali]
 
@@ -58,11 +60,23 @@ describe('peopleOf', () => {
     ])
   })
 
-  it('should narrow to admins and owners, guests, suspended people or a label', () => {
-    expect(namesOf(peopleOf(everyone, { query: '', filter: 'admins' }))).toEqual(['Olivia Owen', 'Tara Thompson'])
+  it('should narrow to a role, guests, suspended people or a label', () => {
+    expect(namesOf(peopleOf(everyone, { query: '', filter: 'role:r-admin' }))).toEqual(['Olivia Owen', 'Tara Thompson'])
+    // A backend from before roles were rows gives only the role's name
+    expect(namesOf(peopleOf(everyone, { query: '', filter: 'role:member' }))).toEqual(['Ali Khan', 'Gina Garcia'])
     expect(namesOf(peopleOf(everyone, { query: '', filter: 'guests' }))).toEqual(['Gina Garcia'])
     expect(namesOf(peopleOf(everyone, { query: '', filter: 'suspended' }))).toEqual(['Sid Shah'])
     expect(namesOf(peopleOf(everyone, { query: '', filter: 'label:year7' }))).toEqual(['Mo Rahman'])
+  })
+
+  it('should offer a chip for each role someone has, by name', () => {
+    expect(
+      roleChipsOf([tara, mo, olivia, memberOf('hana', 'Hana', { role_id: 'r-manager', role_name: 'Manager' })]),
+    ).toEqual([
+      { filter: 'role:r-admin', label: 'Admin' },
+      { filter: 'role:r-manager', label: 'Manager' },
+      { filter: 'role:r-member', label: 'Standard user' },
+    ])
   })
 
   it('should find every word of the search in a name, title, email or username', () => {

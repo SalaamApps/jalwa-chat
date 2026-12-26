@@ -36,6 +36,7 @@ const projectPendingInvites = async (trx: Transaction<Database>, email: string) 
       organisation_name: invite.organisation_name,
       workspace_name: invite.workspace_name,
       role: invite.role,
+      role_name: invite.role_name,
       member_expires_at: invite.member_expires_at,
       expires_at: invite.expires_at,
     }
@@ -48,8 +49,9 @@ const projectPendingInvites = async (trx: Transaction<Database>, email: string) 
           .doUpdateSet(values)
           .where(
             sql<boolean>`(sync.pending_invite.organisation_name, sync.pending_invite.workspace_name, sync.pending_invite.role,
+              sync.pending_invite.role_name,
               sync.pending_invite.member_expires_at, sync.pending_invite.expires_at)
-              IS DISTINCT FROM (excluded.organisation_name, excluded.workspace_name, excluded.role,
+              IS DISTINCT FROM (excluded.organisation_name, excluded.workspace_name, excluded.role, excluded.role_name,
               excluded.member_expires_at, excluded.expires_at)`,
           ),
       )

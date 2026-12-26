@@ -1,6 +1,6 @@
 import { LabelAppliesTo } from '@jalwa/shared/labels'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import type { WorkspaceRole } from '@jalwa/shared/roles'
+import { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomHistory, RoomKind } from '@jalwa/shared/rooms'
 import { APP_LINK_PATHS, appLinkOf } from '@jalwa/shared/appLinks'
 import type { Transaction } from 'kysely'
@@ -17,12 +17,16 @@ import assertCan from '../../permissions/assertCan.ts'
 import consumeRateLimit from '../../rateLimits/consumeRateLimit.ts'
 import normaliseEmail from '../accounts/normaliseEmail.ts'
 import findApplicableLabelsOrFail from '../labels/findApplicableLabelsOrFail.ts'
+import findGivableRole from '../roles/findGivableRole.ts'
 import projectPendingInvites from './projectPendingInvites.ts'
 
 type InviteMember = {
   workspaceId: string
   email: string
-  role: WorkspaceRole
+  // One of the organisation's roles, or the built-in an app from before roles were given names. A standard user's by
+  // default.
+  roleId?: string
+  role?: WorkspaceRole
   memberExpiresAt?: Date | null
   roomIds?: string[]
   // Of the rooms above. In full by default.
@@ -46,6 +50,7 @@ const inviteMember = async (
   {
     workspaceId,
     email,
+    roleId,
     role,
     memberExpiresAt = null,
     roomIds = [],
@@ -67,6 +72,12 @@ const inviteMember = async (
   assertCan(actor, 'member.invite', target)
   // Labelling a person is a change of access, so it takes the right to label too
   if (labelIds.length > 0) assertCan(actor, 'label.manage', target)
+  const givenRole = await findGivableRole(trx, actor, {
+    organisationId: workspace.organisation_id,
+    workspaceId,
+    roleId,
+    role,
+  })
   const normalisedEmail = normaliseEmail(email)
   if (countTowardsDailyLimits) {
     await consumeRateLimit(trx, `invite:workspace:${workspaceId}`, INVITES_PER_WORKSPACE)
@@ -125,7 +136,8 @@ const inviteMember = async (
       organisation_id: workspace.organisation_id,
       workspace_id: workspaceId,
       email: normalisedEmail,
-      role,
+      role_id: givenRole.id,
+      role: givenRole.actions.includes('room.read_all') ? WorkspaceRole.admin : WorkspaceRole.member,
       member_expires_at: memberExpiresAt,
       invited_by_user_id: actor.userId,
       rooms_from_joining: roomHistory === RoomHistory.fromJoining,
@@ -156,7 +168,8 @@ const inviteMember = async (
     subjectType: 'invite',
     subjectId: invite.id,
     details: {
-      role,
+      roleId: givenRole.id,
+      role: givenRole.name,
       roomCount: uniqueRoomIds.length,
       roomHistory,
       labelIds: labels.map((label) => label.id),

@@ -2,6 +2,7 @@ import {
   healthWordsOf,
   memberNameOf,
   peopleOf,
+  roleChipsOf,
   roleWordsOf,
   type WorkspaceMember,
 } from '@jalwa/client/workspaceMembers'
@@ -31,6 +32,7 @@ import messageOf from '../components/messageOf.ts'
 import type { PeopleSearch } from './peopleSearch.ts'
 import PersonLabels from './PersonLabels.tsx'
 import PersonMenu from './PersonMenu.tsx'
+import RoleDialog from './RoleDialog.tsx'
 import SlipsDialog, { type NamedSlip, type Slip } from './SlipsDialog.tsx'
 import useLeaveGuard from './useLeaveGuard.ts'
 import useWorkspaceMembers, { useWorkspaceInvites } from './useWorkspaceMembers.ts'
@@ -51,12 +53,13 @@ type RowProps = {
   canLabel: boolean
   onSelect: (userId: string, isSelected: boolean) => void
   onLabels: (userId: string) => void
+  onChangeRole: (userId: string) => void
   onChanged: () => void
   onSlips: (slips: NamedSlip[]) => void
 }
 
 const PersonRow = memo(
-  ({ member, labelNames, isSelected, canLabel, onSelect, onLabels, onChanged, onSlips }: RowProps) => {
+  ({ member, labelNames, isSelected, canLabel, onSelect, onLabels, onChangeRole, onChanged, onSlips }: RowProps) => {
     const { workspace } = useWorkspace()
     const health = healthWordsOf(member)
 
@@ -104,6 +107,9 @@ const PersonRow = memo(
             onLabels={() => {
               onLabels(member.id)
             }}
+            onChangeRole={() => {
+              onChangeRole(member.id)
+            }}
             onChanged={onChanged}
             onSlips={onSlips}
           />
@@ -128,6 +134,7 @@ const PeoplePage = () => {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
   const [dialog, setDialog] = useState<Dialogs>(null)
   const [labelsForId, setLabelsForId] = useState<string | null>(null)
+  const [roleForId, setRoleForId] = useState<string | null>(null)
   const [slips, setSlips] = useState<NamedSlip[]>([])
   const [resetDone, setResetDone] = useState<number | null>(null)
   const confirm = useConfirm()
@@ -156,6 +163,7 @@ const PeoplePage = () => {
   const selected = (members ?? []).filter((member) => selectedIds.has(member.id))
   const shownSelected = shown.filter((member) => selectedIds.has(member.id)).length
   const labelsFor = members?.find((member) => member.id === labelsForId) ?? null
+  const roleFor = members?.find((member) => member.id === roleForId) ?? null
 
   const handleSelect = useCallback((userId: string, isSelected: boolean) => {
     setSelectedIds((current) => {
@@ -267,9 +275,13 @@ const PeoplePage = () => {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value='everyone'>Everyone</SelectItem>
-            <SelectItem value='admins'>Admins</SelectItem>
             <SelectItem value='guests'>Guests</SelectItem>
             <SelectItem value='suspended'>Suspended</SelectItem>
+            {roleChipsOf(members ?? []).map((chip) => (
+              <SelectItem key={chip.filter} value={chip.filter}>
+                {chip.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         {peopleLabels.length > 0 && (
@@ -430,6 +442,7 @@ const PeoplePage = () => {
                 canLabel={canLabel}
                 onSelect={handleSelect}
                 onLabels={setLabelsForId}
+                onChangeRole={setRoleForId}
                 onChanged={reload}
                 onSlips={setSlips}
               />
@@ -460,6 +473,16 @@ const PeoplePage = () => {
             <PersonLabels member={labelsFor} onChanged={reload} />
           </DialogContent>
         </Dialog>
+      )}
+      {roleFor && (
+        <RoleDialog
+          member={roleFor}
+          onClose={() => {
+            setRoleForId(null)
+          }}
+          onChanged={reload}
+          onSlips={setSlips}
+        />
       )}
       {dialog === 'bulk' && (
         <BulkChangeDialog

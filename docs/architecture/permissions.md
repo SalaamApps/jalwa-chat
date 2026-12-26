@@ -15,6 +15,7 @@ Every check names an action, such as `room.edit`, and asks `can(actor, action, t
 | `packages/shared/src/permissions/roleActions.ts`      | What each role may do, as data. For workspace roles, what each organisation's built-in roles start with. |
 | `packages/shared/src/permissions/can.ts`              | The check. A pure function, shared with the app.                                                         |
 | `packages/shared/src/permissions/getRolesAllowing.ts` | The organisation and room roles whose table includes an action, for queries.                             |
+| `packages/shared/src/permissions/mayGiveRole.ts`      | Whether someone may give a role or take it away, shared with the apps.                                   |
 | `apps/backend/src/permissions/membershipAllows.ts`    | Whether a workspace membership's role allows an action, for queries.                                     |
 | `apps/backend/src/permissions/loadActor.ts`           | Loads the facts `can` needs about a person.                                                              |
 | `apps/backend/src/permissions/assertCan.ts`           | Throws `ForbiddenError` unless `can` allows the action.                                                  |
@@ -28,6 +29,10 @@ A workspace membership names its role in `role_id`. `projectWorkspaceRoles` copi
 The membership also keeps the old `role` column, `admin` for a role that reads every room and `member` otherwise, for app versions from before roles were rows. Those compute permissions from it. The backend checks every action against the role's actions, so an older app can only show too little or too much, never allow it. `actionsOf` drops action names it doesn't know, so a newer role never gives an older app an action it misreads.
 
 The app imports the same `can`, so what it shows and what the server allows cannot disagree. The server's check is the one that counts.
+
+## Giving roles
+
+Nobody gives more than they hold. `mayGiveRole` allows giving a role, or taking it away, only when the giver's own role in the workspace holds every action the role allows, and reaches as far when the role has an action [reach](#reach) limits. Both a change of role and an invite check it against the old role and the new one, on the backend in `findGivableRole` and `setWorkspaceRole`, and the apps offer only what it allows. So a manager with `member.set_role` could make a standard user a manager, but not an admin, nor take an admin's role away.
 
 ## How a check runs
 
@@ -93,7 +98,7 @@ Checked against the person's role in the workspace.
 | `member.manage_accounts` | Make managed accounts, reset their passwords, rename them, give them an email and add them to another workspace | ✓     |         |               |
 | `member.link`            | Link a managed account to the person who looks after it, or unlink it                                           | ✓     |         |               |
 | `member.remove`          | Take someone out of the workspace                                                                               | ✓     |         |               |
-| `member.set_role`        | Make a member of the workspace an admin, or an admin a member                                                   | ✓     |         |               |
+| `member.set_role`        | Give someone in the workspace another role, of those [their own holds everything of](#giving-roles)             | ✓     |         |               |
 | `label.manage`           | Make and change the workspace's labels, put them on people and fill rooms with them                             | ✓     |         |               |
 | `support.open`           | Message the workspace's admins                                                                                  | ✓     | ✓       | ✓             |
 | `archive.read`           | Read the archive of edited, deleted and expired messages                                                        | ✓     | ✓       |               |

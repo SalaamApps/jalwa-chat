@@ -20,8 +20,11 @@ An admin invites an email address to a workspace. The invite can name rooms, a r
 
 ```http
 POST /workspaces/:workspaceId/invites
-{ "email": "teacher@example.com", "role": "member", "roomIds": ["..."], "roomHistory": "full", "labelIds": ["..."], "memberExpiresAt": "2027-07-31T00:00:00Z" }
+{ "email": "teacher@example.com", "roleId": "...", "roomIds": ["..."], "roomHistory": "full", "labelIds": ["..."], "memberExpiresAt": "2027-07-31T00:00:00Z" }
 ```
+
+- `roleId` names one of the organisation's roles, from `GET /workspaces/:id/roles`. Without it the person is a standard user. An older app sends `"role": "admin"` or `"member"`, read as that built-in. The inviter's own role has to hold everything the role allows (`mayGiveRole` in `@jalwa/shared`), or the answer is `403`.
+- `app.invite.role_id` names the role, and `role` keeps `admin` or `member` for the version from before, which a deploy keeps serving for a moment. An invite it writes has no `role_id`, so `inviteRoleId` reads it as the built-in its `role` names. The person invited sees the role's name in `sync.pending_invite.role_name`.
 
 The backend emails the address. The person signs in with it, sees the invite at `GET /me/invites`, and accepts it with `POST /invites/:id/accept`. Signing in with a code sent to the address proves it is theirs, so the invite carries no secret.
 
@@ -126,15 +129,16 @@ The triggers are `room_member_linked_account_has_main` and `workspace_member_lin
 
 ## Changing someone's role
 
-`PUT /workspaces/:workspaceId/members/:userId/role` with `{ "role": "admin" }` or `{ "role": "member" }` changes what a person is in one workspace. It needs `member.set_role`, which its admins have.
+`PUT /workspaces/:workspaceId/members/:userId/role` with `{ "roleId" }` gives a person another of the organisation's roles in one workspace. An older app sends `{ "role": "admin" }` or `{ "role": "member" }`, read as that built-in. `GET /workspaces/:id/roles` lists the roles, built-ins first, for anyone with `member.list` or `member.invite`. Changing a role needs `member.set_role`, which admins have.
 
+- The caller's own role has to hold everything both the old role and the new one allow, and reach as far for the actions reach limits (`mayGiveRole`), so nobody gives or takes away more than they hold. A manager can't make an admin, or demote one. Otherwise the answer is `403`. The apps offer only those roles, through `rolesToGiveOf` in `@jalwa/client/rolesToGive`.
 - Nobody can change their own role, and that gets `403`.
 - Owners are admins of every workspace, so changing one answers `409` with the code `cannot_change_owner_role`. As an organisation always has an owner, a workspace always has an admin.
-- An account linked in that workspace stays a member, since an admin reads every room and it would read rooms without its main account. Trying answers `409` with the code `cannot_run_workspace`. The same goes for making one an owner.
-- A managed account can be an admin, but not an owner, as admins can reset its password. Making one an owner answers `409` with `cannot_run_workspace` too.
-- Any admin of a workspace a managed account is in could have reset its password and know it. So making one an admin also resets its password and signs it out, and the answer is `200` with `{ "slip" }` in place of `204`. The caller needs `member.manage_accounts` in every workspace the account runs then, or gets `403`.
-- Someone who stops being an admin keeps the rooms they joined. They leave the ones they only wrote in as an admin, which have the source `posted`. These include other people's [private conversations with the admins](support.md).
-- The audit log records it as `member.set_role`, with the role before and after.
+- An account linked in that workspace can't take a role that reads every room, since it would read rooms without its main account. Trying answers `409` with the code `cannot_run_workspace`. The same goes for making one an owner.
+- A managed account can have any role, but can't be an owner, as admins can reset its password. Making one an owner answers `409` with `cannot_run_workspace` too.
+- Any admin of a workspace a managed account is in could have reset its password and know it. So giving one a role that allows anything its old one didn't also resets its password and signs it out, and the answer is `200` with `{ "slip" }` in place of `204`. The caller needs `member.manage_accounts` in every workspace the account runs then, or gets `403`.
+- Someone whose new role doesn't read every room keeps the rooms they joined. They leave the ones they only wrote in as an admin, which have the source `posted`. These include other people's [private conversations with the admins](support.md).
+- The audit log records it as `member.set_role`, with the ids of the roles before and after, and the new one's name.
 
 ## Leaving a workspace
 
@@ -166,7 +170,7 @@ Admin screens read over HTTP when they open. They are rarely needed offline. Sin
 | --------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /workspaces/:id/members`                 | Roles with `member.list`: admins and managers                                  | Everyone in the workspace the caller's role reaches: a manager gets the people they share a room with, and owners. Name, email, role and its name (`role_name`), guest end date, linked account, managed, username, status, and which of the organisation's workspaces they are in, out of those the caller runs. |
 | `GET /workspaces/:id/members/:userId/devices` | Roles with `member.list`: admins and managers, for people they reach           | Each phone the person is signed in on, newest seen first: platform, app version, whether notifications are allowed and it has a push token, when it signed in and was last seen. With `newestVersions`, the newest version anyone in the workspace runs on each platform.                                         |
-| `GET /workspaces/:id/invites`                 | Roles with `member.invite`: admins                                             | Pending invites.                                                                                                                                                                                                                                                                                                  |
+| `GET /workspaces/:id/invites`                 | Roles with `member.invite`: admins                                             | Pending invites, each with its role's id and name.                                                                                                                                                                                                                                                                |
 | `GET /rooms/:id/member-sources`               | Roles with `room.add_member`: admins, managers in their rooms, and room admins | Why each person is in the room: every source, who added it and when.                                                                                                                                                                                                                                              |
 | `GET /workspaces/:id/rooms`                   | Roles with `room.list`: admins                                                 | Every room of the workspace, joined or not, with how many people are in it, its labels, the labels that bring people in, and when it last had a message. Support conversations are left out.                                                                                                                      |
 | `GET /workspaces/:id/activity?beforeId=`      | Roles with `activity.read`: admins                                             | The activity log: 100 audit events at a time, newest first, made in the workspace or done across the organisation to someone in it, such as a suspension. Each carries the names of who did it and what it was done to, as they are now.                                                                          |
@@ -211,6 +215,7 @@ An import takes the same columns, in any order, with `name` required, and up to 
 | `GET /workspaces/:id/imports/:importId` | How far it has got, with each row's result.                                                                  |
 | `GET /workspaces/:id/imports`           | The latest 20 imports: who ran each, when, and how many rows went in or were refused. Never their slips.     |
 
+- `role` holds a role's name, ignoring case, or `admin` or `member` from a file made before roles had names. Empty is a standard user. A role the admin may not give is a problem on that line, and so is any role but a standard user's for a managed account, whose role changes on its page afterwards, with its new password. The export writes each person's role by name.
 - A row with an email sends an invite. A row with a username makes a managed account, or adds one already in another of the organisation's workspaces, from one the admin runs, with no new slip, giving it the row's labels and rooms in the same step. A row of a managed account can name in `looked_after_by` the email of someone in the workspace with their own sign-in, and is linked to them once it is in. Labels and rooms are found by name, ignoring case, `;` between them. Names need not be unique, so a name two rooms or two labels share is a problem on that line, never a guess.
 - The `import_members` job does one row per transaction, saving each result with it, so a run that stops picks up at the next row and nothing holds the workspace.
 - Invites from an import do not count towards the daily invite limits of the workspace and the inviter. Instead a workspace can start 5 imports a day. The limit of 5 invites a day to one address still applies.

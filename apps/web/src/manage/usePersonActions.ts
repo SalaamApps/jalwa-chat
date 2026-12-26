@@ -2,14 +2,11 @@ import {
   canBeOwner,
   canBeRemoved,
   canBeSuspended,
-  canRunWorkspace,
-  isAdmin,
   isOwner,
   isSuspended,
   type WorkspaceMember,
 } from '@jalwa/client/workspaceMembers'
 import can from '@jalwa/shared/permissions/can'
-import { WorkspaceRole } from '@jalwa/shared/roles'
 import { toast } from 'sonner'
 
 import request from '../api/request.ts'
@@ -29,6 +26,8 @@ type Options = {
   // After any change, made or refused, so the page shows what the server holds
   onChanged: () => void
   onSlips: (slips: NamedSlip[]) => void
+  // Opens the role dialog
+  onChangeRole: () => void
   onRemoved?: () => void
 }
 
@@ -38,7 +37,10 @@ type Method = 'POST' | 'PUT' | 'DELETE'
  * What an admin can do to a person, as the backend allows it, each asking first and saying what it does. A table row's
  * menu offers them as quick fixes, and the person's page as buttons. Kept in step with the phone's PersonScreen.
  */
-const usePersonActions = (member: WorkspaceMember, { onChanged, onSlips, onRemoved }: Options): PersonAction[] => {
+const usePersonActions = (
+  member: WorkspaceMember,
+  { onChanged, onSlips, onChangeRole, onRemoved }: Options,
+): PersonAction[] => {
   const { me, actor, workspace } = useWorkspace()
   const confirm = useConfirm()
   const workspaceTarget = {
@@ -99,37 +101,13 @@ const usePersonActions = (member: WorkspaceMember, { onChanged, onSlips, onRemov
     })
   }
 
-  if (
-    !isMe &&
-    !isOwner(member) &&
-    (isAdmin(member) || canRunWorkspace(member)) &&
-    can(actor, 'member.set_role', workspaceTarget)
-  ) {
-    const isPromoting = !isAdmin(member)
+  if (!isMe && !isOwner(member) && can(actor, 'member.set_role', workspaceTarget)) {
     actions.push({
-      key: 'admin',
-      label: isPromoting ? 'Make admin' : 'Remove as admin',
+      key: 'role',
+      label: 'Change role…',
       run: async () => {
-        const isConfirmed = await confirm({
-          title: isPromoting ? `Make ${name} an admin?` : `Stop ${name} being an admin?`,
-          description: isPromoting
-            ? `Admins of ${workspace.name} read every room in it, and can add and remove people.${member.managed ? ' Their password changes too, so you get a new slip to give them.' : ''}`
-            : `They stay in ${workspace.name} and in the rooms they joined.`,
-          confirmLabel: isPromoting ? 'Make admin' : 'Remove as admin',
-        })
-        if (!isConfirmed) return
-        try {
-          // A managed account made an admin gets a new password, on a slip
-          const result = await request<{ slip: Slip } | null>(`/workspaces/${workspace.id}/members/${member.id}/role`, {
-            method: 'PUT',
-            body: { role: isPromoting ? WorkspaceRole.admin : WorkspaceRole.member },
-          })
-          if (result) onSlips([{ ...result.slip, name: member.name ?? result.slip.username }])
-        } catch (error) {
-          toast.error('Couldn’t change their role', { description: messageOf(error) })
-        } finally {
-          onChanged()
-        }
+        onChangeRole()
+        return Promise.resolve()
       },
     })
   }

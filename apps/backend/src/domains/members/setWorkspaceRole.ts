@@ -1,6 +1,7 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
-import actionsOf from '@jalwa/shared/permissions/actionsOf'
-import { BuiltInRole, type WorkspaceRole } from '@jalwa/shared/roles'
+import mayGiveRole from '@jalwa/shared/permissions/mayGiveRole'
+import reachesFurther from '@jalwa/shared/permissions/reachesFurther'
+import type { WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
@@ -12,6 +13,7 @@ import NotFoundError from '../../errors/NotFoundError.ts'
 import assertReachesPerson from '../../permissions/assertReachesPerson.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import projectWorkspaceRoles from '../projections/projectWorkspaceRoles.ts'
+import findGivableRole from '../roles/findGivableRole.ts'
 import lockRoom from '../rooms/lockRoom.ts'
 import reconcileRoomMembers from '../rooms/reconcileRoomMembers.ts'
 import refreshWorkspaceAccess from '../workspaces/refreshWorkspaceAccess.ts'
@@ -21,28 +23,31 @@ import resetManagedPassword from './resetManagedPassword.ts'
 type SetWorkspaceRole = {
   workspaceId: string
   userId: string
-  role: WorkspaceRole
+  // One of the organisation's roles, or the built-in an app from before roles were given names
+  roleId?: string
+  role?: WorkspaceRole
 }
 
 /**
- * Makes a member of a workspace an admin, or an admin a member again. Nobody changes their own role. Owners are admins
- * of every workspace, so theirs can't change here, and every workspace always has an admin.
+ * Gives a member of a workspace another of the organisation's roles. Nobody changes their own role, and only to and
+ * from roles whose every action their own role holds. Owners are admins of every workspace, so theirs can't change
+ * here, and every workspace always has an admin.
  *
- * Someone who stops being an admin keeps the rooms they joined. They leave those they only wrote in as an admin, such
- * as other people's private conversations with the admins.
+ * Someone whose new role doesn't read every room keeps the rooms they joined. They leave those they only wrote in as an
+ * admin, such as other people's private conversations with the admins.
  *
  * Any admin of a workspace a managed account is in could have reset its password and know it, so a managed account
- * made an admin gets a new password, and the actor has to manage accounts in every workspace it runs. Returns the
- * new slip then.
+ * given a role that allows anything its old one didn't, or reaches further, gets a new password, and the actor has to manage accounts in
+ * every workspace it is in. Returns the new slip then.
  */
 const setWorkspaceRole = async (
   trx: Transaction<Database>,
   actor: Actor,
-  { workspaceId, userId, role }: SetWorkspaceRole,
+  { workspaceId, userId, roleId, role }: SetWorkspaceRole,
 ) => {
   const member = await trx
     .selectFrom('sync.workspace_member')
-    .select(['organisation_id', 'role', 'via_ownership'])
+    .select(['organisation_id', 'role_id', 'role_actions', 'role_reach', 'via_ownership'])
     .where('workspace_id', '=', workspaceId)
     .where('user_id', '=', userId)
     .forUpdate()
@@ -54,14 +59,12 @@ const setWorkspaceRole = async (
   await assertReachesPerson(trx, actor, { organisationId, workspaceId, userId })
   if (userId === actor.userId) throw new ForbiddenError()
   if (member.via_ownership) throw new CannotChangeOwnerRoleError()
+  if (!mayGiveRole(actor, workspaceId, { actions: member.role_actions, reach: member.role_reach })) {
+    throw new ForbiddenError()
+  }
 
-  const newRole = await trx
-    .selectFrom('app.role')
-    .select(['id', 'actions'])
-    .where('organisation_id', '=', organisationId)
-    .where('built_in', '=', BuiltInRole[role])
-    .executeTakeFirstOrThrow()
-  const runsWorkspace = actionsOf(newRole.actions).has('room.read_all')
+  const newRole = await findGivableRole(trx, actor, { organisationId, workspaceId, roleId, role })
+  const runsWorkspace = newRole.actions.includes('room.read_all')
   if (runsWorkspace) await assertCanRunWorkspace(trx, { organisationId, userId, workspaceId })
 
   const updated = await trx
@@ -99,10 +102,13 @@ const setWorkspaceRole = async (
     action: 'member.set_role',
     subjectType: 'user',
     subjectId: userId,
-    details: { from: member.role, to: role },
+    details: { fromRoleId: member.role_id, toRoleId: newRole.id, to: newRole.name },
   })
 
-  if (!runsWorkspace) return
+  const allowsMore =
+    reachesFurther(newRole, { reach: member.role_reach }) ||
+    newRole.actions.some((action) => !member.role_actions.includes(action))
+  if (!allowsMore) return
   const organisationMember = await trx
     .selectFrom('sync.organisation_member')
     .select('managed')

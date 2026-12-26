@@ -1,4 +1,4 @@
-import type { Invite, WorkspaceMember } from '@jalwa/client/workspaceMembers'
+import type { Invite, Role, WorkspaceMember } from '@jalwa/client/workspaceMembers'
 
 import useRequest from '../components/useRequest.ts'
 
@@ -14,3 +14,9 @@ export const useWorkspaceInvites = (workspaceId: string) => {
 }
 
 export default useWorkspaceMembers
+
+// The organisation's roles, for choosing which to give someone
+export const useWorkspaceRoles = (workspaceId: string) => {
+  const { data, error } = useRequest<{ roles: Role[] }>(`/workspaces/${workspaceId}/roles`)
+  return { roles: data?.roles ?? null, error }
+}

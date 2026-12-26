@@ -187,7 +187,8 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Remove as owner'
     timeout: 10000
-- assertNotVisible: 'Remove as admin'
+# An owner's role can't change in a workspace
+- assertNotVisible: 'Role'
 - tapOn: 'Remove as owner'
 - extendedWaitUntil:
     visible: 'Stop Priya Khan being an owner\?'
@@ -195,6 +196,8 @@ appId: ${APP_ID}
 - tapOn:
     text: 'Remove as owner'
     index: 0
+# They stay an admin
 - extendedWaitUntil:
-    visible: 'Remove as admin'
+    visible: 'Role'
     timeout: 10000
+- assertVisible: 'Admin'
