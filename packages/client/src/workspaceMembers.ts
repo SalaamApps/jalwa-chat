@@ -193,14 +193,14 @@ export const canRunWorkspace = (member: WorkspaceMember) => !member.linked_to_us
 export const canBeOwner = (member: WorkspaceMember) => canRunWorkspace(member) && !member.managed
 
 /**
- * Who can look after a managed account: someone with their own sign-in who isn't suspended or linked themselves, and
- * whoever looks after it now, so the picker always shows the current choice.
+ * Who can look after a managed account: anyone else who isn't suspended or linked themselves, a parent with a managed
+ * account of their own included, and whoever looks after it now, so the picker always shows the current choice.
  */
 export const mainAccountsOf = (members: WorkspaceMember[], linked: WorkspaceMember): WorkspaceMember[] =>
   members.filter(
     (member) =>
       member.id === linked.linked_to_user_id ||
-      (member.id !== linked.id && !member.managed && !isSuspended(member) && member.linked_to_user_id === null),
+      (member.id !== linked.id && !isSuspended(member) && member.linked_to_user_id === null),
   )
 
 const peopleWordsOf = (count: number) => (count === 1 ? '1 person' : `${count.toLocaleString()} people`)
