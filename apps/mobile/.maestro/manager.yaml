@@ -1,0 +1,98 @@
+# Manager: Hana runs the rooms she's in. Her avatar's sheet has New room, People and the archive but not labels or
+# activity. People holds only those she shares a room with, and the owners, so not Sid, who is suspended and in no
+# room. The archive holds nothing from 7B Science, which she isn't in. A new room offers no room for everyone, and
+# opens with the person she adds
+appId: ${APP_ID}
+---
+- runFlow:
+    file: subflows/signInWithEmail.yaml
+    env:
+      EMAIL: manager@jalwa.test
+- extendedWaitUntil:
+    visible:
+      id: tab-header-account
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: rooms-banner-syncing
+    timeout: 30000
+
+- tapOn:
+    id: tab-header-account
+- assertVisible:
+    id: account-new-room
+- assertVisible:
+    id: account-archive
+- assertNotVisible:
+    id: account-labels
+- assertNotVisible:
+    id: account-activity
+- assertNotVisible:
+    id: account-organisation
+
+# People: the owners and those she shares a room with, and the name of each one's role
+- tapOn:
+    id: account-manage-people
+- extendedWaitUntil:
+    visible:
+      id: person-Mo Rahman
+    timeout: 10000
+- assertVisible:
+    id: person-Olivia Owen
+- assertVisible: '.*Manager.*'
+- tapOn:
+    id: people-filter-suspended
+- assertNotVisible:
+    id: person-Sid Shah
+- tapOn:
+    id: people-back
+
+# The archive of her own rooms only
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-archive
+- extendedWaitUntil:
+    visible: 'Nothing here.*'
+    timeout: 10000
+- assertNotVisible: 'I forgot my book'
+- tapOn:
+    id: archive-back
+
+# A room with someone she can see
+- tapOn:
+    id: tab-header-account
+- tapOn:
+    id: account-new-room
+- assertVisible:
+    id: new-room-audience-People you add
+- assertNotVisible:
+    id: new-room-audience-Everyone in the workspace
+- assertNotVisible:
+    id: new-room-person-labels
+- tapOn:
+    id: new-room-name
+- inputText: Year 8 tutors
+- pressKey: Enter
+- tapOn:
+    id: new-room-find-people
+- inputText: mo
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: new-room-people-Mo Rahman
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: new-room-create
+    direction: DOWN
+- tapOn:
+    id: new-room-create
+- extendedWaitUntil:
+    visible:
+      id: room-title
+    timeout: 15000
+- assertVisible: Year 8 tutors

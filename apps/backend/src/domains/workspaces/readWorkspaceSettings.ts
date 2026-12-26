@@ -1,8 +1,9 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
+import can from '@jalwa/shared/permissions/can'
 
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
+import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
-import assertCan from '../../permissions/assertCan.ts'
 
 // A workspace's settings as they are now, for the page its admins change them on
 const readWorkspaceSettings = async (db: DatabaseExecutor, actor: Actor, { workspaceId }: { workspaceId: string }) => {
@@ -22,7 +23,8 @@ const readWorkspaceSettings = async (db: DatabaseExecutor, actor: Actor, { works
     .where('deleted_at', 'is', null)
     .executeTakeFirst()
   if (!workspace) throw new NotFoundError('workspace')
-  assertCan(actor, 'member.list', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+  const target = { type: 'workspace', organisationId: workspace.organisation_id, workspaceId } as const
+  if (!can(actor, 'member.list', target) && !can(actor, 'workspace.edit', target)) throw new ForbiddenError()
 
   return workspace
 }

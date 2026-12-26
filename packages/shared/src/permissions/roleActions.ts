@@ -55,12 +55,37 @@ export const BUILT_IN_ROLE_ACTIONS = {
     'todo.respond',
     'todo.review_any',
   ],
+  // Runs the rooms they're in as a room admin does, and makes rooms with the people they can see. Their reach keeps
+  // the people list and the archive to those people and rooms.
+  [BuiltInRole.manager]: [
+    'room.create',
+    'member.list',
+    'support.open',
+    'archive.read',
+    'room.edit',
+    'room.label',
+    'room.add_member',
+    'room.remove_member',
+    'room.set_admin',
+    'room.read',
+    'message.post',
+    'message.post_in_broadcast',
+    'message.mention_all',
+    'message.delete_any',
+    'message.react',
+    'message.pin',
+    'poll.close_any',
+    'todo.create',
+    'todo.respond',
+    'todo.review_any',
+  ],
   [BuiltInRole.member]: ['support.open'],
 } as const satisfies Record<BuiltInRole, readonly Action[]>
 
 // What each organisation's built-in roles are called and reach to start with, beside their actions above
 export const BUILT_IN_ROLE_DEFAULTS = {
   [BuiltInRole.admin]: { name: 'Admin', reach: RoleReach.workspace },
+  [BuiltInRole.manager]: { name: 'Manager', reach: RoleReach.sharedRooms },
   [BuiltInRole.member]: { name: 'Standard user', reach: RoleReach.workspace },
 } as const satisfies Record<BuiltInRole, { name: string; reach: RoleReach }>
 

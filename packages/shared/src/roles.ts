@@ -15,6 +15,7 @@ export enum WorkspaceRole {
 // The roles every organisation has, which its owners may change. Their defaults are in permissions/roleActions.ts.
 export enum BuiltInRole {
   admin = 'admin',
+  manager = 'manager',
   member = 'member',
 }
 

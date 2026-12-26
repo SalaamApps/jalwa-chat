@@ -26,7 +26,7 @@ In a room that hides its members from each other, members see only their own cho
 4. To make sure people answer, turn on **Ask people to vote**. It asks everyone in the room, or turn off **Everyone in the room** and tick the people to ask. Only the people who can set tasks in the room, such as its admins, can ask people to vote.
 5. Tap **Send poll**.
 
-![A new poll that asks Mo Rahman to vote](../images/polls-new.png)
+![A new poll that asks Adam Adeyemi to vote](../images/polls-new.png)
 
 ## See who hasn't voted
 

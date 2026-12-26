@@ -1,7 +1,7 @@
-import { getRoomRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import { sql, type Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import { roomMemberAllowsSql } from '../../permissions/roomMemberAllows.ts'
 import type { ProjectionScope } from './ProjectionScope.ts'
 
 /**
@@ -13,8 +13,7 @@ import type { ProjectionScope } from './ProjectionScope.ts'
 const projectMemberVisibility = async (trx: Transaction<Database>, scope: ProjectionScope) => {
   if (scope.userIds?.length === 0) return
   // Those who may add members see them, as the apps decide from the same action
-  const managerRoles = getRoomRolesAllowing('room.add_member')
-  const isHidden = sql<boolean>`room.members_hidden AND member.role <> ALL(${managerRoles}) AND NOT member.runs_workspace`
+  const isHidden = sql<boolean>`room.members_hidden AND NOT ${roomMemberAllowsSql('member', 'room.add_member')} AND NOT member.runs_workspace`
 
   await trx
     .updateTable('sync.room_member as member')

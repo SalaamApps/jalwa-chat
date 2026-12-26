@@ -3,12 +3,12 @@ title: Make a room
 description: Make a new room for a team, a committee or a class.
 audience: [admins]
 platforms: [ios, android, web]
-related: [rooms/room-details, admin/manage-people]
+related: [rooms/room-details, admin/manage-people, admin/roles]
 ---
 
 # Make a room
 
-Workspace admins can do this.
+Admins and managers can do this. A manager can add only the people they share a room with, and owners, so they don't see **Everyone in the workspace** or **Bring in everyone with**. See [roles](roles.md).
 
 1. Tap your picture at the top right. In a workspace with no rooms yet, you can tap **New room** on the Rooms tab instead.
 2. Tap **New room**.

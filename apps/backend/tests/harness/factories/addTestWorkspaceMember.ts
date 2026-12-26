@@ -11,6 +11,8 @@ type AddTestWorkspaceMember = {
   organisationId: string
   workspaceId: string
   role?: WorkspaceRole
+  // A built-in role other than the one role names, such as the manager
+  builtInRole?: BuiltInRole
   userId?: string
   status?: MemberStatus
   expiresAt?: Date | null
@@ -25,6 +27,7 @@ const addTestWorkspaceMember = async (
     organisationId,
     workspaceId,
     role = WorkspaceRole.member,
+    builtInRole = BuiltInRole[role],
     userId,
     status = MemberStatus.active,
     expiresAt = null,
@@ -46,7 +49,7 @@ const addTestWorkspaceMember = async (
         organisation_id: organisationId,
         user_id: user.id,
         role,
-        role_id: builtInRoleId(organisationId, BuiltInRole[role]),
+        role_id: builtInRoleId(organisationId, builtInRole),
         expires_at: expiresAt,
       })
       .execute()

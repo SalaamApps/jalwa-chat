@@ -66,7 +66,7 @@ export const WorkspaceProvider = ({ userId, children }: { userId: string; childr
         name: named.get(id)?.name ?? 'Workspace',
         organisationId: membership.organisationId,
         organisationName: organisationNames.get(membership.organisationId) ?? '',
-        role: named.get(id)?.role ?? '',
+        role: named.get(id)?.role_name ?? named.get(id)?.role ?? '',
       }))
       .sort(
         (first, second) =>

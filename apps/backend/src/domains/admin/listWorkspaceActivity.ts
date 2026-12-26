@@ -5,6 +5,8 @@ import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import { ACTIVITY_PAGE_SIZE } from '../../limits.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import reachedRoomIds from '../../permissions/reachedRoomIds.ts'
+import reachedUserIds from '../../permissions/reachedUserIds.ts'
 
 type ListWorkspaceActivity = {
   workspaceId: string
@@ -29,6 +31,9 @@ const listWorkspaceActivity = async (
     .executeTakeFirst()
   if (!workspace) throw new NotFoundError('workspace')
   assertCan(actor, 'activity.read', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+  // A role that reaches only some people sees what happened to them and in the rooms they're in
+  const reachedUsers = reachedUserIds(db, actor, { organisationId: workspace.organisation_id, workspaceId })
+  const reachedRooms = reachedRoomIds(actor, workspaceId) ?? []
 
   // Two queries, each an index read newest first, then merged: one ordered index can't serve an OR
   const eventsQuery = db
@@ -52,6 +57,19 @@ const listWorkspaceActivity = async (
       END`.as('subject_name'),
     ])
     .$if(beforeId !== undefined, (query) => query.where('event.id', '<', beforeId ?? ''))
+    .$call((query) =>
+      reachedUsers
+        ? query.where((eb) =>
+            eb.or([
+              eb.and([eb('event.subject_type', '=', 'user'), eb('event.subject_id', 'in', reachedUsers)]),
+              eb.and([
+                eb('event.subject_type', '=', 'room'),
+                sql<boolean>`event.subject_id = ANY(${reachedRooms}::uuid[])`,
+              ]),
+            ]),
+          )
+        : query,
+    )
     .orderBy('event.id', 'desc')
     .limit(ACTIVITY_PAGE_SIZE)
 

@@ -4,6 +4,7 @@ import type { Transaction } from 'kysely'
 import type { Database } from '../../database/types.ts'
 import CannotRemoveOwnerError from '../../errors/CannotRemoveOwnerError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import assertReachesPerson from '../../permissions/assertReachesPerson.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import removeFromWorkspace from './removeFromWorkspace.ts'
 
@@ -29,6 +30,7 @@ const removeWorkspaceMember = async (
 
   const organisationId = member.organisation_id
   assertCan(actor, 'member.remove', { type: 'workspace', organisationId, workspaceId })
+  await assertReachesPerson(trx, actor, { organisationId, workspaceId, userId })
   if (member.via_ownership) throw new CannotRemoveOwnerError()
 
   await removeFromWorkspace(trx, {

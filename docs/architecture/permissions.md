@@ -37,11 +37,32 @@ The app imports the same `can`, so what it shows and what the server allows cann
 
 A room action also needs the person to be able to read the room, as a member of it or through a workspace role that includes `room.read_all`.
 
+## Reach
+
+A role's reach says whom its actions on people reach. `workspace` reaches everyone in the workspace. `shared_rooms` reaches the people they share a room with, the organisation's owners, and themselves. A room for everyone in the workspace counts, so a manager in one reaches everyone in it. The manager starts with `shared_rooms`. Labels for admins only never reach a role with `shared_rooms`, in the people list or its export.
+
+| With the reach `shared_rooms`                                                                         | What changes                                                                                    |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `member.list`                                                                                         | The people list, its export and a person's devices hold only the people they reach.             |
+| `room.create`, `room.add_member`                                                                      | They add only the people they reach (`assertCanAddPeople`), and can't make a room for everyone. |
+| `archive.read`, `room.list`                                                                           | Only the rooms they're in, with their whole history.                                            |
+| `activity.read`                                                                                       | Only events about the people they reach, or in the rooms they're in.                            |
+| `member.manage_accounts`, `member.link`, `member.remove`, `member.set_role`, `label.manage` on people | Only the people they reach (`assertReachesPerson`), as if anyone else weren't there.            |
+| `member.invite`                                                                                       | Unchanged, as an invite names nobody they could see yet.                                        |
+
+`reachedUserIds` and `reachedRoomIds` in `apps/backend/src/permissions` give the people and rooms to filter by, or null for everyone. `reachesWholeWorkspace` in `@jalwa/shared` tells the apps, so the New room form offers no room for everyone to a manager.
+
+### Room powers from a workspace role
+
+Four projections decide what someone may do in a room: who sees its read receipts, who sees members in a room that hides them, who reads every task reply, and who a task asks. Each asks `roomMemberAllows` in `apps/backend/src/permissions/roomMemberAllows.ts`, which allows an action by the person's room role or by their workspace role, so a manager is a room admin there too. Hiding someone still goes by room role and `room.read_all`, as the apps decide whom to offer it on from the synced room membership, which has no workspace role: anyone can hide a manager who is no room admin.
+
+`addRoomPersonLabel` brings in everyone with a label, so it needs a role that reaches the whole workspace.
+
 ## Who may do what
 
 These tables are `roleActions.ts` written out, with the workspace columns being what the built-in roles start with. A test in `apps/backend/tests/unit/docs/permissionsDoc.test.ts` fails when they disagree.
 
-Every owner is also an admin of every workspace in the organisation, so owners hold everything a workspace admin does as well. A workspace role's room actions apply to every room in the workspace. A workspace member holds no room actions through their workspace role, only through their role in each room.
+Every owner is also an admin of every workspace in the organisation, so owners hold everything an admin starts with. A workspace role's room actions apply to every room in the workspace when the role includes `room.read_all`, as an admin's does, and otherwise to the rooms the person is in, as a manager's do. A standard user holds no room actions through their workspace role, only through their role in each room.
 
 ### The organisation
 
@@ -63,47 +84,47 @@ Checked against the person's role in the organisation.
 
 Checked against the person's role in the workspace.
 
-| Action                   | What it allows                                                                                                  | Workspace admin | Workspace member |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------- | ---------------- |
-| `workspace.edit`         | Set quiet hours and how everyone's room list is grouped by default                                              | ✓               |                  |
-| `room.create`            | Make rooms                                                                                                      | ✓               |                  |
-| `member.list`            | See and export the workspace's people, with their member health                                                 | ✓               |                  |
-| `member.invite`          | Invite or import people, and see and revoke invites                                                             | ✓               |                  |
-| `member.manage_accounts` | Make managed accounts, reset their passwords, rename them, give them an email and add them to another workspace | ✓               |                  |
-| `member.link`            | Link a managed account to the person who looks after it, or unlink it                                           | ✓               |                  |
-| `member.remove`          | Take someone out of the workspace                                                                               | ✓               |                  |
-| `member.set_role`        | Make a member of the workspace an admin, or an admin a member                                                   | ✓               |                  |
-| `label.manage`           | Make and change the workspace's labels, put them on people and fill rooms with them                             | ✓               |                  |
-| `support.open`           | Message the workspace's admins                                                                                  | ✓               | ✓                |
-| `archive.read`           | Read the archive of edited, deleted and expired messages                                                        | ✓               |                  |
-| `room.list`              | See every room of the workspace with its members, labels and newest message                                     | ✓               |                  |
-| `activity.read`          | Read who changed what in the workspace and to its people                                                        | ✓               |                  |
+| Action                   | What it allows                                                                                                  | Admin | Manager | Standard user |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- | ----- | ------- | ------------- |
+| `workspace.edit`         | Set quiet hours and how everyone's room list is grouped by default                                              | ✓     |         |               |
+| `room.create`            | Make rooms                                                                                                      | ✓     | ✓       |               |
+| `member.list`            | See and export the workspace's people, with their member health                                                 | ✓     | ✓       |               |
+| `member.invite`          | Invite or import people, and see and revoke invites                                                             | ✓     |         |               |
+| `member.manage_accounts` | Make managed accounts, reset their passwords, rename them, give them an email and add them to another workspace | ✓     |         |               |
+| `member.link`            | Link a managed account to the person who looks after it, or unlink it                                           | ✓     |         |               |
+| `member.remove`          | Take someone out of the workspace                                                                               | ✓     |         |               |
+| `member.set_role`        | Make a member of the workspace an admin, or an admin a member                                                   | ✓     |         |               |
+| `label.manage`           | Make and change the workspace's labels, put them on people and fill rooms with them                             | ✓     |         |               |
+| `support.open`           | Message the workspace's admins                                                                                  | ✓     | ✓       | ✓             |
+| `archive.read`           | Read the archive of edited, deleted and expired messages                                                        | ✓     | ✓       |               |
+| `room.list`              | See every room of the workspace with its members, labels and newest message                                     | ✓     |         |               |
+| `activity.read`          | Read who changed what in the workspace and to its people                                                        | ✓     |         |               |
 
 ### A room
 
-Allowed when either the person's workspace role or their role in the room allows it. A workspace admin reads every room, so they need no room role.
+Allowed when either the person's workspace role or their role in the room allows it. An admin reads every room, so they need no room role. A manager's room actions apply in the rooms they're in, so they run those as a room admin does.
 
-| Action                      | What it allows                                                 | Workspace admin | Room admin | Room member |
-| --------------------------- | -------------------------------------------------------------- | --------------- | ---------- | ----------- |
-| `room.read_all`             | Read every room in the workspace without being in it           | ✓               |            |             |
-| `room.read`                 | Read the room                                                  | ✓               | ✓          | ✓           |
-| `room.edit`                 | Change the room's name, description, who posts and auto-delete | ✓               | ✓          |             |
-| `room.delete`               | Delete the room                                                | ✓               |            |             |
-| `room.label`                | Put labels for everyone on the room                            | ✓               | ✓          |             |
-| `room.add_member`           | Add people to the room                                         | ✓               | ✓          |             |
-| `room.remove_member`        | Take people out of the room                                    | ✓               | ✓          |             |
-| `room.set_admin`            | Make someone a room admin, or stop them being one              | ✓               | ✓          |             |
-| `room.leave`                | Leave the room                                                 |                 | ✓          | ✓           |
-| `message.post`              | Post in the room                                               | ✓               | ✓          | ✓           |
-| `message.post_in_broadcast` | Post in a room where only admins post                          | ✓               | ✓          |             |
-| `message.mention_all`       | Mention everyone in the room at once                           | ✓               | ✓          |             |
-| `message.delete_any`        | Delete anyone's message                                        | ✓               | ✓          |             |
-| `message.react`             | React to messages                                              | ✓               | ✓          | ✓           |
-| `message.pin`               | Pin messages                                                   | ✓               | ✓          |             |
-| `poll.close_any`            | Close anyone's poll                                            | ✓               | ✓          |             |
-| `todo.create`               | Send a task                                                    | ✓               | ✓          |             |
-| `todo.respond`              | Respond to a task sent to you                                  | ✓               | ✓          | ✓           |
-| `todo.review_any`           | Review anyone's response to a task                             | ✓               | ✓          |             |
+| Action                      | What it allows                                                 | Admin | Manager | Room admin | Room member |
+| --------------------------- | -------------------------------------------------------------- | ----- | ------- | ---------- | ----------- |
+| `room.read_all`             | Read every room in the workspace without being in it           | ✓     |         |            |             |
+| `room.read`                 | Read the room                                                  | ✓     | ✓       | ✓          | ✓           |
+| `room.edit`                 | Change the room's name, description, who posts and auto-delete | ✓     | ✓       | ✓          |             |
+| `room.delete`               | Delete the room                                                | ✓     |         |            |             |
+| `room.label`                | Put labels for everyone on the room                            | ✓     | ✓       | ✓          |             |
+| `room.add_member`           | Add people to the room                                         | ✓     | ✓       | ✓          |             |
+| `room.remove_member`        | Take people out of the room                                    | ✓     | ✓       | ✓          |             |
+| `room.set_admin`            | Make someone a room admin, or stop them being one              | ✓     | ✓       | ✓          |             |
+| `room.leave`                | Leave the room                                                 |       |         | ✓          | ✓           |
+| `message.post`              | Post in the room                                               | ✓     | ✓       | ✓          | ✓           |
+| `message.post_in_broadcast` | Post in a room where only admins post                          | ✓     | ✓       | ✓          |             |
+| `message.mention_all`       | Mention everyone in the room at once                           | ✓     | ✓       | ✓          |             |
+| `message.delete_any`        | Delete anyone's message                                        | ✓     | ✓       | ✓          |             |
+| `message.react`             | React to messages                                              | ✓     | ✓       | ✓          | ✓           |
+| `message.pin`               | Pin messages                                                   | ✓     | ✓       | ✓          |             |
+| `poll.close_any`            | Close anyone's poll                                            | ✓     | ✓       | ✓          |             |
+| `todo.create`               | Send a task                                                    | ✓     | ✓       | ✓          |             |
+| `todo.respond`              | Respond to a task sent to you                                  | ✓     | ✓       | ✓          | ✓           |
+| `todo.review_any`           | Review anyone's response to a task                             | ✓     | ✓       | ✓          |             |
 
 ## Adding an action
 

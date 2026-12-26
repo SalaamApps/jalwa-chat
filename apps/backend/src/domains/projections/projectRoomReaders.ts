@@ -1,8 +1,8 @@
-import { getRoomRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import { RoomPostPermission } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import { roomMemberAllows, workspaceRoleActionsOf } from '../../permissions/roomMemberAllows.ts'
 import getFirstPeriodId from '../rooms/getFirstPeriodId.ts'
 import findRoomOpeners from './findRoomOpeners.ts'
 import type { ProjectionScope } from './ProjectionScope.ts'
@@ -47,6 +47,7 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
         'sync.room_member.room_id',
         'sync.room_member.role',
         'sync.room_member.runs_workspace',
+        workspaceRoleActionsOf('sync.room_member').as('workspace_role_actions'),
         'app.room.post_permission',
         'app.room.members_hidden',
       ])
@@ -88,8 +89,6 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
   const sourcesByMember = Map.groupBy(sources, (source) => `${source.user_id}:${source.room_id}`)
   const periodsByRoomId = Map.groupBy(periods, (period) => period.room_id)
   const startSeqByPeriodId = new Map(periods.map((period) => [period.id, period.start_seq]))
-  const broadcastPosterRoles = getRoomRolesAllowing('message.post_in_broadcast')
-  const memberManagerRoles = getRoomRolesAllowing('room.add_member')
 
   const desiredReaders: ({ room_id: string; user_id: string } & Sees)[] = []
   const desiredPeriods: ({ room_id: string; room_period_id: string; user_id: string } & Sees)[] = []
@@ -97,9 +96,9 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
   for (const member of members) {
     const sees = {
       sees_receipts:
-        member.post_permission === RoomPostPermission.everyone || broadcastPosterRoles.includes(member.role),
+        member.post_permission === RoomPostPermission.everyone || roomMemberAllows(member, 'message.post_in_broadcast'),
       // Keep in step with projectMemberVisibility
-      sees_members: !member.members_hidden || memberManagerRoles.includes(member.role) || member.runs_workspace,
+      sees_members: !member.members_hidden || roomMemberAllows(member, 'room.add_member') || member.runs_workspace,
     }
     const firstPeriodId = getFirstPeriodId(
       sourcesByMember.get(`${member.user_id}:${member.room_id}`) ?? [],

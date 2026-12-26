@@ -1,3 +1,5 @@
+import can from '@jalwa/shared/permissions/can'
+import reachesWholeWorkspace from '@jalwa/shared/permissions/reachesWholeWorkspace'
 import { nextLabelIdsOf } from '@jalwa/client/workspaceMembers'
 import useLabels from '@jalwa/hooks/useLabels'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
@@ -8,6 +10,7 @@ import { type SyntheticEvent, useState } from 'react'
 import request from '../api/request.ts'
 import messageOf from '../components/messageOf.ts'
 import useWorkspaceNames from '../room/useWorkspaceNames.ts'
+import { useWorkspace } from '../shell/WorkspaceContext.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Checkbox } from '../components/ui/checkbox.tsx'
@@ -46,10 +49,11 @@ type Props = {
 
 /**
  * A new room in the workspace, as the phone makes one: its name and description, who is in it, who can post and its
- * labels. People join one by one or by a label for people. Only workspace admins make rooms, so it lists everyone in
- * the workspace.
+ * labels. People join one by one or by a label for people. It lists everyone the person's role lets them see, all of
+ * the workspace for an admin.
  */
 const NewRoomDialog = ({ organisationId, workspaceId, workspaceName, onCreated, onClose }: Props) => {
+  const { actor } = useWorkspace()
   const { roomLabels, peopleLabels, groups } = useLabels({ organisationId, workspaceId })
   const { namesById: knownNamesById } = usePeopleNames(workspaceId)
   const namesById = useWorkspaceNames(workspaceId, { canList: true }) ?? knownNamesById
@@ -65,6 +69,13 @@ const NewRoomDialog = ({ organisationId, workspaceId, workspaceName, onCreated, 
   const [error, setError] = useState<string | null>(null)
 
   const isSelected = audience === RoomAudience.selected
+  // A manager adds only people they can see, so not everyone, nor everyone with a label
+  const audiences = reachesWholeWorkspace(actor, workspaceId)
+    ? [...AUDIENCES]
+    : [...AUDIENCES].filter(([value]) => value === RoomAudience.selected)
+  const canBringInByLabel =
+    reachesWholeWorkspace(actor, workspaceId) &&
+    can(actor, 'label.manage', { type: 'workspace', organisationId, workspaceId })
   const query = search.trim().toLowerCase()
   const found = query
     ? [...namesById]
@@ -145,7 +156,7 @@ const NewRoomDialog = ({ organisationId, workspaceId, workspaceName, onCreated, 
                   setAudience([...AUDIENCES.keys()].find((each: string) => each === value) ?? RoomAudience.selected)
                 }}
               >
-                {[...AUDIENCES].map(([value, label]) => (
+                {audiences.map(([value, label]) => (
                   <Label key={value} className='font-normal'>
                     <RadioGroupItem value={value} />
                     {label}
@@ -153,7 +164,7 @@ const NewRoomDialog = ({ organisationId, workspaceId, workspaceName, onCreated, 
                 ))}
               </RadioGroup>
             </FieldSet>
-            {isSelected && peopleLabels.length > 0 && (
+            {isSelected && canBringInByLabel && peopleLabels.length > 0 && (
               <LabelChecks
                 legend='Bring in everyone with'
                 labels={peopleLabels}

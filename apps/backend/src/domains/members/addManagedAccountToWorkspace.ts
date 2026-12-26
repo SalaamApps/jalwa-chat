@@ -7,6 +7,7 @@ import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import MainAccountUnavailableError from '../../errors/MainAccountUnavailableError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import assertReachesPerson from '../../permissions/assertReachesPerson.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import findApplicableLabelsOrFail from '../labels/findApplicableLabelsOrFail.ts'
 import joinWorkspace from './joinWorkspace.ts'
@@ -47,6 +48,7 @@ const addManagedAccountToWorkspace = async (
   assertCan(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId })
   assertCan(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId: fromWorkspaceId })
   if (labelIds.length > 0) assertCan(actor, 'label.manage', { type: 'workspace', organisationId, workspaceId })
+  await assertReachesPerson(trx, actor, { organisationId, workspaceId: fromWorkspaceId, userId })
   const labels = await findApplicableLabelsOrFail(trx, {
     organisationId,
     workspaceId,

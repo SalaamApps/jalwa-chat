@@ -1,4 +1,4 @@
-import { LabelAppliesTo } from '@jalwa/shared/labels'
+import { LabelAppliesTo, LabelAudience } from '@jalwa/shared/labels'
 import { MEMBER_CSV_COLUMNS } from '@jalwa/shared/memberCsv'
 import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import { RoomKind, RoomMemberSource } from '@jalwa/shared/rooms'
@@ -7,6 +7,8 @@ import { sql } from 'kysely'
 
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import reachedRoomIds from '../../permissions/reachedRoomIds.ts'
+import reachedUserIds from '../../permissions/reachedUserIds.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import { writeCsv } from './parseCsv.ts'
 
@@ -28,6 +30,8 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
     .executeTakeFirst()
   if (!workspace) throw new NotFoundError('workspace')
   assertCan(actor, 'member.list', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+  const reachedUsers = reachedUserIds(db, actor, { organisationId: workspace.organisation_id, workspaceId })
+  const reachedRooms = reachedRoomIds(actor, workspaceId)
 
   const members = await db
     .selectFrom('sync.workspace_member')
@@ -62,6 +66,9 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
           .where('app.room.workspace_id', '=', workspaceId)
           .where('app.room.deleted_at', 'is', null)
           .where('app.room.kind', '!=', RoomKind.support)
+          .$call((inner) =>
+            reachedRooms ? inner.where(sql<boolean>`app.room.id = ANY(${reachedRooms}::uuid[])`) : inner,
+          )
           .as('rooms'),
       (eb) =>
         eb
@@ -70,6 +77,8 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
           .select(sql<string>`coalesce(string_agg(sync.label.name, '; ' ORDER BY sync.label.name), '')`.as('names'))
           .whereRef('app.person_label.user_id', '=', 'sync.workspace_member.user_id')
           .where('sync.label.applies_to', '=', LabelAppliesTo.people)
+          // Labels for admins only reach nobody who sees less than an admin
+          .$call((inner) => (reachedUsers ? inner.where('sync.label.audience', '=', LabelAudience.everyone) : inner))
           .where('sync.label.archived_at', 'is', null)
           .where((inner) =>
             inner.or([
@@ -80,6 +89,7 @@ const exportMembersCsv = async (db: DatabaseExecutor, actor: Actor, { workspaceI
           .as('labels'),
     ])
     .where('sync.workspace_member.workspace_id', '=', workspaceId)
+    .$call((query) => (reachedUsers ? query.where('sync.workspace_member.user_id', 'in', reachedUsers) : query))
     .orderBy('app.user.name')
     .execute()
 

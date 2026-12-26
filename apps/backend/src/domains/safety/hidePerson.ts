@@ -1,5 +1,5 @@
-import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { getRoomRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
+import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import type { Transaction } from 'kysely'
 

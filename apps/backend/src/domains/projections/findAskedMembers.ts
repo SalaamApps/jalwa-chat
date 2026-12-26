@@ -1,8 +1,8 @@
-import { getRoomRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import { RoomMemberSource } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import { roomMemberAllows, workspaceRoleActionsOf } from '../../permissions/roomMemberAllows.ts'
 
 // Someone in a room only for these reasons is there for someone else, so a task or poll for everyone does not ask them
 const SOURCES_THAT_ASK_NOBODY: ReadonlySet<RoomMemberSource> = new Set([
@@ -32,7 +32,13 @@ const findAskedMembers = async (trx: Transaction<Database>, items: AskingItem[],
   const [members, sources, readers, periods] = await Promise.all([
     trx
       .selectFrom('sync.room_member')
-      .select(['user_id', 'room_id', 'role', 'runs_workspace'])
+      .select([
+        'user_id',
+        'room_id',
+        'role',
+        'runs_workspace',
+        workspaceRoleActionsOf('sync.room_member').as('workspace_role_actions'),
+      ])
       .where('room_id', 'in', roomIds)
       .where('left_at', 'is', null)
       .$if(Boolean(userIds), (query) => query.where('user_id', 'in', userIds ?? []))
@@ -65,7 +71,6 @@ const findAskedMembers = async (trx: Transaction<Database>, items: AskingItem[],
   )
   const readerKeys = new Set(readers.map((reader) => `${reader.user_id}:${reader.room_id}`))
   const periodKeys = new Set(periods.map((period) => `${period.user_id}:${period.room_period_id}`))
-  const reviewerRoles = getRoomRolesAllowing('todo.review_any')
 
   return new Map(
     items.map((item) => [
@@ -83,7 +88,7 @@ const findAskedMembers = async (trx: Transaction<Database>, items: AskingItem[],
           if (item.chosen_user_ids) return item.chosen_user_ids.includes(member.user_id)
           return (
             !member.runs_workspace &&
-            !reviewerRoles.includes(member.role) &&
+            !roomMemberAllows(member, 'todo.review_any') &&
             askingSourceKeys.has(`${member.user_id}:${item.room_id}`)
           )
         })

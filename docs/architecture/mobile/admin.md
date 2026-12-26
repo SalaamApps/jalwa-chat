@@ -16,7 +16,7 @@ Admins run their workspace from the phone, as it's the only app customers get. O
 | Organisation      | `organisation.edit`          | `/manage/organisation`, `OrganisationScreen` |
 | Reported messages | `organisation.manage_owners` | `/manage/reports`, `ReportsScreen`           |
 
-Members never see them. The sheet scrolls, as an owner's entries are taller than a small phone. The screens live in `src/manage/`, with routes in `src/app/(app)/manage/`. The backend checks every action again, so hiding an entry is only a convenience.
+Standard users never see them. A manager sees New room, Manage people and Message archive, each holding only the people and rooms their role reaches, as the backend answers, and the New room form offers neither a room for everyone nor people by label (`reachesWholeWorkspace`, `label.manage`). `.maestro/manager.yaml` checks it as Hana, the seeded manager. The sheet scrolls, as an owner's entries are taller than a small phone. The screens live in `src/manage/`, with routes in `src/app/(app)/manage/`. The backend checks every action again, so hiding an entry is only a convenience.
 
 ## Read over HTTP, not synced
 

@@ -6,6 +6,7 @@ import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import NotInWorkspaceError from '../../errors/NotInWorkspaceError.ts'
+import assertReachesPerson from '../../permissions/assertReachesPerson.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import findApplicableLabelsOrFail from './findApplicableLabelsOrFail.ts'
 import projectAdminPersonLabels from './projectAdminPersonLabels.ts'
@@ -39,6 +40,7 @@ const setPersonLabels = async (
   if (!workspace) throw new NotFoundError('workspace')
   const organisationId = workspace.organisation_id
   assertCan(actor, 'label.manage', { type: 'workspace', organisationId, workspaceId })
+  await assertReachesPerson(trx, actor, { organisationId, workspaceId, userId })
 
   const member = await trx
     .selectFrom('sync.workspace_member')

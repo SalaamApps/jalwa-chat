@@ -5,6 +5,7 @@ import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
+import reachesPerson from '../../permissions/reachesPerson.ts'
 
 type AssertMayManageAccounts = {
   organisationId: string
@@ -14,7 +15,8 @@ type AssertMayManageAccounts = {
 /**
  * An admin of any workspace of the organisation the person is in may manage their account. If the person runs a
  * workspace, only someone who may manage accounts in each one they run may, as a new password or email would let
- * an admin of one workspace sign in as an admin of another.
+ * an admin of one workspace sign in as an admin of another. Where the actor's role reaches only some people, they
+ * manage only those.
  */
 const assertMayManageAccounts = async (
   trx: Transaction<Database>,
@@ -30,8 +32,13 @@ const assertMayManageAccounts = async (
     .orderBy('workspace_id')
     .forUpdate()
     .execute()
-  const managesIn = (workspaceId: string) =>
-    can(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId })
+  // Where the actor may manage accounts, and their role reaches the person
+  const managedIn = new Set<string>()
+  for (const { workspace_id: workspaceId } of workspaces) {
+    if (!can(actor, 'member.manage_accounts', { type: 'workspace', organisationId, workspaceId })) continue
+    if (await reachesPerson(trx, actor, { organisationId, workspaceId, userId })) managedIn.add(workspaceId)
+  }
+  const managesIn = (workspaceId: string) => managedIn.has(workspaceId)
 
   const mayManage = workspaces.some((workspace) => managesIn(workspace.workspace_id))
   const runsOtherWorkspace = workspaces.some(

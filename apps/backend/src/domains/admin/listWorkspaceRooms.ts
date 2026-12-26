@@ -5,6 +5,7 @@ import { sql } from 'kysely'
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import reachedRoomIds from '../../permissions/reachedRoomIds.ts'
 
 /**
  * The back-office's room table: every room of a workspace, joined or not, with how many people are in it, its labels
@@ -20,6 +21,7 @@ const listWorkspaceRooms = async (db: DatabaseExecutor, actor: Actor, { workspac
     .executeTakeFirst()
   if (!workspace) throw new NotFoundError('workspace')
   assertCan(actor, 'room.list', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+  const reachedRooms = reachedRoomIds(actor, workspaceId)
 
   return db
     .selectFrom('app.room')
@@ -59,6 +61,7 @@ const listWorkspaceRooms = async (db: DatabaseExecutor, actor: Actor, { workspac
     .where('app.room.workspace_id', '=', workspaceId)
     .where('app.room.kind', '=', RoomKind.room)
     .where('app.room.deleted_at', 'is', null)
+    .$call((query) => (reachedRooms ? query.where(sql<boolean>`app.room.id = ANY(${reachedRooms}::uuid[])`) : query))
     .orderBy('app.room.name')
     .execute()
 }

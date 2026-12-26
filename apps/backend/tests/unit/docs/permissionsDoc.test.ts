@@ -16,8 +16,9 @@ const DOC_PATH = new URL('../../../../../docs/architecture/permissions.md', impo
 const ACTIONS_BY_COLUMN: Record<string, readonly Action[]> = {
   Owner: ORGANISATION_ROLE_ACTIONS[OrganisationRole.owner],
   'Organisation member': ORGANISATION_ROLE_ACTIONS[OrganisationRole.member],
-  'Workspace admin': BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin],
-  'Workspace member': BUILT_IN_ROLE_ACTIONS[BuiltInRole.member],
+  Admin: BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin],
+  Manager: BUILT_IN_ROLE_ACTIONS[BuiltInRole.manager],
+  'Standard user': BUILT_IN_ROLE_ACTIONS[BuiltInRole.member],
   'Room admin': ROOM_ROLE_ACTIONS[RoomRole.admin],
   'Room member': ROOM_ROLE_ACTIONS[RoomRole.member],
 }

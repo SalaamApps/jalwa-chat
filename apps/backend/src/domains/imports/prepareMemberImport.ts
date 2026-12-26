@@ -6,6 +6,7 @@ import can from '@jalwa/shared/permissions/can'
 import { MemberStatus, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomKind } from '@jalwa/shared/rooms'
 import { z } from 'zod'
+import reachedUserIds from '../../permissions/reachedUserIds.ts'
 
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import type { MemberImportRow } from '../../database/types.ts'
@@ -126,6 +127,13 @@ const prepareMemberImport = async (
     existing.flatMap((row) => (row.email && row.workspace_member_id ? [[row.email, row] as const] : [])),
   )
   const seen = new Set<string>()
+  // A role that reaches only some people links only those, and brings in no account from elsewhere
+  const reached = reachedUserIds(db, actor, { organisationId, workspaceId })
+  const reachedIds = reached
+    ? new Set(
+        (await db.selectFrom(reached.as('reached')).select('reached.user_id').execute()).map((row) => row.user_id),
+      )
+    : null
 
   const rows = lines.map(({ line, fields: cells }): PreparedRow => {
     const cell = (column: (typeof MEMBER_CSV_COLUMNS)[number]) => {
@@ -168,7 +176,7 @@ const prepareMemberImport = async (
     if (account?.workspace_member_id) problems.push('Already in this workspace.')
     else if (account && !account.managed) problems.push('That username is taken.')
     else if (account && account.status !== MemberStatus.active) problems.push('That account is suspended.')
-    else if (account && !fromWorkspaceId) {
+    else if (account && (!fromWorkspaceId || reachedIds)) {
       problems.push('That username is taken by an account in a workspace you don’t run.')
     }
 
@@ -181,6 +189,9 @@ const prepareMemberImport = async (
         problems.push('That person can’t look after an account.')
       }
       if (!can(actor, 'member.link', target)) problems.push('You cannot link accounts here.')
+      else if (main && reachedIds && !reachedIds.has(main.user_id)) {
+        problems.push('Nobody in this workspace signs in with the looked-after-by email.')
+      }
       if (account && accountWorkspaces.some((row) => row.linked_to_user_id)) {
         problems.push('Someone looks after this account already, in its other workspace.')
       }

@@ -46,7 +46,7 @@ const WORKSPACE_PAGES: Page[] = [
   { to: '/w/$workspaceId/manage/import', label: 'Import and export', Icon: FileUp, action: 'member.invite' },
   { to: '/w/$workspaceId/manage/archive', label: 'Archive', Icon: Archive, action: 'archive.read' },
   { to: '/w/$workspaceId/manage/activity', label: 'Activity', Icon: History, action: 'activity.read' },
-  { to: '/w/$workspaceId/manage/settings', label: 'Workspace settings', Icon: Settings, action: 'member.list' },
+  { to: '/w/$workspaceId/manage/settings', label: 'Workspace settings', Icon: Settings, action: 'workspace.edit' },
 ]
 
 // The manage side of the sidebar, for admins: the workspace's pages, then the organisation's and billing

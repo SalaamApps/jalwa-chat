@@ -3,12 +3,13 @@ title: See and manage people
 description: Find someone, see who may be missing messages, change their name and title, give people labels, make someone an admin or owner, and suspend or remove someone.
 audience: [admins]
 platforms: [ios, android, web]
-related: [admin/make-labels, admin/invite-someone, admin/make-an-account-for-a-child, admin/reported-messages]
+related:
+  [admin/roles, admin/make-labels, admin/invite-someone, admin/make-an-account-for-a-child, admin/reported-messages]
 ---
 
 # See and manage people
 
-Workspace admins can do this. Members don't see it.
+Admins can do this. Managers see the people they share a room with, and owners, and each person's status. Standard users don't see it. See [roles](roles.md).
 
 1. Tap your picture at the top right.
 2. Tap **Manage people**.

@@ -4,6 +4,7 @@ import type { Transaction } from 'kysely'
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import assertReachesPerson from '../../permissions/assertReachesPerson.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import projectThreadReaders from '../projections/projectThreadReaders.ts'
 import reconcileRoomsOf from './reconcileRoomsOf.ts'
@@ -32,6 +33,7 @@ const unlinkAccount = async (
   if (!member) throw new NotFoundError('member')
 
   assertCan(actor, 'member.link', { type: 'workspace', organisationId: member.organisation_id, workspaceId })
+  await assertReachesPerson(trx, actor, { organisationId: member.organisation_id, workspaceId, userId: linkedUserId })
   if (!member.linked_to_user_id) return
 
   const mainUserId = member.linked_to_user_id

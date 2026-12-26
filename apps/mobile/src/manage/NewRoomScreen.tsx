@@ -1,7 +1,10 @@
 import { nextLabelIdsOf } from '@jalwa/client/workspaceMembers'
 import useLabels from '@jalwa/hooks/useLabels'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
+import useActor from '@jalwa/hooks/useActor'
 import useWorkspaceRooms from '@jalwa/hooks/useWorkspaceRooms'
+import can from '@jalwa/shared/permissions/can'
+import reachesWholeWorkspace from '@jalwa/shared/permissions/reachesWholeWorkspace'
 import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
 import { useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
@@ -36,7 +39,8 @@ const PEOPLE_SHOWN = 8
 const NewRoomScreen = () => {
   const theme = useTheme()
   const router = useRouter()
-  const { request } = useSession()
+  const { request, session } = useSession()
+  const actor = useActor(session?.userId ?? '')
   const { workspace } = useWorkspace()
   const { rooms } = useWorkspaceRooms({ workspaceId: workspace.id })
   const { roomLabels, peopleLabels, groups } = useLabels({
@@ -76,6 +80,15 @@ const NewRoomScreen = () => {
     return [...picked, ...found]
   }, [personQuery, memberUserIds, namesById])
   const isSelected = audience === RoomAudience.selected
+  // A manager adds only people they can see, so not everyone, nor everyone with a label
+  const audiences = reachesWholeWorkspace(actor, workspace.id) ? AUDIENCES : AUDIENCES.slice(0, 1)
+  const canBringInByLabel =
+    reachesWholeWorkspace(actor, workspace.id) &&
+    can(actor, 'label.manage', {
+      type: 'workspace',
+      organisationId: workspace.organisationId,
+      workspaceId: workspace.id,
+    })
 
   const handleCreate = () =>
     run(async () => {
@@ -105,13 +118,13 @@ const NewRoomScreen = () => {
       <ChipChoice
         testID='new-room-audience'
         label='Who is in it'
-        options={AUDIENCES}
+        options={audiences}
         selectedIds={[audience]}
         onChange={([id]) => {
           setAudience(id === RoomAudience.workspace ? RoomAudience.workspace : RoomAudience.selected)
         }}
       />
-      {isSelected && peopleLabels.length > 0 && (
+      {isSelected && canBringInByLabel && peopleLabels.length > 0 && (
         <ChipChoice
           testID='new-room-person-labels'
           label='Bring in everyone with'

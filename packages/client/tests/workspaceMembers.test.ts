@@ -80,6 +80,12 @@ describe('roleWordsOf', () => {
     expect(roleWordsOf(gina)).toBe('Member · guest')
     expect(roleWordsOf(sid)).toBe('Member · suspended')
   })
+
+  it('should say the name of their role, such as Manager, when the backend gives it', () => {
+    expect(roleWordsOf(memberOf('hana', 'Hana', { role_name: 'Manager', role_actions: ['member.list'] }))).toBe(
+      'Manager',
+    )
+  })
 })
 
 describe('healthWordsOf', () => {

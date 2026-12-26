@@ -3,7 +3,7 @@ import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { LabelAppliesTo, LabelAudience, LabelSelection } from '@jalwa/shared/labels'
 import { AttachmentKind } from '@jalwa/shared/messages'
 import { MENTION_ALL, MENTION_IMPORTANT } from '@jalwa/shared/mentions'
-import { WorkspaceRole } from '@jalwa/shared/roles'
+import { BuiltInRole, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomPostPermission } from '@jalwa/shared/rooms'
 import { TodoReviewVerdict } from '@jalwa/shared/todos'
 import type { Kysely, Transaction } from 'kysely'
@@ -20,6 +20,7 @@ import setPersonLabels from '../../src/domains/labels/setPersonLabels.ts'
 import setRoomLabels from '../../src/domains/labels/setRoomLabels.ts'
 import createManagedAccount from '../../src/domains/members/createManagedAccount.ts'
 import inviteMember from '../../src/domains/members/inviteMember.ts'
+import builtInRoleId from '../../src/domains/roles/builtInRoleId.ts'
 import joinWorkspace from '../../src/domains/members/joinWorkspace.ts'
 import linkAccount from '../../src/domains/members/linkAccount.ts'
 import setMemberSuspended from '../../src/domains/members/setMemberSuspended.ts'
@@ -27,6 +28,7 @@ import deleteMessage from '../../src/domains/messages/deleteMessage.ts'
 import editMessage from '../../src/domains/messages/editMessage.ts'
 import postMessage, { type PostMessage } from '../../src/domains/messages/postMessage.ts'
 import createOrganisation from '../../src/domains/organisations/createOrganisation.ts'
+import refreshWorkspaceAccess from '../../src/domains/workspaces/refreshWorkspaceAccess.ts'
 import pinMessage from '../../src/domains/pins/pinMessage.ts'
 import createCalendarEvent from '../../src/domains/calendarEvents/createCalendarEvent.ts'
 import castVote from '../../src/domains/polls/castVote.ts'
@@ -90,6 +92,8 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
   const sid = await createUser('suspended@jalwa.test', 'Sid Shah')
   const tom = await createUser('twoschools@jalwa.test', 'Tom Taylor')
   const rita = await createUser('riverside-owner@jalwa.test', 'Rita Reid')
+  // A manager: runs the rooms she's in, and sees only the people in them, and the owners
+  const hana = await createUser('manager@jalwa.test', 'Hana Hughes')
 
   const { organisation, workspace: north } = await run((trx) =>
     createOrganisation(trx, {
@@ -124,6 +128,16 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
       }),
     )
   await join(adam, WorkspaceRole.admin)
+  await join(hana)
+  await run(async (trx) => {
+    await trx
+      .updateTable('sync.workspace_member')
+      .set({ role_id: builtInRoleId(organisation.id, BuiltInRole.manager) })
+      .where('workspace_id', '=', north.id)
+      .where('user_id', '=', hana)
+      .execute()
+    await refreshWorkspaceAccess(trx, { workspaceId: north.id, userIds: [hana] })
+  })
   for (const userId of [tara, priya, mo, sid, tom]) await join(userId)
   await join(gina, WorkspaceRole.member, { expiresAt: new Date(Date.now() + 30 * DAY_MS) })
   await join(tom, WorkspaceRole.member, { workspaceId: south.id })
@@ -224,7 +238,9 @@ const seedE2eData = async (db: Kysely<Database>, storage: FileStorage) => {
   })
   const science7b = await room('7B Science', [tara, ali, maya, sam, mo], [year7Label.id])
   const football = await room('Football club', [tara, mo, sam, gina, sid], [clubsLabel.id], { autoDeleteHours: 7 * 24 })
-  const trip8 = await room('Year 8 trip', [tara, mo], [year8Label.id], { deleteAt: new Date(Date.now() + 14 * DAY_MS) })
+  const trip8 = await room('Year 8 trip', [tara, mo, hana], [year8Label.id], {
+    deleteAt: new Date(Date.now() + 14 * DAY_MS),
+  })
   for (const roomId of [parents7b.id, science7b.id, football.id, trip8.id]) {
     await asAdmin((trx, actor) => setRoomAdmin(trx, actor, { roomId, userId: tara, admin: true }))
   }

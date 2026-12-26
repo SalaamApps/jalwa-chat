@@ -30,6 +30,12 @@ describe('projectWorkspaceRoles', () => {
     expect(roles).toEqual([
       { built_in: BuiltInRole.admin, name: 'Admin', actions: BUILT_IN_ROLE_ACTIONS.admin, reach: RoleReach.workspace },
       {
+        built_in: BuiltInRole.manager,
+        name: 'Manager',
+        actions: BUILT_IN_ROLE_ACTIONS.manager,
+        reach: RoleReach.sharedRooms,
+      },
+      {
         built_in: BuiltInRole.member,
         name: 'Standard user',
         actions: BUILT_IN_ROLE_ACTIONS.member,

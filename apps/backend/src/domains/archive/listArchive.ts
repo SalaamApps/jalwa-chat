@@ -1,8 +1,10 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
+import { sql } from 'kysely'
 
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
+import reachedRoomIds from '../../permissions/reachedRoomIds.ts'
 
 const PAGE_SIZE = 100
 
@@ -28,6 +30,8 @@ const listArchive = async (db: DatabaseExecutor, actor: Actor, { workspaceId, ro
     .executeTakeFirst()
   if (!workspace) throw new NotFoundError('workspace')
   assertCan(actor, 'archive.read', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
+  // A manager reads the archive of the rooms they're in
+  const reachedRooms = reachedRoomIds(actor, workspaceId)
 
   return db
     .selectFrom('app.message_revision')
@@ -45,6 +49,7 @@ const listArchive = async (db: DatabaseExecutor, actor: Actor, { workspaceId, ro
       'app.message_revision.created_at',
     ])
     .where('app.room.workspace_id', '=', workspaceId)
+    .$call((query) => (reachedRooms ? query.where(sql<boolean>`app.room.id = ANY(${reachedRooms}::uuid[])`) : query))
     .$if(roomId !== undefined, (query) => query.where('app.message_revision.room_id', '=', roomId ?? ''))
     .$if(beforeId !== undefined, (query) => query.where('app.message_revision.id', '<', beforeId ?? ''))
     .orderBy('app.message_revision.id', 'desc')

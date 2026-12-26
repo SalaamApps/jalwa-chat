@@ -1,10 +1,12 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
+import reachesWholeWorkspace from '@jalwa/shared/permissions/reachesWholeWorkspace'
 import { RoomRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomKind, RoomMemberSource, type RoomPostPermission } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 
 import recordAuditEvent from '../../audit/recordAuditEvent.ts'
 import type { Database } from '../../database/types.ts'
+import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import addRoomPersonLabel from '../labels/addRoomPersonLabel.ts'
@@ -60,6 +62,7 @@ const createRoom = async (
 
   const organisationId = workspace.organisation_id
   assertCan(actor, 'room.create', { type: 'workspace', organisationId, workspaceId })
+  if (audience === RoomAudience.workspace && !reachesWholeWorkspace(actor, workspaceId)) throw new ForbiddenError()
   await assertCanAddPeople(trx, actor, { organisationId, workspaceId, userIds: memberUserIds })
   assertValidRoomDeletion(RoomKind.room, { deleteAt })
 

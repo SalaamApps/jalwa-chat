@@ -15,6 +15,7 @@ export type WorkspaceMember = {
   // What their role allows. Missing from a backend from before roles were rows, where role says it
   role_id?: string
   role_actions?: string[]
+  role_name?: string | null
   via_ownership: boolean
   linked_to_user_id: string | null
   expires_at: string | null
@@ -55,7 +56,8 @@ const roleActionsOf = (member: WorkspaceMember): readonly string[] =>
   member.role_actions ?? BUILT_IN_ACTIONS_BY_NAME[member.role] ?? []
 
 export const isOwner = (member: WorkspaceMember) => OWNER_ROLES.has(member.organisation_role)
-export const isAdmin = (member: WorkspaceMember) => isOwner(member) || roleActionsOf(member).includes('member.list')
+// Those who run the whole workspace, reading every room
+export const isAdmin = (member: WorkspaceMember) => isOwner(member) || roleActionsOf(member).includes('room.read_all')
 export const isSuspended = (member: WorkspaceMember) => member.status === 'suspended'
 
 const matches = (member: WorkspaceMember, words: string[]) => {
@@ -104,7 +106,7 @@ export const healthWordsOf = (member: WorkspaceMember): string | null => HEALTH_
 // Their role and anything an admin should know at a glance, such as "Admin · managed account · guest"
 const roleOf = (member: WorkspaceMember) => {
   if (isOwner(member)) return 'Owner'
-  return isAdmin(member) ? 'Admin' : 'Member'
+  return member.role_name ?? (isAdmin(member) ? 'Admin' : 'Member')
 }
 
 export const roleWordsOf = (member: WorkspaceMember): string =>

@@ -5,6 +5,7 @@ import can from '@jalwa/shared/permissions/can'
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import assertReachesPerson from '../../permissions/assertReachesPerson.ts'
 
 const PROBLEMS_SHOWN_FOR_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 const PROBLEMS_SHOWN_PER_DEVICE = 5
@@ -31,6 +32,7 @@ const listMemberDevices = async (db: DatabaseExecutor, actor: Actor, { workspace
   if (!can(actor, 'member.list', { type: 'workspace', organisationId: member.organisation_id, workspaceId })) {
     throw new ForbiddenError()
   }
+  await assertReachesPerson(db, actor, { organisationId: member.organisation_id, workspaceId, userId })
 
   const [devices, versions] = await Promise.all([
     db

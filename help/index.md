@@ -17,6 +17,6 @@ Jalwa keeps your organisation's messages, tasks and reminders in one place. Your
 - **Tasks and reminders:** ticking tasks, handing in work, and reminding yourself later.
 - **Notifications:** choosing what you hear about, and when.
 - **Settings:** your profile and the rest of Settings.
-- **For admins:** managing people, labels and rooms.
+- **For admins:** roles, and managing people, labels and rooms.
 
 Can't find an answer? See the [questions people often ask](faq.md).

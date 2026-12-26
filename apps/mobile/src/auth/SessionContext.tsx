@@ -39,6 +39,8 @@ export type Me = {
     organisation_id: string
     name: string
     role: string
+    // The name of their role, such as Manager. Missing from a backend from before roles were rows
+    role_name?: string | null
     expires_at: string | null
     linked_to_user_id?: string | null
   }[]

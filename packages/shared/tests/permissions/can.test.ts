@@ -251,4 +251,32 @@ describe('can', () => {
       expect(can(actor, 'member.list', WORKSPACE, { now: NOW, via: 'http' })).toBe(true)
     })
   })
+
+  describe('the manager', () => {
+    const manager = (room: Partial<ActorRoom> | null) =>
+      buildActor({
+        workspace: { actions: new Set(BUILT_IN_ROLE_ACTIONS[BuiltInRole.manager]), reach: RoleReach.sharedRooms },
+        room,
+      })
+
+    it('should run a room they are in as its admins do, whatever their role in it', () => {
+      for (const action of ['room.add_member', 'room.set_admin', 'message.delete_any', 'todo.review_any'] as const) {
+        expect(can(manager({}), action, ROOM, { now: NOW })).toBe(true)
+      }
+    })
+
+    it('should not read a room they are not in, nor delete one they are', () => {
+      expect(can(manager(null), 'room.read', ROOM, { now: NOW })).toBe(false)
+      expect(can(manager({}), 'room.delete', ROOM, { now: NOW })).toBe(false)
+    })
+
+    it('should list people, make rooms and read the archive, and nothing else an admin does', () => {
+      const allowed = ['member.list', 'room.create', 'archive.read', 'support.open']
+      for (const action of BUILT_IN_ROLE_ACTIONS[BuiltInRole.admin].filter(
+        (each) => ACTION_TARGETS[each] === 'workspace',
+      )) {
+        expect(can(manager(null), action, WORKSPACE, { now: NOW })).toBe(allowed.includes(action))
+      }
+    })
+  })
 })

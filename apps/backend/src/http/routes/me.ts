@@ -89,6 +89,12 @@ me.get('/', async (c) => {
         'app.workspace.organisation_id',
         'app.workspace.name',
         'sync.workspace_member.role',
+        (eb) =>
+          eb
+            .selectFrom('app.role')
+            .select('app.role.name')
+            .whereRef('app.role.id', '=', 'sync.workspace_member.role_id')
+            .as('role_name'),
         'sync.workspace_member.expires_at',
         'sync.workspace_member.linked_to_user_id',
       ])

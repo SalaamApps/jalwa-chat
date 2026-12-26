@@ -79,7 +79,7 @@ appId: ${APP_ID}
     visible: 'Pick who it asks.'
     timeout: 5000
 - tapOn:
-    id: poll-person-Mo Rahman
+    id: poll-person-Adam Adeyemi
 - takeScreenshot: help/images/polls-new
 - tapOn:
     id: poll-send

@@ -9,6 +9,7 @@ import type { Database } from '../../database/types.ts'
 import CannotChangeOwnerRoleError from '../../errors/CannotChangeOwnerRoleError.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import assertReachesPerson from '../../permissions/assertReachesPerson.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import projectWorkspaceRoles from '../projections/projectWorkspaceRoles.ts'
 import lockRoom from '../rooms/lockRoom.ts'
@@ -50,6 +51,7 @@ const setWorkspaceRole = async (
 
   const organisationId = member.organisation_id
   assertCan(actor, 'member.set_role', { type: 'workspace', organisationId, workspaceId })
+  await assertReachesPerson(trx, actor, { organisationId, workspaceId, userId })
   if (userId === actor.userId) throw new ForbiddenError()
   if (member.via_ownership) throw new CannotChangeOwnerRoleError()
 

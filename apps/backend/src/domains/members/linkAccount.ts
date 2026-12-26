@@ -7,6 +7,7 @@ import type { Database } from '../../database/types.ts'
 import InvalidLinkError from '../../errors/InvalidLinkError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
 import NotInWorkspaceError from '../../errors/NotInWorkspaceError.ts'
+import assertReachesPerson from '../../permissions/assertReachesPerson.ts'
 import assertCan from '../../permissions/assertCan.ts'
 import projectThreadReaders from '../projections/projectThreadReaders.ts'
 import reconcileRoomsOf from './reconcileRoomsOf.ts'
@@ -37,6 +38,9 @@ const linkAccount = async (
 
   assertCan(actor, 'member.link', { type: 'workspace', organisationId: workspace.organisation_id, workspaceId })
   if (linkedUserId === mainUserId) throw new InvalidLinkError()
+  for (const userId of [linkedUserId, mainUserId]) {
+    await assertReachesPerson(trx, actor, { organisationId: workspace.organisation_id, workspaceId, userId })
+  }
 
   const members = await trx
     .selectFrom('sync.workspace_member')

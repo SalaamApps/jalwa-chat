@@ -1,3 +1,4 @@
+import { LabelAudience } from '@jalwa/shared/labels'
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import can from '@jalwa/shared/permissions/can'
 import { sql } from 'kysely'
@@ -5,6 +6,7 @@ import { sql } from 'kysely'
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import ForbiddenError from '../../errors/ForbiddenError.ts'
 import NotFoundError from '../../errors/NotFoundError.ts'
+import reachedUserIds from '../../permissions/reachedUserIds.ts'
 
 /**
  * The People screen: everyone in a workspace, with what an admin needs to manage them, and whether each will actually
@@ -30,6 +32,7 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
     )
     .map(([id]) => id)
 
+  const reachedUsers = reachedUserIds(db, actor, { organisationId: workspace.organisation_id, workspaceId })
   const members = await db
     .selectFrom('sync.workspace_member')
     .innerJoin('app.user', 'app.user.id', 'sync.workspace_member.user_id')
@@ -49,6 +52,12 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
       'sync.workspace_member.role',
       'sync.workspace_member.role_id',
       'sync.workspace_member.role_actions',
+      (eb) =>
+        eb
+          .selectFrom('app.role')
+          .select('app.role.name')
+          .whereRef('app.role.id', '=', 'sync.workspace_member.role_id')
+          .as('role_name'),
       'sync.workspace_member.via_ownership',
       'sync.workspace_member.linked_to_user_id',
       'sync.workspace_member.expires_at',
@@ -65,6 +74,8 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
           .select(sql<string[]>`coalesce(json_agg(sync.label.id), '[]'::json)`.as('ids'))
           .whereRef('app.person_label.user_id', '=', 'sync.workspace_member.user_id')
           .whereRef('app.person_label.organisation_id', '=', 'sync.workspace_member.organisation_id')
+          // Labels for admins only reach nobody who sees less than an admin
+          .$call((inner) => (reachedUsers ? inner.where('sync.label.audience', '=', LabelAudience.everyone) : inner))
           .where((inner) =>
             inner.or([
               inner('sync.label.workspace_id', 'is', null),
@@ -101,6 +112,7 @@ const listWorkspaceMembers = async (db: DatabaseExecutor, actor: Actor, { worksp
           .as('devices'),
     ])
     .where('sync.workspace_member.workspace_id', '=', workspaceId)
+    .$call((query) => (reachedUsers ? query.where('sync.workspace_member.user_id', 'in', reachedUsers) : query))
     .orderBy('app.user.name')
     .execute()
 

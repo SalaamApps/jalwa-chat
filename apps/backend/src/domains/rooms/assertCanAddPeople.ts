@@ -4,6 +4,7 @@ import { MemberStatus } from '@jalwa/shared/roles'
 
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
 import NotInWorkspaceError from '../../errors/NotInWorkspaceError.ts'
+import reachedUserIds from '../../permissions/reachedUserIds.ts'
 
 type AssertCanAddPeople = {
   organisationId: string
@@ -45,7 +46,18 @@ const assertCanAddPeople = async (
 
   if (workspaceMembers.length !== otherUserIds.length) throw new NotInWorkspaceError()
 
-  if (can(actor, 'member.list', { type: 'workspace', organisationId, workspaceId })) return
+  if (can(actor, 'member.list', { type: 'workspace', organisationId, workspaceId })) {
+    // A manager lists only the people they share a room with, and owners, so picks from those
+    const reached = reachedUserIds(trx, actor, { organisationId, workspaceId })
+    if (!reached) return
+    const reachedPeople = await trx
+      .selectFrom(reached.as('reached'))
+      .select('reached.user_id')
+      .where('reached.user_id', 'in', otherUserIds)
+      .execute()
+    if (reachedPeople.length !== otherUserIds.length) throw new NotInWorkspaceError()
+    return
+  }
 
   const sharedRoomMembers = await trx
     .selectFrom('sync.room_member as theirs')

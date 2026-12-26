@@ -3,14 +3,14 @@ title: Read the message archive
 description: See what messages said before they were edited or deleted, and set how long Jalwa keeps them.
 audience: [admins]
 platforms: [ios, android, web]
-related: [admin/block-words, admin/reported-messages, admin/see-the-activity-log]
+related: [admin/block-words, admin/reported-messages, admin/see-the-activity-log, admin/roles]
 ---
 
 # Read the message archive
 
-Workspace admins and owners can do this.
+Admins and owners can do this. Managers can too, for the rooms they're in, including what was said there before they joined.
 
-When someone edits or deletes a message, Jalwa keeps what it said, and its files, in the archive. Messages that expire, and messages in a deleted room, go there too. Only the people who run the workspace can read it, and nobody can change it.
+When someone edits or deletes a message, Jalwa keeps what it said, and its files, in the archive. Messages that expire, and messages in a deleted room, go there too. Only the people who run the workspace can read it, and managers the messages of their own rooms. Nobody can change it.
 
 1. Tap your picture at the top right.
 2. Tap **Message archive**.

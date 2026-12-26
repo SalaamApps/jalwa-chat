@@ -1,7 +1,7 @@
-import { getRoomRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
 import type { Transaction } from 'kysely'
 
 import type { Database } from '../../database/types.ts'
+import { roomMemberAllows, workspaceRoleActionsOf } from '../../permissions/roomMemberAllows.ts'
 import findRoomOpeners from './findRoomOpeners.ts'
 import type { ProjectionScope } from './ProjectionScope.ts'
 
@@ -24,7 +24,13 @@ const projectTaskAccess = async (trx: Transaction<Database>, scope: ProjectionSc
   const roomIdFilter = 'roomId' in scope ? [scope.roomId] : null
   const members = await trx
     .selectFrom('sync.room_member')
-    .select(['user_id', 'room_id', 'workspace_id', 'role'])
+    .select([
+      'user_id',
+      'room_id',
+      'workspace_id',
+      'role',
+      workspaceRoleActionsOf('sync.room_member').as('workspace_role_actions'),
+    ])
     .select((eb) =>
       eb
         .exists(
@@ -58,10 +64,8 @@ const projectTaskAccess = async (trx: Transaction<Database>, scope: ProjectionSc
     .execute()
   const openers = await findRoomOpeners(trx, scope)
 
-  const reviewerRoles = getRoomRolesAllowing('todo.review_any')
-
   // An admin who opened a room they have not joined reads its task replies too
-  const adminRooms = [...members.filter((member) => reviewerRoles.includes(member.role)), ...openers]
+  const adminRooms = [...members.filter((member) => roomMemberAllows(member, 'todo.review_any')), ...openers]
   const adminRoomKeys = new Set(adminRooms.map((row) => `${row.user_id}:${row.room_id}`))
 
   await writeDifference(trx, 'sync.admin_room', scope, { desired: adminRooms })
