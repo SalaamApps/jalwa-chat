@@ -212,7 +212,7 @@ const schema = new Schema({
       // Never sent by the backend. An edit sets it so the upload says which version it changed.
       edit_base_at: text,
     },
-    { indexes: { room_seq: ['room_id', 'seq'], thread: ['thread_id'] } },
+    { indexes: { room_seq: ['room_id', 'thread_id', 'seq'], thread: ['thread_id'] } },
   ),
   room_event: new Table(
     { ...ids, seq: integer, type: text, user_id: text, created_at: text },
