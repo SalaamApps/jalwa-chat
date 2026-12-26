@@ -1,7 +1,8 @@
 import { getOrganisationRolesAllowing } from '@jalwa/shared/permissions/getRolesAllowing'
-import { sql } from 'kysely'
+import { type ExpressionBuilder, sql } from 'kysely'
 
 import type { DatabaseExecutor } from '../../database/DatabaseExecutor.ts'
+import type { Database } from '../../database/types.ts'
 
 type ListOrganisationsWithUsage = {
   organisationIds?: string[]
@@ -51,6 +52,24 @@ const listOrganisationsWithUsage = async (
         .where('sync.organisation_member.role', 'in', getOrganisationRolesAllowing('organisation.manage_owners'))
         .where('app.user.email', 'is not', null)
         .as('owner_emails'),
+
+      // Activity, from when each member's sessions were last used, in this organisation or another they belong to
+      activePeopleSince(eb, '7 days').as('active_people_7d'),
+      activePeopleSince(eb, '30 days').as('active_people_30d'),
+      eb
+        .selectFrom('sync.organisation_member')
+        .innerJoin('app.session', 'app.session.user_id', 'sync.organisation_member.user_id')
+        .select((inner) => inner.fn.max('app.session.last_used_at').as('at'))
+        .whereRef('sync.organisation_member.organisation_id', '=', 'app.organisation.id')
+        .as('last_active_at'),
+      // Counted, deleted ones too, as every message sent is activity; never read
+      eb
+        .selectFrom('sync.message')
+        .innerJoin('app.workspace', 'app.workspace.id', 'sync.message.workspace_id')
+        .select((inner) => inner.fn.countAll<number>().as('count'))
+        .whereRef('app.workspace.organisation_id', '=', 'app.organisation.id')
+        .where('sync.message.created_at', '>', sql<Date>`now() - interval '30 days'`)
+        .as('messages_30d'),
     ])
     .where('app.organisation.deleted_at', 'is', null)
     .$if(Boolean(organisationIds), (query) => query.where('app.organisation.id', 'in', organisationIds ?? []))
@@ -60,3 +79,18 @@ const listOrganisationsWithUsage = async (
     .execute()
 
 export default listOrganisationsWithUsage
+
+const activePeopleSince = (eb: ExpressionBuilder<Database, 'app.organisation'>, interval: '7 days' | '30 days') =>
+  eb
+    .selectFrom('sync.organisation_member')
+    .select((inner) => inner.fn.countAll<number>().as('count'))
+    .whereRef('sync.organisation_member.organisation_id', '=', 'app.organisation.id')
+    .where((inner) =>
+      inner.exists(
+        inner
+          .selectFrom('app.session')
+          .select(sql`1`.as('one'))
+          .whereRef('app.session.user_id', '=', 'sync.organisation_member.user_id')
+          .where('app.session.last_used_at', '>', sql<Date>`now() - ${sql.lit(interval)}::interval`),
+      ),
+    )
