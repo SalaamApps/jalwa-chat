@@ -11,7 +11,7 @@ People with an email address sign in with a six-digit code sent to it. The backe
 
 1. The app sends `POST /auth/sign-in-code` with `{ "email": "jane@example.com" }`. The backend emails a code and answers `204`. It answers the same way whether or not the address has an account, so the response does not reveal who uses Jalwa.
 2. The person types the code. The app sends `POST /auth/sign-in` with the address and the code.
-3. The backend answers with `{ "token": "...", "user": { ... } }`. If the address has no account yet, this makes one.
+3. The backend answers with `{ "token": "...", "user": { ... } }`. If the address has no account yet, this makes one. With `SIGNUP=closed`, as on the hosted service, it makes one only for an address with an invite to accept, and otherwise answers `403 no_account`. Organisation owners there get their accounts from the provisioning API. The refusal comes only once the code is right, so it tells nobody else whether an address has an account, and the code is left unused, so it still works if an invite comes before it expires.
 
 `POST /auth/sign-out` ends the session whose token the request carries. Other sessions of the same account carry on.
 

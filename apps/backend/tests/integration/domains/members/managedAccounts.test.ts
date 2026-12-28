@@ -510,6 +510,7 @@ describe('addEmailToManagedAccount', () => {
       email: 'early@example.com',
       code,
       secretKey: TEST_SECRET_KEY,
+      signup: 'open',
     })
 
     await run((trx) =>

@@ -3,9 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import hashSecret from '../../../../src/domains/accounts/hashSecret.ts'
 import requestSignInCode from '../../../../src/domains/accounts/requestSignInCode.ts'
 import signInWithCode from '../../../../src/domains/accounts/signInWithCode.ts'
+import inviteMember from '../../../../src/domains/members/inviteMember.ts'
 import InvalidSignInCodeError from '../../../../src/errors/InvalidSignInCodeError.ts'
+import NoAccountError from '../../../../src/errors/NoAccountError.ts'
 import TooManyRequestsError from '../../../../src/errors/TooManyRequestsError.ts'
 import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
+import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
+import createTestUser from '../../../harness/factories/createTestUser.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
 import { TEST_SECRET_KEY } from '../../../harness/testSecretKey.ts'
 
@@ -17,8 +21,8 @@ const requestCode = async (email: string): Promise<string> => {
   return mailer.findLastTo(email)?.text.slice(-6) ?? ''
 }
 
-const signIn = (email: string, code: string) =>
-  signInWithCode(testDatabase.db, { email, code, secretKey: TEST_SECRET_KEY })
+const signIn = (email: string, code: string, signup: 'open' | 'closed' = 'open') =>
+  signInWithCode(testDatabase.db, { email, code, secretKey: TEST_SECRET_KEY, signup })
 
 afterEach(() => {
   vi.useRealTimers()
@@ -150,6 +154,51 @@ describe('signInWithCode', () => {
       .executeTakeFirstOrThrow()
 
     expect(row.code_hash).not.toBe(hashSecret(`hmac@example.com:${code}`))
+  })
+
+  describe('with sign-up closed', () => {
+    it('should make no account for an address without an invite, and leave its code to use once one comes', async () => {
+      const code = await requestCode('uninvited@example.com')
+
+      await expect(signIn('uninvited@example.com', code, 'closed')).rejects.toThrow(NoAccountError)
+      const users = await testDatabase.db
+        .selectFrom('app.user')
+        .select('id')
+        .where('email', '=', 'uninvited@example.com')
+        .execute()
+      expect(users).toHaveLength(0)
+
+      const { workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+      await testDatabase.db
+        .transaction()
+        .execute((trx) => inviteMember(trx, ownerActor, { workspaceId: workspace.id, email: 'uninvited@example.com' }))
+      const { user } = await signIn('uninvited@example.com', code, 'closed')
+      expect(user.email).toBe('uninvited@example.com')
+    })
+
+    it('should make no account for an address whose invite was withdrawn', async () => {
+      const { workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+      await testDatabase.db
+        .transaction()
+        .execute((trx) => inviteMember(trx, ownerActor, { workspaceId: workspace.id, email: 'withdrawn@example.com' }))
+      await testDatabase.db
+        .updateTable('app.invite')
+        .set({ revoked_at: new Date() })
+        .where('email', '=', 'withdrawn@example.com')
+        .execute()
+
+      await expect(
+        signIn('withdrawn@example.com', await requestCode('withdrawn@example.com'), 'closed'),
+      ).rejects.toThrow(NoAccountError)
+    })
+
+    it('should sign in an account that exists', async () => {
+      const existing = await createTestUser(testDatabase.db, { email: 'existing@example.com' })
+
+      const { user } = await signIn('existing@example.com', await requestCode('existing@example.com'), 'closed')
+
+      expect(user.id).toBe(existing.id)
+    })
   })
 
   it('should refuse a deleted account', async () => {

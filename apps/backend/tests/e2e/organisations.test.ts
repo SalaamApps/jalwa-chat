@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import createTestApp from '../harness/createTestApp.ts'
 import addTestMemberOverHttp from '../harness/factories/addTestMemberOverHttp.ts'
+import createTestUser from '../harness/factories/createTestUser.ts'
 import setupTestDatabase from '../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -35,6 +36,7 @@ describe('organisations over HTTP', () => {
   it('should say on /me whether people can create organisations', async () => {
     const open = createTestApp(testDatabase)
     const closed = createTestApp(testDatabase, { settings: { SIGNUP: 'closed' } })
+    await createTestUser(testDatabase.db, { email: 'closed-me@example.com' })
 
     const openMe = await (await open.request('GET', '/me', { token: await open.signIn('open-me@example.com') })).json()
     const closedMe = await (
@@ -47,6 +49,7 @@ describe('organisations over HTTP', () => {
 
   it('should answer 404 for /organisations when sign-up is closed', async () => {
     const { request, signIn } = createTestApp(testDatabase, { settings: { SIGNUP: 'closed' } })
+    await createTestUser(testDatabase.db, { email: 'closed@example.com' })
     const token = await signIn('closed@example.com')
 
     const response = await request('POST', '/organisations', { token, body: createBody('closed-signup') })

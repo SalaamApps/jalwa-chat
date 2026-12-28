@@ -53,7 +53,12 @@ const auth = new Hono<AppEnv>()
     const { email, code } = await parseJson(c, SignInSchema)
     await consumeRateLimit(c.var.db, `sign_in:ip:${getClientIp(c)}`, SIGN_IN_ATTEMPTS_PER_IP)
 
-    const { token, user } = await signInWithCode(c.var.db, { email, code, secretKey: c.var.config.SECRET_KEY })
+    const { token, user } = await signInWithCode(c.var.db, {
+      email,
+      code,
+      secretKey: c.var.config.SECRET_KEY,
+      signup: c.var.config.SIGNUP,
+    })
     return c.json({ token, user: { id: user.id, email: user.email, name: user.name } })
   })
   .post('/sign-in-with-password', async (c) => {
