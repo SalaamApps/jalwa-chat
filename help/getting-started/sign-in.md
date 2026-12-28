@@ -25,7 +25,7 @@ You don't need a password. Jalwa emails you a code each time you sign in on a ne
 - The code works for 10 minutes, and only once. If it has run out, tap **Send a new code**.
 - If you leave Jalwa to check your email, it opens on the code step when you come back.
 
-If your email address has no account yet, signing in makes one. Ask an admin of your organisation to invite that address, so you see your rooms.
+To sign in with an email address for the first time, it needs an invite. If Jalwa says no account uses your address, ask an admin of your organisation to invite it. If they made you an account with a username instead, sign in with your sign-in slip.
 
 ## With a sign-in slip
 

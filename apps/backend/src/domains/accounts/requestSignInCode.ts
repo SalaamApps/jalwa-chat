@@ -19,8 +19,9 @@ type RequestSignInCode = {
 
 /**
  * Emails a one-time code to the address. Works the same whether or not an account exists, so the response never
- * tells anyone which addresses have one. The account is made when the code is used. Earlier codes keep working until
- * they expire, so someone asking for codes for another person's address cannot cancel the one that person has.
+ * tells anyone which addresses have one. The account, where one may be made, is made when the code is used. Earlier
+ * codes keep working until they expire, so someone asking for codes for another person's address cannot cancel the one
+ * that person has.
  */
 const requestSignInCode = async (
   db: Kysely<Database>,

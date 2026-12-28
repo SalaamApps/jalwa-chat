@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import createTestApp from '../harness/createTestApp.ts'
+import createTestUser from '../harness/factories/createTestUser.ts'
 import setupTestDatabase from '../harness/setupTestDatabase.ts'
 
 const testDatabase = setupTestDatabase()
@@ -162,6 +163,7 @@ describe('closed sign-up', () => {
     const { request, signIn } = createTestApp(testDatabase, {
       settings: { PROVISIONING_API_KEY: API_KEY, SIGNUP: 'closed' },
     })
+    await createTestUser(testDatabase.db, { email: 'closed-signup@example.com' })
     const token = await signIn('closed-signup@example.com')
 
     const response = await request('POST', '/organisations', {
