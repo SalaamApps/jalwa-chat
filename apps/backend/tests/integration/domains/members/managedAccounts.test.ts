@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
 import hashSecret from '../../../../src/domains/accounts/hashSecret.ts'
+import requestSignInCode from '../../../../src/domains/accounts/requestSignInCode.ts'
+import signInWithCode from '../../../../src/domains/accounts/signInWithCode.ts'
 import signInWithPassword from '../../../../src/domains/accounts/signInWithPassword.ts'
 import addEmailToManagedAccount from '../../../../src/domains/members/addEmailToManagedAccount.ts'
 import addManagedAccountToWorkspace from '../../../../src/domains/members/addManagedAccountToWorkspace.ts'
@@ -20,10 +22,12 @@ import loadActor from '../../../../src/permissions/loadActor.ts'
 import TooManyRequestsError from '../../../../src/errors/TooManyRequestsError.ts'
 import UsernameTakenError from '../../../../src/errors/UsernameTakenError.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
+import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
 import createTestOrganisation from '../../../harness/factories/createTestOrganisation.ts'
 import createTestRoom from '../../../harness/factories/createTestRoom.ts'
 import readRoomState from '../../../harness/readRoomState.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
+import { TEST_SECRET_KEY } from '../../../harness/testSecretKey.ts'
 
 const testDatabase = setupTestDatabase()
 
@@ -494,6 +498,43 @@ describe('addEmailToManagedAccount', () => {
 
     await expect(addEmail(email ?? '')).rejects.toThrow(EmailTakenError)
     await expect(addEmail('new@example.com', member.userId)).rejects.toThrow(NotFoundError)
+  })
+
+  it('should take the address from an account that was never in an organisation', async () => {
+    const { organisation, ownerActor, createAccount } = await setUp()
+    const { userId } = await createAccount('signed-in-first')
+    const mailer = createRecordingMailer()
+    await requestSignInCode(testDatabase.db, mailer, { email: 'early@example.com', secretKey: TEST_SECRET_KEY })
+    const code = mailer.findLastTo('early@example.com')?.text.slice(-6) ?? ''
+    const stray = await signInWithCode(testDatabase.db, {
+      email: 'early@example.com',
+      code,
+      secretKey: TEST_SECRET_KEY,
+    })
+
+    await run((trx) =>
+      addEmailToManagedAccount(trx, ownerActor, {
+        organisationId: organisation.id,
+        userId,
+        email: 'early@example.com',
+      }),
+    )
+
+    const users = await testDatabase.db
+      .selectFrom('app.user')
+      .select(['id', 'email', 'deleted_at'])
+      .where('id', 'in', [userId, stray.user.id])
+      .execute()
+    const session = await testDatabase.db
+      .selectFrom('app.session')
+      .select('revoked_at')
+      .where('token_hash', '=', hashSecret(stray.token))
+      .executeTakeFirstOrThrow()
+    expect(users.find((user) => user.id === userId)?.email).toBe('early@example.com')
+    const strayUser = users.find((user) => user.id === stray.user.id)
+    expect(strayUser?.email).toBeNull()
+    expect(strayUser?.deleted_at).not.toBeNull()
+    expect(session.revoked_at).not.toBeNull()
   })
 
   it('should refuse an admin who does not run every workspace a managed admin runs', async () => {

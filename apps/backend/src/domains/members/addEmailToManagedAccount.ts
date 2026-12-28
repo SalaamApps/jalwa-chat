@@ -7,6 +7,7 @@ import type { Database } from '../../database/types.ts'
 import EmailTakenError from '../../errors/EmailTakenError.ts'
 import enqueue from '../../jobs/enqueue.ts'
 import sendEmailJob from '../../jobs/kinds/sendEmailJob.ts'
+import deleteAccount from '../accounts/deleteAccount.ts'
 import normaliseEmail from '../accounts/normaliseEmail.ts'
 import projectUserProfile from '../accounts/projectUserProfile.ts'
 import findManagedAccountOrFail from './findManagedAccountOrFail.ts'
@@ -21,7 +22,9 @@ type AddEmailToManagedAccount = {
 /**
  * Turns a managed account into one of the person's own, which signs in with codes sent to the address. Its username
  * and password go, and it is signed out everywhere, so only whoever has the address can sign in from now on. It keeps
- * its rooms, messages, labels and role. An admin of any workspace the account is in may do it.
+ * its rooms, messages, labels and role. An admin of any workspace the account is in may do it. An account that has the
+ * address but was never in an organisation or a room, made when the person signed in with it before being given it,
+ * is deleted so the address is free.
  */
 const addEmailToManagedAccount = async (
   trx: Transaction<Database>,
@@ -33,8 +36,20 @@ const addEmailToManagedAccount = async (
   await findManagedAccountOrFail(trx, actor, { organisationId, userId })
   const newEmail = normaliseEmail(email)
 
-  const taken = await trx.selectFrom('app.user').select('id').where('email', '=', newEmail).executeTakeFirst()
-  if (taken) throw new EmailTakenError()
+  const holder = await trx
+    .selectFrom('app.user')
+    .select('id')
+    .where('email', '=', newEmail)
+    .forUpdate()
+    .executeTakeFirst()
+  if (holder) {
+    const [membership, roomMembership] = await Promise.all([
+      trx.selectFrom('sync.organisation_member').select('user_id').where('user_id', '=', holder.id).executeTakeFirst(),
+      trx.selectFrom('sync.room_member').select('user_id').where('user_id', '=', holder.id).executeTakeFirst(),
+    ])
+    if (membership || roomMembership) throw new EmailTakenError()
+    await deleteAccount(trx, { userId: holder.id })
+  }
 
   // The address is for signing in now, so the one kept only for the email of unread messages goes
   await trx
