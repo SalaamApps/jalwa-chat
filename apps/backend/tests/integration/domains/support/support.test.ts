@@ -10,6 +10,7 @@ import deleteMessage from '../../../../src/domains/messages/deleteMessage.ts'
 import inviteMember from '../../../../src/domains/members/inviteMember.ts'
 import joinWorkspace from '../../../../src/domains/members/joinWorkspace.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
+import setWorkspaceRole from '../../../../src/domains/members/setWorkspaceRole.ts'
 import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import setBlockedWords from '../../../../src/domains/safety/setBlockedWords.ts'
 import listContentReports from '../../../../src/domains/support/listContentReports.ts'
@@ -316,6 +317,23 @@ describe('setSupportPushes', () => {
       ),
     ).rejects.toThrow(LastSupportAdminError)
     expect(await readOff(workspace.id)).toEqual([ali.userId])
+  })
+
+  it('should start an admin who comes back with support pushes on, as a new admin', async () => {
+    const { organisation, workspace, ownerActor } = await setUpRoomWithMembers(testDatabase.db)
+    const ali = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+    await run((trx) => setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: ali.userId, on: false }))
+    const setRole = (role: WorkspaceRole) =>
+      run((trx) => setWorkspaceRole(trx, ownerActor, { workspaceId: workspace.id, userId: ali.userId, role }))
+
+    await setRole(WorkspaceRole.member)
+    await setRole(WorkspaceRole.admin)
+
+    expect(await readOff(workspace.id)).toEqual([])
   })
 
   it('should refuse anyone who can’t change the workspace, and anyone who isn’t its admin', async () => {

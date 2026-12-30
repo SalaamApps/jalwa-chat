@@ -251,7 +251,11 @@ const SupportPushes = ({ settings, onSaved }: { settings: WorkspaceSettings; onS
   const { workspace } = useWorkspace()
   const { members } = useWorkspaceMembers(workspace.id)
   const [savingUserId, setSavingUserId] = useState<string | null>(null)
-  const admins = (members ?? []).filter((member) => isAdmin(member) && !isSuspended(member))
+  // As the backend counts them: a guest whose time is up runs the workspace no more
+  const admins = (members ?? []).filter(
+    (member) =>
+      isAdmin(member) && !isSuspended(member) && (!member.expires_at || new Date(member.expires_at) > new Date()),
+  )
   const offIds = new Set(settings.support_pushes_off_user_ids)
   const onCount = admins.filter((admin) => !offIds.has(admin.id)).length
 
@@ -270,7 +274,7 @@ const SupportPushes = ({ settings, onSaved }: { settings: WorkspaceSettings; onS
   return (
     <SettingsSection
       title='Support notifications'
-      description='Which admins get a notification when someone messages the admins or reports a message. Every admin still sees each conversation in the support inbox. Someone always gets them, so the last admin on stays on.'
+      description='Which admins get a notification when someone messages the admins or reports a message to them. Every admin still sees each conversation in the support inbox. Someone always gets them, so the last admin on stays on.'
     >
       {admins.map((admin) => {
         const on = !offIds.has(admin.id)

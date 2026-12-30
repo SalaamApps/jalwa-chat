@@ -7,7 +7,7 @@ import membershipAllows from '../../permissions/membershipAllows.ts'
 /**
  * Recomputes the admin_workspace rows of one workspace: one for each active member whose role reads every room. A
  * guest whose end date has passed gets none. Each says whether their devices hold every room, from the workspace's
- * setting.
+ * setting. Someone who is no longer an admin loses their choice of support pushes.
  * Writes only the difference, so calling it twice changes nothing the second time.
  */
 const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId }: { workspaceId: string }) => {
@@ -46,10 +46,29 @@ const projectAdminWorkspaces = async (trx: Transaction<Database>, { workspaceId 
   const adminUserIds = new Set(admins.map((admin) => admin.user_id))
   const existingUserIds = new Set(existing.map((row) => row.user_id))
 
-  const staleIds = existing.filter((row) => !adminUserIds.has(row.user_id)).map((row) => row.id)
+  const stale = existing.filter((row) => !adminUserIds.has(row.user_id))
   const missing = admins.filter((admin) => !existingUserIds.has(admin.user_id))
 
-  if (staleIds.length > 0) await trx.deleteFrom('sync.admin_workspace').where('id', 'in', staleIds).execute()
+  if (stale.length > 0) {
+    await trx
+      .deleteFrom('sync.admin_workspace')
+      .where(
+        'id',
+        'in',
+        stale.map((row) => row.id),
+      )
+      .execute()
+    // Someone who is an admin again starts with support pushes on, as a new admin does
+    await trx
+      .deleteFrom('app.support_push_off')
+      .where('workspace_id', '=', workspaceId)
+      .where(
+        'user_id',
+        'in',
+        stale.map((row) => row.user_id),
+      )
+      .execute()
+  }
 
   const changedIds = existing
     .filter((row) => adminUserIds.has(row.user_id) && row.holds_all !== holdsAll)
