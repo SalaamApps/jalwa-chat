@@ -90,7 +90,7 @@ A device needs a token to connect to PowerSync. The backend signs it, and PowerS
 
 The token is a JWT signed with EdDSA, using an Ed25519 key. Its `sub` is the user id, which the sync streams use to pick the user's rows. `aud` is `POWERSYNC_AUDIENCE`, `powersync` by default.
 
-A token lasts five minutes. The PowerSync SDK asks the app for a new one before the old one runs out, so a session that is signed out stops syncing within five minutes. Removing someone from a room takes effect at once, because the streams decide access from rows in the database, not from the token.
+A token lasts five minutes. The PowerSync SDK asks the app for a new one before the old one runs out, so a session that is signed out stops syncing within five minutes. `createConnector` gives the same token again for two minutes after fetching it, so connecting again soon after, or asking for one early, costs no request. It times that on the device's own clock rather than by the token's expiry, which a device with the wrong time would misread. Removing someone from a room takes effect at once, because the streams decide access from rows in the database, not from the token.
 
 ### Making the key
 
