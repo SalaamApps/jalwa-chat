@@ -6,7 +6,7 @@ import type { Database, Message } from '../../database/types.ts'
 
 /**
  * Works out who a new message, or a reminder of it, pushes to. Only people who have joined the room and can read the message are
- * asked, and in a support conversation every admin of the workspace too: for a private reply in a task's thread, the person it is about, their main account, the task's sender and
+ * asked, and in a support conversation the workspace's admins with its pushes on too: for a private reply in a task's thread, the person it is about, their main account, the task's sender and
  * the room's reviewers; otherwise whoever reads the room in full or reads the message's history period. From them it
  * leaves out the author, anyone who has already read it, anyone who hid the author, and anyone whose notification
  * level is none, or mentions without being mentioned. A muted room holds a push back unless the message is @important.
@@ -33,16 +33,7 @@ const findPushRecipients = async (
     .where('left_at', 'is', null)
     .$if(leftOutId !== null, (query) => query.where('user_id', '!=', leftOutId ?? ''))
     .execute()
-  // A support conversation reaches every admin of the workspace, who answer it from their inbox without joining
-  const admins =
-    room.kind === RoomKind.support
-      ? await db
-          .selectFrom('sync.admin_workspace')
-          .select('user_id')
-          .where('workspace_id', '=', message.workspace_id)
-          .$if(leftOutId !== null, (query) => query.where('user_id', '!=', leftOutId ?? ''))
-          .execute()
-      : []
+  const admins = room.kind === RoomKind.support ? await findSupportAdmins(db, message.workspace_id, leftOutId) : []
   const members = [
     ...joined,
     ...admins
@@ -145,3 +136,22 @@ const findPushRecipients = async (
 }
 
 export default findPushRecipients
+
+// A support conversation reaches the workspace's admins, who answer it from their inbox without joining: those who
+// have its pushes on, or all of them if none of those is left, as after the only one stepped down
+const findSupportAdmins = async (db: Kysely<Database>, workspaceId: string, leftOutId: string | null) => {
+  const admins = await db
+    .selectFrom('sync.admin_workspace')
+    .leftJoin('app.support_push_off', (join) =>
+      join
+        .onRef('app.support_push_off.workspace_id', '=', 'sync.admin_workspace.workspace_id')
+        .onRef('app.support_push_off.user_id', '=', 'sync.admin_workspace.user_id'),
+    )
+    .select(['sync.admin_workspace.user_id', 'app.support_push_off.user_id as off_user_id'])
+    .where('sync.admin_workspace.workspace_id', '=', workspaceId)
+    .execute()
+  const on = admins.filter((admin) => admin.off_user_id === null)
+
+  // The author is left out after choosing, so an admin answering doesn't count as someone told
+  return (on.length > 0 ? on : admins).filter((admin) => admin.user_id !== leftOutId)
+}

@@ -513,6 +513,14 @@ export type RoomOpenedTable = {
   last_opened_at: Generated<Date>
 }
 
+// An admin of a workspace who gets no pushes about its support conversations
+export type SupportPushOffTable = {
+  workspace_id: string
+  user_id: string
+
+  created_at: CreatedAt
+}
+
 // When each person's last daily digest went out
 export type DigestSentTable = {
   user_id: string
@@ -1207,6 +1215,7 @@ export type Database = {
   'sync.pending_invite': PendingInviteTable
   'sync.room_summary': RoomSummaryTable
   'sync.support_conversation': SupportConversationTable
+  'app.support_push_off': SupportPushOffTable
   'app.content_report': ContentReportTable
   'sync.scheduled_message': ScheduledMessageTable
   'sync.label_group': LabelGroupTable

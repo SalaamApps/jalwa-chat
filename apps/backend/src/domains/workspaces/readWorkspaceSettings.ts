@@ -26,7 +26,13 @@ const readWorkspaceSettings = async (db: DatabaseExecutor, actor: Actor, { works
   const target = { type: 'workspace', organisationId: workspace.organisation_id, workspaceId } as const
   if (!can(actor, 'member.list', target) && !can(actor, 'workspace.edit', target)) throw new ForbiddenError()
 
-  return workspace
+  const supportPushesOff = await db
+    .selectFrom('app.support_push_off')
+    .select('user_id')
+    .where('workspace_id', '=', workspaceId)
+    .execute()
+
+  return { ...workspace, support_pushes_off_user_ids: supportPushesOff.map((row) => row.user_id) }
 }
 
 export default readWorkspaceSettings

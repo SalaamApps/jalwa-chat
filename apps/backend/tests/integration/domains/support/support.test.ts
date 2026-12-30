@@ -18,7 +18,9 @@ import reportMessage from '../../../../src/domains/support/reportMessage.ts'
 import ForbiddenError from '../../../../src/errors/ForbiddenError.ts'
 import NotFoundError from '../../../../src/errors/NotFoundError.ts'
 import PrivateSupportConversationError from '../../../../src/errors/PrivateSupportConversationError.ts'
+import setSupportPushes from '../../../../src/domains/workspaces/setSupportPushes.ts'
 import setWorkspaceSupport from '../../../../src/domains/workspaces/setWorkspaceSupport.ts'
+import LastSupportAdminError from '../../../../src/errors/LastSupportAdminError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import createTestUser from '../../../harness/factories/createTestUser.ts'
@@ -255,5 +257,76 @@ describe('reportMessage', () => {
     await expect(listContentReports(testDatabase.db, jane, { organisationId: organisation.id })).rejects.toThrow(
       ForbiddenError,
     )
+  })
+})
+
+describe('setSupportPushes', () => {
+  const readOff = async (workspaceId: string) => {
+    const rows = await testDatabase.db
+      .selectFrom('app.support_push_off')
+      .select('user_id')
+      .where('workspace_id', '=', workspaceId)
+      .execute()
+    return rows.map((row) => row.user_id)
+  }
+
+  it('should turn an admin’s support pushes off and on again, and log each change', async () => {
+    const { organisation, workspace, ownerActor } = await setUpRoomWithMembers(testDatabase.db)
+    const ali = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+    const set = (on: boolean) =>
+      run((trx) => setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: ali.userId, on }))
+
+    await set(false)
+    // Twice changes nothing more
+    await set(false)
+    expect(await readOff(workspace.id)).toEqual([ali.userId])
+
+    await set(true)
+    expect(await readOff(workspace.id)).toEqual([])
+    const actions = await testDatabase.db
+      .selectFrom('app.audit_event')
+      .select('action')
+      .where('workspace_id', '=', workspace.id)
+      .where('subject_id', '=', ali.userId)
+      .orderBy('created_at')
+      .execute()
+    expect(actions.map((event) => event.action)).toEqual([
+      'workspace.support_pushes_off',
+      'workspace.support_pushes_off',
+      'workspace.support_pushes_on',
+    ])
+  })
+
+  it('should keep one admin at least on, so nobody writes to the admins unheard', async () => {
+    const { organisation, workspace, ownerActor } = await setUpRoomWithMembers(testDatabase.db)
+    const ali = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+    await run((trx) => setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: ali.userId, on: false }))
+
+    await expect(
+      run((trx) =>
+        setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: ownerActor.userId, on: false }),
+      ),
+    ).rejects.toThrow(LastSupportAdminError)
+    expect(await readOff(workspace.id)).toEqual([ali.userId])
+  })
+
+  it('should refuse anyone who can’t change the workspace, and anyone who isn’t its admin', async () => {
+    const { workspace, ownerActor, jane } = await setUpRoomWithMembers(testDatabase.db)
+
+    await expect(
+      run((trx) => setSupportPushes(trx, jane, { workspaceId: workspace.id, userId: ownerActor.userId, on: false })),
+    ).rejects.toThrow(ForbiddenError)
+    await expect(
+      run((trx) => setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: jane.userId, on: false })),
+    ).rejects.toThrow(NotFoundError)
+    expect(await readOff(workspace.id)).toEqual([])
   })
 })

@@ -32,6 +32,7 @@ import setWorkspaceRole from '../../domains/members/setWorkspaceRole.ts'
 import unlinkAccount from '../../domains/members/unlinkAccount.ts'
 import createRoom from '../../domains/rooms/createRoom.ts'
 import setAdminsHoldAll from '../../domains/workspaces/setAdminsHoldAll.ts'
+import setSupportPushes from '../../domains/workspaces/setSupportPushes.ts'
 import setWorkspaceSupport from '../../domains/workspaces/setWorkspaceSupport.ts'
 import setWorkspaceQuietHours from '../../domains/workspaces/setWorkspaceQuietHours.ts'
 import readWorkspaceSettings from '../../domains/workspaces/readWorkspaceSettings.ts'
@@ -309,6 +310,15 @@ const workspaces = new Hono<ActorEnv>()
     const { enabled } = await parseJson(c, z.object({ enabled: z.boolean() }))
 
     await c.var.db.transaction().execute((trx) => setWorkspaceSupport(trx, c.var.actor, { workspaceId, enabled }))
+
+    return c.body(null, 204)
+  })
+  .put('/:workspaceId/support-pushes/:userId', async (c) => {
+    const workspaceId = parseIdParam(c, 'workspaceId', 'workspace')
+    const userId = parseIdParam(c, 'userId', 'admin')
+    const { on } = await parseJson(c, z.object({ on: z.boolean() }))
+
+    await c.var.db.transaction().execute((trx) => setSupportPushes(trx, c.var.actor, { workspaceId, userId, on }))
 
     return c.body(null, 204)
   })
