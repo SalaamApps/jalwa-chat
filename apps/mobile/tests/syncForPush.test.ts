@@ -9,6 +9,8 @@ const phone = vi.hoisted(() => ({
   restarts: [] as string[],
   connects: [] as string[],
   closed: [] as string[],
+  deleted: [] as string[],
+  catchingUp: false,
   accounts: [{ userId: 'mo', token: 'mo-session' }],
   waits: new Map<string, (arrived: boolean) => void>(),
 }))
@@ -20,6 +22,7 @@ vi.mock('../src/auth/sessionStorage.ts', () => ({
 }))
 vi.mock('../src/sync/screenSync.ts', () => ({
   isScreenSync: (userId: string) => phone.screenUserId === userId,
+  isScreenSyncCatchingUp: () => phone.catchingUp,
   restartScreenSync: (userId: string) => phone.restarts.push(userId),
 }))
 vi.mock('../src/sync/accountDatabases.ts', () => ({
@@ -32,6 +35,10 @@ vi.mock('../src/sync/accountDatabases.ts', () => ({
     }),
   closeAccountDatabase: (userId: string) => {
     phone.closed.push(userId)
+    return Promise.resolve()
+  },
+  deleteAccountDatabase: (userId: string) => {
+    phone.deleted.push(userId)
     return Promise.resolve()
   },
 }))
@@ -59,6 +66,9 @@ describe('syncForPush', () => {
     phone.restarts.length = 0
     phone.connects.length = 0
     phone.closed.length = 0
+    phone.deleted.length = 0
+    phone.catchingUp = false
+    phone.accounts = [{ userId: 'mo', token: 'mo-session' }]
     phone.waits.clear()
   })
 
@@ -70,6 +80,17 @@ describe('syncForPush', () => {
     await syncing
 
     expect(phone.restarts).toEqual(['mo'])
+  })
+
+  it('should leave a stream still catching up alone, as after another push restarted it in a busy room', async () => {
+    phone.screenUserId = 'mo'
+    phone.catchingUp = true
+
+    const syncing = syncForPush(push('m1'))
+    await settle('m1', false)
+    await syncing
+
+    expect(phone.restarts).toEqual([])
   })
 
   it('should leave the screens’ stream alone when the message arrives', async () => {
@@ -90,6 +111,19 @@ describe('syncForPush', () => {
 
     expect(phone.connects).toEqual(['mo'])
     expect(phone.closed).toEqual(['mo'])
+  })
+
+  it('should delete the database rather than close it when the account was signed out meanwhile', async () => {
+    const syncing = syncForPush(push('m1'))
+    await vi.waitFor(() => {
+      expect(phone.waits.has('m1')).toBe(true)
+    })
+    phone.accounts = []
+    await settle('m1', false)
+    await syncing
+
+    expect(phone.deleted).toEqual(['mo'])
+    expect(phone.closed).toEqual([])
   })
 
   it('should keep the database open when the screens took it over meanwhile, as on opening the notification', async () => {

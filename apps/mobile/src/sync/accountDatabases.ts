@@ -99,7 +99,10 @@ export const closeAccountDatabase = async (userId: string) => {
   if (opening) {
     databases.delete(userId)
     const closed = opening.then(
-      (db) => db.close(),
+      (db) =>
+        db.close().catch((error: unknown) => {
+          console.warn('[SYNC] Could not close the database', error)
+        }),
       () => undefined,
     )
     closing.set(userId, closed)

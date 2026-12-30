@@ -1,8 +1,8 @@
 import createConnector from '@jalwa/client/createConnector'
 import { Platform } from 'react-native'
 
-import { closeAccountDatabase, openAccountDatabase } from './accountDatabases.ts'
-import { isScreenSync, restartScreenSync } from './screenSync.ts'
+import { closeAccountDatabase, deleteAccountDatabase, openAccountDatabase } from './accountDatabases.ts'
+import { isScreenSync, isScreenSyncCatchingUp, restartScreenSync } from './screenSync.ts'
 import waitForMessage from './waitForMessage.ts'
 import request from '../api/request.ts'
 import { readAccounts } from '../auth/sessionStorage.ts'
@@ -35,8 +35,12 @@ const syncClosedAccount = async ({ userId, messageId }: PushData) => {
     const waiting = (pushSyncsByUser.get(userId) ?? 1) - 1
     if (waiting > 0) pushSyncsByUser.set(userId, waiting)
     else pushSyncsByUser.delete(userId)
-    // Closed rather than left syncing in the background, which Android would soon freeze anyway
-    if (waiting === 0 && !isScreenSync(userId)) await closeAccountDatabase(userId)
+    if (waiting === 0 && !isScreenSync(userId)) {
+      const signedOut = !(await readAccounts()).accounts.some((stored) => stored.userId === userId)
+      // Deleted if the account was signed out meanwhile, whose database the open could have made afresh. Otherwise
+      // closed rather than left syncing in the background, which Android would soon freeze anyway
+      await (signedOut ? deleteAccountDatabase(userId) : closeAccountDatabase(userId))
+    }
   }
 }
 
@@ -54,7 +58,8 @@ const syncForPush = async (push: PushData) => {
     if (isScreenSync(push.userId)) {
       const db = await openAccountDatabase(push.userId)
       const arrived = await waitForMessage(db, push.messageId, SCREEN_SYNC_GRACE_MS)
-      if (!arrived) restartScreenSync(push.userId)
+      // A stream still catching up is fresh already, as after another push's restart in a busy room
+      if (!arrived && !isScreenSyncCatchingUp()) restartScreenSync(push.userId)
       return
     }
 

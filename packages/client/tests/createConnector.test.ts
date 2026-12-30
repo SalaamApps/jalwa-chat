@@ -55,6 +55,15 @@ describe('createConnector', () => {
     expect(await connector.fetchCredentials()).toMatchObject({ token: 'token-2' })
   })
 
+  it('should fetch a new token when the phone’s clock is set back, as the token’s age is then unknown', async () => {
+    const { connector, wait } = setUp()
+
+    await connector.fetchCredentials()
+    wait(-60 * 60 * 1000)
+
+    expect(await connector.fetchCredentials()).toMatchObject({ token: 'token-2' })
+  })
+
   it('should ask again after a failed request rather than give its failure', async () => {
     const { connector } = setUp({ failFirst: true })
 

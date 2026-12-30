@@ -29,9 +29,15 @@ const createConnector = (request: Request, { now = Date.now } = {}): PowerSyncBa
     return { endpoint: powerSyncUrl, token }
   }
 
+  // A clock set back makes the age negative, which says nothing about the token's
+  const isFresh = (fetchedAt: number) => {
+    const age = now() - fetchedAt
+    return age >= 0 && age < SYNC_TOKEN_REUSE_MS
+  }
+
   return {
     fetchCredentials: async () => {
-      if (!latest || now() - latest.fetchedAt >= SYNC_TOKEN_REUSE_MS) {
+      if (!latest || !isFresh(latest.fetchedAt)) {
         const fetching = { credentials: fetchToken(), fetchedAt: now() }
         latest = fetching
         // A failure is never given again, so the next call asks afresh
