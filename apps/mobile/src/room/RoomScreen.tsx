@@ -98,6 +98,7 @@ import voiceQueueOf from '@jalwa/client/voiceQueueOf'
 import useKeyboardShown from '../components/useKeyboardShown.ts'
 import { clearRoomOnScreen, setRoomOnScreen } from '../notifications/pushOpen.ts'
 import useReminderTimes from '../saved/useReminderTimes.ts'
+import useIsSyncCatchingUp from '../sync/useIsSyncCatchingUp.ts'
 import useTheme from '../theme/useTheme.ts'
 import { useTypingUserIds } from '../typing/TypingContext.tsx'
 import { useWorkspace } from '../workspace/WorkspaceContext.tsx'
@@ -300,9 +301,11 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const { peopleLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const { receipts } = useReadReceipts(roomId)
   const receiptSeqs = useMemo(() => receiptSeqsOf(receipts, userId), [receipts, userId])
-  // What comes while a search or another room is over this one isn't read yet
+  // What comes while a search or another room is over this one isn't read yet, nor while sync is catching up, as
+  // when the room opens from a notification
   const isFocused = useIsFocused()
-  useMarkRead({ userId, roomId, threadId: null, newestSeq: isFocused ? newestSeqOf(messages) : 0 })
+  const isCatchingUp = useIsSyncCatchingUp()
+  useMarkRead({ userId, roomId, threadId: null, newestSeq: isFocused && !isCatchingUp ? newestSeqOf(messages) : 0 })
 
   // Files shared from another app open on the send screen, with the text shared with them as the caption, in a room
   // opening or one already open; the composer takes text shared alone

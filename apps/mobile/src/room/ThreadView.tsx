@@ -9,6 +9,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import RoomHeader from './RoomHeader.tsx'
 import timelineOf from '@jalwa/client/timelineOf'
 import useBackButton from '../components/useBackButton.ts'
+import useIsSyncCatchingUp from '../sync/useIsSyncCatchingUp.ts'
 import useTheme from '../theme/useTheme.ts'
 
 type Props = {
@@ -39,7 +40,14 @@ const ThreadView = (props: Props) => {
   const theme = useTheme()
   const { root, replies, isLoading } = useThreadMessages({ threadId: rootId, threadUserId })
   const isFocused = useIsFocused()
-  useMarkRead({ userId, roomId, threadId: rootId, threadUserId, newestSeq: isFocused ? newestSeqOf(replies) : 0 })
+  const isCatchingUp = useIsSyncCatchingUp()
+  useMarkRead({
+    userId,
+    roomId,
+    threadId: rootId,
+    threadUserId,
+    newestSeq: isFocused && !isCatchingUp ? newestSeqOf(replies) : 0,
+  })
 
   useBackButton(onBack)
 
