@@ -16,6 +16,8 @@ A support conversation is a person's private conversation with their workspace's
 - Nothing can be forwarded out of it.
 - A workspace's admins can turn Message the admins off (`PUT /workspaces/:id/support-enabled`, `workspace.edit`). `app.workspace.support_enabled` is copied onto every `sync.workspace_member` row, as `default_grouping` is, so the actor on both sides has `supportEnabled` and `can` refuses `support.open` while it's off. Nobody starts a new conversation then. Those already started stay, so the admins can answer them, and a report still opens the reporter's (`isForReport`), as reports are for safeguarding.
 
+A support message pushes to the workspace's admins, except those whose support pushes are off: a row in `app.support_push_off`, set with `PUT /workspaces/:id/support-pushes/:userId` and `{ "on": false }` (`workspace.edit`). The workspace settings page lists them as `support_pushes_off_user_ids`. Turning off the last admin left on is refused with `409` and the code `last_support_admin`, and turning off someone who isn't an admin with `404`. Should the admins left on all stop being admins, `findPushRecipients` pushes to every admin again, so a message to the admins always reaches someone. It leaves the author out only after choosing, so an admin answering doesn't stand in for the others. An admin who is off still has every conversation in their inbox, and someone who becomes an admin later starts on. A row stays when its admin steps down, so they are still off if they come back, and goes with their account.
+
 The admins' inbox reads `sync.support_conversation`, one row per conversation, through the `admin_state` stream. `waiting` is true while the person, or their main account, spoke last.
 
 ## Report to admins
