@@ -3,7 +3,7 @@ import { signUpWithWorkspace } from './signUp.ts'
 
 test.describe('workspace settings', () => {
   test('should rename the workspace, change its time zone, and start with quiet hours at night', async ({ page }) => {
-    await signUpWithWorkspace(page, 'settings')
+    const { email } = await signUpWithWorkspace(page, 'settings')
     await expect(page.getByRole('button', { name: 'Message the admins' })).toBeVisible()
     await page.getByRole('link', { name: 'Manage' }).click()
     await page.getByRole('link', { name: 'Workspace settings', exact: true }).click()
@@ -36,6 +36,11 @@ test.describe('workspace settings', () => {
     await expect(page.getByRole('button', { name: 'Message the admins' })).toHaveCount(0)
     await page.getByRole('link', { name: 'Manage' }).click()
     await page.getByRole('link', { name: 'Workspace settings', exact: true }).click()
+
+    // The only admin gets support notifications, and can't turn them off with nobody else to get them
+    const supportPushes = page.getByRole('switch', { name: email })
+    await expect(supportPushes).toBeChecked()
+    await expect(supportPushes).toBeDisabled()
 
     await expect(page.getByLabel('Admins’ devices hold every room')).toBeChecked()
     await expect(page.getByRole('heading', { name: 'Delete the workspace' })).toBeVisible()
