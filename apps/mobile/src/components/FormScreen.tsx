@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import markImage from '../../assets/images/mark.png'
@@ -19,7 +19,12 @@ const FormScreen = ({ titleTestID, title, lede, children }: Props) => {
   const insets = useSafeAreaInsets()
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    // Android draws edge to edge, where the window no longer shrinks for the keyboard and the scroll view's keyboard insets are iOS only
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: theme.background }]}
+      behavior='padding'
+      enabled={Platform.OS === 'android'}
+    >
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
         automaticallyAdjustKeyboardInsets
@@ -38,7 +43,7 @@ const FormScreen = ({ titleTestID, title, lede, children }: Props) => {
         </View>
         {children}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

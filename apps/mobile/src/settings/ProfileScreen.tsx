@@ -1,7 +1,7 @@
 import useIsManagedAccount from '@jalwa/hooks/useIsManagedAccount'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import useAction from '../api/useAction.ts'
@@ -48,7 +48,12 @@ const Profile = ({ me }: { me: Me }) => {
     })
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    // Android draws edge to edge, where the window no longer shrinks for the keyboard and the scroll view's keyboard insets are iOS only
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: theme.background }]}
+      behavior='padding'
+      enabled={Platform.OS === 'android'}
+    >
       <ScreenBar testID='profile-back' title='Profile and email' onBack={router.back} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
@@ -153,7 +158,7 @@ const Profile = ({ me }: { me: Me }) => {
           </View>
         ))}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

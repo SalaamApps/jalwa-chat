@@ -1,7 +1,7 @@
 import { ACCOUNT_DELETION_DELAY_DAYS } from '@jalwa/shared/limits'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import useAction from '../api/useAction.ts'
@@ -39,7 +39,12 @@ const DeleteAccountScreen = () => {
     })
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    // Android draws edge to edge, where the window no longer shrinks for the keyboard and the scroll view's keyboard insets are iOS only
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: theme.background }]}
+      behavior='padding'
+      enabled={Platform.OS === 'android'}
+    >
       <ScreenBar testID='delete-account-back' title='Delete your account' onBack={router.back} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
@@ -84,7 +89,7 @@ const DeleteAccountScreen = () => {
           </>
         )}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
