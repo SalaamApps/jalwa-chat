@@ -11,6 +11,7 @@ import { pushDataOfRequest } from './pushData.ts'
 import { isRoomOnScreen, openFromPush, takePendingOpen, usePendingOpen } from './pushOpen.ts'
 import { useSession } from '../auth/SessionContext.tsx'
 import { useAppLock } from '../lock/AppLockContext.tsx'
+import syncForPush from '../sync/syncForPush.ts'
 
 Notifications.setNotificationHandler({
   // Not for the room on screen, which shows the message itself
@@ -60,6 +61,7 @@ const NotificationsProvider = ({ children }: { children: ReactNode }) => {
     const received = Notifications.addNotificationReceivedListener((notification) => {
       // A data message while the app is open has no notification of its own on Android
       const push = pushDataOfRequest(notification.request)
+      if (push) void syncForPush(push)
       // An iPhone push can't carry a vibration, and Android's channel buzzes only for a notification it shows
       if (push?.kind === PushKind.nudge && (Platform.OS === 'ios' || isRoomOnScreen(push))) {
         Vibration.vibrate(NUDGE_VIBRATION_MS)
