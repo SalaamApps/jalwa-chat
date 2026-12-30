@@ -8,7 +8,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -123,7 +122,7 @@ const SendFilesScreen = ({
 
   return (
     <Modal visible animationType='slide' onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.screen} behavior='padding'>
         <View style={[styles.bar, { paddingTop: insets.top + 8 }]}>
           <Pressable
             testID='send-files-close'
@@ -193,6 +192,7 @@ const SendFilesScreen = ({
               accessibilityRole='button'
               accessibilityLabel={`Remove ${current.name}`}
               hitSlop={8}
+              style={styles.remove}
               onPress={() => {
                 const left = files.filter((file) => file !== current)
                 setIndex((at) => Math.max(0, Math.min(at, left.length - 1)))
@@ -274,6 +274,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#343a40',
   },
   footer: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 12, paddingTop: 8 },
+  // As tall as the send button, as the footer lines up along the bottom for a caption that grows
+  remove: { height: 44, justifyContent: 'center' },
   caption: {
     flex: 1,
     color: '#ffffff',
