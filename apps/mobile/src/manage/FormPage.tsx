@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import ScreenBar from '../components/ScreenBar.tsx'
@@ -15,7 +15,12 @@ const FormPage = ({ testID, title, lede, children }: Props) => {
   const insets = useSafeAreaInsets()
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    // Android draws edge to edge, where the window no longer shrinks for the keyboard and the scroll view's keyboard insets are iOS only
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: theme.background }]}
+      behavior='padding'
+      enabled={Platform.OS === 'android'}
+    >
       <ScreenBar testID={`${testID}-back`} title={title} onBack={router.back} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
@@ -27,7 +32,7 @@ const FormPage = ({ testID, title, lede, children }: Props) => {
         <Text style={{ color: theme.textMuted, fontSize: 15 }}>{lede}</Text>
         {children}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
