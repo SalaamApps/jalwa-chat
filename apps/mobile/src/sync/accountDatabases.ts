@@ -48,6 +48,9 @@ const create = (userId: string, encryptionKey: string) =>
   new PowerSyncDatabase({ schema, database: { dbFilename: fileNameOf(userId), sqliteOptions: { encryptionKey } } })
 
 const open = async (userId: string) => {
+  // Never two on one file: a push's sync can close the database just as the screens open it again
+  await closing.get(userId)
+
   let encryptionKey = await SecureStore.getItemAsync(keyNameOf(userId))
   if (!encryptionKey) {
     // A file without its key, as after restoring a backup to a new phone, can never be read, so start again

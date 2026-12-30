@@ -150,6 +150,16 @@ describe('accountDatabases', () => {
     expect(fake.events.indexOf('close jalwa-mo.db')).toBeLessThan(fake.events.indexOf('delete jalwa-mo.db'))
   })
 
+  it('should wait for a close still under way before opening again, as when a push’s sync ends as the app opens', async () => {
+    await openAccountDatabase('mo')
+
+    const closing = closeAccountDatabase('mo')
+    const reopening = openAccountDatabase('mo')
+    await Promise.all([closing, reopening])
+
+    expect(fake.events).toEqual(['open jalwa-mo.db', 'close jalwa-mo.db', 'open jalwa-mo.db'])
+  })
+
   it('should start a database again when its key is missing, as after restoring a backup', async () => {
     fake.files.add('/library/jalwa-sam.db')
 
