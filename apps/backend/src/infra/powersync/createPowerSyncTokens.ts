@@ -1,5 +1,6 @@
 import { importJWK, type JWK, SignJWT } from 'jose'
 
+// Keep in sync with SYNC_TOKEN_REUSE_MS in @jalwa/client's createConnector, which must stay well under it
 export const POWERSYNC_TOKEN_LIFETIME_SECONDS = 5 * 60 // 5 mins
 
 type CreatePowerSyncTokens = {

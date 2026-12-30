@@ -29,6 +29,16 @@ Separate databases are what let several accounts share a phone later, such as a 
 
 Syncing runs while the app is open. The connector asks `GET /sync/token` for a token that lasts a few minutes, and PowerSync asks again before it runs out. Local writes go up through `POST /sync/upload` in whole transactions, as [The upload endpoint](../uploads.md) describes. Both go through the session's signed-in request, so a revoked session signs the phone out from a sync too.
 
+### Staying connected
+
+A phone's connection often dies while it sleeps, and PowerSync on its own is slow to notice. A stream that dies without an error, as when the mobile network drops it, waits for good while the app still says it is connected. One that ends with an error is tried again after 5 s, with a token that may have run out meanwhile, which PowerSync refuses, then 5 s more. So the app restarts the stream itself, through `src/sync/screenSync.ts`, which holds the account the screens sync:
+
+- **Back from the background.** After 10 s or more in the background, as when a notification is opened, `DatabaseProvider` starts a fresh stream at once.
+- **On a push.** `syncForPush` in `src/sync/syncForPush.ts` gives the screens' stream 3 s to bring the pushed message, and restarts it if it hasn't, unless it is still catching up from a restart already, as in a busy room. On Android, whose pushes wake the app even when it is closed, a push for an account no screen syncs, because the app is closed or another account is open, opens that account's database and syncs it until the message arrives, for up to 20 s, then closes it again, or deletes it if the account was signed out meanwhile. The message is then on the phone by the time the notification is opened. An iPhone's pushes don't wake the app, so this is Android only.
+- **The token while the database opens.** `DatabaseProvider` asks for the token before opening the database rather than after, and `createConnector` gives the same token again for two minutes, so a restart costs no extra request.
+
+PowerSync applies nothing it downloads while the phone has writes waiting to upload. Opening a room writes its read position, which would hold back the very message the room was opened for until the write had gone up and come back, several round trips on a slow connection. So from each connect or restart until PowerSync applies its next checkpoint, or 10 s at most so reading offline still counts, `useIsSyncCatchingUp` tells the room and thread screens to hold their read position back.
+
 ## The first sync
 
 Opening the database takes a moment on every launch, and nothing shows meanwhile, unless it fails to open. A new account on the phone has nothing yet, so `FirstSyncScreen` shows how much has arrived, from PowerSync's download progress, with a Sign out button so nobody is stuck there. The `me` and `my_state` streams have priority 1, so the room list arrives first. The app opens as soon as it has, and messages carry on arriving behind it. `firstSyncOf` in `src/sync/firstSyncOf.ts` makes that call from PowerSync's status, and says when the download is failing, such as offline, so the screen can say it is waiting for a connection.

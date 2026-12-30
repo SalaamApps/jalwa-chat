@@ -77,7 +77,7 @@ Someone whose `digest` preference is `daily` gets an email each day, the first t
 ## On the phone
 
 - **iPhone**: the push asks for the notification service extension with `mutable-content`. The extension adds the push's room to its account's unread rooms, kept in a file the app shares with it, sets the number on the app icon from them, and fetches the text, which it doesn't show for a locked account. Pushes from one room are grouped by `thread-id`.
-- **Android**: the push is a data message at high priority, which wakes the app. The app counts the room the same way, fetches the text and shows the notification itself, with a locked account's text hidden, one notification for each account's room.
+- **Android**: the push is a data message at high priority, which wakes the app. The app counts the room the same way, fetches the text and shows the notification itself, with a locked account's text hidden, one notification for each account's room. Meanwhile it syncs the account until the message is on the phone, so opening the notification shows it at once, as [Data on the phone](./mobile/data.md#staying-connected) describes.
 
 ## The text, receipts and Mark read
 

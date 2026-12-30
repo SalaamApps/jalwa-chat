@@ -32,6 +32,7 @@ vi.mock('expo-notifications', () => ({
     return Promise.resolve()
   },
 }))
+vi.mock('../src/sync/syncForPush.ts', () => ({ default: () => Promise.resolve() }))
 vi.mock('../src/notifications/pushActions.ts', () => ({ answerPushAction: vi.fn(), categoryOf: () => 'message' }))
 vi.mock('../src/notifications/pushState.ts', () => ({
   addUnreadRoom: vi.fn(),

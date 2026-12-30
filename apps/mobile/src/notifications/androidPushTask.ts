@@ -7,6 +7,7 @@ import { answerPushAction, categoryOf } from './pushActions.ts'
 import { type PushData, pushDataOf } from './pushData.ts'
 import { fetchPushText, type PushText } from './pushReceipts.ts'
 import { addUnreadRoom, readPushState } from './pushState.ts'
+import syncForPush from '../sync/syncForPush.ts'
 
 export const ANDROID_PUSH_TASK = 'jalwa-push'
 export const CHANNEL_ID = 'messages'
@@ -87,6 +88,7 @@ if (Platform.OS === 'android') {
       return
     }
     const push = pushDataOf(data)
-    if (push) await showDataPush(push)
+    // Synced alongside, so the message is on the phone by the time the notification is opened
+    if (push) await Promise.all([showDataPush(push), syncForPush(push)])
   })
 }
