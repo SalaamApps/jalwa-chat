@@ -932,6 +932,7 @@ const Room = ({ roomId, messageId, threadUserId, readSeqAtOpen }: Props & { read
         <MessageInfoDialog
           key={sheet.message.id}
           messageId={sheet.message.id}
+          authorUserId={sheet.message.author_user_id}
           seq={messagesById.get(sheet.message.id)?.seq ?? sheet.message.seq}
           acknowledgedUserIds={
             findMentions(sheet.message.content).important

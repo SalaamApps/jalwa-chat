@@ -56,7 +56,7 @@ To get the attention of someone who hasn't read your message, tap **Nudge** besi
 
 ## Reactions
 
-The emoji under a message are reactions. Tap one to add the same, and tap it again to take yours away. Press and hold one to see who reacted.
+The emoji under a message are reactions. Tap one to add the same, and tap it again to take yours away. Press and hold one to see who reacted, and with which emoji. Anyone in the room can. On a computer, move the pointer over one.
 
 ## Pinned messages and mentions
 

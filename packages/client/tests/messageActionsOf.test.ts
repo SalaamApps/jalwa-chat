@@ -13,6 +13,7 @@ const CONTEXT = {
   canPost: true,
   canMakeTask: false,
   canPin: false,
+  seesReceipts: true,
   canDeleteAny: false,
   canDeleteOwn: true,
   allowsForwarding: true,
@@ -23,7 +24,7 @@ const CONTEXT = {
 const idsOf = (context: Partial<typeof CONTEXT>) => messageActionsOf({ ...CONTEXT, ...context }).map(({ id }) => id)
 
 describe('messageActionsOf', () => {
-  it("should offer a member someone else's message to reply to, copy, link to, save, mark unread, forward, select, report and hide", () => {
+  it("should offer a member someone else's message to reply to, copy, link to, save, mark unread, forward, select, look into, report and hide", () => {
     expect(idsOf({})).toEqual([
       'thread',
       'quote',
@@ -34,6 +35,7 @@ describe('messageActionsOf', () => {
       'unread',
       'forward',
       'select',
+      'info',
       'report',
       'hide',
     ])
@@ -69,6 +71,12 @@ describe('messageActionsOf', () => {
     ])
   })
 
+  it("should offer someone else's message's info to anyone who gets the room's receipts", () => {
+    expect(idsOf({})).toContain('info')
+    expect(idsOf({ seesReceipts: false })).not.toContain('info')
+    expect(idsOf({ isMine: true, seesReceipts: false })).toContain('info')
+  })
+
   it('should give admins pin and delete, and keep polls, tasks and admins from what they may not have', () => {
     expect(idsOf({ canPin: true, canDeleteAny: true, isAuthorAdmin: true })).toEqual([
       'thread',
@@ -81,6 +89,7 @@ describe('messageActionsOf', () => {
       'forward',
       'select',
       'pin',
+      'info',
       'report',
       'delete',
     ])

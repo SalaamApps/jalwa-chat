@@ -22,7 +22,7 @@ type Props = {
   // Swiping right quotes the message; off where the person may not post or it was deleted
   canQuote: boolean
   onQuote: () => void
-  // Swiping left opens Message info, for the person's own messages only
+  // Swiping left opens Message info, on the person's own messages, or anyone's for those who may see it
   onInfo?: () => void
   // Holding, or a right-click with a mouse, opens the focus view over where the message is on screen
   onLongPress: (rect: BubbleRect) => void
@@ -41,7 +41,7 @@ const LONG_PRESS_MS = 400
 const LONG_PRESS_MAX_DISTANCE_PX = 10
 
 /**
- * A message's gestures, racing so only one happens: swipe right to quote, swipe left on your own for Message info,
+ * A message's gestures, racing so only one happens: swipe right to quote, swipe left for Message info,
  * hold or right-click for the focus view, double-tap to react. One haptic tap marks the point where letting go of a
  * swipe acts.
  */
