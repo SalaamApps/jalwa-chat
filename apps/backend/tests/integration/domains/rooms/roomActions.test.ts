@@ -10,6 +10,8 @@ import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import leaveRoom from '../../../../src/domains/rooms/leaveRoom.ts'
 import setWorkspaceRole from '../../../../src/domains/members/setWorkspaceRole.ts'
 import createRole from '../../../../src/domains/roles/createRole.ts'
+import refreshRoleHolders from '../../../../src/domains/roles/refreshRoleHolders.ts'
+import updateRole from '../../../../src/domains/roles/updateRole.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
 import updateRoom from '../../../../src/domains/rooms/updateRoom.ts'
@@ -95,7 +97,7 @@ describe('updateRoom', () => {
     expect(await readSeesReceipts()).toEqual({ [member.userId]: true, [roomAdmin.userId]: true })
   })
 
-  it("should let a member of a broadcast room whose role sees anyone's message info see receipts", async () => {
+  it("should let a member of a broadcast room see receipts once their role may see anyone's message info", async () => {
     const { organisation, workspace, ownerActor, addMember } = await setUp()
     const member = await addMember()
     const room = await createTestRoom(testDatabase.db, ownerActor, {
@@ -103,26 +105,32 @@ describe('updateRoom', () => {
       memberUserIds: [member.userId],
       postPermission: RoomPostPermission.admins,
     })
-    const role = await run((trx) =>
-      createRole(trx, ownerActor, {
-        organisationId: organisation.id,
-        name: 'Head of Year',
-        actions: ['message.view_info_any'],
-        reach: RoleReach.sharedRooms,
-      }),
-    )
-
+    const headOfYear = { organisationId: organisation.id, name: 'Head of Year', reach: RoleReach.sharedRooms }
+    const role = await run((trx) => createRole(trx, ownerActor, { ...headOfYear, actions: ['support.open'] }))
     await run((trx) =>
       setWorkspaceRole(trx, ownerActor, { workspaceId: workspace.id, userId: member.userId, roleId: role.id }),
     )
+    const readSeesReceipts = async () =>
+      (
+        await testDatabase.db
+          .selectFrom('sync.room_reader')
+          .select('sees_receipts')
+          .where('room_id', '=', room.id)
+          .where('user_id', '=', member.userId)
+          .executeTakeFirstOrThrow()
+      ).sees_receipts
+    expect(await readSeesReceipts()).toBe(false)
 
-    const reader = await testDatabase.db
-      .selectFrom('sync.room_reader')
-      .select('sees_receipts')
-      .where('room_id', '=', room.id)
-      .where('user_id', '=', member.userId)
-      .executeTakeFirstOrThrow()
-    expect(reader.sees_receipts).toBe(true)
+    await run((trx) =>
+      updateRole(trx, ownerActor, {
+        ...headOfYear,
+        roleId: role.id,
+        actions: ['support.open', 'message.view_info_any'],
+      }),
+    )
+    await refreshRoleHolders(testDatabase.db, role.id)
+
+    expect(await readSeesReceipts()).toBe(true)
   })
 
   it('should refuse a member', async () => {
