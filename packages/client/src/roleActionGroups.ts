@@ -39,7 +39,6 @@ export const ROLE_ACTION_GROUPS: { title: string; actions: { action: Action; lab
       { action: 'message.mention_all', label: 'Mention everyone' },
       { action: 'message.react', label: 'React to messages' },
       { action: 'message.pin', label: 'Pin messages' },
-      { action: 'message.view_info_any', label: 'See who read and reacted to anyone’s messages' },
       { action: 'message.delete_any', label: 'Delete anyone’s messages' },
       { action: 'poll.close_any', label: 'Close anyone’s polls' },
     ],

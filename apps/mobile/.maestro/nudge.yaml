@@ -1,6 +1,6 @@
 # Nudge: Mo signs in once, so he is no longer greyed out as never signed in. Tom then nudges him from Message info about
-# a message he hasn't got yet. Adam, an admin, reacts to Tom's message and opens its info too, with his reaction and no
-# nudging, as only its author nudges. Then he sees on Mo's page that his phone reported no problems
+# a message he hasn't got yet. Adam reacts to Tom's message and opens its info too, as anyone in the room may, with his
+# reaction and no nudging, as only its author nudges. Then he sees on Mo's page that his phone reported no problems
 appId: ${APP_ID}
 ---
 - runFlow:

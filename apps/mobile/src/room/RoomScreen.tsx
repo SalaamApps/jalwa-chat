@@ -478,9 +478,10 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
     roomId,
   } as const
   const canReact = can(actor, 'message.react', target)
-  const canViewAnyInfo = can(actor, 'message.view_info_any', target)
   const isBroadcastRoom = room.post_permission === RoomPostPermission.admins
   const canPost = can(actor, isBroadcastRoom ? 'message.post_in_broadcast' : 'message.post', target)
+  // Members of a broadcast room who can't post in it get no receipts, so no Message info but on their own
+  const seesReceipts = !isBroadcastRoom || canPost
   // The backend gives upload URLs only to those who may upload, so the others are offered no photos or files
   const canSendFiles =
     canPost && can(actor, 'file.upload', { type: 'organisation', organisationId: room.organisation_id })
@@ -884,7 +885,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       canPost,
       canMakeTask: can(actor, 'todo.create', target),
       canPin: can(actor, 'message.pin', target),
-      canViewAnyInfo,
+      seesReceipts,
       canDeleteAny: can(actor, 'message.delete_any', target),
       canDeleteOwn: can(actor, 'message.delete_own', { type: 'organisation', organisationId: room.organisation_id }),
       allowsForwarding: Boolean(room.allow_forwarding),
@@ -944,7 +945,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
           handleAction('quote', message)
         }}
         onInfo={
-          (isMine || canViewAnyInfo) && !message.deleted_at
+          (isMine || seesReceipts) && !message.deleted_at
             ? () => {
                 handleAction('info', message)
               }

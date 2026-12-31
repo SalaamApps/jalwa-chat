@@ -135,7 +135,6 @@ Allowed when either the person's workspace role or their role in the room allows
 | `message.delete_any`        | Delete anyone's message                                        | ✓     | ✓       | ✓          |             |
 | `message.react`             | React to messages                                              | ✓     | ✓       | ✓          | ✓           |
 | `message.pin`               | Pin messages                                                   | ✓     | ✓       | ✓          |             |
-| `message.view_info_any`     | Open Message info on anyone's message                          | ✓     | ✓       | ✓          |             |
 | `poll.close_any`            | Close anyone's poll                                            | ✓     | ✓       | ✓          |             |
 | `todo.create`               | Send a task                                                    | ✓     | ✓       | ✓          |             |
 | `todo.respond`              | Respond to a task sent to you                                  | ✓     | ✓       | ✓          | ✓           |

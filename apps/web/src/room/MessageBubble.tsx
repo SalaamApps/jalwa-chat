@@ -10,6 +10,7 @@ import setReaction from '@jalwa/client/writes/setReaction'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import { findMentions } from '@jalwa/shared/mentions'
 import { RoomRole } from '@jalwa/shared/roles'
+import { RoomPostPermission } from '@jalwa/shared/rooms'
 import { cn } from 'cn'
 import {
   Bookmark,
@@ -160,7 +161,7 @@ const MessageBubble = ({
         canPost,
         canMakeTask: canInRoom('todo.create'),
         canPin: canInRoom('message.pin'),
-        canViewAnyInfo: canInRoom('message.view_info_any'),
+        seesReceipts: room.post_permission !== RoomPostPermission.admins || canPost,
         canDeleteAny: canInRoom('message.delete_any'),
         canDeleteOwn,
         allowsForwarding: Boolean(room.allow_forwarding),

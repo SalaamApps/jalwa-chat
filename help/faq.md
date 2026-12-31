@@ -149,7 +149,7 @@ Jalwa couldn't send it, and says why, for example because only admins can post i
 
 ## Can I see who read my message?
 
-Yes. Press and hold your message and tap **Message info**, or swipe it to the left. Admins can do the same on anyone's message. See [React to, copy, edit, forward or delete a message](messages/do-more-with-a-message.md).
+Yes. Press and hold your message and tap **Message info**, or swipe it to the left. You can do the same on anyone's message. See [React to, copy, edit, forward or delete a message](messages/do-more-with-a-message.md).
 
 ## Someone is upsetting me in a room. What can I do?
 

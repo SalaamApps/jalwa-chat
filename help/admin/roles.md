@@ -26,7 +26,6 @@ Admins run a workspace. They can:
 - Invite people, make accounts for children, and remove people.
 - Change people's roles, names and labels.
 - Make rooms, and run any room as its room admins do.
-- Open **Message info** on anyone's message, to see who has read it and who reacted.
 - Read the message archive and the activity log.
 
 ## Manager
@@ -35,7 +34,7 @@ Managers run the rooms they're in, such as a head of year with the rooms for tha
 
 - See the people they share a room with, and the owners. Nobody else shows in their people list.
 - Make rooms with those people.
-- Run the rooms they're in as a room admin does: add and remove people, delete messages, pin them, see who has read anyone's message, and review everyone's tasks.
+- Run the rooms they're in as a room admin does: add and remove people, delete messages, pin them, and review everyone's tasks.
 - Read the message archive for the rooms they're in.
 
 A room for everyone in the workspace counts too, so a manager in one sees everyone in it. Managers can't see or read rooms they're not in, invite people or change their roles. On a version of the app from before managers, a manager shows as a standard user until they update.

@@ -44,8 +44,6 @@ export const ACTION_TARGETS = {
   'message.delete_any': 'room',
   'message.react': 'room',
   'message.pin': 'room',
-  // Message info on anyone's message: who read it, has it and reacted. The author always sees their own
-  'message.view_info_any': 'room',
   'poll.close_any': 'room',
   'todo.create': 'room',
   'todo.respond': 'room',
@@ -62,5 +60,4 @@ export const READ_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   'activity.read',
   'room.read_all',
   'room.read',
-  'message.view_info_any',
 ])
