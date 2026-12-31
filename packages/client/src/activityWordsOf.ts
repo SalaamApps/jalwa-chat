@@ -53,6 +53,8 @@ const WORDS_BY_ACTION = new Map<string, (subject: string) => string>([
   ['workspace.update', () => 'changed the workspace’s name or time zone'],
   ['workspace.set_quiet_hours', () => 'changed the quiet hours'],
   ['workspace.set_support', () => 'turned Message the admins on or off'],
+  ['workspace.support_pushes_on', (subject) => `turned support notifications on for ${subject}`],
+  ['workspace.support_pushes_off', (subject) => `turned support notifications off for ${subject}`],
   ['workspace.set_default_grouping', () => 'changed how everyone’s rooms are grouped'],
   ['workspace.set_admins_hold_all', () => 'changed what admins’ devices hold'],
   ['message.delete_any', () => 'deleted someone else’s message'],

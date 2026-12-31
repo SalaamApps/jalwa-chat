@@ -3,16 +3,19 @@ import makeKeyedId from '@jalwa/shared/ids/makeKeyedId'
 import { NotificationLevel } from '@jalwa/shared/preferences'
 import { PushKind } from '@jalwa/shared/pushes'
 import { RoomHistory } from '@jalwa/shared/rooms'
+import { WorkspaceRole } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
 import type { Database } from '../../../../src/database/types.ts'
 import { signPushReceipt } from '../../../../src/domains/push/pushReceipt.ts'
+import setWorkspaceRole from '../../../../src/domains/members/setWorkspaceRole.ts'
 import { makeReadCursorId } from '../../../../src/domains/reading/setReadCursor.ts'
 import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import leaveRoom from '../../../../src/domains/rooms/leaveRoom.ts'
 import openSupportConversation from '../../../../src/domains/support/openSupportConversation.ts'
 import createTodo from '../../../../src/domains/todos/createTodo.ts'
+import setSupportPushes from '../../../../src/domains/workspaces/setSupportPushes.ts'
 import pushMessageJob from '../../../../src/jobs/kinds/pushMessageJob.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
 import createRecordingMailer from '../../../harness/createRecordingMailer.ts'
@@ -20,6 +23,7 @@ import createRecordingPushSender from '../../../harness/createRecordingPushSende
 import createTestApp from '../../../harness/createTestApp.ts'
 import createTestStorage from '../../../harness/createTestStorage.ts'
 import addTestDevice from '../../../harness/factories/addTestDevice.ts'
+import addTestWorkspaceMember from '../../../harness/factories/addTestWorkspaceMember.ts'
 import postTestMessage from '../../../harness/factories/postTestMessage.ts'
 import setUpRoomWithMembers from '../../../harness/factories/setUpRoomWithMembers.ts'
 import setupTestDatabase from '../../../harness/setupTestDatabase.ts'
@@ -151,6 +155,76 @@ describe('push', () => {
     const message = await postTestMessage(testDatabase.db, currentJane, { roomId: support.id, content: 'Help' })
 
     expect((await pushFor(message.id)).map((notification) => notification.token)).toEqual([ownerDevice.token])
+  })
+
+  it('should push a support message only to the admins with its pushes on, and to all once none of those is left', async () => {
+    const { organisation, ownerActor, workspace, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const ali = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+    const [ownerDevice, aliDevice] = await Promise.all([addDevice(ownerActor.userId), addDevice(ali.userId)])
+    const support = await run((trx) => openSupportConversation(trx, jane, { workspaceId: workspace.id }))
+    const currentJane = await loadActor(testDatabase.db, jane.userId)
+    await run((trx) =>
+      setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: ownerActor.userId, on: false }),
+    )
+
+    const first = await postTestMessage(testDatabase.db, currentJane, { roomId: support.id, content: 'Help' })
+    expect((await pushFor(first.id)).map((notification) => notification.token)).toEqual([aliDevice.token])
+
+    // The only admin with them on steps down
+    await run((trx) =>
+      setWorkspaceRole(trx, ownerActor, { workspaceId: workspace.id, userId: ali.userId, role: WorkspaceRole.member }),
+    )
+    const second = await postTestMessage(testDatabase.db, currentJane, { roomId: support.id, content: 'Anyone?' })
+    expect((await pushFor(second.id)).map((notification) => notification.token)).toEqual([ownerDevice.token])
+  })
+
+  it('should push a support message to an admin with its pushes off only when it names them', async () => {
+    const { organisation, ownerActor, workspace, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const ali = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+    const [ownerDevice, aliDevice] = await Promise.all([addDevice(ownerActor.userId), addDevice(ali.userId)])
+    const support = await run((trx) => openSupportConversation(trx, jane, { workspaceId: workspace.id }))
+    const currentJane = await loadActor(testDatabase.db, jane.userId)
+    await run((trx) =>
+      setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: ownerActor.userId, on: false }),
+    )
+
+    const named = await postTestMessage(testDatabase.db, currentJane, {
+      roomId: support.id,
+      content: `<@${ownerActor.userId}> can you help?`,
+    })
+    const unnamed = await postTestMessage(testDatabase.db, currentJane, { roomId: support.id, content: 'Anyone?' })
+
+    expect((await pushFor(named.id)).map((notification) => notification.token).toSorted()).toEqual(
+      [ownerDevice.token, aliDevice.token].toSorted(),
+    )
+    expect((await pushFor(unnamed.id)).map((notification) => notification.token)).toEqual([aliDevice.token])
+  })
+
+  it('should not count an admin answering as someone told, so the other admins with pushes off still aren’t', async () => {
+    const { organisation, ownerActor, workspace, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const ali = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+    await Promise.all([addDevice(ownerActor.userId), addDevice(ali.userId)])
+    const support = await run((trx) => openSupportConversation(trx, jane, { workspaceId: workspace.id }))
+    await run((trx) =>
+      setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: ownerActor.userId, on: false }),
+    )
+    const currentAli = await loadActor(testDatabase.db, ali.userId)
+
+    const answer = await postTestMessage(testDatabase.db, currentAli, { roomId: support.id, content: 'On it' })
+
+    expect(await pushFor(answer.id)).toEqual([])
   })
 })
 

@@ -6,7 +6,7 @@ import type { Database, Message } from '../../database/types.ts'
 
 /**
  * Works out who a new message, or a reminder of it, pushes to. Only people who have joined the room and can read the message are
- * asked, and in a support conversation every admin of the workspace too: for a private reply in a task's thread, the person it is about, their main account, the task's sender and
+ * asked, and in a support conversation the workspace's admins with its pushes on, and any admin it mentions by name, too: for a private reply in a task's thread, the person it is about, their main account, the task's sender and
  * the room's reviewers; otherwise whoever reads the room in full or reads the message's history period. From them it
  * leaves out the author, anyone who has already read it, anyone who hid the author, and anyone whose notification
  * level is none, or mentions without being mentioned. A muted room holds a push back unless the message is @important.
@@ -21,11 +21,11 @@ const findPushRecipients = async (
   { now = new Date(), eventReminder }: { now?: Date; eventReminder?: { isForEveryone: boolean } } = {},
 ): Promise<{ userIds: string[]; important: boolean }> => {
   const leftOutId = eventReminder ? null : message.author_user_id
-  const room = await db
-    .selectFrom('app.room')
-    .select('kind')
-    .where('id', '=', message.room_id)
-    .executeTakeFirstOrThrow()
+  const [room, mentions] = await Promise.all([
+    db.selectFrom('app.room').select('kind').where('id', '=', message.room_id).executeTakeFirstOrThrow(),
+    db.selectFrom('app.mention').select(['user_id', 'important']).where('message_id', '=', message.id).execute(),
+  ])
+  const mentionedIds = new Set(mentions.flatMap((mention) => (mention.user_id ? [mention.user_id] : [])))
   const joined = await db
     .selectFrom('sync.room_member')
     .select(['user_id', 'runs_workspace'])
@@ -33,16 +33,8 @@ const findPushRecipients = async (
     .where('left_at', 'is', null)
     .$if(leftOutId !== null, (query) => query.where('user_id', '!=', leftOutId ?? ''))
     .execute()
-  // A support conversation reaches every admin of the workspace, who answer it from their inbox without joining
   const admins =
-    room.kind === RoomKind.support
-      ? await db
-          .selectFrom('sync.admin_workspace')
-          .select('user_id')
-          .where('workspace_id', '=', message.workspace_id)
-          .$if(leftOutId !== null, (query) => query.where('user_id', '!=', leftOutId ?? ''))
-          .execute()
-      : []
+    room.kind === RoomKind.support ? await findSupportAdmins(db, message.workspace_id, { leftOutId, mentionedIds }) : []
   const members = [
     ...joined,
     ...admins
@@ -93,8 +85,7 @@ const findPushRecipients = async (
   const candidateIds = memberIds.filter((userId) => readerIds.has(userId))
   if (candidateIds.length === 0) return { userIds: [], important: false }
 
-  const [mentions, roomPreferences, userPreferences, hiders, cursors] = await Promise.all([
-    db.selectFrom('app.mention').select(['user_id', 'important']).where('message_id', '=', message.id).execute(),
+  const [roomPreferences, userPreferences, hiders, cursors] = await Promise.all([
     db
       .selectFrom('sync.room_preference')
       .select(['user_id', 'notification_level', 'muted_until'])
@@ -125,7 +116,6 @@ const findPushRecipients = async (
   const isForEveryone = eventReminder?.isForEveryone ?? false
   const everyone = mentions.find((mention) => mention.user_id === null)
   const important = eventReminder ? isForEveryone : (everyone?.important ?? false)
-  const mentionedIds = new Set(mentions.flatMap((mention) => (mention.user_id ? [mention.user_id] : [])))
   const roomPreferenceByUser = new Map(roomPreferences.map((row) => [row.user_id, row]))
   const levelByUser = new Map(userPreferences.map((row) => [row.user_id, row.default_notification_level]))
   const skippedIds = new Set([...hiders, ...(eventReminder ? [] : cursors)].map((row) => row.user_id))
@@ -145,3 +135,27 @@ const findPushRecipients = async (
 }
 
 export default findPushRecipients
+
+// A support conversation reaches the workspace's admins, who answer it from their inbox without joining: those who
+// have its pushes on, or all of them if none of those is left, as after the only one stepped down. One it mentions by
+// name hears of it whatever they chose, as @all doesn't count
+const findSupportAdmins = async (
+  db: Kysely<Database>,
+  workspaceId: string,
+  { leftOutId, mentionedIds }: { leftOutId: string | null; mentionedIds: ReadonlySet<string> },
+) => {
+  const admins = await db
+    .selectFrom('sync.admin_workspace')
+    .leftJoin('app.support_push_off', (join) =>
+      join
+        .onRef('app.support_push_off.workspace_id', '=', 'sync.admin_workspace.workspace_id')
+        .onRef('app.support_push_off.user_id', '=', 'sync.admin_workspace.user_id'),
+    )
+    .select(['sync.admin_workspace.user_id', 'app.support_push_off.user_id as off_user_id'])
+    .where('sync.admin_workspace.workspace_id', '=', workspaceId)
+    .execute()
+  const on = admins.filter((admin) => admin.off_user_id === null || mentionedIds.has(admin.user_id))
+
+  // The author is left out after choosing, so an admin answering doesn't count as someone told
+  return (on.some((admin) => admin.off_user_id === null) ? on : admins).filter((admin) => admin.user_id !== leftOutId)
+}

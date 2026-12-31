@@ -12,7 +12,7 @@ export type UpdateProfilePayload = {
 
 /**
  * Writes the name, preferred name or title a person goes by. Their own profile row changes, and so do their member rows
- * in every room, which carry the name others see. Forwarded copies keep the name they were sent with. Checks nothing,
+ * in every room and the workspaces they run, which carry the name others see. Forwarded copies keep the name they were sent with. Checks nothing,
  * so callers decide who may change it.
  */
 const writeProfile = async (
@@ -28,6 +28,17 @@ const writeProfile = async (
     .executeTakeFirstOrThrow()
 
   await projectUserProfile(trx, userId)
+  // The name the workspaces they run mention them by in support conversations
+  await trx
+    .updateTable('sync.admin_workspace')
+    .set((eb) => ({
+      name: eb
+        .selectFrom('app.user')
+        .select((user) => user.fn.coalesce('preferred_name', 'name').as('name'))
+        .where('id', '=', userId),
+    }))
+    .where('user_id', '=', userId)
+    .execute()
 
   const workspaces = await trx
     .selectFrom('sync.workspace_member')

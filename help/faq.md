@@ -90,6 +90,10 @@ Tap **Forgot passcode?** on the lock screen and sign in again. Nothing is lost e
 
 Check that notifications are on: a bar at the top of your rooms says when they're off. You also won't hear about a room you muted, or during your quiet hours, unless the message is marked important. And you're not told about a message you've already read on another device. See [Turn notifications on or off](notifications/turn-notifications-on-or-off.md).
 
+## Why am I not told about support messages?
+
+The workspace's admins choose which of them hear when someone messages the admins or reports a message. You still see every conversation in **Support inbox**. See [Choose which admins hear about support messages](admin/choose-who-hears-about-support-messages.md).
+
 ## Why does the app's icon show a number when I've read everything?
 
 The number counts every account on the phone, so it may be your child's account with something unread. Open **Switch account** from your picture to see which.

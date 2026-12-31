@@ -41,7 +41,7 @@ The message leaves out addresses, quoted text, ids and long numbers, which could
 
 Posting a message adds a `push_message` job in the same transaction. The job works out who to push to:
 
-1. People who have joined the room and can read the message, and in a support conversation every admin of the workspace, who answer it without joining. For a private reply in a task's thread, that is the person it is about, their main account, the task's sender and the room's reviewers. Otherwise it is whoever reads the room in full or reads the message's history period.
+1. People who have joined the room and can read the message, and in a support conversation the workspace's admins, who answer it without joining, except those whose [support pushes are off](./support.md#support-conversations) and whom it doesn't mention by name. For a private reply in a task's thread, that is the person it is about, their main account, the task's sender and the room's reviewers. Otherwise it is whoever reads the room in full or reads the message's history period.
 2. Not the author, anyone who has already read the message, or anyone who [hid](./safety.md) the author.
 3. Each person's notification level for the room, or their default: `none` gets nothing, and `mentions` gets only messages that mention them, `@all` or `@important`.
 4. A muted room, the person's quiet hours kept in each device's own time zone, and the workspace's quiet hours kept in the workspace's, hold a push back. `@important` comes through both, and on iPhone it is time-sensitive, so it breaks through focus modes.

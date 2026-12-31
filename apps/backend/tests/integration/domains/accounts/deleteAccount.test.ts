@@ -1,3 +1,4 @@
+import { WorkspaceRole } from '@jalwa/shared/roles'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
 
@@ -8,6 +9,7 @@ import findSessionByToken from '../../../../src/domains/accounts/findSessionByTo
 import createManagedAccount from '../../../../src/domains/members/createManagedAccount.ts'
 import linkAccount from '../../../../src/domains/members/linkAccount.ts'
 import addOwner from '../../../../src/domains/organisations/addOwner.ts'
+import setSupportPushes from '../../../../src/domains/workspaces/setSupportPushes.ts'
 import LastOwnerError from '../../../../src/errors/LastOwnerError.ts'
 import ManagedAccountError from '../../../../src/errors/ManagedAccountError.ts'
 import loadActor from '../../../../src/permissions/loadActor.ts'
@@ -57,6 +59,27 @@ describe('deleteAccount', () => {
       .where('id', '=', message.id)
       .executeTakeFirstOrThrow()
     expect(kept.content).toBe('Goodbye')
+  })
+
+  it('should delete an admin whose support pushes are off', async () => {
+    const { organisation, workspace, ownerActor } = await createTestOrganisation(testDatabase.db)
+    const admin = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+    await run((trx) =>
+      setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: admin.userId, on: false }),
+    )
+
+    await run((trx) => deleteAccount(trx, admin.actor))
+
+    const rows = await testDatabase.db
+      .selectFrom('app.support_push_off')
+      .select('user_id')
+      .where('user_id', '=', admin.userId)
+      .execute()
+    expect(rows).toEqual([])
   })
 
   it('should take a main account linked accounts out of its rooms', async () => {

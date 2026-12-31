@@ -56,7 +56,7 @@ const takeSubqueries = (text: string) => {
 /**
  * Reads a query of the forms the config uses, giving the columns it names in each table:
  *
- * - SELECT <* or columns> FROM "sync"."table" WHERE <filter>
+ * - SELECT <* or columns> FROM "sync"."table" [AS device_table] WHERE <filter>
  * - SELECT a.* FROM "sync"."a" a, "sync"."b" b WHERE a.x = b.x AND ..., where every column is named with its table
  * - either, with `IN (SELECT ...)` subqueries of the first form in its filter
  */
@@ -70,7 +70,7 @@ const parseQuery = (text: string, { stream, cteNames }: { stream: string; cteNam
 
   const { selected = '', from = '', filter = '' } = match.groups
   const tables = from.split(',').map((part) => {
-    const table = /^\s*"(?<schema>\w+)"\."(?<name>\w+)"(?:\s+(?<alias>\w+))?\s*$/.exec(part)?.groups
+    const table = /^\s*"(?<schema>\w+)"\."(?<name>\w+)"(?:\s+(?:AS\s+)?(?<alias>\w+))?\s*$/i.exec(part)?.groups
     if (!table?.name) throw new Error(`Cannot read the tables in ${stream}: ${from}`)
     if (table.schema !== 'sync') {
       throw new Error(`${stream} reads ${table.schema}.${table.name}, outside the sync schema`)

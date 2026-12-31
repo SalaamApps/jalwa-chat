@@ -43,6 +43,27 @@ describe('updateProfile', () => {
     expect(memberRow).toEqual({ name: 'Sam', title: 'Nurse' })
   })
 
+  it('should change the name an admin is mentioned by in the workspaces they run', async () => {
+    const { workspace, owner } = await createTestOrganisation(testDatabase.db)
+    const run = (changes: Parameters<typeof updateProfile>[2]) =>
+      testDatabase.db.transaction().execute((trx) => updateProfile(trx, owner.id, changes))
+    const readName = async () =>
+      (
+        await testDatabase.db
+          .selectFrom('sync.admin_workspace')
+          .select('name')
+          .where('workspace_id', '=', workspace.id)
+          .where('user_id', '=', owner.id)
+          .executeTakeFirstOrThrow()
+      ).name
+
+    await run({ name: 'Samira Khan', preferredName: 'Sam' })
+    expect(await readName()).toBe('Sam')
+
+    await run({ preferredName: null })
+    expect(await readName()).toBe('Samira Khan')
+  })
+
   it('should keep fields left out, and clear a preferred name set to null', async () => {
     const { organisation, workspace } = await createTestOrganisation(testDatabase.db)
     const member = await addTestWorkspaceMember(testDatabase.db, {

@@ -1,4 +1,4 @@
-import { isAdmin, memberNameOf } from '@jalwa/client/workspaceMembers'
+import { isAdmin, isSuspended, memberNameOf } from '@jalwa/client/workspaceMembers'
 import can from '@jalwa/shared/permissions/can'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -29,6 +29,7 @@ type WorkspaceSettings = {
   quiet_hours_end: string | null
   admins_hold_all: boolean
   support_enabled: boolean
+  support_pushes_off_user_ids: string[]
 }
 
 const BYTES_PER_MB = 1000 * 1000
@@ -246,9 +247,57 @@ const MessageTheAdmins = ({ settings, onSaved }: { settings: WorkspaceSettings; 
   )
 }
 
+const SupportPushes = ({ settings, onSaved }: { settings: WorkspaceSettings; onSaved: () => void }) => {
+  const { workspace } = useWorkspace()
+  const { members } = useWorkspaceMembers(workspace.id)
+  const [savingUserId, setSavingUserId] = useState<string | null>(null)
+  // As the backend counts them: a guest whose time is up runs the workspace no more
+  const admins = (members ?? []).filter(
+    (member) =>
+      isAdmin(member) && !isSuspended(member) && (!member.expires_at || new Date(member.expires_at) > new Date()),
+  )
+  const offIds = new Set(settings.support_pushes_off_user_ids)
+  const onCount = admins.filter((admin) => !offIds.has(admin.id)).length
+
+  const handleChange = async (userId: string, on: boolean) => {
+    setSavingUserId(userId)
+    try {
+      await request(`/workspaces/${workspace.id}/support-pushes/${userId}`, { method: 'PUT', body: { on } })
+      onSaved()
+    } catch (error) {
+      toast.error(messageOf(error))
+    } finally {
+      setSavingUserId(null)
+    }
+  }
+
+  return (
+    <SettingsSection
+      title='Support notifications'
+      description='Which admins get a notification when someone messages the admins or reports a message to them. Every admin still sees each conversation in the support inbox. Someone always gets them, so the last admin on stays on.'
+    >
+      {admins.map((admin) => {
+        const on = !offIds.has(admin.id)
+        const id = `support-pushes-${admin.id}`
+        return (
+          <Field key={admin.id} orientation='horizontal'>
+            <Switch
+              id={id}
+              checked={on}
+              disabled={savingUserId !== null || (on && onCount <= 1)}
+              onCheckedChange={(checked) => void handleChange(admin.id, checked)}
+            />
+            <FieldLabel htmlFor={id}>{memberNameOf(admin)}</FieldLabel>
+          </Field>
+        )
+      })}
+    </SettingsSection>
+  )
+}
+
 /**
  * The workspace's own settings, each part shown to whoever may change it: its name and time zone for owners, quiet
- * hours and Message the admins for admins, and what admins' devices hold for owners. Deleting it goes through support for now.
+ * hours, Message the admins and who gets support notifications for admins, and what admins' devices hold for owners. Deleting it goes through support for now.
  */
 const SettingsPage = () => {
   const { actor, workspace } = useWorkspace()
@@ -268,6 +317,7 @@ const SettingsPage = () => {
           {canManage && <NameAndTimeZone settings={settings} onSaved={reload} />}
           {canEdit && <QuietHours settings={settings} onSaved={reload} />}
           {canEdit && <MessageTheAdmins settings={settings} onSaved={reload} />}
+          {canEdit && <SupportPushes settings={settings} onSaved={reload} />}
           {canEditOrganisation && <AdminDevices settings={settings} onSaved={reload} />}
           {canManage && (
             <SettingsSection

@@ -212,6 +212,8 @@ export type AdminWorkspaceTable = {
   organisation_id: string
 
   holds_all: Generated<boolean>
+  // The name they go by, for everyone in the workspace to mention them in a support conversation
+  name: string | null
 }
 
 export type AuditEventTable = {
@@ -511,6 +513,14 @@ export type RoomOpenedTable = {
   user_id: string
   room_id: string
   last_opened_at: Generated<Date>
+}
+
+// An admin of a workspace who gets no pushes about its support conversations
+export type SupportPushOffTable = {
+  workspace_id: string
+  user_id: string
+
+  created_at: CreatedAt
 }
 
 // When each person's last daily digest went out
@@ -1207,6 +1217,7 @@ export type Database = {
   'sync.pending_invite': PendingInviteTable
   'sync.room_summary': RoomSummaryTable
   'sync.support_conversation': SupportConversationTable
+  'app.support_push_off': SupportPushOffTable
   'app.content_report': ContentReportTable
   'sync.scheduled_message': ScheduledMessageTable
   'sync.label_group': LabelGroupTable

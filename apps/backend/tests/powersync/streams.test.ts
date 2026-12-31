@@ -181,6 +181,23 @@ describe('the streams against PowerSync', () => {
     await waitForRowGone(parent.token, 'workspace_member', childMembership.id)
   })
 
+  it("should send a workspace's admins to everyone in it and nobody else, so anyone can mention one in support", async () => {
+    const { owner, workspace, join } = await setUpWorkspace()
+    const jane = await join('jane')
+    const outsider = await signIn('outsider')
+    const ownerAdmin = await db
+      .selectFrom('sync.admin_workspace')
+      .select('id')
+      .where('workspace_id', '=', workspace.id)
+      .where('user_id', '=', owner.userId)
+      .executeTakeFirstOrThrow()
+
+    await waitForRow(jane.token, 'workspace_admin', ownerAdmin.id)
+    const outsiderDevice = await download(outsider.token)
+
+    expect(outsiderDevice.has('workspace_admin', ownerAdmin.id)).toBe(false)
+  })
+
   it('should give a member one more bucket for each room they join', async () => {
     const { owner, join, createRoom } = await setUpWorkspace()
     const jane = await join('jane')
