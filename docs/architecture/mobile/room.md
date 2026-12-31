@@ -32,7 +32,7 @@ An admin whose devices don't hold every room asks the server for this one when t
 
 Opening a room marks it read up to its newest message, as WhatsApp does, so the room list's count goes and the senders' ticks move on. It only does so, and only holds back the room's pushes and takes Android's back button (`useBackButton`), while its screen is the one showing. A room under another screen stays mounted, and what arrives there isn't read yet. The New messages line still shows where the person had got to.
 
-The list is Legend List with `alignItemsAtEnd` and `maintainScrollAtEnd`, so new messages keep the newest in view, and `maintainVisibleContentPosition`, so older pages load above without moving what is on screen. Legend List caches each row by its item, so the screen passes what else rows draw from (reactions, receipts, names, the highlight) as `extraData`, or a reaction would not show until a message arrived.
+The list is Legend List with `alignItemsAtEnd` and `maintainScrollAtEnd`, so new messages keep the newest in view, and `maintainVisibleContentPosition`, so older pages load above without moving what is on screen. Legend List caches each row by its item, so the screen passes what else rows draw from (reactions, receipts, names, the highlight) as `extraData`, or a reaction would not show until a message arrived. Once the person scrolls more than 600 points above the newest message (`SHOW_NEWEST_PX`, as on the web), a round arrow at the bottom right of the list (`room-jump-newest`) scrolls back to the end.
 
 ## A message
 

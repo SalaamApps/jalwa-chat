@@ -1,5 +1,5 @@
-# Reading a room: it opens at the first unread message, the mention chip and pinned bar jump to messages, a reaction
-# can be added and taken back, and reading marks the room read
+# Reading a room: it opens at the first unread message, the mention chip and pinned bar jump to messages, the Newest
+# button goes back down, a reaction can be added and taken back, and reading marks the room read
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -35,6 +35,22 @@ appId: ${APP_ID}
 - tapOn:
     id: room-pinned-bar
 - assertVisible: '.*Lab safety rules for this term.*'
+# Far from the newest message, a button takes the room back down to it
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- extendedWaitUntil:
+    visible:
+      id: room-jump-newest
+    timeout: 5000
+- tapOn:
+    id: room-jump-newest
+- extendedWaitUntil:
+    notVisible:
+      id: room-jump-newest
+    timeout: 5000
+- assertVisible: '.*could you bring the spare goggles.*'
 
 # Ali reacted to Mo's thanks with a thumbs up; Mo adds the same, then takes it back
 - scrollUntilVisible:

@@ -80,7 +80,7 @@ type Sheet = { kind: 'forward' | 'report' | 'info' | 'remind' | 'task'; message:
 const PAGE_SIZE = 100
 // How long a message jumped to stays outlined
 const HIGHLIGHT_MS = 1500
-// How far up the reader scrolls before a button offers the way back down
+// How far up the reader scrolls before a button offers the way back down. Keep in step with the phone's RoomScreen
 const SHOW_NEWEST_PX = 600
 
 const newestSeqOf = (messages: MessageRow[]) => Math.max(0, ...messages.map((message) => message.seq ?? 0))

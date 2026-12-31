@@ -62,6 +62,7 @@ The emoji under a message are reactions. Tap one to add the same, and tap it aga
 
 - **Pinned**, under the room's name, shows a message the room's admins pinned. Tap it to go to it; with several, each tap goes to the next.
 - **2 mentions**, at the bottom, appears when unread messages mention you. Tap it to go to each in turn.
+- **↓**, at the bottom right, appears once you scroll up away from the newest messages. Tap it to go back down to them. On a computer it says **Newest**.
 
 Opening a room marks what you read as read, so its number on the room list goes away.
 

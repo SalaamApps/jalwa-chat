@@ -40,6 +40,7 @@ export const NATIVE_ICONS = {
   'text-outline': { sf: 'keyboard', md: 'keyboard' },
   alarm: { sf: 'alarm.fill', md: 'alarm' },
   'alarm-outline': { sf: 'alarm', md: 'alarm' },
+  'arrow-down': { sf: 'arrow.down', md: 'arrow_downward' },
   'arrow-forward': { sf: 'arrow.right', md: 'arrow_forward' },
   'arrow-redo': { sf: 'arrowshape.turn.up.right.fill', md: 'forward' },
   'arrow-redo-outline': { sf: 'arrowshape.turn.up.right', md: 'forward' },
