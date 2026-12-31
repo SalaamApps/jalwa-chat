@@ -1466,16 +1466,21 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       <TaskSheet
         room={{ roomId, workspaceId: workspace.id, userId }}
         members={members}
-        quoting={
-          sheet?.kind === 'task'
-            ? {
-                messageId: sheet.message.id,
-                name: nameOf(sheet.message.author_user_id),
-                text: lineOf(sheet.message, nameOf),
-              }
-            : null
-        }
+        quoting={(() => {
+          if (sheet?.kind === 'task') {
+            const { message } = sheet
+            return { messageId: message.id, name: nameOf(message.author_user_id), text: lineOf(message, nameOf) }
+          }
+          // Made from the composer while replying, it answers that message
+          if (attaching === 'task' && quote) {
+            return { messageId: quote.messageId, name: quote.authorName, text: quote.text }
+          }
+          return null
+        })()}
         visible={attaching === 'task' || sheet?.kind === 'task'}
+        onSent={() => {
+          if (attaching === 'task') setQuote(null)
+        }}
         onClose={() => {
           setAttaching(null)
           setSheet(null)

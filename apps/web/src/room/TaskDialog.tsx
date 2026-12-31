@@ -18,15 +18,17 @@ import { useRoom } from './RoomContext.tsx'
 type Props = {
   // The message a task is made from, which the task's message quotes
   quoting?: { messageId: string; name: string; text: string } | null
+  // Once it posts, so a composer replying to the quoted message stops replying
+  onSent?: () => void
   onClose: () => void
 }
 
 /**
  * A task, as on the phone: what to do, whether people hand something in, when it's due, and whether it asks everyone
  * in the room or chosen people. It posts as a message with its task, together. Made from a message, it quotes that
- * message.
+ * message, as it does made while replying to one.
  */
-const TaskDialog = ({ quoting = null, onClose }: Props) => {
+const TaskDialog = ({ quoting = null, onSent, onClose }: Props) => {
   const db = useClientDatabase()
   const { room, members, userId } = useRoom()
   const [now] = useState(() => new Date())
@@ -62,6 +64,7 @@ const TaskDialog = ({ quoting = null, onClose }: Props) => {
     }).catch((error: unknown) => {
       console.error('[TASK] Could not write it', error)
     })
+    onSent?.()
     onClose()
   }
 

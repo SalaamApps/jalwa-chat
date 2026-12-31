@@ -32,6 +32,8 @@ Someone sent a recording or a photo of their work, and you want them, or others,
 
 The task goes in the room as a new message that quotes the one you held, so everyone can see who set it and who it's for.
 
+You can also answer a message with a task. Swipe it right to reply, then tap the paperclip and **Task**. The task quotes the message you're replying to, as if you'd held it.
+
 ## See who has done it
 
 Under your task, tap **2 of 4 done** (or handed in). You see everyone you asked and where they are. When someone has answered:
@@ -51,4 +53,4 @@ To see every task still open in a room, tap the room's name at the top, then **O
 
 ## On a computer
 
-Click **+** beside the message box, then **Task**. To make one from a message, point at the message, click **⋯**, then **Make a task**.
+Click **+** beside the message box, then **Task**. To make one from a message, point at the message, click **⋯**, then **Make a task**. Or click **Reply** on it, then **+** and **Task**.
