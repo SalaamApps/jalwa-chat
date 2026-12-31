@@ -12,7 +12,9 @@ import saveDraft from '@jalwa/client/writes/saveDraft'
 import scheduleMessage from '@jalwa/client/writes/scheduleMessage'
 import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useDraft from '@jalwa/hooks/useDraft'
+import useMentionablePeople from '@jalwa/hooks/useMentionablePeople'
 import useTagSuggestions from '@jalwa/hooks/useTagSuggestions'
+import { RoomKind } from '@jalwa/shared/rooms'
 import { cn } from 'cn'
 import {
   BarChart3,
@@ -107,7 +109,7 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
   const db = useClientDatabase()
   const {
     room,
-    members,
+    members: roomMembers,
     userId,
     extras,
     canInRoom,
@@ -121,6 +123,12 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
     onAction,
   } = useRoom()
   const { sendTyping } = useTyping()
+  // Whom it can mention, the workspace's admins too in a support conversation
+  const members = useMentionablePeople({
+    workspaceId: room.workspace_id,
+    members: roomMembers,
+    isSupport: room.kind === RoomKind.support,
+  })
   // A thread's draft is its own, kept apart from the room's, so the room list never shows it
   const draftKey = threadId ? `${room.room_id}/${threadId}${threadUserId ? `/${threadUserId}` : ''}` : room.room_id
   const draft = useDraft(draftKey)

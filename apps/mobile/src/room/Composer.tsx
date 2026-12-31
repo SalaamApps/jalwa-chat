@@ -38,7 +38,8 @@ type Props = {
   roomId: string
   workspaceId: string
   userId: string
-  members: RoomMemberRow[]
+  // Whom it can mention: the room's members, and in a support conversation the workspace's admins
+  members: Pick<RoomMemberRow, 'user_id' | 'name' | 'title'>[]
   // Whether the person may post here; in a broadcast room only admins do
   canPost: boolean
   // Whether @all and @important are offered, which only admins may use

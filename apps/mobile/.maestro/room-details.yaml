@@ -1,4 +1,5 @@
-# Room details: from the room's name, its media pages, a pinned message, an open task, and an admin making someone a room admin
+# Room details: from the room's name, its media pages, a pinned message, an open task, and an admin making someone a room admin,
+# then a teacher messaging the admins and mentioning one
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -116,3 +117,25 @@ appId: ${APP_ID}
     element:
       id: rooms-message-admins
     direction: DOWN
+- tapOn:
+    id: rooms-message-admins
+- extendedWaitUntil:
+    visible:
+      id: composer-input
+    timeout: 10000
+
+# Any admin can be mentioned there, though none has answered her yet
+- tapOn:
+    id: composer-input
+- inputText: 'Can you help? @Ada'
+- extendedWaitUntil:
+    visible:
+      id: mention-Adam Adeyemi
+    timeout: 5000
+- tapOn:
+    id: mention-Adam Adeyemi
+- tapOn:
+    id: composer-send
+- extendedWaitUntil:
+    visible: '.*Can you help\? @Adam Adeyemi.*'
+    timeout: 10000

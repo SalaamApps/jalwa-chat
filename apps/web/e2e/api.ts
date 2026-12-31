@@ -9,7 +9,7 @@ export const apiOf = async (page: Page, apiUrl: string) => {
     }
     return list.accounts.find((account) => account.userId === list.activeUserId)?.token ?? ''
   })
-  return async <Result>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown) => {
+  return async <Result>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown) => {
     const response = await page.request.fetch(`${apiUrl}${path}`, {
       method,
       headers: { Authorization: `Bearer ${token}` },

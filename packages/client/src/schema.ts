@@ -38,6 +38,8 @@ const schema = new Schema({
     updated_at: text,
   }),
   admin_workspace: new Table({ user_id: text, workspace_id: text, organisation_id: text, holds_all: integer }),
+  // Every admin of each workspace the person is in, by name, to mention in a support conversation
+  workspace_admin: new Table({ user_id: text, workspace_id: text, name: text }),
   user_room: new Table({
     user_id: text,
     room_id: text,

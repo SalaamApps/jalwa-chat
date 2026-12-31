@@ -26,6 +26,7 @@ import useClientDatabase from '@jalwa/hooks/useClientDatabase'
 import useDraft from '@jalwa/hooks/useDraft'
 import useLabels from '@jalwa/hooks/useLabels'
 import useMarkRead from '@jalwa/hooks/useMarkRead'
+import useMentionablePeople from '@jalwa/hooks/useMentionablePeople'
 import usePeopleNames from '@jalwa/hooks/usePeopleNames'
 import useReadSeqAtOpen from '@jalwa/hooks/useReadSeqAtOpen'
 import useReadReceipts from '@jalwa/hooks/useReadReceipts'
@@ -38,7 +39,7 @@ import { findMentions } from '@jalwa/shared/mentions'
 import { AttachmentKind, RoomEventType } from '@jalwa/shared/messages'
 import can from '@jalwa/shared/permissions/can'
 import { RoomRole } from '@jalwa/shared/roles'
-import { RoomPostPermission } from '@jalwa/shared/rooms'
+import { RoomKind, RoomPostPermission } from '@jalwa/shared/rooms'
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { useFocusEffect, useIsFocused } from 'expo-router'
@@ -298,6 +299,11 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
   const { messages, events, hasOlder, loadOlder, isLoading } = useRoomMessages(roomId, { pageSize: PAGE_SIZE })
   const extras = useRoomExtras({ roomId, workspaceId: workspace.id, userId })
   const { nameOf } = usePeopleNames(workspace.id)
+  const mentionable = useMentionablePeople({
+    workspaceId: workspace.id,
+    members,
+    isSupport: room?.kind === RoomKind.support,
+  })
   const { peopleLabels } = useLabels({ organisationId: workspace.organisationId, workspaceId: workspace.id })
   const { receipts } = useReadReceipts(roomId)
   const receiptSeqs = useMemo(() => receiptSeqsOf(receipts, userId), [receipts, userId])
@@ -1002,7 +1008,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
                 roomId={roomId}
                 workspaceId={workspace.id}
                 userId={userId}
-                members={members}
+                members={mentionable}
                 canPost={canPost}
                 canMentionAll={can(actor, 'message.mention_all', target)}
                 quote={null}
@@ -1295,7 +1301,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
               roomId={roomId}
               workspaceId={workspace.id}
               userId={userId}
-              members={members}
+              members={mentionable}
               canPost={canPost}
               canMentionAll={can(actor, 'message.mention_all', target)}
               quote={quote}

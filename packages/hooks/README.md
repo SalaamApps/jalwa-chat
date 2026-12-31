@@ -35,5 +35,6 @@ React hooks that keep the shared queries in `@jalwa/client` live, for the web cl
 | `useWorkspaceMember`   | The person's membership of a workspace, with its default room list grouping.                              |
 | `useAdminWorkspace`    | Whether an admin's devices hold every room of a workspace.                                                |
 | `usePeopleNames`       | Everyone's name the device knows in a workspace, and `nameOf`.                                            |
+| `useMentionablePeople` | Who a message in a room can mention: its members, and in a support conversation every admin too.          |
 
 Import a hook by its path, such as `@jalwa/hooks/useRoomList`.
