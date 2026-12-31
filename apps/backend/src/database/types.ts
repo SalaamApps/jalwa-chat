@@ -212,6 +212,8 @@ export type AdminWorkspaceTable = {
   organisation_id: string
 
   holds_all: Generated<boolean>
+  // The name they go by, for everyone in the workspace to mention them in a support conversation
+  name: string | null
 }
 
 export type AuditEventTable = {

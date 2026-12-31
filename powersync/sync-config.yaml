@@ -46,8 +46,9 @@ streams:
       - SELECT * FROM "sync"."room_member" WHERE user_id = auth.user_id() AND hidden_from_members = true
       - SELECT * FROM "sync"."view" WHERE owner_user_id = auth.user_id() AND shared_with = 'nobody'
 
-  # Label groups and labels for everyone, and views shared with everyone, of each workspace the person is in: one
-  # bucket per workspace. Labels for admins only never come here.
+  # Label groups and labels for everyone, views shared with everyone, and who the admins are, of each workspace the
+  # person is in: one bucket per workspace. Labels for admins only never come here. The admins come so anyone can
+  # mention one in their support conversation.
   label_definitions:
     auto_subscribe: true
     priority: 1
@@ -57,6 +58,8 @@ streams:
       - SELECT * FROM "sync"."label_group" WHERE workspace_id IN my_workspaces
       - SELECT * FROM "sync"."label" WHERE workspace_id IN my_workspaces AND audience = 'everyone'
       - SELECT * FROM "sync"."view" WHERE workspace_id IN my_workspaces AND shared_with = 'everyone'
+      # Only who they are, as workspace_admin on the device, apart from each admin's own row in me
+      - SELECT id, user_id, workspace_id, name FROM "sync"."admin_workspace" AS workspace_admin WHERE workspace_id IN my_workspaces
 
   # The same for the organisation's own groups and labels: one bucket per organisation
   organisation_labels:

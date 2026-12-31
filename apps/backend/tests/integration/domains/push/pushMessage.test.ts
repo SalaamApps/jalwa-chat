@@ -182,6 +182,32 @@ describe('push', () => {
     expect((await pushFor(second.id)).map((notification) => notification.token)).toEqual([ownerDevice.token])
   })
 
+  it('should push a support message to an admin with its pushes off only when it names them', async () => {
+    const { organisation, ownerActor, workspace, jane } = await setUpRoomWithMembers(testDatabase.db)
+    const ali = await addTestWorkspaceMember(testDatabase.db, {
+      organisationId: organisation.id,
+      workspaceId: workspace.id,
+      role: WorkspaceRole.admin,
+    })
+    const [ownerDevice, aliDevice] = await Promise.all([addDevice(ownerActor.userId), addDevice(ali.userId)])
+    const support = await run((trx) => openSupportConversation(trx, jane, { workspaceId: workspace.id }))
+    const currentJane = await loadActor(testDatabase.db, jane.userId)
+    await run((trx) =>
+      setSupportPushes(trx, ownerActor, { workspaceId: workspace.id, userId: ownerActor.userId, on: false }),
+    )
+
+    const named = await postTestMessage(testDatabase.db, currentJane, {
+      roomId: support.id,
+      content: `<@${ownerActor.userId}> can you help?`,
+    })
+    const unnamed = await postTestMessage(testDatabase.db, currentJane, { roomId: support.id, content: 'Anyone?' })
+
+    expect((await pushFor(named.id)).map((notification) => notification.token).toSorted()).toEqual(
+      [ownerDevice.token, aliDevice.token].toSorted(),
+    )
+    expect((await pushFor(unnamed.id)).map((notification) => notification.token)).toEqual([aliDevice.token])
+  })
+
   it('should not count an admin answering as someone told, so the other admins with pushes off still aren’t', async () => {
     const { organisation, ownerActor, workspace, jane } = await setUpRoomWithMembers(testDatabase.db)
     const ali = await addTestWorkspaceMember(testDatabase.db, {
