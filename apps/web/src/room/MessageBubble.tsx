@@ -160,6 +160,7 @@ const MessageBubble = ({
         canPost,
         canMakeTask: canInRoom('todo.create'),
         canPin: canInRoom('message.pin'),
+        canViewAnyInfo: canInRoom('message.view_info_any'),
         canDeleteAny: canInRoom('message.delete_any'),
         canDeleteOwn,
         allowsForwarding: Boolean(room.allow_forwarding),

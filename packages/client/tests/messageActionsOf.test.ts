@@ -13,6 +13,7 @@ const CONTEXT = {
   canPost: true,
   canMakeTask: false,
   canPin: false,
+  canViewAnyInfo: false,
   canDeleteAny: false,
   canDeleteOwn: true,
   allowsForwarding: true,
@@ -67,6 +68,11 @@ describe('messageActionsOf', () => {
       'info',
       'delete',
     ])
+  })
+
+  it("should give those who may see anyone's message info someone else's message's info", () => {
+    expect(idsOf({})).not.toContain('info')
+    expect(idsOf({ canViewAnyInfo: true })).toContain('info')
   })
 
   it('should give admins pin and delete, and keep polls, tasks and admins from what they may not have', () => {

@@ -14,8 +14,8 @@ import type { ProjectionScope } from './ProjectionScope.ts'
  * the workspace's own bucket, so a row would send them each room twice. Where the workspace limits that, they get rows
  * for the rooms they joined and for those they opened lately.
  *
- * A reader sees receipts unless the room is a broadcast and they cannot post in it, and sees the other members unless
- * the room hides them and they don't run it. Writes only the difference.
+ * A reader sees receipts unless the room is a broadcast and they can neither post in it nor see anyone's message info,
+ * and sees the other members unless the room hides them and they don't run it. Writes only the difference.
  */
 const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionScope) => {
   if (scope.userIds?.length === 0) return
@@ -96,7 +96,9 @@ const projectRoomReaders = async (trx: Transaction<Database>, scope: ProjectionS
   for (const member of members) {
     const sees = {
       sees_receipts:
-        member.post_permission === RoomPostPermission.everyone || roomMemberAllows(member, 'message.post_in_broadcast'),
+        member.post_permission === RoomPostPermission.everyone ||
+        roomMemberAllows(member, 'message.post_in_broadcast') ||
+        roomMemberAllows(member, 'message.view_info_any'),
       // Keep in step with projectMemberVisibility
       sees_members: !member.members_hidden || roomMemberAllows(member, 'room.add_member') || member.runs_workspace,
     }

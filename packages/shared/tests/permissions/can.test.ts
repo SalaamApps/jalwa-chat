@@ -130,6 +130,7 @@ const EXPECTED: Record<
   },
   'message.react': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: true, outsider: false },
   'message.pin': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
+  'message.view_info_any': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'poll.close_any': { owner: true, workspaceAdmin: true, roomAdmin: true, roomMember: false, outsider: false },
   'label.manage_organisation': {
     owner: true,

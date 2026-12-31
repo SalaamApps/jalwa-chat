@@ -5,13 +5,14 @@ import useTheme from '../theme/useTheme.ts'
 
 type Props = {
   reactions: { user_id: string; emoji: string }[]
+  userId: string
   nameOf: (userId: string) => string
   visible: boolean
   onClose: () => void
 }
 
 // Who reacted to a message, and with what, from holding a reaction
-const ReactionsSheet = ({ reactions, nameOf, visible, onClose }: Props) => {
+const ReactionsSheet = ({ reactions, userId, nameOf, visible, onClose }: Props) => {
   const theme = useTheme()
 
   return (
@@ -20,7 +21,9 @@ const ReactionsSheet = ({ reactions, nameOf, visible, onClose }: Props) => {
       {reactions.map((reaction) => (
         <View key={reaction.user_id} style={styles.row}>
           <Text style={styles.emoji}>{reaction.emoji}</Text>
-          <Text style={[styles.name, { color: theme.text }]}>{nameOf(reaction.user_id)}</Text>
+          <Text style={[styles.name, { color: theme.text }]}>
+            {reaction.user_id === userId ? 'You' : nameOf(reaction.user_id)}
+          </Text>
         </View>
       ))}
     </Sheet>

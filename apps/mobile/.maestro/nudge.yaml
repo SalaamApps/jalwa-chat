@@ -1,5 +1,6 @@
 # Nudge: Mo signs in once, so he is no longer greyed out as never signed in. Tom then nudges him from Message info about
-# a message he hasn't got yet, and Adam sees on Mo's page that his phone reported no problems
+# a message he hasn't got yet. Adam, an admin, reacts to Tom's message and opens its info too, with his reaction and no
+# nudging, as only its author nudges. Then he sees on Mo's page that his phone reported no problems
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -76,6 +77,35 @@ appId: ${APP_ID}
     notVisible:
       id: rooms-banner-syncing
     timeout: 30000
+- runFlow:
+    file: subflows/openRoom.yaml
+    env:
+      ROOM: Whole school
+- extendedWaitUntil:
+    visible: '.*Bring a packed lunch on Friday.*'
+    timeout: 20000
+- longPressOn: '.*Bring a packed lunch on Friday.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-react-👍
+- extendedWaitUntil:
+    visible: '👍 1, yours'
+    timeout: 5000
+- swipe:
+    from: '.*Bring a packed lunch on Friday.*'
+    direction: LEFT
+- extendedWaitUntil:
+    visible:
+      id: info-reactions
+    timeout: 5000
+- assertVisible: 'You'
+- assertNotVisible:
+    id: info-nudge-Mo Rahman
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd
+- tapOn:
+    id: room-back
 - tapOn:
     id: tab-header-account
 - tapOn:

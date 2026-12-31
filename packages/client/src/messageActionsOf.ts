@@ -33,6 +33,8 @@ type Context = {
   // May send tasks here, so may make a task from any message
   canMakeTask: boolean
   canPin: boolean
+  // May open Message info on anyone's message, as admins may
+  canViewAnyInfo: boolean
   canDeleteAny: boolean
   // May delete their own messages, which a read-only organisation takes away
   canDeleteOwn: boolean
@@ -91,7 +93,7 @@ const messageActionsOf = (context: Context): MessageAction[] => {
   // Picks this and more of the room's messages to forward together
   add(context.allowsForwarding && !context.isPollTaskOrEvent && !context.isInThread, { id: 'select', label: 'Select' })
   add(context.canPin, { id: 'pin', label: context.isPinned ? 'Unpin' : 'Pin' })
-  add(context.isMine, { id: 'info', label: 'Message info' })
+  add(context.isMine || context.canViewAnyInfo, { id: 'info', label: 'Message info' })
   add(!context.isMine, { id: 'report', label: 'Report to admins' })
   add(!context.isMine && !context.isAuthorAdmin, { id: 'hide', label: 'Hide this person' })
   add((context.isMine && context.canDeleteOwn) || context.canDeleteAny, {

@@ -1,6 +1,6 @@
 import type { Actor } from '@jalwa/shared/permissions/Actor'
 import { RoomEventType } from '@jalwa/shared/messages'
-import { RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
+import { RoleReach, RoomRole, WorkspaceRole } from '@jalwa/shared/roles'
 import { RoomAudience, RoomHistory, RoomPostPermission } from '@jalwa/shared/rooms'
 import type { Transaction } from 'kysely'
 import { describe, expect, it } from 'vitest'
@@ -9,6 +9,7 @@ import type { Database } from '../../../../src/database/types.ts'
 import addRoomMembers from '../../../../src/domains/rooms/addRoomMembers.ts'
 import leaveRoom from '../../../../src/domains/rooms/leaveRoom.ts'
 import setWorkspaceRole from '../../../../src/domains/members/setWorkspaceRole.ts'
+import createRole from '../../../../src/domains/roles/createRole.ts'
 import removeRoomMember from '../../../../src/domains/rooms/removeRoomMember.ts'
 import setRoomAdmin from '../../../../src/domains/rooms/setRoomAdmin.ts'
 import updateRoom from '../../../../src/domains/rooms/updateRoom.ts'
@@ -92,6 +93,36 @@ describe('updateRoom', () => {
 
     await run((trx) => updateRoom(trx, ownerActor, { roomId: room.id, postPermission: RoomPostPermission.everyone }))
     expect(await readSeesReceipts()).toEqual({ [member.userId]: true, [roomAdmin.userId]: true })
+  })
+
+  it("should let a member of a broadcast room whose role sees anyone's message info see receipts", async () => {
+    const { organisation, workspace, ownerActor, addMember } = await setUp()
+    const member = await addMember()
+    const room = await createTestRoom(testDatabase.db, ownerActor, {
+      workspaceId: workspace.id,
+      memberUserIds: [member.userId],
+      postPermission: RoomPostPermission.admins,
+    })
+    const role = await run((trx) =>
+      createRole(trx, ownerActor, {
+        organisationId: organisation.id,
+        name: 'Head of Year',
+        actions: ['message.view_info_any'],
+        reach: RoleReach.sharedRooms,
+      }),
+    )
+
+    await run((trx) =>
+      setWorkspaceRole(trx, ownerActor, { workspaceId: workspace.id, userId: member.userId, roleId: role.id }),
+    )
+
+    const reader = await testDatabase.db
+      .selectFrom('sync.room_reader')
+      .select('sees_receipts')
+      .where('room_id', '=', room.id)
+      .where('user_id', '=', member.userId)
+      .executeTakeFirstOrThrow()
+    expect(reader.sees_receipts).toBe(true)
   })
 
   it('should refuse a member', async () => {

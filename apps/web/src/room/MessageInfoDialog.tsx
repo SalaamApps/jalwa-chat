@@ -12,18 +12,23 @@ import { useRoom } from './RoomContext.tsx'
 
 type Props = {
   messageId: string
-  // The person's own message, by its seq; null while it is still on its way
+  // The person's own, or anyone's for those who may see it
+  authorUserId: string
+  // The message's seq; null while it is still on its way
   seq: number | null
   // For an @important message, who has acknowledged it; null for any other
   acknowledgedUserIds: string[] | null
   onClose: () => void
 }
 
-// Who has read the person's message, who has it on their device but hasn't read it, and who doesn't have it yet, from
-// how far each member has read and received the room, as on the phone. People who have never signed in are greyed out
-// on their own, since they can't have read it. Anyone who hasn't read it can be nudged, which buzzes their phone.
-const MessageInfoDialog = ({ messageId, seq, acknowledgedUserIds, onClose }: Props) => {
-  const { members, userId, receipts } = useRoom()
+// Who reacted to a message, who has read it, who has it on their device but hasn't read it, and who doesn't have it
+// yet, from how far each member has read and received the room, as on the phone. People who have never signed in are
+// greyed out on their own, since they can't have read it. Its author can nudge anyone who hasn't read it, which buzzes
+// their phone; an admin looking at someone else's message can't, as the nudge comes from the author.
+const MessageInfoDialog = ({ messageId, authorUserId, seq, acknowledgedUserIds, onClose }: Props) => {
+  const { members, userId, receipts, extras, nameOf } = useRoom()
+  const reactions = extras.reactionsByMessage.get(messageId) ?? []
+  const isMine = authorUserId === userId
   const [nudgedUserIds, setNudgedUserIds] = useState<string[]>([])
 
   // Shown as nudged at once, so a second click can't send another, and taken back if it fails
@@ -36,7 +41,7 @@ const MessageInfoDialog = ({ messageId, seq, acknowledgedUserIds, onClose }: Pro
       toast.error('Couldn’t nudge them', { description: messageOf(error) })
     }
   }
-  const others = members.filter((member) => member.user_id !== userId)
+  const others = members.filter((member) => member.user_id !== authorUserId)
   const { acknowledged, readers, delivered, waiting, neverSignedIn } = readListOf({
     others,
     receipts,
@@ -89,6 +94,20 @@ const MessageInfoDialog = ({ messageId, seq, acknowledgedUserIds, onClose }: Pro
         </DialogHeader>
         {seq !== null && (
           <div className='flex max-h-96 flex-col gap-4 overflow-y-auto'>
+            {reactions.length > 0 && (
+              <section data-testid='info-reactions' className='flex flex-col gap-1'>
+                <h3 className='text-xs font-semibold text-muted-foreground uppercase'>{`Reactions, ${reactions.length}`}</h3>
+                <ul className='flex flex-col'>
+                  {reactions.map((reaction) => (
+                    <li key={reaction.user_id} className='flex items-center gap-3 py-1.5'>
+                      <InitialsAvatar name={nameOf(reaction.user_id)} className='size-8 text-xs' />
+                      <span className='flex-1'>{reaction.user_id === userId ? 'You' : nameOf(reaction.user_id)}</span>
+                      <span className='text-xl'>{reaction.emoji}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {acknowledgedUserIds &&
               section(`Acknowledged by ${acknowledged.length}`, acknowledged, 'info-acknowledged')}
             {section(
@@ -96,8 +115,8 @@ const MessageInfoDialog = ({ messageId, seq, acknowledgedUserIds, onClose }: Pro
               readers,
               'info-read',
             )}
-            {section('Delivered, not read yet', delivered, 'info-delivered', { canNudge: true })}
-            {section('Not delivered yet', waiting, 'info-waiting', { canNudge: true })}
+            {section('Delivered, not read yet', delivered, 'info-delivered', { canNudge: isMine })}
+            {section('Not delivered yet', waiting, 'info-waiting', { canNudge: isMine })}
             {section('Never signed in', neverSignedIn, 'info-never-signed-in', { isGreyed: true })}
           </div>
         )}

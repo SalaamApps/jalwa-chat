@@ -478,6 +478,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
     roomId,
   } as const
   const canReact = can(actor, 'message.react', target)
+  const canViewAnyInfo = can(actor, 'message.view_info_any', target)
   const isBroadcastRoom = room.post_permission === RoomPostPermission.admins
   const canPost = can(actor, isBroadcastRoom ? 'message.post_in_broadcast' : 'message.post', target)
   // The backend gives upload URLs only to those who may upload, so the others are offered no photos or files
@@ -883,6 +884,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       canPost,
       canMakeTask: can(actor, 'todo.create', target),
       canPin: can(actor, 'message.pin', target),
+      canViewAnyInfo,
       canDeleteAny: can(actor, 'message.delete_any', target),
       canDeleteOwn: can(actor, 'message.delete_own', { type: 'organisation', organisationId: room.organisation_id }),
       allowsForwarding: Boolean(room.allow_forwarding),
@@ -942,7 +944,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
           handleAction('quote', message)
         }}
         onInfo={
-          isMine && !message.deleted_at
+          (isMine || canViewAnyInfo) && !message.deleted_at
             ? () => {
                 handleAction('info', message)
               }
@@ -1503,6 +1505,8 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
         userId={userId}
         members={members}
         receipts={receipts}
+        reactions={sheet?.kind === 'info' ? (extras.reactionsByMessage.get(sheet.message.id) ?? []) : []}
+        nameOf={nameOf}
         acknowledgedUserIds={
           sheet?.kind === 'info' && findMentions(sheet.message.content).important
             ? (extras.acknowledgedByMessage.get(sheet.message.id) ?? []).map((row) => row.user_id)
@@ -1550,6 +1554,7 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
       />
       <ReactionsSheet
         reactions={reactionsOf ? (extras.reactionsByMessage.get(reactionsOf) ?? []) : []}
+        userId={userId}
         nameOf={nameOf}
         visible={reactionsOf !== null}
         onClose={() => {
