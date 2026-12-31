@@ -17,7 +17,7 @@ Who it asks follows a task's rules, in `findAskedMembers`, which both share:
 
 - Only current members who can read the poll's message, so someone added from when they joined is never asked by an earlier one.
 - One for everyone asks the room's members, leaving out its sender, the room's admins, those who run the workspace and anyone there only through a linked account or by posting.
-- One that names people asks those of them in the room, admins too, but never its sender.
+- One that names people asks those of them in the room, admins and its sender too.
 
 `sync.poll_recipient` has one row per person an open poll asks. `projectPollRecipients` works it out, when the poll is made and, as for tasks, whenever the room's membership or the workspace's access changes (`reconcileRoomMembers`, `refreshWorkspaceAccess`), so someone who joins while it is open is asked too and someone who leaves is no longer counted. A poll that is closed, or past its closing time, keeps who it asked. Deleting the message deletes its rows.
 

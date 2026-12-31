@@ -127,12 +127,15 @@ describe('createTodo', () => {
     expect(await readRecipientIds(todo.id)).toEqual([sam.userId, tom.userId].toSorted())
   })
 
-  it('should ask only the people it names who are in the room', async () => {
+  it('should ask only the people it names who are in the room, its sender too when named', async () => {
     const { tess, sam, olly, sendTask } = await setUp()
 
     const { todo } = await sendTask(tess, { chosenUserIds: [sam.userId, olly.userId] })
+    const { todo: withSender } = await sendTask(tess, { chosenUserIds: [sam.userId, tess.userId] })
 
     expect(await readRecipientIds(todo.id)).toEqual([sam.userId])
+    expect(await readRecipientIds(withSender.id)).toEqual([sam.userId, tess.userId].toSorted())
+    await expect(respond(tess, { todoId: withSender.id, threadUserId: tess.userId })).resolves.toBeUndefined()
   })
 
   it('should count the same task sent twice as one', async () => {

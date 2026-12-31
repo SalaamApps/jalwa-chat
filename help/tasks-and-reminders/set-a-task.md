@@ -17,7 +17,7 @@ Room admins and workspace admins can do this.
 3. Write what to do.
 4. Turn on **People hand something in** if they should send you work, such as a photo.
 5. Turn on **Due** to pick when it's due. Whoever hasn't answered gets a reminder a day before, and every 12 hours once it's overdue, for up to a week.
-6. Leave **Everyone in the room** on, or turn it off and pick people.
+6. Leave **Everyone in the room** on, or turn it off and pick people. Everyone in the room leaves you out; to set the task for yourself too, pick **You** with the others.
 7. Tap **Send task**.
 
 ![Setting a task](../images/new-task.png)

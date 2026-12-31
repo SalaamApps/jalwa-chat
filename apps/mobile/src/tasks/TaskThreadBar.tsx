@@ -36,6 +36,8 @@ const TaskThreadBar = ({ todo, personId, extras, userId, canReview, nameOf }: Pr
     (extras.reviewsByTask.get(todo.id) ?? []).find((review) => review.thread_user_id === personId),
   )
   const isAnswerer = personId === userId || extras.linkedUserIds.includes(personId)
+  // Nobody reviews their own work, but a sender who asked themselves has nobody else to
+  const isSender = todo.sender_user_id === userId
   const action = isAnswerer && !isClosed ? answerActionOf(needsHandIn, state) : null
   const hasAnswered = (extras.responsesByTask.get(todo.id) ?? []).some(
     (response) => response.thread_user_id === personId,
@@ -88,7 +90,7 @@ const TaskThreadBar = ({ todo, personId, extras, userId, canReview, nameOf }: Pr
           <Text style={[styles.buttonText, { color: theme.onAccent }]}>Take it back</Text>
         </Pressable>
       )}
-      {canReview && !isAnswerer && hasAnswered && !isClosed && (
+      {canReview && (!isAnswerer || isSender) && hasAnswered && !isClosed && (
         <View style={styles.reviews}>
           {state !== TodoReviewVerdict.approved && (
             <Pressable
