@@ -44,13 +44,20 @@ const UPLOAD_SCHEMAS: Record<string, { shape: Record<string, unknown> }[]> = {
 // SQLite has no booleans or arrays, so a device holds booleans and whole numbers as integers and the rest as text
 const INTEGER_TYPES = new Set(['boolean', 'smallint', 'integer', 'bigint'])
 
-// The tables the streams send to devices, as each data query selects every column of one table
+// The tables the streams send to devices: each data query selects every column of one table, or some columns of one
+// into a device table of its own name, as `SELECT id, name FROM "sync"."table" AS device_table`
 const readSentTables = async () => {
   const config = parse(await readFile(SYNC_CONFIG_PATH, 'utf8')) as SyncConfig
   const queries = Object.values(config.streams).flatMap(
     (stream) => stream.queries ?? (stream.query ? [stream.query] : []),
   )
-  return new Set(queries.map((query) => /^\s*SELECT\s+(?:\w+\.)?\*\s+FROM\s+"sync"\."(\w+)"/i.exec(query)?.[1]))
+  return queries.flatMap((query) => {
+    const match = /^\s*SELECT\s+(?<selected>.+?)\s+FROM\s+"sync"\."(?<table>\w+)"(?:\s+AS\s+(?<as>\w+))?/is.exec(query)
+    if (!match?.groups?.table) return []
+    const { selected = '', table, as = table } = match.groups
+    const columns = /^(?:\w+\.)?\*$/.test(selected.trim()) ? null : selected.split(',').map((column) => column.trim())
+    return [{ table, as, columns }]
+  })
 }
 
 const readColumns = async () =>
@@ -63,11 +70,16 @@ const readColumns = async () =>
 
 describe('the client schema', () => {
   it('should declare every column of every table the streams send, with its SQLite type, and nothing else', async () => {
-    const sentTables = await readSentTables()
-    const sent = (await readColumns())
-      .filter((row) => sentTables.has(row.table_name))
-      .map((row) => `${row.table_name}.${row.column_name} ${INTEGER_TYPES.has(row.data_type) ? 'INTEGER' : 'TEXT'}`)
-      .toSorted()
+    const [sentTables, columns] = await Promise.all([readSentTables(), readColumns()])
+    const sent = [
+      ...new Set(
+        sentTables.flatMap(({ table, as, columns: selected }) =>
+          columns
+            .filter((row) => row.table_name === table && (!selected || selected.includes(row.column_name)))
+            .map((row) => `${as}.${row.column_name} ${INTEGER_TYPES.has(row.data_type) ? 'INTEGER' : 'TEXT'}`),
+        ),
+      ),
+    ].toSorted()
     // Local-only columns, which the device writes and the backend never sends
     const localOnly = new Set(['message.edit_base_at'])
     const declared = schema.tables
