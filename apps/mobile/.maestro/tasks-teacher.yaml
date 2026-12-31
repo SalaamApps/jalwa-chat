@@ -1,4 +1,5 @@
-# A teacher sends a poll and a task from the attach menu, approves work handed in, and makes a task from a message
+# A teacher sends a poll and a task from the attach menu, approves work handed in, and makes a task from a message,
+# held or replied to
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -156,6 +157,47 @@ appId: ${APP_ID}
     visible: '.*Write up how you solved it.*'
     timeout: 10000
 - assertVisible: 'for Sam Patel'
+
+# Replying to Sam's question, a task from the attach sheet answers it too, and the reply is done once it's sent
+- scrollUntilVisible:
+    element: '.*Can someone explain question 2.*'
+    direction: UP
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 20000
+- longPressOn: '.*Can someone explain question 2.*'
+- waitForAnimationToEnd
+- tapOn:
+    id: focus-action-quote
+- extendedWaitUntil:
+    visible:
+      id: composer-quote-clear
+    timeout: 5000
+- runFlow: subflows/openAttachmentSheet.yaml
+- tapOn:
+    id: attach-task
+- extendedWaitUntil:
+    visible:
+      id: task-quoting
+    timeout: 5000
+- assertVisible: '.*Can someone explain question 2.*'
+- tapOn:
+    id: task-text
+- inputText: 'Bring your working on Monday'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: task-send
+    direction: DOWN
+    centerElement: true
+    visibilityPercentage: 50
+- tapOn:
+    id: task-send
+- extendedWaitUntil:
+    visible: '.*Bring your working on Monday.*'
+    timeout: 10000
+- assertNotVisible:
+    id: composer-quote-clear
 
 # The Tasks tab: what Tara set, apart from what is set for her, the assignments on their own tab
 - tapOn:

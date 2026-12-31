@@ -166,4 +166,45 @@ test.describe('tasks', () => {
     await expect(task).toContainText(/Task\s*for /)
     await expect(pupil.getByTestId('message').filter({ hasText: 'Listen and give feedback' })).toContainText('for you')
   })
+
+  test('should make a task from the composer while replying, quoting the message it answers', async ({
+    page,
+    openOtherPerson,
+  }) => {
+    const { apiUrl } = await signUpWithWorkspace(page, 'tasks-reply')
+    const api = await apiOf(page, apiUrl)
+    const workspaceId = workspaceIdOf(page)
+    const { room } = await api<{ room: { id: string } }>('POST', `/workspaces/${workspaceId}/rooms`, { name: 'Year 9' })
+    const pupilEmail = newEmail('heater')
+    await api('POST', `/workspaces/${workspaceId}/invites`, { email: pupilEmail, roomIds: [room.id] })
+    const pupil = await openOtherPerson()
+    await pupil.goto('/sign-in')
+    await signInWithCode(pupil, pupilEmail)
+    await pupil.getByRole('button', { name: 'Join workspace' }).click()
+    await expect(pupil).toHaveURL(/\/w\/[^/]+/)
+    await pupil.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    await pupil.getByLabel('Message Year 9').fill('Can you bring a heater')
+    await pupil.getByLabel('Message Year 9').press('Enter')
+
+    await page.goto(`/w/${workspaceId}/rooms/${room.id}`)
+    const theirs = page.getByTestId('message').filter({ hasText: 'Can you bring a heater' }).first()
+    await theirs.hover()
+    await theirs.getByRole('button', { name: 'Reply', exact: true }).click()
+    // Cancelled, the composer still replies
+    await page.getByRole('button', { name: 'Add' }).click()
+    await page.getByRole('menuitem', { name: 'Task' }).click()
+    await page.getByRole('dialog', { name: 'Make a task' }).getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByText('Replying to')).toBeVisible()
+    await page.getByRole('button', { name: 'Add' }).click()
+    await page.getByRole('menuitem', { name: 'Task' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Make a task' })
+    await expect(dialog.getByLabel('Made from')).toContainText('Can you bring a heater')
+    await dialog.getByLabel('What to do').fill('Bring the heater on Monday')
+    await dialog.getByRole('button', { name: 'Send task' }).click()
+
+    await expect(page.getByTestId('message').filter({ hasText: 'Bring the heater on Monday' })).toContainText(
+      'Can you bring a heater',
+    )
+    await expect(page.getByText('Replying to')).toHaveCount(0)
+  })
 })

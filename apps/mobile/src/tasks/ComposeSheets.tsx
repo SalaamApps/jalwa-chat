@@ -444,14 +444,17 @@ type TaskSheetProps = {
   // The message a task is made from, which the task's message quotes
   quoting?: { messageId: string; name: string; text: string } | null
   visible: boolean
+  // Once it posts, so a composer replying to the quoted message stops replying
+  onSent?: () => void
   onClose: () => void
 }
 
 /**
  * A task's sheet: what to do, whether people hand something in, when it's due, and whether it asks everyone in the
- * room or chosen people. It posts as a message with its task, together. Made from a message, it quotes that message.
+ * room or chosen people. It posts as a message with its task, together. Made from a message, or while replying to one, it
+ * quotes that message.
  */
-export const TaskSheet = ({ room, members, quoting = null, visible, onClose }: TaskSheetProps) => {
+export const TaskSheet = ({ room, members, quoting = null, visible, onSent, onClose }: TaskSheetProps) => {
   const theme = useTheme()
   const db = useClientDatabase()
   const [text, setText] = useState('')
@@ -497,6 +500,7 @@ export const TaskSheet = ({ room, members, quoting = null, visible, onClose }: T
     }).catch((error: unknown) => {
       console.error('[TASK] Could not write it', error)
     })
+    onSent?.()
     handleClose()
   }
 

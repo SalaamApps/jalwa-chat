@@ -887,6 +887,12 @@ const Composer = ({ threadId = null, threadUserId = null, messages, placeholder,
       )}
       {dialog === 'task' && (
         <TaskDialog
+          quoting={
+            quoted && { messageId: quoted.id, name: nameOf(quoted.author_user_id), text: lineOf(quoted, nameOf) }
+          }
+          onSent={() => {
+            setQuote(null)
+          }}
           onClose={() => {
             setDialog(null)
           }}
