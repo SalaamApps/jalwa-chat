@@ -1285,6 +1285,9 @@ const Room = ({ roomId, onBack, onSearch, place, readSeqAtOpen }: Props & { read
                     hitSlop={8}
                     style={[styles.newest, { backgroundColor: theme.surfaceRaised, borderColor: theme.line }]}
                     onPress={() => {
+                      // The reader's own move, so the room stops keeping to where it opened
+                      if (settleScroll.current) clearTimeout(settleScroll.current)
+                      hasScrolled.current = true
                       void listRef.current?.scrollToEnd({ animated: true })
                     }}
                   >
