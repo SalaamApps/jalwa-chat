@@ -16,7 +16,7 @@ When someone taps **Message the admins**, or reports a message to the admins, ev
 2. Click **Workspace settings**.
 3. Under **Support notifications**, turn off each admin who shouldn't be told.
 
-An admin you turn off still sees every conversation in **Support inbox** on their room list, with its unread messages, and can still answer. They just aren't sent a notification.
+An admin you turn off still sees every conversation in **Support inbox** on their room list, with its unread messages, and can still answer. They just aren't sent a notification, unless a message mentions them by name: anyone messaging the admins can type @ and pick any admin.
 
 Somebody always gets them, so you can't turn off the last admin who's left on. If the admins left on all stop being admins, every admin is told again until you choose.
 
