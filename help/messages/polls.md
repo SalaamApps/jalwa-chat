@@ -34,7 +34,7 @@ A poll that asks people to vote shows how many of them have, such as **9 of 13 v
 
 ![A poll that asks the room to vote, with 0 of 1 voted](../images/polls-asked.png)
 
-Asking everyone leaves out you and the room's admins, as for a task. Someone who joins the room while the poll is open is asked too.
+Asking everyone leaves out you and the room's admins, as for a task. To be asked yourself, tick **You** with the people you choose. Someone who joins the room while the poll is open is asked too.
 
 Jalwa reminds the people who haven't voted: a day before the poll closes and again 2 hours before. A poll that doesn't close reminds them once, a day after you sent it. Nobody is reminded once they vote, or once the poll is closed.
 

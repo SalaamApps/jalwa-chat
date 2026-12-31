@@ -22,8 +22,8 @@ export type AskingItem = {
 /**
  * Who each task or poll asks, by its id. It asks only current members who can read its message, so someone added from
  * when they joined is never asked by an earlier one. One for everyone asks the room's members who do not run it,
- * leaving out anyone there only through a linked account or by posting. One that names people asks those of them in
- * the room. The sender is never asked. `userIds` limits it to some people, for a projection of only theirs.
+ * leaving out its sender and anyone there only through a linked account or by posting. One that names people asks those
+ * of them in the room, its sender too if named. `userIds` limits it to some people, for a projection of only theirs.
  */
 const findAskedMembers = async (trx: Transaction<Database>, items: AskingItem[], userIds?: string[]) => {
   const roomIds = [...new Set(items.map((item) => item.room_id))]
@@ -77,8 +77,6 @@ const findAskedMembers = async (trx: Transaction<Database>, items: AskingItem[],
       item.id,
       (membersByRoomId.get(item.room_id) ?? [])
         .filter((member) => {
-          if (member.user_id === item.sender_user_id) return false
-
           const canRead =
             member.runs_workspace ||
             readerKeys.has(`${member.user_id}:${item.room_id}`) ||
@@ -87,6 +85,7 @@ const findAskedMembers = async (trx: Transaction<Database>, items: AskingItem[],
 
           if (item.chosen_user_ids) return item.chosen_user_ids.includes(member.user_id)
           return (
+            member.user_id !== item.sender_user_id &&
             !member.runs_workspace &&
             !roomMemberAllows(member, 'todo.review_any') &&
             askingSourceKeys.has(`${member.user_id}:${item.room_id}`)

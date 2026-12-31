@@ -157,7 +157,8 @@ test.describe('tasks', () => {
     await expect(dialog.getByLabel('Made from')).toContainText('Here is my reading of page 4')
     await dialog.getByLabel('What to do').fill('Listen and give feedback')
     await dialog.getByRole('switch', { name: 'Everyone in the room' }).click()
-    await dialog.getByRole('checkbox').first().click()
+    // You come first, then the pupil
+    await dialog.getByRole('checkbox').nth(1).click()
     await dialog.getByRole('button', { name: 'Send task' }).click()
 
     const task = page.getByTestId('message').filter({ hasText: 'Listen and give feedback' })

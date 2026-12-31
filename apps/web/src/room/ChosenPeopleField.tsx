@@ -10,13 +10,13 @@ type Props = {
   onChange: (userIds: string[]) => void
 }
 
-/** The room's members but the person, to tick who a task or poll asks, with a search over their names. */
+/** The room's members, the person first as "You", to tick who a task or poll asks, with a search over their names. */
 const ChosenPeopleField = ({ value, onChange }: Props) => {
   const { members, userId } = useRoom()
   const [search, setSearch] = useState('')
-  const shown = members.filter(
-    (member) => member.user_id !== userId && (member.name ?? '').toLowerCase().includes(search.trim().toLowerCase()),
-  )
+  const shown = members
+    .filter((member) => (member.name ?? '').toLowerCase().includes(search.trim().toLowerCase()))
+    .toSorted((a, b) => Number(b.user_id === userId) - Number(a.user_id === userId))
 
   return (
     <>
@@ -43,7 +43,7 @@ const ChosenPeopleField = ({ value, onChange }: Props) => {
                   }}
                 />
                 <InitialsAvatar name={member.name ?? ''} className='size-7 text-[10px]' />
-                <span className='truncate'>{member.name ?? 'Someone'}</span>
+                <span className='truncate'>{member.user_id === userId ? 'You' : (member.name ?? 'Someone')}</span>
               </label>
             </li>
           )

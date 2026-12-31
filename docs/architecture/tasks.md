@@ -24,8 +24,7 @@ A task belongs to a message, in `sync.todo`. The device writes the message and t
 
 - A task asks only people who can read its message, so someone added from when they joined is never asked by an earlier task.
 - A task for everyone asks the room's members who do not run it. It leaves out room admins, people who run the workspace, and anyone there only through a linked account or by posting.
-- A task that names people asks those of them in the room.
-- The sender is never asked.
+- A task that names people asks those of them in the room, its sender too if named. A sender who names themselves gets their own private thread and answers it as anyone asked does, and reviews their own hand-in.
 - Someone who leaves the room stops being asked by an open task. A closed task keeps who it asked.
 
 ## Private threads

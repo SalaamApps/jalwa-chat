@@ -109,13 +109,15 @@ describe('createPoll asking for votes', () => {
     expect((await ask(jane, { asksVotes: false })).asks_votes).toBe(false)
   })
 
-  it('should ask only the people chosen, of those in the room', async () => {
+  it('should ask only the people chosen, of those in the room, its sender too when chosen', async () => {
     const { ownerActor, jane, olly, ask } = await setUp()
 
     const poll = await ask(ownerActor, { chosenUserIds: [jane.userId, olly.userId, jane.userId] })
+    const withSender = await ask(ownerActor, { chosenUserIds: [jane.userId, ownerActor.userId] })
 
     expect(poll.chosen_user_ids).toEqual([jane.userId, olly.userId])
     expect(await readRecipientIds(poll.id)).toEqual([jane.userId])
+    expect(await readRecipientIds(withSender.id)).toEqual([jane.userId, ownerActor.userId].toSorted())
   })
 
   it('should ask nobody, and schedule no reminder, for a poll that doesn’t ask', async () => {

@@ -62,7 +62,7 @@ const TaskListRow = memo(
     const dueAt = task.due_at ? new Date(task.due_at) : null
     const when = dueAt && `Due ${formatShortWhen(dueAt, now)}`
     const forWhom = forUserId === userId ? '' : ` · For ${nameOf(forUserId).split(' ')[0]}`
-    const meta = `${task.room_name ?? 'A room'}${row.type === 'asked' ? ` · ${nameOf(task.sender_user_id)}` : ''}${forWhom}`
+    const meta = `${task.room_name ?? 'A room'}${row.type === 'asked' ? ` · ${task.sender_user_id === userId ? 'You' : nameOf(task.sender_user_id)}` : ''}${forWhom}`
     const status = taskListStatusOf(task, state)
     const tone = toneOf(isWaiting, dueAt, now)
 

@@ -91,13 +91,15 @@ const TimeSwitch = ({
 
 type ChosenPeopleProps = {
   testID: string
+  // The person, who is shown as "You"
+  userId: string
   people: RoomMemberRow[]
   value: string[]
   onChange: (userIds: string[]) => void
 }
 
-// The people to tick who a task or poll asks
-const ChosenPeople = ({ testID, people, value, onChange }: ChosenPeopleProps) => {
+// The people to tick who a task or poll asks, the person among them
+const ChosenPeople = ({ testID, userId, people, value, onChange }: ChosenPeopleProps) => {
   const theme = useTheme()
   return people.map((member) => {
     const isChosen = value.includes(member.user_id)
@@ -117,7 +119,9 @@ const ChosenPeople = ({ testID, people, value, onChange }: ChosenPeopleProps) =>
           size={22}
           color={isChosen ? theme.accent : theme.textMuted}
         />
-        <Text style={[styles.personName, { color: theme.text }]}>{member.name ?? 'Someone'}</Text>
+        <Text style={[styles.personName, { color: theme.text }]}>
+          {member.user_id === userId ? 'You' : (member.name ?? 'Someone')}
+        </Text>
       </Pressable>
     )
   })
@@ -149,7 +153,7 @@ export const PollSheet = ({ room, members, canAsk, visible, onClose }: PollSheet
   const [isEveryone, setEveryone] = useState(true)
   const [chosen, setChosen] = useState<string[]>([])
   const [problem, setProblem] = useState<string | null>(null)
-  const others = members.filter((member) => member.user_id !== room.userId)
+  const people = [...members].sort((a, b) => Number(b.user_id === room.userId) - Number(a.user_id === room.userId))
 
   const handleClose = () => {
     setQuestion('')
@@ -255,7 +259,15 @@ export const PollSheet = ({ room, members, canAsk, visible, onClose }: PollSheet
               Shows who has voted, and reminds those who haven’t
             </Text>
             <SwitchRow testID='poll-everyone' label='Everyone in the room' value={isEveryone} onChange={setEveryone} />
-            {!isEveryone && <ChosenPeople testID='poll-person' people={others} value={chosen} onChange={setChosen} />}
+            {!isEveryone && (
+              <ChosenPeople
+                testID='poll-person'
+                userId={room.userId}
+                people={people}
+                value={chosen}
+                onChange={setChosen}
+              />
+            )}
           </>
         )}
         <TimeSwitch testID='poll-closes' label='Closes' time={closesAt} onChange={setClosesAt} />
@@ -448,7 +460,7 @@ export const TaskSheet = ({ room, members, quoting = null, visible, onClose }: T
   const [isEveryone, setEveryone] = useState(true)
   const [chosen, setChosen] = useState<string[]>([])
   const [problem, setProblem] = useState<string | null>(null)
-  const others = members.filter((member) => member.user_id !== room.userId)
+  const people = [...members].sort((a, b) => Number(b.user_id === room.userId) - Number(a.user_id === room.userId))
 
   const handleClose = () => {
     setText('')
@@ -509,7 +521,9 @@ export const TaskSheet = ({ room, members, quoting = null, visible, onClose }: T
         />
         <TimeSwitch testID='task-due' label='Due' time={dueAt} onChange={setDueAt} />
         <SwitchRow testID='task-everyone' label='Everyone in the room' value={isEveryone} onChange={setEveryone} />
-        {!isEveryone && <ChosenPeople testID='task-person' people={others} value={chosen} onChange={setChosen} />}
+        {!isEveryone && (
+          <ChosenPeople testID='task-person' userId={room.userId} people={people} value={chosen} onChange={setChosen} />
+        )}
         <ErrorText message={problem} />
         <Button testID='task-send' label='Send task' onPress={handleSend} />
       </ScrollView>
